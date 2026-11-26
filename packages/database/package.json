@@ -1,0 +1,30 @@
+{
+  "name": "@afrolink/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@afrolink/config": "workspace:*",
+    "@afrolink/domain": "workspace:*",
+    "@afrolink/i18n": "workspace:*",
+    "@afrolink/observability": "workspace:*",
+    "@afrolink/schemas": "workspace:*",
+    "@afrolink/utils": "workspace:*",
+    "drizzle-orm": "^0.40.0",
+    "postgres": "^3.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.9",
+    "drizzle-kit": "^0.30.5",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & caches
+.turbo/
+.next/
+dist/
+build/
+coverage/
+.expo/
+web-build/
+
+# Environment secrets (never commit real keys or Sentry/EAS tokens)
+.env
+.env.*
+!.env.example
+
+# Supabase local runtime
+supabase/.branches/
+supabase/.temp/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+*.tsbuildinfo

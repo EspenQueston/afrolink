@@ -1,0 +1,22 @@
+{
+  "name": "@afrolink/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@afrolink/schemas": "workspace:*",
+    "@afrolink/utils": "workspace:*",
+    "@tanstack/react-query": "^5.67.2"
+  },
+  "devDependencies": {
+    "@afrolink/config": "workspace:*",
+    "typescript": "^5.7.3"
+  }
+}

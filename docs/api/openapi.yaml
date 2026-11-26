@@ -1,0 +1,63 @@
+openapi: 3.1.0
+info:
+  title: AfroLink Core API
+  version: 0.1.0
+  description: Contrat OpenAPI v1 synchronisé avec @afrolink/schemas (Zod).
+paths:
+  /api/v1/catalog/listings:
+    get:
+      summary: Recherche et filtrage des fiches vérifiées (Guangzhou & Foshan)
+      parameters:
+        - in: query
+          name: locale
+          schema:
+            type: string
+            enum: [fr, en]
+        - in: query
+          name: city
+          schema:
+            type: string
+            enum: [guangzhou, foshan]
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: q
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Liste paginée de fiches publiques
+  /api/v1/catalog/listings/{slug}:
+    get:
+      summary: Détail d'une fiche par slug
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Détail public de la fiche
+        '404':
+          description: Fiche introuvable
+  /api/v1/requests:
+    post:
+      summary: Création d'un brouillon de demande qualifiée
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+            minLength: 12
+            maxLength: 128
+      responses:
+        '201':
+          description: Demande créée avec référence de suivi AFL-YYYY-XXXXXX
+        '400':
+          description: Clé d'idempotence absente ou invalide
+        '422':
+          description: Validation métier Zod échouée

@@ -1,0 +1,21 @@
+{
+  "name": "@afrolink/auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@afrolink/schemas": "workspace:*",
+    "@supabase/supabase-js": "^2.49.1"
+  },
+  "devDependencies": {
+    "@afrolink/config": "workspace:*",
+    "typescript": "^5.7.3"
+  }
+}

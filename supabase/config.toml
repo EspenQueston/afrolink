@@ -1,0 +1,33 @@
+project_id = "afrolink"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 100
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3001", "afrolink://auth/callback"]
+jwt_expiry = 3600
+enable_signup = true
+
+[storage]
+enabled = true
+file_size_limit = "15MiB"
+
+[storage.buckets.listing-media-public]
+public = true
+file_size_limit = "8MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "image/avif"]
+
+[storage.buckets.partner-kyb-private]
+public = false
+file_size_limit = "15MiB"
+allowed_mime_types = ["application/pdf", "image/jpeg", "image/png"]

@@ -1,0 +1,63 @@
+name: AfroLink CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-security:
+    name: Typecheck, Unit Tests, Build & Migration Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Frozen install
+        run: pnpm install --frozen-lockfile
+
+      - name: Guard against leaked service_role in client packages
+        run: |
+          if grep -R "SUPABASE_SERVICE_ROLE_KEY" apps/mobile packages/ui-web packages/ui-mobile packages/api-client; then
+            echo "ERREUR CRITIQUE: SUPABASE_SERVICE_ROLE_KEY détectée dans un package client !"
+            exit 1
+          fi
+
+      - name: Verify every SQL table enables Row Level Security
+        run: |
+          CREATED_TABLES=$(grep -hE "^CREATE TABLE public\." supabase/migrations/*.sql | wc -l)
+          RLS_TABLES=$(grep -hE "ENABLE ROW LEVEL SECURITY" supabase/migrations/*.sql | wc -l)
+          echo "Tables créées: $CREATED_TABLES | Tables avec RLS activé: $RLS_TABLES"
+          if [ "$RLS_TABLES" -lt "$CREATED_TABLES" ]; then
+            echo "ERREUR: Au moins une table public.* n'active pas ENABLE ROW LEVEL SECURITY !"
+            exit 1
+          fi
+
+      - name: TypeScript strict check across monorepo
+        run: pnpm typecheck
+
+      - name: Run unit & domain/schema tests
+        run: pnpm test
+
+      - name: Build web & admin applications
+        env:
+          NEXT_PUBLIC_WEB_URL: https://staging.afrolink.example
+          NEXT_PUBLIC_ADMIN_URL: https://admin-staging.afrolink.example
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: public-anon-placeholder
+        run: pnpm --filter @afrolink/web --filter @afrolink/admin build

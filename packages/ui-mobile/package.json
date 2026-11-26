@@ -1,0 +1,28 @@
+{
+  "name": "@afrolink/ui-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@afrolink/config": "workspace:*",
+    "@afrolink/i18n": "workspace:*",
+    "@afrolink/schemas": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.10",
+    "react": "19.0.0",
+    "react-native": "0.79.2",
+    "typescript": "^5.7.3"
+  }
+}

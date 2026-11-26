@@ -1,0 +1,36 @@
+{
+  "name": "@afrolink/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@afrolink/api-client": "workspace:*",
+    "@afrolink/auth": "workspace:*",
+    "@afrolink/config": "workspace:*",
+    "@afrolink/database": "workspace:*",
+    "@afrolink/domain": "workspace:*",
+    "@afrolink/i18n": "workspace:*",
+    "@afrolink/observability": "workspace:*",
+    "@afrolink/schemas": "workspace:*",
+    "@afrolink/ui-web": "workspace:*",
+    "@afrolink/utils": "workspace:*",
+    "next": "15.2.4",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.9",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@afrolink/observability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@afrolink/utils": "workspace:*"
+  },
+  "devDependencies": {
+    "@afrolink/config": "workspace:*",
+    "@types/node": "^22.13.9",
+    "typescript": "^5.7.3"
+  }
+}
