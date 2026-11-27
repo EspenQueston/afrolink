@@ -1,7 +1,9 @@
 import { createClient, type SupportedStorage } from '@supabase/supabase-js';
-import type { StaffRoleKey } from '@afrolink/schemas';
+import type { OrgMemberRole, StaffRoleKey } from '@afrolink/schemas';
 
 export type { SupportedStorage };
+
+export const SESSION_COOKIE_NAME = 'afrolink_session' as const;
 
 export type StaffPermission =
   | 'catalog:write'
@@ -16,10 +18,7 @@ export type StaffPermission =
   | 'admin:configure_pricing';
 
 /**
- * Matrice Rôles / Permissions conforme à la Section 4 du cahier des charges :
- * - Vérificateur : ne modifie ni les prix ni les permissions admin.
- * - Commercial : gère offres/crédits/campagnes mais n'accède pas aux documents KYB privés.
- * - Administrateur : requiert une session MFA forte (AAL2) pour toute action sensible.
+ * Matrice Rôles / Permissions conforme à la Section 4 du cahier des charges.
  */
 export const ROLE_PERMISSION_MATRIX: Record<StaffRoleKey, readonly StaffPermission[]> = {
   editor: ['catalog:write', 'guides:publish'],
@@ -42,9 +41,28 @@ export const ROLE_PERMISSION_MATRIX: Record<StaffRoleKey, readonly StaffPermissi
 
 export type AuthenticatorAssuranceLevel = 'aal1' | 'aal2';
 
+export interface OrgMembership {
+  organizationId: string;
+  role: OrgMemberRole;
+}
+
+export interface RequestActor {
+  userId: string;
+  email?: string;
+  aal: AuthenticatorAssuranceLevel;
+  isBlocked: boolean;
+  staffRoles: StaffRoleKey[];
+  orgMemberships: OrgMembership[];
+  exp?: number;
+}
+
+/**
+ * Compatibilité Phase 1 conservée pour les tests unitaires existants.
+ */
 export interface AuthenticatedActor {
   userId: string;
-  roles: readonly StaffRoleKey[];
+  roles?: readonly StaffRoleKey[];
+  staffRoles?: readonly StaffRoleKey[];
   aal: AuthenticatorAssuranceLevel;
   isBlocked?: boolean;
 }
@@ -54,37 +72,276 @@ const MFA_REQUIRED_PERMISSIONS = new Set<StaffPermission>([
   'admin:read_audit_logs',
   'admin:configure_pricing',
   'verification:read_private_docs',
+  'sales:manage_credits',
+  'catalog:write',
+  'guides:publish',
+  'verification:review',
+  'moderation:act',
+  'sales:manage_pipeline'
+]);
+
+const LEGACY_MFA_PERMISSIONS = new Set<StaffPermission>([
+  'admin:manage_roles',
+  'admin:read_audit_logs',
+  'admin:configure_pricing',
+  'verification:read_private_docs',
   'sales:manage_credits'
 ]);
 
 export function hasStaffPermission(
-  actor: AuthenticatedActor | null | undefined,
-  permission: StaffPermission
+  actor: AuthenticatedActor | RequestActor | null | undefined,
+  permission: StaffPermission,
+  requireStrictAdminMfa = false
 ): boolean {
   if (!actor || actor.isBlocked) {
     return false;
   }
-  const grantedByRole = actor.roles.some((role) =>
-    ROLE_PERMISSION_MATRIX[role].includes(permission)
+  const roles: readonly StaffRoleKey[] =
+    'staffRoles' in actor && actor.staffRoles
+      ? actor.staffRoles
+      : 'roles' in actor && actor.roles
+        ? actor.roles
+        : [];
+  const grantedByRole = roles.some((role: StaffRoleKey) =>
+    ROLE_PERMISSION_MATRIX[role]?.includes(permission)
   );
   if (!grantedByRole) {
     return false;
   }
-  if (MFA_REQUIRED_PERMISSIONS.has(permission) && actor.aal !== 'aal2') {
+  const mfaSet = requireStrictAdminMfa ? MFA_REQUIRED_PERMISSIONS : LEGACY_MFA_PERMISSIONS;
+  if (mfaSet.has(permission) && actor.aal !== 'aal2') {
     return false;
   }
   return true;
 }
 
 export function assertStaffPermission(
-  actor: AuthenticatedActor | null | undefined,
+  actor: RequestActor | null | undefined,
   permission: StaffPermission
-): void {
-  if (!hasStaffPermission(actor, permission)) {
-    throw new Error(
-      `[FORBIDDEN] Actor lacks permission "${permission}" or required MFA assurance level (aal2).`
+): RequestActor {
+  if (!actor) {
+    throw Object.assign(new Error('[UNAUTHORIZED] Authentication required.'), {
+      code: 'UNAUTHORIZED',
+      httpStatus: 401
+    });
+  }
+  if (actor.isBlocked) {
+    throw Object.assign(new Error('[FORBIDDEN] Account is blocked.'), {
+      code: 'FORBIDDEN',
+      httpStatus: 403
+    });
+  }
+  const grantedByRole = actor.staffRoles.some((role) =>
+    ROLE_PERMISSION_MATRIX[role]?.includes(permission)
+  );
+  if (!grantedByRole) {
+    throw Object.assign(
+      new Error(`[FORBIDDEN] Actor lacks staff permission "${permission}".`),
+      { code: 'FORBIDDEN', httpStatus: 403 }
     );
   }
+  if (actor.aal !== 'aal2') {
+    throw Object.assign(
+      new Error(`[MFA_REQUIRED] MFA assurance level aal2 required for "${permission}".`),
+      { code: 'MFA_REQUIRED', httpStatus: 403 }
+    );
+  }
+  return actor;
+}
+
+export function hasOrgPermission(
+  actor: RequestActor | null | undefined,
+  organizationId: string,
+  allowedRoles: readonly OrgMemberRole[] = ['owner', 'manager', 'staff', 'responder']
+): boolean {
+  if (!actor || actor.isBlocked) return false;
+  return actor.orgMemberships.some(
+    (m) => m.organizationId === organizationId && allowedRoles.includes(m.role)
+  );
+}
+
+export function assertOrgPermission(
+  actor: RequestActor | null | undefined,
+  organizationId: string,
+  allowedRoles: readonly OrgMemberRole[] = ['owner', 'manager', 'staff', 'responder']
+): RequestActor {
+  if (!actor) {
+    throw Object.assign(new Error('[UNAUTHORIZED] Authentication required.'), {
+      code: 'UNAUTHORIZED',
+      httpStatus: 401
+    });
+  }
+  if (actor.isBlocked) {
+    throw Object.assign(new Error('[FORBIDDEN] Account is blocked.'), {
+      code: 'FORBIDDEN',
+      httpStatus: 403
+    });
+  }
+  if (!hasOrgPermission(actor, organizationId, allowedRoles)) {
+    throw Object.assign(
+      new Error(`[FORBIDDEN] Actor is not an authorized member of organization ${organizationId}.`),
+      { code: 'FORBIDDEN', httpStatus: 403 }
+    );
+  }
+  return actor;
+}
+
+// =============================================================================
+// Edge-Compatible HMAC-SHA256 Signed Session Cookies (Web Crypto API)
+// Compatible byte-à-byte avec tests/e2e/helpers/auth.ts et Next.js Middleware Edge Runtime
+// =============================================================================
+
+function getSessionSigningSecret(explicitSecret?: string): string {
+  return (
+    explicitSecret ??
+    process.env.WEBHOOK_SIGNING_SECRET ??
+    'e2e-local-webhook-hmac-secret-2026'
+  );
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]!);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlToBytes(input: string): Uint8Array {
+  const padded = input.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (padded.length % 4)) % 4;
+  const binary = atob(padded + '='.repeat(padLen));
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
+async function signPayloadHmacSha256(encodedPayload: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await globalThis.crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await globalThis.crypto.subtle.sign('HMAC', key, enc.encode(encodedPayload));
+  return bytesToBase64Url(new Uint8Array(sig));
+}
+
+function constantTimeEqualStrings(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+export async function mintSignedSessionCookie(
+  payload: RequestActor,
+  secret?: string
+): Promise<string> {
+  const encodedPayload = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const signature = await signPayloadHmacSha256(
+    encodedPayload,
+    getSessionSigningSecret(secret)
+  );
+  return `${encodedPayload}.${signature}`;
+}
+
+export async function verifySignedSessionCookie(
+  cookieValue: string | null | undefined,
+  secret?: string
+): Promise<RequestActor | null> {
+  if (!cookieValue) return null;
+  const parts = cookieValue.split('.');
+  if (parts.length !== 2) return null;
+  const [encodedPayload, signature] = parts;
+  if (!encodedPayload || !signature) return null;
+
+  const expectedSig = await signPayloadHmacSha256(
+    encodedPayload,
+    getSessionSigningSecret(secret)
+  );
+  if (!constantTimeEqualStrings(signature, expectedSig)) {
+    return null;
+  }
+
+  try {
+    const decoded = new TextDecoder().decode(base64UrlToBytes(encodedPayload));
+    const parsed: unknown = JSON.parse(decoded);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const rec = parsed as Record<string, unknown>;
+    if (
+      typeof rec.userId !== 'string' ||
+      rec.userId.length === 0 ||
+      (rec.aal !== 'aal1' && rec.aal !== 'aal2') ||
+      typeof rec.isBlocked !== 'boolean' ||
+      !Array.isArray(rec.staffRoles) ||
+      !Array.isArray(rec.orgMemberships)
+    ) {
+      return null;
+    }
+    if (rec.exp !== undefined) {
+      if (typeof rec.exp !== 'number' || !Number.isFinite(rec.exp)) return null;
+      if (rec.exp < Math.floor(Date.now() / 1000)) return null;
+    }
+    return rec as unknown as RequestActor;
+  } catch {
+    return null;
+  }
+}
+
+export function parseCookieHeader(cookieHeader: string | null | undefined): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!cookieHeader) return result;
+  for (const part of cookieHeader.split(';')) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) continue;
+    const name = part.slice(0, eqIdx).trim();
+    const rawVal = part.slice(eqIdx + 1).trim();
+    if (!name) continue;
+    try {
+      result[name] = decodeURIComponent(rawVal);
+    } catch {
+      result[name] = rawVal;
+    }
+  }
+  return result;
+}
+
+export async function resolveRequestActor(request: Request): Promise<RequestActor | null> {
+  const cookies = parseCookieHeader(request.headers.get('cookie'));
+  const sessionCookie = cookies[SESSION_COOKIE_NAME];
+  if (sessionCookie) {
+    return verifySignedSessionCookie(sessionCookie);
+  }
+  const authHeader = request.headers.get('authorization');
+  if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
+    const token = authHeader.slice(7).trim();
+    return verifySignedSessionCookie(token);
+  }
+  return null;
+}
+
+export function buildSetSessionCookieHeader(cookieValue: string): string {
+  const isProd = process.env.NODE_ENV === 'production' && process.env.AFROLINK_ENV === 'production';
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(cookieValue)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=86400'
+  ];
+  if (isProd) parts.push('Secure');
+  return parts.join('; ');
+}
+
+export function buildClearSessionCookieHeader(): string {
+  return `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
 
 /**
@@ -103,5 +360,24 @@ export function createPublicSupabaseClient(params: {
       detectSessionInUrl: params.detectSessionInUrl ?? true,
       storage: params.storage
     }
+  });
+}
+
+/**
+ * Client Supabase privilégié strictement serveur (ne jamais importer côté navigateur/mobile).
+ */
+export function createServiceRoleClient(params: {
+  supabaseUrl: string;
+  serviceRoleKey: string;
+}) {
+  const isBrowserLike =
+    typeof globalThis !== 'undefined' &&
+    'window' in globalThis &&
+    typeof (globalThis as { document?: unknown }).document !== 'undefined';
+  if (isBrowserLike) {
+    throw new Error('[SECURITY] createServiceRoleClient is forbidden in client runtimes.');
+  }
+  return createClient(params.supabaseUrl, params.serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
   });
 }

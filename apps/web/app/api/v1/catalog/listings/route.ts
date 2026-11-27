@@ -1,30 +1,61 @@
 import { NextResponse } from 'next/server';
-import { queryPilotCatalog } from '@afrolink/database';
 import { resolvePublicLocale } from '@afrolink/i18n';
 import { catalogSearchQuerySchema } from '@afrolink/schemas';
+import { getRequestContext, jsonErrorResponse } from '@/lib/api-helpers';
 
 export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const locale = resolvePublicLocale(url.searchParams.get('locale'));
+  const { repos, requestId } = await getRequestContext(request);
+  try {
+    const url = new URL(request.url);
+    const locale = resolvePublicLocale(url.searchParams.get('locale'));
 
-  const parsed = catalogSearchQuerySchema.safeParse({
-    q: url.searchParams.get('q') ?? undefined,
-    city: url.searchParams.get('city') ?? undefined,
-    category: url.searchParams.get('category') ?? undefined,
-    district: url.searchParams.get('district') ?? undefined,
-    limit: url.searchParams.get('limit') ?? undefined
-  });
+    const rawLanguages = url.searchParams.getAll('languages');
+    const rawTrustLevels = url.searchParams.getAll('trustLevels');
 
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: 'INVALID_QUERY_PARAMETERS', issues: parsed.error.flatten() },
-      { status: 400 }
-    );
+    const parsed = catalogSearchQuerySchema.safeParse({
+      q: url.searchParams.get('q') ?? undefined,
+      city: url.searchParams.get('city') ?? undefined,
+      category: url.searchParams.get('category') ?? undefined,
+      district: url.searchParams.get('district') ?? undefined,
+      languages:
+        rawLanguages.length > 1
+          ? rawLanguages
+          : rawLanguages.length === 1
+            ? rawLanguages[0]
+            : undefined,
+      trustLevels:
+        rawTrustLevels.length > 1
+          ? rawTrustLevels
+          : rawTrustLevels.length === 1
+            ? rawTrustLevels[0]
+            : undefined,
+      openNow: url.searchParams.get('openNow') ?? undefined,
+      maxPriceBand: url.searchParams.get('maxPriceBand') ?? undefined,
+      lat: url.searchParams.get('lat') ?? undefined,
+      lng: url.searchParams.get('lng') ?? undefined,
+      radiusMeters: url.searchParams.get('radiusMeters') ?? undefined,
+      sortBy: url.searchParams.get('sortBy') ?? undefined,
+      cursor: url.searchParams.get('cursor') ?? undefined,
+      limit: url.searchParams.get('limit') ?? undefined
+    });
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: 'VALIDATION_ERROR',
+          code: 'VALIDATION_ERROR',
+          issues: parsed.error.flatten()
+        },
+        { status: 400, headers: { 'X-Request-Id': requestId } }
+      );
+    }
+
+    const result = repos.catalog.searchListings(parsed.data, locale);
+    return NextResponse.json(result, {
+      status: 200,
+      headers: { 'X-Request-Id': requestId }
+    });
+  } catch (err) {
+    return jsonErrorResponse(err, requestId);
   }
-
-  const items = queryPilotCatalog(parsed.data, locale);
-  return NextResponse.json({
-    items,
-    nextCursor: null
-  });
 }

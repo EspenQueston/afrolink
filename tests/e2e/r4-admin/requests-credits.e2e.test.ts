@@ -385,7 +385,7 @@ describe('F22: Admin Request Assignment (1-2 Partners), Invalidation Refund & Cr
       const partnerClient = createE2EClient();
       await signInAsPartner(partnerClient, {
         email: 'partner-idem-ref@afrolink.test',
-        organizationId: PILOT_ORG_IDS.horizonSuites
+        organizationId: PILOT_ORG_IDS.pearlDelta
       });
       const initialCredits = expectJsonStatus<{ balance: number }>(
         await partnerClient.webRequest('GET', '/api/v1/partner/credits'),
@@ -403,7 +403,7 @@ describe('F22: Admin Request Assignment (1-2 Partners), Invalidation Refund & Cr
         'POST',
         `/api/admin/requests/${requestId}/assign`,
         {
-          body: { organizationIds: [PILOT_ORG_IDS.horizonSuites] },
+          body: { organizationIds: [PILOT_ORG_IDS.pearlDelta] },
           idempotencyKey: uniqueIdempotencyKey('f22-idem-ref-a')
         }
       );

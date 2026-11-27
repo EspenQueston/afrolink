@@ -1,27 +1,26 @@
 import type { MetadataRoute } from 'next';
-import { queryPilotCatalog } from '@afrolink/database';
+import { createRepositories, resolveExecutionMode } from '@afrolink/database';
 import { PUBLIC_LOCALES } from '@afrolink/i18n';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
-  const listings = queryPilotCatalog({ limit: 50 }, 'fr');
+  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
+  const listings = repos.catalog.searchListings({ limit: 50 }, 'fr').items;
+  const guides = repos.content.listPublishedGuides('fr').items;
 
-  const staticRoutes = PUBLIC_LOCALES.flatMap((locale) => [
-    {
-      url: `${baseUrl}/${locale}`,
+  const staticPaths = ['', '/request', '/guides', '/legal/privacy', '/legal/mentions', '/legal/terms', '/consent'];
+  const staticRoutes = PUBLIC_LOCALES.flatMap((locale) =>
+    staticPaths.map((suffix) => ({
+      url: `${baseUrl}/${locale}${suffix}`,
       lastModified: new Date(),
       alternates: {
         languages: {
-          fr: `${baseUrl}/fr`,
-          en: `${baseUrl}/en`
+          fr: `${baseUrl}/fr${suffix}`,
+          en: `${baseUrl}/en${suffix}`
         }
       }
-    },
-    {
-      url: `${baseUrl}/${locale}/request`,
-      lastModified: new Date()
-    }
-  ]);
+    }))
+  );
 
   const listingRoutes = PUBLIC_LOCALES.flatMap((locale) =>
     listings.map((item) => ({
@@ -36,5 +35,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }))
   );
 
-  return [...staticRoutes, ...listingRoutes];
+  const guideRoutes = PUBLIC_LOCALES.flatMap((locale) =>
+    guides.map((guide) => ({
+      url: `${baseUrl}/${locale}/guides/${guide.slug}`,
+      lastModified: guide.lastCheckedAt ? new Date(guide.lastCheckedAt) : new Date(),
+      alternates: {
+        languages: {
+          fr: `${baseUrl}/fr/guides/${guide.slug}`,
+          en: `${baseUrl}/en/guides/${guide.slug}`
+        }
+      }
+    }))
+  );
+
+  return [...staticRoutes, ...listingRoutes, ...guideRoutes];
 }

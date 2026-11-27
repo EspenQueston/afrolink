@@ -72,3 +72,57 @@ const DEFAULT_CREDIT_COST_BY_TYPE: Record<RequestType, number> = {
 export function getLeadCreditCost(requestType: RequestType): number {
   return DEFAULT_CREDIT_COST_BY_TYPE[requestType];
 }
+
+const VALID_REFUND_REASONS = new Set([
+  'unreachable_verified_contact',
+  'duplicate_request',
+  'spam_or_fraudulent_lead',
+  'out_of_declared_scope'
+]);
+
+/**
+ * Politique objective d'invalidation et de restitution de crédits.
+ */
+export function assertRefundEligibility(params: {
+  assignmentStatus: string;
+  reason: string;
+  creditCost: number;
+}): void {
+  if (!VALID_REFUND_REASONS.has(params.reason)) {
+    throw new Error(`Invalid refund reason "${params.reason}".`);
+  }
+  if (params.assignmentStatus === 'refunded') {
+    throw new Error('Assignment has already been refunded.');
+  }
+  if (!['accepted', 'contacted', 'quoted', 'lost'].includes(params.assignmentStatus)) {
+    throw new Error(
+      `Assignment in status "${params.assignmentStatus}" is not eligible for credit refund.`
+    );
+  }
+  if (params.creditCost <= 0) {
+    throw new Error('No debited credits to refund on this assignment.');
+  }
+}
+
+/**
+ * Un avis n'est éligible que s'il est adossé à une interaction traçable valide appartenant à l'auteur.
+ */
+export function assertReviewEligibility(params: {
+  interactionExists: boolean;
+  interactionBelongsToAuthor: boolean;
+  interactionMatchesListing: boolean;
+  interactionStatusValid: boolean;
+}): void {
+  if (!params.interactionExists) {
+    throw new Error('Review rejected: traceable interaction not found.');
+  }
+  if (!params.interactionBelongsToAuthor) {
+    throw new Error('Review rejected: traceable interaction does not belong to authenticated user.');
+  }
+  if (!params.interactionMatchesListing) {
+    throw new Error('Review rejected: traceable interaction is not linked to this listing.');
+  }
+  if (!params.interactionStatusValid) {
+    throw new Error('Review rejected: interaction has not reached an eligible state.');
+  }
+}

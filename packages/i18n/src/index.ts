@@ -1,4 +1,4 @@
-export const DICTIONARY_VERSION = '2026.11.1' as const;
+export const DICTIONARY_VERSION = '2026.11.2' as const;
 
 export const PUBLIC_LOCALES = ['fr', 'en'] as const;
 export const ALL_SUPPORTED_LOCALES = ['fr', 'en', 'pt', 'zh-CN'] as const;
@@ -17,7 +17,11 @@ export const frMessages = {
     showToDriver: 'Adresse en chinois (à montrer au chauffeur)',
     offlineModeBanner: 'Mode hors connexion : affichage des fiches enregistrées sur cet appareil.',
     reportListing: 'Signaler ou suggérer une correction',
-    lastCheckedPrefix: 'Dernier contrôle :'
+    lastCheckedPrefix: 'Dernier contrôle :',
+    openNow: 'Ouvert maintenant',
+    closedNow: 'Fermé actuellement',
+    emptySearchTitle: 'Aucun lieu ne correspond exactement à votre recherche',
+    emptySearchHint: 'Essayez une reformulation ou élargissez vos filtres sur Guangzhou et Foshan.'
   },
   nav: {
     explore: 'Explorer',
@@ -26,6 +30,7 @@ export const frMessages = {
     saved: 'Favoris & Parcours',
     requests: 'Demandes de devis',
     partnerPortal: 'Espace Partenaire',
+    account: 'Mon compte',
     signIn: 'Connexion'
   },
   trust: {
@@ -62,7 +67,16 @@ export const frMessages = {
     status_contacted: 'Contact établi',
     status_quoted: 'Devis envoyé',
     status_won: 'Affaire conclue',
-    status_lost: 'Non retenu'
+    status_lost: 'Non retenu',
+    status_expired: 'Expirée',
+    status_cancelled: 'Annulée',
+    status_invalid: 'Invalidée'
+  },
+  legal: {
+    mentionsTitle: 'Mentions légales',
+    privacyTitle: 'Politique de confidentialité & conformité PIPL',
+    termsTitle: 'Conditions générales d’utilisation',
+    consentTitle: 'Gestion de vos consentements'
   }
 } as const;
 
@@ -81,7 +95,11 @@ export const enMessages: TranslationDictionary = {
     showToDriver: 'Chinese address (show to taxi driver)',
     offlineModeBanner: 'Offline mode: showing saved places cached on this device.',
     reportListing: 'Report or suggest an edit',
-    lastCheckedPrefix: 'Last verified:'
+    lastCheckedPrefix: 'Last verified:',
+    openNow: 'Open now',
+    closedNow: 'Currently closed',
+    emptySearchTitle: 'No places match your exact query',
+    emptySearchHint: 'Try a broader keyword or relax your filters across Guangzhou and Foshan.'
   },
   nav: {
     explore: 'Explore',
@@ -90,6 +108,7 @@ export const enMessages: TranslationDictionary = {
     saved: 'Saved & Sourcing Trips',
     requests: 'Quote Requests',
     partnerPortal: 'Partner Hub',
+    account: 'My Account',
     signIn: 'Sign in'
   },
   trust: {
@@ -126,7 +145,16 @@ export const enMessages: TranslationDictionary = {
     status_contacted: 'Contact initiated',
     status_quoted: 'Quote sent',
     status_won: 'Won',
-    status_lost: 'Closed / Not selected'
+    status_lost: 'Closed / Not selected',
+    status_expired: 'Expired',
+    status_cancelled: 'Cancelled',
+    status_invalid: 'Invalidated'
+  },
+  legal: {
+    mentionsTitle: 'Legal Notice',
+    privacyTitle: 'Privacy Policy & PIPL Compliance',
+    termsTitle: 'Terms of Use',
+    consentTitle: 'Consent Preferences'
   }
 };
 
@@ -135,9 +163,6 @@ const dictionaries: Partial<Record<SupportedLocale, TranslationDictionary>> = {
   en: enMessages
 };
 
-/**
- * Résout une langue supportée avec repli explicite : locale demandée -> en -> fr.
- */
 export function resolvePublicLocale(candidate: string | null | undefined): PublicLocale {
   if (candidate === 'en') return 'en';
   return 'fr';
@@ -147,9 +172,6 @@ export function getDictionary(locale: SupportedLocale): TranslationDictionary {
   return dictionaries[locale] ?? dictionaries.en ?? frMessages;
 }
 
-/**
- * Sélectionne le contenu métier multilingue (ex. fiche ou guide) selon la chaîne de repli explicite.
- */
 export function pickLocalizedContent<T extends { locale: SupportedLocale }>(
   items: readonly T[],
   requestedLocale: SupportedLocale

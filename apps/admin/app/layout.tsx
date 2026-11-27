@@ -5,7 +5,10 @@ import './globals.css';
 const ADMIN_NAV = [
   { href: '/dashboard', label: 'Tableau de bord KPI' },
   { href: '/listings', label: 'Catalogue & Traductions' },
+  { href: '/requests', label: 'Demandes & Affectations' },
   { href: '/verifications', label: 'File KYB & Vérification' },
+  { href: '/moderation', label: 'Modération & Avis' },
+  { href: '/guides', label: 'Guides Éditoriaux SEO' },
   { href: '/audit', label: 'RBAC & Journal d’Audit' }
 ] as const;
 

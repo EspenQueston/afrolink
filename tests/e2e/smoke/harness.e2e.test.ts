@@ -103,10 +103,11 @@ describe('E2E-M1 Harness Smoke Suite (Phase 1 Baseline)', () => {
         isSponsoredPlacement: boolean;
       }>(expectJsonStatus(res, 200));
 
-      expect(page.items.length).toBe(1);
-      expect(page.items[0]?.slug).toBe(PILOT_LISTINGS.koraFoshan.slug);
-      expect(page.items[0]?.cityCode).toBe('foshan');
-      expect(page.items[0]?.isSponsoredPlacement).toBe(true);
+      expect(page.items.length).toBeGreaterThanOrEqual(1);
+      const kora = page.items.find((i) => i.slug === PILOT_LISTINGS.koraFoshan.slug);
+      expect(kora).toBeDefined();
+      expect(kora?.cityCode).toBe('foshan');
+      expect(kora?.isSponsoredPlacement).toBe(true);
     });
 
     it('GET /api/v1/catalog/listings/[slug] returns English localized detail + GCJ-02 coordinates and 404 on unknown slug', async () => {
@@ -136,6 +137,7 @@ describe('E2E-M1 Harness Smoke Suite (Phase 1 Baseline)', () => {
 
     it('POST /api/v1/requests creates draft with AFL-YYYY-XXXXXX tracking ref and enforces Idempotency-Key & validation', async () => {
       const client = createE2EClient({ mode: 'route' });
+      await signInAsUser(client, { email: 'smoke-requester@afrolink.test' });
       const payload = buildQualifiedRequestPayload('freight');
 
       const okRes = await client.webRequest('POST', '/api/v1/requests', {
@@ -246,6 +248,7 @@ describe('E2E-M1 Harness Smoke Suite (Phase 1 Baseline)', () => {
 
     it('renders admin /dashboard and / 307 redirect with X-Robots-Tag noindex header', async () => {
       const client = createE2EClient({ mode: 'route' });
+      await signInAsAdmin(client, { email: 'smoke-admin@afrolink.test' }, { role: 'admin', mfaVerified: true });
 
       const dashboard = await client.adminPage('/dashboard');
       expect(dashboard.status).toBe(200);

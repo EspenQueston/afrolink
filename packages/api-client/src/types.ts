@@ -1,15 +1,33 @@
 import type {
+  AddTripItemInput,
   CatalogSearchQuery,
   CreateQualifiedRequestInput,
   CreateReportInput,
+  CreateSourcingTripInput,
   ListingPublicSummary,
-  SubmitRequestSharingConsentInput
+  PartnerAssignmentStatusUpdateInput,
+  RequestFeedbackInput,
+  SubmitRequestSharingConsentInput,
+  TransitionRequestInput,
+  UpdateProfileInput,
+  UpdateTripInput,
+  UpsertFavoriteInput,
+  VerifyContactRequestInput
 } from '@afrolink/schemas';
 
 export type CreateReportSchemaInput = CreateReportInput;
 export type {
+  AddTripItemInput,
   CatalogSearchQuery,
   CreateQualifiedRequestInput,
+  CreateSourcingTripInput,
   ListingPublicSummary,
-  SubmitRequestSharingConsentInput
+  PartnerAssignmentStatusUpdateInput,
+  RequestFeedbackInput,
+  SubmitRequestSharingConsentInput,
+  TransitionRequestInput,
+  UpdateProfileInput,
+  UpdateTripInput,
+  UpsertFavoriteInput,
+  VerifyContactRequestInput
 };

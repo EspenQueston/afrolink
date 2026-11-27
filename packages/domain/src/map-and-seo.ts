@@ -80,3 +80,34 @@ export function buildLocalBusinessJsonLd(
     priceRange: listing.priceBand ? priceRangeMap[listing.priceBand] : undefined
   };
 }
+
+/**
+ * Génère le balisage Schema.org `Article` pour les guides éditoriaux multilingues (`/guides/[slug]`).
+ */
+export function buildGuideArticleJsonLd(
+  guide: {
+    slug: string;
+    title: string;
+    excerpt: string;
+    locale: string;
+    publishedAt: string | null;
+    lastCheckedAt: string | null;
+  },
+  canonicalUrl: string
+): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    '@id': `${canonicalUrl}#article`,
+    headline: guide.title,
+    description: guide.excerpt,
+    inLanguage: guide.locale,
+    mainEntityOfPage: canonicalUrl,
+    datePublished: guide.publishedAt ?? undefined,
+    dateModified: guide.lastCheckedAt ?? guide.publishedAt ?? undefined,
+    publisher: {
+      '@type': 'Organization',
+      name: 'AfroLink'
+    }
+  };
+}

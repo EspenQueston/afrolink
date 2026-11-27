@@ -1,9 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
-import { queryPilotCatalog } from '@afrolink/database';
+import { createRepositories, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { catalogSearchQuerySchema } from '@afrolink/schemas';
-import { ListingSummaryCard } from '@afrolink/ui-web';
+import { CatalogClusterMap, EmptySearchState, ListingSummaryCard } from '@afrolink/ui-web';
 
 export default async function ExploreCorridorPage({
   params,
@@ -20,10 +20,21 @@ export default async function ExploreCorridorPage({
   const parsedFilter = catalogSearchQuerySchema.safeParse({
     q: typeof rawQuery.q === 'string' ? rawQuery.q : undefined,
     city: typeof rawQuery.city === 'string' ? rawQuery.city : undefined,
-    category: typeof rawQuery.category === 'string' ? rawQuery.category : undefined
+    district: typeof rawQuery.district === 'string' ? rawQuery.district : undefined,
+    category: typeof rawQuery.category === 'string' ? rawQuery.category : undefined,
+    languages: typeof rawQuery.languages === 'string' ? rawQuery.languages : undefined,
+    trustLevels: typeof rawQuery.trustLevels === 'string' ? rawQuery.trustLevels : undefined,
+    openNow: typeof rawQuery.openNow === 'string' ? rawQuery.openNow : undefined,
+    maxPriceBand: typeof rawQuery.maxPriceBand === 'string' ? rawQuery.maxPriceBand : undefined,
+    sortBy: typeof rawQuery.sortBy === 'string' ? rawQuery.sortBy : undefined
   });
 
-  const listings = queryPilotCatalog(parsedFilter.success ? parsedFilter.data : {}, locale);
+  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
+  const searchResult = repos.catalog.searchListings(
+    parsedFilter.success ? parsedFilter.data : {},
+    locale
+  );
+
   const categoryKeys = [
     'markets',
     'freight',
@@ -90,16 +101,23 @@ export default async function ExploreCorridorPage({
         </div>
       </section>
 
-      <section aria-label="Résultats vérifiés" className="grid gap-5 md:grid-cols-2">
-        {listings.map((listing) => (
-          <ListingSummaryCard
-            key={listing.id}
-            listing={listing}
-            locale={locale}
-            href={`/${locale}/places/${listing.slug}`}
-          />
-        ))}
-      </section>
+      {searchResult.items.length > 0 ? (
+        <>
+          <CatalogClusterMap clusters={searchResult.clusters} locale={locale} />
+          <section aria-label="Résultats vérifiés" className="grid gap-5 md:grid-cols-2">
+            {searchResult.items.map((listing) => (
+              <ListingSummaryCard
+                key={listing.id}
+                listing={listing}
+                locale={locale}
+                href={`/${locale}/places/${listing.slug}`}
+              />
+            ))}
+          </section>
+        </>
+      ) : (
+        <EmptySearchState locale={locale} reformulations={searchResult.reformulations} />
+      )}
     </div>
   );
 }

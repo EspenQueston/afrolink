@@ -1,12 +1,36 @@
 import { assertServerRuntime } from '@afrolink/config';
+import type { SupportedLocale } from '@afrolink/i18n';
+import type { CatalogSearchQuery } from '@afrolink/schemas';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
+import { createRepositories } from './repositories';
 
 assertServerRuntime('@afrolink/database');
 
+export { normalizeIdempotencyKey } from '@afrolink/utils';
 export * from './schema';
-export * from './catalog-repository';
+export * from './errors';
+export * from './seed-data';
+export * from './memory-store';
+export * from './repositories';
+
+export function queryPilotCatalog(
+  rawFilter: Partial<CatalogSearchQuery>,
+  locale: SupportedLocale = 'fr'
+) {
+  return createRepositories({ mode: 'memory', actor: null }).catalog.searchListings(
+    rawFilter,
+    locale
+  ).items;
+}
+
+export function getPilotListingBySlug(
+  slug: string,
+  locale: SupportedLocale = 'fr'
+) {
+  return createRepositories({ mode: 'memory', actor: null }).catalog.getBySlug(slug, locale);
+}
 
 let cachedDb: ReturnType<typeof drizzle<typeof schema>> | null = null;
 

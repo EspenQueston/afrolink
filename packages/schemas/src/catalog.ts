@@ -67,35 +67,72 @@ export const listingPublicSummarySchema = z.object({
 });
 export type ListingPublicSummary = z.infer<typeof listingPublicSummarySchema>;
 
-export const catalogSearchQuerySchema = cursorPaginationSchema.extend({
-  q: z.string().trim().max(120).optional(),
-  city: pilotCityCodeSchema.optional(),
-  district: z.string().trim().max(64).optional(),
-  category: initialCategoryKeySchema.optional(),
-  languages: z.array(appLocaleSchema).optional(),
-  trustLevels: z.array(trustLevelSchema).optional(),
-  openNow: z.coerce.boolean().optional(),
-  maxPriceBand: z.coerce.number().int().min(1).max(4).optional(),
-  lat: z.coerce.number().min(-90).max(90).optional(),
-  lng: z.coerce.number().min(-180).max(180).optional(),
-  radiusMeters: z.coerce.number().int().min(200).max(50000).default(10000),
-  sortBy: z.enum(['relevance', 'proximity', 'popular_useful', 'recently_checked']).default('relevance')
-});
+export const catalogSearchQuerySchema = cursorPaginationSchema
+  .extend({
+    q: z.string().trim().max(120).optional(),
+    city: pilotCityCodeSchema.optional(),
+    district: z.string().trim().max(64).optional(),
+    category: initialCategoryKeySchema.optional(),
+    languages: z
+      .union([
+        z.array(appLocaleSchema),
+        z.string().transform((val) =>
+          val
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        )
+      ])
+      .pipe(z.array(appLocaleSchema))
+      .optional(),
+    trustLevels: z
+      .union([
+        z.array(trustLevelSchema),
+        z.string().transform((val) =>
+          val
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        )
+      ])
+      .pipe(z.array(trustLevelSchema))
+      .optional(),
+    openNow: z
+      .union([
+        z.boolean(),
+        z.enum(['true', 'false']).transform((v) => v === 'true')
+      ])
+      .optional(),
+    maxPriceBand: z.coerce.number().int().min(1).max(4).optional(),
+    lat: z.coerce.number().min(-90).max(90).optional(),
+    lng: z.coerce.number().min(-180).max(180).optional(),
+    radiusMeters: z.coerce.number().int().min(200).max(50000).default(10000),
+    sortBy: z.enum(['relevance', 'proximity', 'popular_useful', 'recently_checked']).default('relevance')
+  })
+  .refine((data) => (data.lat === undefined) === (data.lng === undefined), {
+    message: 'Both lat and lng must be provided together.',
+    path: ['lat']
+  });
 export type CatalogSearchQuery = z.infer<typeof catalogSearchQuerySchema>;
 
-export const createSourcingTripSchema = z.object({
-  title: z.string().trim().min(3).max(120),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  items: z
-    .array(
-      z.object({
-        listingId: z.string().uuid(),
-        sortOrder: z.number().int().min(0),
-        privateNote: z.string().max(500).optional()
-      })
-    )
-    .max(50)
-    .default([])
-});
+export const createSourcingTripSchema = z
+  .object({
+    title: z.string().trim().min(3).max(120),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    items: z
+      .array(
+        z.object({
+          listingId: z.string().uuid(),
+          sortOrder: z.number().int().min(0),
+          privateNote: z.string().max(500).optional()
+        })
+      )
+      .max(50)
+      .default([])
+  })
+  .refine((data) => !data.startDate || !data.endDate || data.startDate <= data.endDate, {
+    message: 'startDate must be on or before endDate.',
+    path: ['endDate']
+  });
 export type CreateSourcingTripInput = z.infer<typeof createSourcingTripSchema>;

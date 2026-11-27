@@ -614,7 +614,8 @@ describe('F4/F18a: Partner Claims, Partner Hub & Idempotent Credit Ledger', () =
         email: `hub-blocked-${crypto.randomUUID()}@e2e.afrolink.test`,
         organizationId: PILOT_ORG_IDS.sahelPearl,
         role: 'owner',
-        isBlocked: true
+        isBlocked: true,
+        mode: 'cookie'
       });
 
       const blockedAssignments = await blockedPartner.webRequest(

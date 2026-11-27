@@ -1,63 +1,192 @@
 openapi: 3.1.0
 info:
-  title: AfroLink Core API
-  version: 0.1.0
-  description: Contrat OpenAPI v1 synchronisé avec @afrolink/schemas (Zod).
+  title: AfroLink Phase 2 MVP Core & Admin API
+  version: 0.2.0
+  description: Contrats REST complets `/api/v1/*` et `/api/admin/*` synchronisés avec `@afrolink/schemas` (Zod).
 paths:
   /api/v1/catalog/listings:
     get:
-      summary: Recherche et filtrage des fiches vérifiées (Guangzhou & Foshan)
-      parameters:
-        - in: query
-          name: locale
-          schema:
-            type: string
-            enum: [fr, en]
-        - in: query
-          name: city
-          schema:
-            type: string
-            enum: [guangzhou, foshan]
-        - in: query
-          name: category
-          schema:
-            type: string
-        - in: query
-          name: q
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Liste paginée de fiches publiques
+      summary: Recherche plein texte, filtres multi-facettes, 4 tris, proximité PostGIS et clusters
+  /api/v1/catalog/autocomplete:
+    get:
+      summary: Autocomplétion contrôlée (fiches, alias, tags)
   /api/v1/catalog/listings/{slug}:
     get:
-      summary: Détail d'une fiche par slug
-      parameters:
-        - in: path
-          name: slug
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Détail public de la fiche
-        '404':
-          description: Fiche introuvable
-  /api/v1/requests:
+      summary: Détail public complet (contacts, horaires Asia/Shanghai, liens Amap/Apple/Google, signaux de confiance, avis publiés)
+  /api/v1/listings/{slug}/reviews:
+    get:
+      summary: Liste des avis publiés (et avis de l'auteur authentifié)
     post:
-      summary: Création d'un brouillon de demande qualifiée
-      parameters:
-        - in: header
-          name: Idempotency-Key
-          required: true
-          schema:
-            type: string
-            minLength: 12
-            maxLength: 128
-      responses:
-        '201':
-          description: Demande créée avec référence de suivi AFL-YYYY-XXXXXX
-        '400':
-          description: Clé d'idempotence absente ou invalide
-        '422':
-          description: Validation métier Zod échouée
+      summary: Dépôt d'un avis adossé à une interaction traçable éligible (statut pending_moderation)
+  /api/v1/reports:
+    post:
+      summary: Signalement d'une fiche, avis, guide ou partenaire
+  /api/v1/auth/session:
+    post:
+      summary: Création d'une session signée HMAC (`afrolink_session`)
+    delete:
+      summary: Déconnexion et révocation du cookie de session
+  /api/v1/me:
+    get:
+      summary: Profil utilisateur authentifié
+    patch:
+      summary: Mise à jour idempotente des préférences profil
+  /api/v1/me/delete:
+    post:
+      summary: Suppression et anonymisation PIPL/RGPD du compte (cascade favoris et liens partagés)
+  /api/v1/consents:
+    get:
+      summary: Historique des consentements versionnés de l'utilisateur
+    post:
+      summary: Enregistrement d'un consentement versionné
+  /api/v1/favorites:
+    get:
+      summary: Liste des favoris filtrable par collectionName
+    post:
+      summary: Ajout ou déplacement d'un favori dans une liste
+    delete:
+      summary: Retrait d'un favori
+  /api/v1/trips:
+    get:
+      summary: Liste des parcours Sourcing Trip de l'utilisateur
+    post:
+      summary: Création d'un parcours Sourcing Trip
+  /api/v1/trips/{id}:
+    get:
+      summary: Détail propriétaire d'un parcours (incluant notes privées)
+    patch:
+      summary: Mise à jour / activation ou révocation du partage en lecture seule
+    delete:
+      summary: Suppression du parcours
+  /api/v1/trips/{id}/items:
+    post:
+      summary: Ajout d'une étape au parcours
+  /api/v1/trips/{id}/reorder:
+    patch:
+      summary: Réordonnancement des étapes du parcours
+  /api/v1/trips/share/{token}:
+    get:
+      summary: Vue publique en lecture seule strictement expurgée des notes privées et PII
+  /api/v1/trips/{id}/offline:
+    get:
+      summary: Paquet JSON hors connexion (adresses chinoises, coordonnées, statuts de confiance)
+  /api/v1/requests:
+    get:
+      summary: Liste des demandes qualifiées de l'utilisateur
+    post:
+      summary: Création idempotente d'un brouillon de demande (6 verticales discriminées)
+  /api/v1/requests/{id}:
+    get:
+      summary: Détail d'une demande qualifiée, historique d'événements et retours étape 10
+  /api/v1/requests/{id}/verify-contact:
+    post:
+      summary: Envoi et confirmation OTP de vérification du contact (draft -> contact_verified)
+  /api/v1/requests/{id}/consent:
+    post:
+      summary: Enregistrement du consentement versionné SHA-256 (max 2 partenaires)
+  /api/v1/requests/{id}/transition:
+    post:
+      summary: Transition contrôlée sur l'automate en 10 états
+  /api/v1/requests/{id}/feedback:
+    post:
+      summary: Retour utilisateur ou partenaire en étape 10
+  /api/v1/claims:
+    post:
+      summary: Revendication partenaire d'une fiche non revendiquée (numéro chiffré AES-256-GCM)
+  /api/v1/partner/assignments:
+    get:
+      summary: Demandes reçues (coordonnées masquées avant acceptation, révélées avec [Ref: AFL-...] après)
+  /api/v1/partner/assignments/{id}/accept:
+    post:
+      summary: Acceptation avec débit atomique et idempotent du portefeuille de crédits
+  /api/v1/partner/assignments/{id}/decline:
+    post:
+      summary: Refus sans débit de crédits
+  /api/v1/partner/assignments/{id}/status:
+    post:
+      summary: Progression du statut commercial (contacted -> quoted -> won/lost)
+  /api/v1/partner/credits:
+    get:
+      summary: Solde et registre immuable des crédits de l'organisation
+  /api/v1/partner/metrics:
+    get:
+      summary: Indicateurs commerciaux partenaire
+  /api/v1/partner/listings:
+    get:
+      summary: Fiches rattachées à l'organisation partenaire
+    patch:
+      summary: Proposition de mise à jour d'une fiche appartenant à l'organisation
+  /api/v1/guides:
+    get:
+      summary: Guides éditoriaux publiés par langue et ville
+  /api/v1/guides/{slug}:
+    get:
+      summary: Détail localisé d'un guide publié
+  /api/v1/notifications:
+    get:
+      summary: Notifications de l'utilisateur authentifié
+    patch:
+      summary: Marquage comme lues
+  /api/v1/analytics/events:
+    post:
+      summary: Ingestion d'événements produit pseudonymisés conformes PIPL
+  /api/admin/auth/session:
+    post:
+      summary: Connexion staff (aal1)
+    delete:
+      summary: Déconnexion staff
+  /api/admin/auth/mfa:
+    post:
+      summary: Vérification MFA forte élevant la session au niveau aal2
+  /api/admin/listings:
+    get:
+      summary: Liste paginée back-office du catalogue
+    post:
+      summary: Création d'une fiche brouillon multilingue
+  /api/admin/listings/{id}:
+    patch:
+      summary: Édition d'une fiche et de sa matrice de traductions FR/EN/PT/ZH-CN
+  /api/admin/listings/{id}/status:
+    post:
+      summary: Publication, suspension, expiration ou archivage sans accès direct DB
+  /api/admin/requests:
+    get:
+      summary: Liste filtrable des demandes qualifiées
+  /api/admin/requests/{id}/assign:
+    post:
+      summary: Affectation à 1 ou 2 partenaires éligibles (indépendamment du sponsoring)
+  /api/admin/requests/{id}/invalidate-refund:
+    post:
+      summary: Invalidation objective et restitution idempotente des crédits
+  /api/admin/verifications:
+    get:
+      summary: File KYB et revendications en attente
+  /api/admin/verifications/{caseId}/decide:
+    post:
+      summary: Décision de vérification graduée avec date d'expiration et audit
+  /api/admin/verifications/documents/{docId}/signed-url:
+    get:
+      summary: URL signée éphémère (<= 120s) pour preuve privée KYB + audit
+  /api/admin/moderation:
+    get:
+      summary: File des signalements et avis en attente de modération
+  /api/admin/moderation/decide:
+    post:
+      summary: Décision de modération (approbation/rejet avis, résolution signalement, suspension)
+  /api/admin/guides:
+    get:
+      summary: Liste CMS des guides
+    post:
+      summary: Création d'un guide éditorial multilingue
+  /api/admin/guides/{slug}:
+    patch:
+      summary: Mise à jour/publication d'un guide éditorial
+  /api/admin/credits/topup:
+    post:
+      summary: Rechargement idempotent B2B du portefeuille partenaire + audit
+  /api/admin/audit:
+    get:
+      summary: Consultation paginée du journal d'audit append-only
+  /api/admin/roles:
+    post:
+      summary: Attribution ou révocation nominative d'un rôle staff

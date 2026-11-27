@@ -217,6 +217,10 @@ export async function signInAsUser(
 
     if (res.ok) {
       const cookieVal = client.cookieJar.get(SESSION_COOKIE_NAME) ?? null;
+      if (cookieVal) {
+        // Mirror across localhost origins (RFC 6265 cookies are host-scoped, not port-scoped)
+        applySessionCookie(client, cookieVal);
+      }
       return {
         client,
         actor: actorPayload,
@@ -278,6 +282,10 @@ export async function signInAsPartner(
 
     if (res.ok) {
       const cookieVal = client.cookieJar.get(SESSION_COOKIE_NAME) ?? null;
+      if (cookieVal) {
+        // Mirror across localhost origins (RFC 6265 cookies are host-scoped, not port-scoped)
+        applySessionCookie(client, cookieVal);
+      }
       return {
         client,
         actor: actorPayload,
@@ -347,6 +355,10 @@ export async function signInAsAdmin(
         }
       }
       const cookieVal = client.cookieJar.get(SESSION_COOKIE_NAME) ?? null;
+      if (cookieVal) {
+        // Mirror across localhost origins (RFC 6265 cookies are host-scoped, not port-scoped)
+        applySessionCookie(client, cookieVal);
+      }
       return {
         client,
         actor: actorPayload,
