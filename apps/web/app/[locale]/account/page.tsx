@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@afrolink/auth';
 import { createRepositories, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
+import { AccountInteractivePanel } from '@/components/account-interactive-panel';
 
 export default async function AccountPage({
   params
@@ -31,19 +32,25 @@ export default async function AccountPage({
   }
 
   return (
-    <section className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-slate-200 bg-white p-8">
-      <h1 className="text-2xl font-extrabold text-slate-900">{dict.nav.account}</h1>
-      <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-800">
-        <p className="font-semibold">{profile.displayName}</p>
-        <p className="text-slate-600">{profile.email}</p>
-        <p className="text-xs text-slate-500">
-          Canal préféré : {profile.preferredChannel} · Langue : {profile.preferredLocale}
-        </p>
+    <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+      <div>
+        <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">{dict.nav.account}</h1>
+        <div className="mt-3 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-800 sm:text-sm">
+          <p className="font-bold">{profile.displayName}</p>
+          <p className="text-slate-600">{profile.email}</p>
+        </div>
       </div>
-      <p className="text-sm text-slate-600">
-        Gérez vos préférences de langue, votre canal préféré (WhatsApp, WeChat, téléphone, e-mail),
-        vos consentements versionnés ou demandez la suppression et l’anonymisation de votre compte.
-      </p>
+
+      <AccountInteractivePanel
+        locale={locale}
+        initialProfile={{
+          displayName: profile.displayName,
+          email: profile.email,
+          preferredLocale: profile.preferredLocale,
+          preferredChannel: profile.preferredChannel,
+          countryCode: profile.countryCode
+        }}
+      />
     </section>
   );
 }

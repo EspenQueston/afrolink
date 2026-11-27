@@ -1,12 +1,12 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
 import { createRepositories, resolveExecutionMode } from '@afrolink/database';
 import { buildLocalBusinessJsonLd } from '@afrolink/domain';
 import { formatLocalizedDate, getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
+import { PlaceInteractiveActions } from '@/components/place-interactive-actions';
 
 export async function generateMetadata({
   params
@@ -54,10 +54,11 @@ export default async function PlaceDetailPage({
   const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
   const canonicalUrl = `${baseUrl}/${locale}/places/${listing.slug}`;
   const jsonLd = buildLocalBusinessJsonLd(listing, canonicalUrl);
-  const mapLinks = listing.externalMapLinks;
   const sampleTrackingRef = generateTrackingReference('AFL');
   const primaryWhatsApp =
     listing.contacts.find((c) => c.channel === 'whatsapp')?.displayValue ?? '+8613800138000';
+  const wechatHandle =
+    listing.contacts.find((c) => c.channel === 'wechat')?.displayValue ?? null;
   const whatsappUrl = buildTrackedWhatsAppUrl(
     primaryWhatsApp,
     sampleTrackingRef,
@@ -65,96 +66,82 @@ export default async function PlaceDetailPage({
   );
 
   return (
-    <article className="space-y-6">
+    <article className="space-y-4 sm:space-y-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
-          {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
-          {listing.lastCheckedAt ? (
-            <span className="text-xs text-slate-500">
-              {dict.common.lastCheckedPrefix}{' '}
-              {formatLocalizedDate(listing.lastCheckedAt, locale)}
+      <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
+            {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                listing.isOpenNow
+                  ? 'bg-emerald-50 text-emerald-800'
+                  : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {listing.isOpenNow ? dict.common.openNow : dict.common.closedNow}
             </span>
-          ) : null}
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-            {listing.isOpenNow ? dict.common.openNow : dict.common.closedNow}
-          </span>
+            {listing.lastCheckedAt ? (
+              <span className="text-[11px] text-slate-500">
+                {dict.common.lastCheckedPrefix}{' '}
+                {formatLocalizedDate(listing.lastCheckedAt, locale)}
+              </span>
+            ) : null}
+          </div>
+
+          <h1 className="mt-2.5 text-xl font-extrabold text-slate-950 sm:text-3xl">
+            {listing.title}
+          </h1>
+          <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">
+            {listing.officialName} · {listing.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'} (
+            {listing.districtName})
+          </p>
+
+          <p className="mt-3 text-xs leading-relaxed text-slate-700 sm:text-base">
+            {listing.description}
+          </p>
         </div>
 
-        <h1 className="mt-3 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-          {listing.title}
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          {listing.officialName} · {listing.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'} (
-          {listing.districtName})
-        </p>
+        <DriverAddressCard
+          addressZh={listing.addressZh}
+          addressTranslated={listing.addressTranslated}
+          nearestMetroOrLandmark={listing.nearestMetroOrLandmark}
+          locale={locale}
+        />
 
-        <p className="mt-4 text-base leading-relaxed text-slate-700">{listing.description}</p>
+        <PlaceInteractiveActions
+          locale={locale}
+          listingId={listing.id}
+          slug={listing.slug}
+          title={listing.title}
+          addressZh={listing.addressZh}
+          addressTranslated={listing.addressTranslated}
+          whatsappUrl={whatsappUrl}
+          wechatHandle={wechatHandle}
+          trackingRef={sampleTrackingRef}
+          mapLinks={listing.externalMapLinks}
+        />
 
-        <div className="mt-6">
-          <DriverAddressCard
-            addressZh={listing.addressZh}
-            addressTranslated={listing.addressTranslated}
-            nearestMetroOrLandmark={listing.nearestMetroOrLandmark}
-            locale={locale}
-          />
-        </div>
-
-        <div className="mt-6 flex flex-wrap gap-3">
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
-          >
-            WhatsApp ({sampleTrackingRef})
-          </a>
-          <Link
-            href={`/${locale}/request`}
-            className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400"
-          >
-            {dict.requests.ctaTitle}
-          </Link>
-          <a
-            href={mapLinks.amapGaodeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Ouvrir dans Amap (高德地图)
-          </a>
-          <a
-            href={mapLinks.appleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Apple Plans
-          </a>
-          <a
-            href={mapLinks.googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Google Maps
-          </a>
-        </div>
-
-        <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500">
-          <span>{dict.common.reportListing}</span>
-          <Link
-            href={`/${locale}/claim/${listing.slug}`}
-            className="font-semibold text-emerald-800 hover:underline"
-          >
-            {locale === 'fr' ? 'Revendiquer cette fiche' : 'Claim this listing'}
-          </Link>
-        </div>
+        {listing.reviews.length > 0 ? (
+          <section className="space-y-2 border-t border-slate-100 pt-4">
+            <h2 className="text-sm font-extrabold text-slate-900">
+              Avis vérifiés ({listing.reviews.length})
+            </h2>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {listing.reviews.map((r) => (
+                <div key={r.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
+                  <p className="font-bold text-amber-600">{r.overallRating ?? 5} ★ · Interaction vérifiée</p>
+                  <p className="mt-1 text-slate-700">{r.comment}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
       </div>
     </article>
   );

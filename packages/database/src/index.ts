@@ -9,6 +9,7 @@ import { createRepositories } from './repositories';
 assertServerRuntime('@afrolink/database');
 
 export { normalizeIdempotencyKey } from '@afrolink/utils';
+export * from './supabase-bridge';
 export * from './schema';
 export * from './errors';
 export * from './seed-data';
