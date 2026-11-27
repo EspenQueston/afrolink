@@ -406,10 +406,11 @@ importers:
         version: 5.9.3
 
   packages/utils:
-    devDependencies:
+    dependencies:
       '@afrolink/config':
         specifier: workspace:*
         version: link:../config
+    devDependencies:
       '@types/node':
         specifier: ^22.13.9
         version: 22.20.7

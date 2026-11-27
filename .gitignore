@@ -16,9 +16,10 @@ web-build/
 .env.*
 !.env.example
 
-# Supabase local runtime
+# Supabase local runtime & local DB backups
 supabase/.branches/
 supabase/.temp/
+backups/
 
 # OS & IDE
 .DS_Store

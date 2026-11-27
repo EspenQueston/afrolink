@@ -1,3 +1,7 @@
+import { buildTrackedWhatsAppUrl } from './channels';
+
+export { buildTrackedWhatsAppUrl };
+
 /**
  * Génère un identifiant de suivi AfroLink lisible à insérer dans les messages
  * préremplis WhatsApp / WeChat / e-mail (ex: AFL-2026-9K4P2).
@@ -24,13 +28,4 @@ export function normalizeIdempotencyKey(rawKey: string | null | undefined): stri
     );
   }
   return trimmed;
-}
-
-/**
- * Construit un lien externe WhatsApp avec identifiant de suivi AfroLink injecté.
- */
-export function buildTrackedWhatsAppUrl(phoneE164: string, trackingRef: string, introText: string): string {
-  const digits = phoneE164.replace(/[^\d]/g, '');
-  const message = `${introText} [Ref: ${trackingRef}]`;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }

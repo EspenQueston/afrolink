@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../packages/config/tsconfig/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node", "vitest/globals"],
+    "baseUrl": ".",
+    "paths": {
+      "@afrolink/config": ["../../packages/config/src/index.ts"],
+      "@afrolink/config/*": ["../../packages/config/src/*"],
+      "@afrolink/utils": ["../../packages/utils/src/index.ts"],
+      "@afrolink/i18n": ["../../packages/i18n/src/index.ts"],
+      "@afrolink/schemas": ["../../packages/schemas/src/index.ts"],
+      "@afrolink/domain": ["../../packages/domain/src/index.ts"],
+      "@afrolink/observability": ["../../packages/observability/src/index.ts"],
+      "@afrolink/auth": ["../../packages/auth/src/index.ts"],
+      "@afrolink/api-client": ["../../packages/api-client/src/index.ts"],
+      "@afrolink/database": ["../../packages/database/src/index.ts"],
+      "@afrolink/database/schema": ["../../packages/database/src/schema.ts"],
+      "@afrolink/ui-web": ["../../packages/ui-web/src/index.tsx"],
+      "@afrolink/ui-mobile": ["../../packages/ui-mobile/src/index.tsx"],
+      "react": ["../../apps/web/node_modules/@types/react/index.d.ts"],
+      "react/*": ["../../apps/web/node_modules/@types/react/*"],
+      "react-dom": ["../../apps/web/node_modules/@types/react-dom/index.d.ts"],
+      "react-dom/*": ["../../apps/web/node_modules/@types/react-dom/*"],
+      "next": ["../../apps/web/node_modules/next/index.d.ts"],
+      "next/*": ["../../apps/web/node_modules/next/*"]
+    }
+  },
+  "include": ["./**/*.ts", "./**/*.tsx"],
+  "exclude": ["node_modules"]
+}

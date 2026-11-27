@@ -1,3 +1,6 @@
 export * from './coordinates';
-export * from './idempotency';
+export { generateTrackingReference, normalizeIdempotencyKey } from './idempotency';
 export * from './privacy';
+export * from './consent';
+export * from './channels';
+export * from './cursor';

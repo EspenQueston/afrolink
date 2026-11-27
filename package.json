@@ -11,10 +11,15 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck",
+    "typecheck": "turbo run typecheck && pnpm typecheck:e2e",
+    "typecheck:e2e": "tsc -p tests/e2e/tsconfig.json --noEmit",
     "test": "vitest run",
+    "test:e2e": "vitest run --config tests/e2e/vitest.e2e.config.ts",
     "test:watch": "vitest",
     "db:generate": "pnpm --filter @afrolink/database db:generate",
+    "db:backup": "node scripts/db-backup.mjs",
+    "db:restore": "node scripts/db-restore.mjs",
+    "db:rollback": "node scripts/db-rollback.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,md,json}\""
   },
   "devDependencies": {
