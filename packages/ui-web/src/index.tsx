@@ -1,7 +1,297 @@
 import React from 'react';
 import { designTokens } from '@afrolink/config';
-import { formatLocalizedDate, getDictionary, type SupportedLocale } from '@afrolink/i18n';
+import { getDictionary, type SupportedLocale } from '@afrolink/i18n';
 import type { ListingPublicSummary, TrustLevel } from '@afrolink/schemas';
+
+export type IconName =
+  | 'markets'
+  | 'freight'
+  | 'sourcing'
+  | 'interpreters'
+  | 'hotels'
+  | 'offices'
+  | 'restaurants'
+  | 'business_services'
+  | 'search'
+  | 'map'
+  | 'grid'
+  | 'heart'
+  | 'heartFilled'
+  | 'bell'
+  | 'phone'
+  | 'compass'
+  | 'book'
+  | 'plus'
+  | 'user'
+  | 'briefcase'
+  | 'car'
+  | 'check'
+  | 'clock'
+  | 'pin'
+  | 'wifiOff'
+  | 'arrowLeft'
+  | 'external';
+
+export function Icon({
+  name,
+  className = 'h-4 w-4'
+}: {
+  name: IconName;
+  className?: string;
+}) {
+  const base = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    className,
+    'aria-hidden': true as const
+  };
+
+  switch (name) {
+    case 'markets':
+      return (
+        <svg {...base}>
+          <path d="M3 9l1.5-5h15L21 9" />
+          <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+          <path d="M5 12v8h14v-8" />
+        </svg>
+      );
+    case 'freight':
+      return (
+        <svg {...base}>
+          <path d="M2 20c2 0 3-1 5-1s3 1 5 1 3-1 5-1 3 1 5 1" />
+          <path d="M4 16l-1-5h18l-1 5" />
+          <path d="M7 11V6h10v5" />
+          <path d="M12 6V3" />
+        </svg>
+      );
+    case 'sourcing':
+      return (
+        <svg {...base}>
+          <path d="M12 2L3 7l9 5 9-5-9-5z" />
+          <path d="M3 17l9 5 9-5" />
+          <path d="M3 12l9 5 9-5" />
+        </svg>
+      );
+    case 'interpreters':
+      return (
+        <svg {...base}>
+          <path d="M4 5h7" />
+          <path d="M7.5 3v2" />
+          <path d="M5 12c2.5-1.5 4-4 4.5-7" />
+          <path d="M6 8c1 1.5 2.5 3 4 4" />
+          <path d="M13 20l4-10 4 10" />
+          <path d="M14.5 16.5h5" />
+        </svg>
+      );
+    case 'hotels':
+      return (
+        <svg {...base}>
+          <path d="M3 20V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14" />
+          <path d="M3 15h18" />
+          <path d="M7 11h3" />
+          <path d="M14 11h3" />
+        </svg>
+      );
+    case 'offices':
+      return (
+        <svg {...base}>
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1" />
+        </svg>
+      );
+    case 'restaurants':
+      return (
+        <svg {...base}>
+          <path d="M7 3v8a2 2 0 0 0 2 2v8" />
+          <path d="M5 3v5m4-5v5" />
+          <path d="M16 3v18" />
+          <path d="M16 3c2.5 0 4 2.5 4 6s-1.5 5-4 5" />
+        </svg>
+      );
+    case 'business_services':
+      return (
+        <svg {...base}>
+          <rect x="3" y="7" width="18" height="13" rx="2" />
+          <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          <path d="M3 12h18" />
+        </svg>
+      );
+    case 'search':
+      return (
+        <svg {...base}>
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+      );
+    case 'map':
+      return (
+        <svg {...base}>
+          <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z" />
+          <path d="M9 4v14m6-12v14" />
+        </svg>
+      );
+    case 'grid':
+      return (
+        <svg {...base}>
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      );
+    case 'heart':
+      return (
+        <svg {...base}>
+          <path d="M12 20s-7-4.5-9-8.5C1.5 8 4 5 7 5c1.8 0 3.3 1 5 2.8C13.7 6 15.2 5 17 5c3 0 5.5 3 4 6.5-2 4-9 8.5-9 8.5z" />
+        </svg>
+      );
+    case 'heartFilled':
+      return (
+        <svg {...base} fill="currentColor">
+          <path d="M12 20s-7-4.5-9-8.5C1.5 8 4 5 7 5c1.8 0 3.3 1 5 2.8C13.7 6 15.2 5 17 5c3 0 5.5 3 4 6.5-2 4-9 8.5-9 8.5z" />
+        </svg>
+      );
+    case 'bell':
+      return (
+        <svg {...base}>
+          <path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6" />
+          <path d="M10 19a2 2 0 0 0 4 0" />
+        </svg>
+      );
+    case 'phone':
+      return (
+        <svg {...base}>
+          <rect x="6" y="2" width="12" height="20" rx="2.5" />
+          <path d="M11 18h2" />
+        </svg>
+      );
+    case 'compass':
+      return (
+        <svg {...base}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M15.5 8.5l-2 5-5 2 2-5 5-2z" />
+        </svg>
+      );
+    case 'book':
+      return (
+        <svg {...base}>
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5v-12z" />
+          <path d="M8 7h8M8 11h5" />
+        </svg>
+      );
+    case 'plus':
+      return (
+        <svg {...base}>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      );
+    case 'user':
+      return (
+        <svg {...base}>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" />
+        </svg>
+      );
+    case 'briefcase':
+      return (
+        <svg {...base}>
+          <rect x="3" y="7" width="18" height="13" rx="2" />
+          <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+        </svg>
+      );
+    case 'car':
+      return (
+        <svg {...base}>
+          <path d="M5 11l2-5h10l2 5" />
+          <rect x="3" y="11" width="18" height="6" rx="2" />
+          <circle cx="7.5" cy="17" r="1.5" />
+          <circle cx="16.5" cy="17" r="1.5" />
+        </svg>
+      );
+    case 'check':
+      return (
+        <svg {...base}>
+          <path d="M5 13l4 4L19 7" />
+        </svg>
+      );
+    case 'clock':
+      return (
+        <svg {...base}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      );
+    case 'pin':
+      return (
+        <svg {...base}>
+          <path d="M12 21s-6-5.5-6-10a6 6 0 1 1 12 0c0 4.5-6 10-6 10z" />
+          <circle cx="12" cy="11" r="2" />
+        </svg>
+      );
+    case 'wifiOff':
+      return (
+        <svg {...base}>
+          <path d="M2 2l20 20" />
+          <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+          <path d="M5 12.5a10 10 0 0 1 5.2-2.4" />
+          <path d="M15.8 10.6a10 10 0 0 1 3.2 1.9" />
+        </svg>
+      );
+    case 'arrowLeft':
+      return (
+        <svg {...base}>
+          <path d="M19 12H5m6-6l-6 6 6 6" />
+        </svg>
+      );
+    case 'external':
+      return (
+        <svg {...base}>
+          <path d="M14 4h6v6M10 14L20 4M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6" />
+        </svg>
+      );
+  }
+}
+
+export function categoryToIcon(categoryKey: string): IconName {
+  switch (categoryKey) {
+    case 'markets':
+    case 'freight':
+    case 'sourcing':
+    case 'interpreters':
+    case 'hotels':
+    case 'offices':
+    case 'restaurants':
+    case 'business_services':
+      return categoryKey;
+    default:
+      return 'markets';
+  }
+}
+
+const COMPACT_TRUST: Record<'fr' | 'en', Record<TrustLevel, string>> = {
+  fr: {
+    unclaimed: 'Public',
+    claimed: 'Revendiqué',
+    identity_checked: 'Vérifié',
+    location_checked: 'Sur site',
+    performance_observed: 'Top fiable',
+    expired: 'À revoir',
+    suspended: 'Suspendu'
+  },
+  en: {
+    unclaimed: 'Public',
+    claimed: 'Claimed',
+    identity_checked: 'Verified',
+    location_checked: 'Site checked',
+    performance_observed: 'Top rated',
+    expired: 'Expired',
+    suspended: 'Suspended'
+  }
+};
 
 export function TrustBadge({
   trustLevel,
@@ -14,6 +304,8 @@ export function TrustBadge({
 }) {
   const dict = getDictionary(locale);
   const palette = designTokens.colors.trust[trustLevel];
+  const shortTable = locale === 'en' ? COMPACT_TRUST.en : COMPACT_TRUST.fr;
+  const label = compact ? shortTable[trustLevel] : dict.trust[trustLevel];
   return (
     <span
       style={{
@@ -22,13 +314,11 @@ export function TrustBadge({
         borderColor: palette.border
       }}
       className={`inline-flex max-w-full items-center gap-1 truncate rounded-full border font-semibold ${
-        compact
-          ? 'px-1.5 py-0.5 text-[10px] sm:px-2.5 sm:text-xs'
-          : 'px-2.5 py-0.5 text-xs'
+        compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-xs'
       }`}
     >
       <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
-      <span className="truncate">{dict.trust[trustLevel]}</span>
+      <span className="truncate">{label}</span>
     </span>
   );
 }
@@ -39,7 +329,7 @@ export function SponsoredBadge({ locale = 'fr' }: { locale?: SupportedLocale }) 
   return (
     <span
       style={{ backgroundColor: bg, color: fg, borderColor: border }}
-      className="inline-flex items-center rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider sm:px-2 sm:text-[10px]"
+      className="inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider"
     >
       {dict.common.sponsoredLabel}
     </span>
@@ -61,21 +351,20 @@ export function DriverAddressCard({
   return (
     <section
       aria-label={dict.common.showToDriver}
-      className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-slate-50 to-emerald-50/40 p-3.5 sm:p-5"
+      className="rounded-2xl border border-[#E4E7E4] bg-[#F5F6F4] p-4 sm:p-5"
     >
-      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-        {dict.common.showToDriver}
-      </p>
-      <p
-        lang="zh-CN"
-        className="mt-1.5 text-lg font-extrabold tracking-wide text-slate-950 sm:text-2xl"
-      >
+      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#064E3B]">
+        <Icon name="car" className="h-3.5 w-3.5" />
+        <span>{dict.common.showToDriver}</span>
+      </div>
+      <p lang="zh-CN" className="mt-2 text-lg font-extrabold tracking-wide text-[#0F172A] sm:text-2xl">
         {addressZh}
       </p>
-      <p className="mt-1 text-xs text-slate-700 sm:text-sm">{addressTranslated}</p>
+      <p className="mt-1 text-xs text-slate-600 sm:text-sm">{addressTranslated}</p>
       {nearestMetroOrLandmark ? (
-        <p className="mt-1.5 inline-flex items-center rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900">
-          {nearestMetroOrLandmark}
+        <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B] ring-1 ring-[#E4E7E4]">
+          <Icon name="pin" className="h-3 w-3" />
+          <span>{nearestMetroOrLandmark}</span>
         </p>
       ) : null}
     </section>
@@ -107,65 +396,44 @@ export function CatalogClusterMap({
   activeClusterId?: string | null;
   onSelectCluster?: (clusterId: string) => void;
 }) {
-  // Project Guangzhou–Foshan bounding box (lat 22.90..23.25, lng 113.02..113.42) onto SVG canvas
   const projectPoint = (lat: number, lng: number) => {
     const x = Math.min(92, Math.max(8, ((lng - 113.02) / (113.42 - 113.02)) * 84 + 8));
-    const y = Math.min(86, Math.max(14, (1 - (lat - 22.9) / (23.25 - 22.9)) * 72 + 14));
+    const y = Math.min(84, Math.max(16, (1 - (lat - 22.9) / (23.25 - 22.9)) * 68 + 16));
     return { x, y };
   };
 
   return (
     <section
       role="region"
-      aria-label={
-        locale === 'en'
-          ? 'Synchronized Guangzhou & Foshan cluster map'
-          : 'Carte synchronisée Guangzhou et Foshan'
-      }
+      aria-label={locale === 'en' ? 'Guangzhou & Foshan map' : 'Carte Guangzhou & Foshan'}
       data-testid="catalog-map"
-      className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm"
+      className="overflow-hidden rounded-2xl border border-[#E4E7E4] bg-white"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5 sm:px-5 sm:py-3">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-600" />
-          <h2 className="text-xs font-bold uppercase tracking-wide text-slate-800 sm:text-sm">
-            {locale === 'en'
-              ? 'Corridor Map (Guangzhou ↔ Foshan)'
-              : 'Carte du corridor (Guangzhou ↔ Foshan)'}
-          </h2>
-        </div>
-        <span className="text-[10px] font-medium text-slate-500 sm:text-xs">
-          {locale === 'en'
-            ? 'Single-shot proximity · Zero tracking'
-            : 'Proximité ponctuelle · Sans suivi continu'}
-        </span>
-      </div>
-
-      <div className="relative h-44 w-full bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 sm:h-52">
+      <div className="relative h-44 w-full bg-[#0F172A] sm:h-52">
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          className="h-full w-full opacity-35"
+          className="h-full w-full opacity-40"
           aria-hidden="true"
         >
           <path
-            d="M 0 65 Q 35 45, 58 55 T 100 35"
+            d="M 0 68 Q 36 48, 60 56 T 100 34"
             fill="none"
-            stroke="#34D399"
-            strokeWidth="0.6"
-            strokeDasharray="2 2"
+            stroke="#064E3B"
+            strokeWidth="1.2"
           />
           <path
-            d="M 15 88 Q 42 58, 72 48 T 95 18"
+            d="M 14 86 Q 44 58, 74 46 T 96 18"
             fill="none"
-            stroke="#FBBF24"
-            strokeWidth="0.45"
+            stroke="#D97706"
+            strokeWidth="0.55"
+            strokeDasharray="2 2"
           />
-          <text x="12" y="84" fill="#94A3B8" fontSize="4.2" fontWeight="700">
-            FOSHAN (Lecong · Chancheng)
+          <text x="8" y="88" fill="#94A3B8" fontSize="3.8" fontWeight="600">
+            FOSHAN
           </text>
-          <text x="52" y="20" fill="#A7F3D0" fontSize="4.2" fontWeight="700">
-            GUANGZHOU (Baiyun · Yuexiu · Pazhou)
+          <text x="64" y="16" fill="#E2E8F0" fontSize="3.8" fontWeight="600">
+            GUANGZHOU
           </text>
         </svg>
 
@@ -178,20 +446,20 @@ export function CatalogClusterMap({
               type="button"
               onClick={() => onSelectCluster?.(node.clusterId)}
               style={{ left: `${x}%`, top: `${y}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-0.5 text-[10px] font-extrabold shadow-md transition hover:scale-110 sm:px-2.5 sm:py-1 sm:text-xs ${
+              className={`absolute flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border px-2 text-[11px] font-bold shadow-md transition hover:scale-105 ${
                 isSelected
-                  ? 'z-20 border-white bg-amber-400 text-slate-950 ring-4 ring-amber-400/40'
-                  : 'z-10 border-emerald-200 bg-emerald-600 text-white hover:bg-emerald-500'
+                  ? 'z-20 border-white bg-[#F59E0B] text-[#0F172A] ring-4 ring-[#F59E0B]/30'
+                  : 'z-10 border-white/80 bg-[#064E3B] text-white hover:bg-[#047857]'
               }`}
               title={node.markers.map((m) => m.title).join(', ')}
             >
-              {node.isCluster ? `${node.count}` : '●'}
+              {node.count}
             </button>
           );
         })}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 p-2.5 sm:grid-cols-3 sm:gap-3 sm:p-4">
+      <div className="flex gap-2 overflow-x-auto p-2.5 sm:grid sm:grid-cols-3 sm:p-3">
         {clusters.map((node) => {
           const isSelected = activeClusterId === node.clusterId;
           return (
@@ -200,37 +468,29 @@ export function CatalogClusterMap({
               data-cluster={node.isCluster ? 'true' : 'false'}
               data-marker={node.markers[0]?.slug ?? node.clusterId}
               onClick={() => onSelectCluster?.(node.clusterId)}
-              className={`cursor-pointer rounded-xl border p-2.5 text-[11px] transition sm:p-3 sm:text-xs ${
+              className={`min-w-[160px] shrink-0 cursor-pointer rounded-xl border px-3 py-2 text-xs transition sm:min-w-0 ${
                 isSelected
-                  ? 'border-amber-400 bg-amber-50/70 ring-1 ring-amber-300'
-                  : 'border-slate-200 bg-slate-50/70 hover:border-emerald-400'
+                  ? 'border-[#D97706] bg-[#FEF3C7]/50'
+                  : 'border-[#E4E7E4] bg-[#F5F6F4]/60 hover:border-[#064E3B]'
               }`}
             >
-              <div className="flex items-center justify-between gap-1 font-bold text-slate-900">
-                <span className="truncate">
-                  {node.isCluster
-                    ? `Cluster (${node.count})`
-                    : node.markers[0]?.title ?? 'Lieu'}
-                </span>
-                <span className="shrink-0 rounded-full bg-emerald-900 px-1.5 py-0.5 text-[9px] text-white sm:text-[10px]">
+              <div className="flex items-center justify-between gap-2">
+                <a
+                  href={`/${locale}/places/${node.markers[0]?.slug ?? ''}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="truncate font-semibold text-[#0F172A] hover:text-[#064E3B]"
+                >
+                  {node.isCluster ? `${node.count} lieux` : node.markers[0]?.title ?? 'Lieu'}
+                </a>
+                <span className="shrink-0 rounded-full bg-[#064E3B] px-1.5 py-0.5 text-[10px] font-bold text-white">
                   {node.count}
                 </span>
               </div>
-              <p className="mt-0.5 font-mono text-[10px] text-slate-500">
-                {node.center.lat.toFixed(3)}, {node.center.lng.toFixed(3)}
-              </p>
-              <ul className="mt-1 space-y-0.5">
-                {node.markers.slice(0, 2).map((m) => (
-                  <li key={m.id} className="truncate">
-                    <a
-                      href={`/${locale}/places/${m.slug}`}
-                      className="font-medium text-emerald-800 hover:underline"
-                    >
-                      {m.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              {node.isCluster && node.markers[0] ? (
+                <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                  {node.markers[0].title}
+                </p>
+              ) : null}
             </div>
           );
         })}
@@ -252,12 +512,9 @@ export function EmptySearchState({
   return (
     <section
       data-testid="empty-search-state"
-      className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center sm:p-10"
+      className="rounded-2xl border border-[#E4E7E4] bg-white p-8 text-center"
     >
-      <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-        {dict.common.emptySearchTitle}
-      </h2>
-      <p className="mt-1 text-xs text-slate-600 sm:text-sm">{dict.common.emptySearchHint}</p>
+      <h2 className="text-sm font-bold text-[#0F172A] sm:text-base">{dict.common.emptySearchTitle}</h2>
       {reformulations.length > 0 ? (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {reformulations.map((sug) =>
@@ -266,7 +523,7 @@ export function EmptySearchState({
                 key={sug.query}
                 type="button"
                 onClick={() => onSelectQuery(sug.query)}
-                className="rounded-full border border-emerald-700 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+                className="rounded-full border border-[#064E3B] bg-[#ECFDF5] px-3 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#064E3B] hover:text-white"
               >
                 {sug.label}
               </button>
@@ -274,7 +531,7 @@ export function EmptySearchState({
               <a
                 key={sug.query}
                 href={`/${locale}?q=${encodeURIComponent(sug.query)}`}
-                className="rounded-full border border-emerald-700 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+                className="rounded-full border border-[#064E3B] bg-[#ECFDF5] px-3 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#064E3B] hover:text-white"
               >
                 {sug.label}
               </a>
@@ -285,6 +542,17 @@ export function EmptySearchState({
     </section>
   );
 }
+
+const CATEGORY_LABELS: Record<string, { fr: string; en: string; dark?: boolean }> = {
+  markets: { fr: 'Marché', en: 'Market' },
+  freight: { fr: 'Fret', en: 'Freight', dark: true },
+  sourcing: { fr: 'Sourcing', en: 'Sourcing' },
+  interpreters: { fr: 'Interprète', en: 'Interpreter', dark: true },
+  hotels: { fr: 'Hôtel', en: 'Hotel' },
+  offices: { fr: 'Bureau', en: 'Office', dark: true },
+  restaurants: { fr: 'Table', en: 'Dining' },
+  business_services: { fr: 'Conseil', en: 'Advisory', dark: true }
+};
 
 export function ListingSummaryCard({
   listing,
@@ -302,87 +570,97 @@ export function ListingSummaryCard({
   onToggleSave?: (listingId: string) => void;
 }) {
   const dict = getDictionary(locale);
+  const meta = CATEGORY_LABELS[listing.categoryKey] ?? CATEGORY_LABELS.markets!;
+  const iconName = categoryToIcon(listing.categoryKey);
+  const priceLabel = listing.priceBand ? '$'.repeat(listing.priceBand) : null;
+
   return (
-    <article className="group flex h-full flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-600 hover:shadow-md sm:p-5">
+    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E7E4] bg-white transition hover:border-[#064E3B] hover:shadow-sm">
       <div>
-        <div className="flex items-start justify-between gap-1.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-1">
+        {/* Clean Brand Header — Strictly Forest Emerald or Deep Ink + Saffron Gold Accent */}
+        <div
+          className={`relative h-20 w-full overflow-hidden p-2.5 sm:h-24 sm:p-3 ${
+            meta.dark ? 'bg-[#0F172A] text-white' : 'bg-[#064E3B] text-white'
+          }`}
+        >
+          {/* Subtle architectural grid watermark */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 60"
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-10"
+          >
+            <path d="M0 30 H120 M40 0 V60 M80 0 V60" stroke="#FFFFFF" strokeWidth="0.8" />
+            <circle cx="102" cy="48" r="24" fill="none" stroke="#F59E0B" strokeWidth="1" />
+          </svg>
+
+          <div className="relative flex items-start justify-between gap-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+              <Icon name={iconName} className="h-3 w-3 text-[#F59E0B]" />
+              <span>{locale === 'en' ? meta.en : meta.fr}</span>
+            </span>
+
+            {onToggleSave ? (
+              <button
+                type="button"
+                onClick={() => onToggleSave(listing.id)}
+                aria-label={isSaved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition sm:h-7 sm:w-7 ${
+                  isSaved
+                    ? 'bg-[#F59E0B] text-[#0F172A]'
+                    : 'bg-white/15 text-white hover:bg-white/25'
+                }`}
+              >
+                <Icon name={isSaved ? 'heartFilled' : 'heart'} className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+
+          <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-1">
+            <span className="truncate text-[10px] font-semibold text-white/85">
+              {listing.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
+              {listing.distanceMeters !== undefined
+                ? ` · ${(listing.distanceMeters / 1000).toFixed(1)} km`
+                : ''}
+            </span>
+            {priceLabel ? (
+              <span className="text-[10px] font-bold text-[#F59E0B]">{priceLabel}</span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Scannable, Zero-Clutter Body */}
+        <div className="p-2.5 sm:p-3.5">
+          <div className="flex items-center gap-1">
             <TrustBadge trustLevel={listing.trustLevel} locale={locale} compact />
             {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
           </div>
-          {onToggleSave ? (
-            <button
-              type="button"
-              onClick={() => onToggleSave(listing.id)}
-              aria-label={isSaved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-              className={`shrink-0 rounded-full border p-1 text-xs transition sm:px-2 sm:py-1 ${
-                isSaved
-                  ? 'border-rose-200 bg-rose-50 text-rose-600'
-                  : 'border-slate-200 bg-slate-50 text-slate-400 hover:border-rose-200 hover:text-rose-500'
-              }`}
-            >
-              {isSaved ? '♥' : '♡'}
-            </button>
-          ) : null}
-        </div>
 
-        <h3 className="mt-2 line-clamp-2 text-xs font-extrabold leading-snug text-slate-900 group-hover:text-emerald-900 sm:mt-3 sm:text-base">
-          <a
-            href={href}
-            className="focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
-          >
-            {listing.title}
-          </a>
-        </h3>
+          <h3 className="mt-1.5 line-clamp-2 text-xs font-bold leading-snug text-[#0F172A] group-hover:text-[#064E3B] sm:text-sm">
+            <a href={href} className="focus:outline-none">
+              {listing.title}
+            </a>
+          </h3>
 
-        <p className="mt-1 truncate text-[10px] font-medium text-slate-500 sm:text-xs">
-          {listing.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'} · {listing.districtName}
-          {listing.distanceMeters !== undefined
-            ? ` · ${(listing.distanceMeters / 1000).toFixed(1)} km`
-            : ''}
-        </p>
-
-        <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-slate-600 sm:mt-2 sm:line-clamp-3 sm:text-sm">
-          {listing.summary}
-        </p>
-
-        <div className="mt-2 flex flex-wrap gap-1 sm:mt-3 sm:gap-1.5">
-          {listing.servicesTags.slice(0, 2).map((tag) => (
-            <span
-              key={tag}
-              className="max-w-full truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 sm:px-2 sm:text-xs"
-            >
-              {tag}
-            </span>
-          ))}
+          <p className="mt-0.5 truncate text-[11px] text-slate-500">{listing.districtName}</p>
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-1 border-t border-slate-100 pt-2 text-[10px] text-slate-500 sm:mt-4 sm:pt-3 sm:text-xs">
-        <span className="truncate font-medium">
-          {listing.spokenLanguages.slice(0, 3).join('·').toUpperCase()}
+      <div className="flex items-center justify-between gap-1 border-t border-[#F5F6F4] px-2.5 py-2 text-[10px] text-slate-500 sm:px-3.5">
+        <span className="truncate font-semibold uppercase tracking-wide">
+          {listing.spokenLanguages.slice(0, 3).join(' · ')}
         </span>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {isOpenNow !== undefined ? (
+        {isOpenNow !== undefined ? (
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 font-semibold ${
+              isOpenNow ? 'text-[#064E3B]' : 'text-slate-400'
+            }`}
+          >
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-semibold sm:text-[10px] ${
-                isOpenNow ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-500'
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${isOpenNow ? 'bg-emerald-500' : 'bg-slate-400'}`}
-              />
-              <span className="hidden sm:inline">
-                {isOpenNow ? dict.common.openNow : dict.common.closedNow}
-              </span>
-            </span>
-          ) : null}
-          {listing.lastCheckedAt ? (
-            <span className="hidden sm:inline">
-              {formatLocalizedDate(listing.lastCheckedAt, locale)}
-            </span>
-          ) : null}
-        </div>
+              className={`h-1.5 w-1.5 rounded-full ${isOpenNow ? 'bg-[#064E3B]' : 'bg-slate-300'}`}
+            />
+            <span>{isOpenNow ? dict.common.openNow : dict.common.closedNow}</span>
+          </span>
+        ) : null}
       </div>
     </article>
   );

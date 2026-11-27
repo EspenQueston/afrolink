@@ -11,58 +11,53 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
-            Pilotage Opérationnel — Corridor Guangzhou & Foshan
-          </h1>
-          <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-            Suivi qualité des fiches, vérifications KYB, SLA partenaires et pistes d’audit immuables.
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-900">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          Supabase {supabase.projectRef ?? 'local'} · RLS 100%
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg font-extrabold text-[#0F172A] sm:text-2xl">
+          Guangzhou & Foshan
+        </h1>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E7E4] bg-white px-3 py-1 text-xs font-semibold text-[#064E3B]">
+          <span className="h-2 w-2 rounded-full bg-[#064E3B]" />
+          Supabase {supabase.projectRef ?? 'local'} · RLS 53/53
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-bold uppercase text-slate-500">Fiches publiées</p>
-          <p className="mt-1.5 text-2xl font-black text-slate-900 sm:text-3xl">{listings.length}</p>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-2xl border border-[#E4E7E4] bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Fiches</p>
+          <p className="mt-1 text-2xl font-black text-[#0F172A]">{listings.length}</p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-bold uppercase text-slate-500">Contrôlées & actives</p>
-          <p className="mt-1.5 text-2xl font-black text-emerald-700 sm:text-3xl">
-            {checkedCount} / {listings.length}
+        <div className="rounded-2xl border border-[#E4E7E4] bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Vérifiées</p>
+          <p className="mt-1 text-2xl font-black text-[#064E3B]">
+            {checkedCount}/{listings.length}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-bold uppercase text-slate-500">Plafond leads / demande</p>
-          <p className="mt-1.5 text-2xl font-black text-slate-900 sm:text-3xl">2 max</p>
+        <div className="rounded-2xl border border-[#E4E7E4] bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Plafond leads</p>
+          <p className="mt-1 text-2xl font-black text-[#D97706]">2 max</p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-bold uppercase text-slate-500">Couverture RLS SQL</p>
-          <p className="mt-1.5 text-2xl font-black text-emerald-700 sm:text-3xl">53/53</p>
+        <div className="rounded-2xl border border-[#E4E7E4] bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Tables RLS</p>
+          <p className="mt-1 text-2xl font-black text-[#064E3B]">53/53</p>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {[
-          { href: '/listings', title: 'Catalogue & Traductions', desc: 'Créer, publier, suspendre' },
-          { href: '/requests', title: 'Demandes & Crédits B2B', desc: 'Affecter 1-2 partenaires, recharger' },
-          { href: '/verifications', title: 'File KYB Privée', desc: 'URL signée ≤120s & décisions' },
-          { href: '/moderation', title: 'Modération & Avis', desc: 'Valider avis & signalements' },
-          { href: '/guides', title: 'Guides Éditoriaux', desc: 'Publier contenu SEO FR/EN' },
-          { href: '/audit', title: 'RBAC & Audit', desc: 'Rôles staff & logs append-only' }
+          { href: '/listings', title: 'Catalogue' },
+          { href: '/requests', title: 'Demandes & Crédits' },
+          { href: '/verifications', title: 'Dossiers KYB' },
+          { href: '/moderation', title: 'Modération' },
+          { href: '/guides', title: 'Guides SEO' },
+          { href: '/audit', title: 'RBAC & Audit' }
         ].map((card) => (
           <Link
             key={card.href}
             href={card.href}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-600"
+            className="flex items-center justify-between rounded-2xl border border-[#E4E7E4] bg-white p-4 text-sm font-bold text-[#0F172A] transition hover:border-[#064E3B] hover:text-[#064E3B]"
           >
-            <p className="text-sm font-extrabold text-slate-900">{card.title}</p>
-            <p className="mt-1 text-xs text-slate-500">{card.desc}</p>
+            <span>{card.title}</span>
+            <span className="text-[#D97706]">→</span>
           </Link>
         ))}
       </div>

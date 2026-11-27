@@ -3,36 +3,39 @@ import Link from 'next/link';
 import './globals.css';
 
 const ADMIN_NAV = [
-  { href: '/dashboard', label: 'Tableau de bord KPI' },
-  { href: '/listings', label: 'Catalogue & Traductions' },
-  { href: '/requests', label: 'Demandes & Affectations' },
-  { href: '/verifications', label: 'File KYB & Vérification' },
-  { href: '/moderation', label: 'Modération & Avis' },
-  { href: '/guides', label: 'Guides Éditoriaux SEO' },
-  { href: '/audit', label: 'RBAC & Journal d’Audit' }
+  { href: '/dashboard', label: 'Tableau de bord' },
+  { href: '/listings', label: 'Catalogue' },
+  { href: '/requests', label: 'Demandes & Crédits' },
+  { href: '/verifications', label: 'KYB' },
+  { href: '/moderation', label: 'Modération' },
+  { href: '/guides', label: 'Guides' },
+  { href: '/audit', label: 'RBAC & Audit' }
 ] as const;
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
-      <body className="min-h-screen antialiased">
+      <body className="min-h-screen bg-[#F5F6F4] text-[#0F172A] antialiased">
         <div className="flex min-h-screen flex-col md:flex-row">
-          <aside className="w-full border-b border-slate-800 bg-slate-950 p-5 text-slate-100 md:w-64 md:border-b-0 md:border-r">
+          <aside className="w-full border-b border-white/10 bg-[#0F172A] p-5 text-white md:w-60 md:border-b-0 md:border-r">
             <div className="flex items-center justify-between md:block">
-              <p className="text-lg font-extrabold tracking-tight text-emerald-400">
-                AfroLink Back-Office
-              </p>
-              <span className="mt-1 inline-block rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
-                MFA AAL2 requis
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#064E3B] text-xs font-black text-[#F59E0B]">
+                  AL
+                </span>
+                <p className="text-base font-extrabold tracking-tight text-white">AfroLink Ops</p>
+              </div>
+              <span className="mt-0 inline-block rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F59E0B] md:mt-2">
+                MFA AAL2
               </span>
             </div>
 
-            <nav aria-label="Navigation Back-Office" className="mt-6 flex flex-wrap gap-2 md:flex-col">
+            <nav aria-label="Navigation Back-Office" className="mt-5 flex flex-wrap gap-1.5 md:flex-col">
               {ADMIN_NAV.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                  className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-[#064E3B] hover:text-white sm:text-sm"
                 >
                   {item.label}
                 </Link>
@@ -40,7 +43,7 @@ export default function AdminRootLayout({ children }: { children: React.ReactNod
             </nav>
           </aside>
 
-          <main className="flex-1 p-6 md:p-8">{children}</main>
+          <main className="flex-1 p-5 md:p-8">{children}</main>
         </div>
       </body>
     </html>

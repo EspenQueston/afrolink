@@ -5,7 +5,9 @@ import { getDictionary, type SupportedLocale } from '@afrolink/i18n';
 import type { ListingPublicSummary } from '@afrolink/schemas';
 import {
   CatalogClusterMap,
+  categoryToIcon,
   EmptySearchState,
+  Icon,
   ListingSummaryCard,
   type ClusterMapNode
 } from '@afrolink/ui-web';
@@ -18,13 +20,6 @@ interface AutocompleteSuggestion {
   type?: string;
 }
 
-const HUB_PRESETS = [
-  { key: 'yuexiu', label: 'Yuexiu / Xiaobei', lat: 23.1445, lng: 113.2775 },
-  { key: 'baiyun', label: 'Baiyun Fret', lat: 23.2015, lng: 113.2412 },
-  { key: 'pazhou', label: 'Pazhou / Canton Fair', lat: 23.1005, lng: 113.3592 },
-  { key: 'lecong', label: 'Foshan Lecong', lat: 22.9564, lng: 113.0972 }
-] as const;
-
 const CATEGORY_KEYS = [
   'markets',
   'freight',
@@ -35,6 +30,29 @@ const CATEGORY_KEYS = [
   'restaurants',
   'business_services'
 ] as const;
+
+const SHORT_CAT_LABELS: Record<'fr' | 'en', Record<(typeof CATEGORY_KEYS)[number], string>> = {
+  fr: {
+    markets: 'Marchés',
+    freight: 'Fret',
+    sourcing: 'Sourcing',
+    interpreters: 'Interprètes',
+    hotels: 'Hôtels',
+    offices: 'Bureaux',
+    restaurants: 'Tables',
+    business_services: 'Conseil'
+  },
+  en: {
+    markets: 'Markets',
+    freight: 'Freight',
+    sourcing: 'Sourcing',
+    interpreters: 'Interpreters',
+    hotels: 'Hotels',
+    offices: 'Offices',
+    restaurants: 'Dining',
+    business_services: 'Advisory'
+  }
+};
 
 function makeIdempotencyKey(prefix: string): string {
   const rand =
@@ -52,8 +70,7 @@ export function ExploreInteractiveHub({
   initialTotal,
   initialQuery = '',
   initialCity = '',
-  initialCategory = '',
-  supabaseProjectRef
+  initialCategory = ''
 }: {
   locale: SupportedLocale;
   initialItems: ListingItem[];
@@ -90,7 +107,7 @@ export function ExploreInteractiveHub({
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2800);
+    setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2400);
   }, []);
 
   const fetchListings = useCallback(
@@ -151,7 +168,6 @@ export function ExploreInteractiveHub({
     [query, city, category, verifiedOnly, openNow, sortBy, nearPoint, locale]
   );
 
-  // Live filter updates after initial SSR hydration
   useEffect(() => {
     if (!didMount.current) {
       didMount.current = true;
@@ -159,11 +175,10 @@ export function ExploreInteractiveHub({
     }
     const timer = setTimeout(() => {
       void fetchListings();
-    }, 180);
+    }, 150);
     return () => clearTimeout(timer);
   }, [city, category, verifiedOnly, openNow, sortBy, nearPoint, fetchListings]);
 
-  // Debounced autocomplete
   useEffect(() => {
     if (query.trim().length < 2) {
       setSuggestions([]);
@@ -172,7 +187,7 @@ export function ExploreInteractiveHub({
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(
-          `/api/v1/catalog/autocomplete?q=${encodeURIComponent(query.trim())}&locale=${locale}&limit=6`
+          `/api/v1/catalog/autocomplete?q=${encodeURIComponent(query.trim())}&locale=${locale}&limit=5`
         );
         if (!res.ok) return;
         const data = (await res.json()) as { suggestions?: AutocompleteSuggestion[] };
@@ -180,11 +195,10 @@ export function ExploreInteractiveHub({
       } catch {
         setSuggestions([]);
       }
-    }, 180);
+    }, 160);
     return () => clearTimeout(timer);
   }, [query, locale]);
 
-  // Load user's saved favorites silently if authenticated
   useEffect(() => {
     fetch(`/api/v1/favorites?locale=${locale}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -214,11 +228,7 @@ export function ExploreInteractiveHub({
           });
 
       if (res.status === 401) {
-        showToast(
-          locale === 'en'
-            ? 'Sign in to save favorites permanently.'
-            : 'Connectez-vous pour enregistrer vos favoris.'
-        );
+        showToast(locale === 'en' ? 'Sign in to save' : 'Connexion requise');
         return;
       }
       if (res.ok) {
@@ -228,18 +238,10 @@ export function ExploreInteractiveHub({
           else next.add(listingId);
           return next;
         });
-        showToast(
-          already
-            ? locale === 'en'
-              ? 'Removed from favorites'
-              : 'Retiré des favoris'
-            : locale === 'en'
-              ? 'Saved to your favorites ♥'
-              : 'Ajouté à vos favoris ♥'
-        );
+        showToast(already ? (locale === 'en' ? 'Removed' : 'Retiré') : locale === 'en' ? 'Saved' : 'Enregistré');
       }
     } catch {
-      showToast(locale === 'en' ? 'Network error' : 'Erreur réseau');
+      showToast('Erreur réseau');
     }
   };
 
@@ -253,21 +255,20 @@ export function ExploreInteractiveHub({
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           setNearPoint({
-            label: locale === 'en' ? 'My location' : 'Ma position',
+            label: locale === 'en' ? 'Near me' : 'Proximité',
             lat: pos.coords.latitude,
             lng: pos.coords.longitude
           });
           setSortBy('proximity');
         },
         () => {
-          // Fallback to Yuexiu Xiaobei hub when permission declined
-          setNearPoint({ label: 'Yuexiu / Xiaobei', lat: 23.1445, lng: 113.2775 });
+          setNearPoint({ label: 'Yuexiu', lat: 23.1445, lng: 113.2775 });
           setSortBy('proximity');
         },
         { enableHighAccuracy: false, timeout: 4000 }
       );
     } else {
-      setNearPoint({ label: 'Yuexiu / Xiaobei', lat: 23.1445, lng: 113.2775 });
+      setNearPoint({ label: 'Yuexiu', lat: 23.1445, lng: 113.2775 });
       setSortBy('proximity');
     }
   };
@@ -282,37 +283,18 @@ export function ExploreInteractiveHub({
     : items;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4">
       {toast ? (
         <div
           role="status"
-          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xl md:bottom-6"
+          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white shadow-lg md:bottom-6"
         >
           {toast}
         </div>
       ) : null}
 
-      {/* Hero Compact Mobile-First + Live Search */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 p-4 text-white shadow-md sm:rounded-3xl sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200 sm:px-3 sm:py-1 sm:text-xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Guangzhou · Foshan
-          </span>
-          {supabaseProjectRef ? (
-            <span className="hidden rounded-full bg-emerald-950/60 px-2.5 py-0.5 text-[10px] font-medium text-emerald-200 sm:inline-flex">
-              Supabase Live · {supabaseProjectRef.slice(0, 8)}
-            </span>
-          ) : null}
-        </div>
-
-        <h1 className="mt-2.5 text-xl font-extrabold leading-tight tracking-tight sm:mt-3 sm:text-3xl">
-          {dict.common.corridorTagline}
-        </h1>
-        <p className="mt-1.5 max-w-2xl text-xs text-emerald-100/90 sm:text-sm">
-          {dict.requests.maxRecipientsNotice}
-        </p>
-
+      {/* Compact App-First Search Bar (Zero Hero Text Bloat) */}
+      <section className="space-y-3">
         <form
           method="get"
           action={`/${locale}`}
@@ -321,9 +303,12 @@ export function ExploreInteractiveHub({
             setShowSuggestions(false);
             void fetchListings({ q: query });
           }}
-          className="relative mt-4 flex gap-2 sm:mt-5"
+          className="relative flex items-center gap-2"
         >
           <div className="relative flex-1">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+              <Icon name="search" className="h-4 w-4" />
+            </span>
             <input
               type="search"
               name="q"
@@ -333,15 +318,15 @@ export function ExploreInteractiveHub({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
                 locale === 'fr'
-                  ? 'Marché Canaan, transitaire Baiyun, Lecong…'
-                  : 'Canaan market, Baiyun freight, Lecong…'
+                  ? 'Marché, transitaire, hôtel, Guangzhou, Foshan…'
+                  : 'Market, freight, hotel, Guangzhou, Foshan…'
               }
               aria-label={dict.nav.search}
-              className="w-full rounded-xl border border-emerald-700/70 bg-white px-3.5 py-2.5 text-xs text-slate-900 shadow-inner placeholder:text-slate-400 focus:border-amber-400 focus:outline-none sm:px-4 sm:py-3 sm:text-sm"
+              className="w-full rounded-xl border border-[#E4E7E4] bg-white py-2.5 pl-10 pr-3.5 text-xs text-[#0F172A] shadow-sm placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none sm:py-3 sm:text-sm"
             />
 
             {showSuggestions && suggestions.length > 0 ? (
-              <ul className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xl">
+              <ul className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#E4E7E4] bg-white shadow-lg">
                 {suggestions.map((sug, idx) => (
                   <li key={`${sug.label}-${idx}`}>
                     <button
@@ -351,10 +336,10 @@ export function ExploreInteractiveHub({
                         setShowSuggestions(false);
                         void fetchListings({ q: sug.label });
                       }}
-                      className="flex w-full items-center justify-between px-3.5 py-2 text-left text-xs hover:bg-emerald-50 sm:text-sm"
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-[#0F172A] hover:bg-[#F5F6F4] sm:text-sm"
                     >
-                      <span className="font-medium text-slate-800">{sug.label}</span>
-                      <span className="text-[10px] uppercase text-emerald-700">
+                      <span className="font-medium">{sug.label}</span>
+                      <span className="text-[10px] font-semibold uppercase text-[#064E3B]">
                         {sug.type ?? 'lieu'}
                       </span>
                     </button>
@@ -366,211 +351,151 @@ export function ExploreInteractiveHub({
 
           <button
             type="submit"
-            className="shrink-0 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-300 sm:px-6 sm:py-3 sm:text-sm"
+            className="shrink-0 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#047857] sm:px-5 sm:py-3 sm:text-sm"
           >
             {dict.nav.search}
           </button>
         </form>
 
-        {/* Quick hub proximity chips */}
-        <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+        {/* Horizontal Scrollable Category Pills with Crisp SVG Icons */}
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <button
             type="button"
-            onClick={handleNearMe}
-            className={`shrink-0 rounded-full border px-2.5 py-1 font-semibold transition ${
-              nearPoint
-                ? 'border-amber-300 bg-amber-400 text-slate-950'
-                : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+            onClick={() => setCategory('')}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+              category === ''
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E4E7E4] bg-white text-[#0F172A] hover:border-[#064E3B]'
             }`}
           >
-            ◎ {nearPoint ? nearPoint.label : locale === 'en' ? 'Near me' : 'Autour de moi'}
+            <span>{locale === 'fr' ? 'Tout' : 'All'}</span>
           </button>
-          {HUB_PRESETS.map((hub) => {
-            const active = nearPoint?.label === hub.label;
+          {CATEGORY_KEYS.map((key) => {
+            const active = category === key;
             return (
               <button
-                key={hub.key}
+                key={key}
                 type="button"
-                onClick={() => {
-                  setNearPoint(active ? null : { label: hub.label, lat: hub.lat, lng: hub.lng });
-                  if (!active) setSortBy('proximity');
-                }}
-                className={`shrink-0 rounded-full border px-2.5 py-1 font-medium transition ${
+                onClick={() => setCategory(active ? '' : key)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   active
-                    ? 'border-emerald-300 bg-emerald-400 text-slate-950'
-                    : 'border-white/15 bg-white/5 text-emerald-100 hover:bg-white/15'
+                    ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                    : 'border-[#E4E7E4] bg-white text-[#0F172A] hover:border-[#064E3B]'
                 }`}
               >
-                {hub.label}
+                <Icon
+                  name={categoryToIcon(key)}
+                  className={`h-3.5 w-3.5 ${active ? 'text-[#F59E0B]' : 'text-[#064E3B]'}`}
+                />
+                <span>{(locale === 'en' ? SHORT_CAT_LABELS.en : SHORT_CAT_LABELS.fr)[key]}</span>
               </button>
             );
           })}
         </div>
-      </section>
 
-      {/* Scrollable Mobile-First Categories & Live Facets */}
-      <section aria-label="Filtres dynamiques" className="space-y-2.5">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => setCategory('')}
-            className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition sm:text-xs ${
-              category === ''
-                ? 'border-emerald-900 bg-emerald-900 text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-600'
-            }`}
-          >
-            {locale === 'fr' ? 'Toutes' : 'All'}
-          </button>
-          {CATEGORY_KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setCategory(category === key ? '' : key)}
-              className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition sm:text-xs ${
-                category === key
-                  ? 'border-emerald-900 bg-emerald-900 text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-600'
-              }`}
-            >
-              {dict.categories[key]}
-            </button>
-          ))}
-        </div>
-
-        {/* Compact Control Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 shadow-sm">
-          <div className="flex flex-wrap items-center gap-1.5">
+        {/* Single Minimal Filter & View Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
             {(['', 'guangzhou', 'foshan'] as const).map((c) => (
               <button
                 key={c || 'all'}
                 type="button"
                 onClick={() => setCity(c)}
-                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition sm:px-2.5 sm:text-xs ${
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   city === c
-                    ? 'bg-emerald-100 text-emerald-950'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-[#0F172A] text-white'
+                    : 'bg-white text-slate-600 ring-1 ring-[#E4E7E4] hover:text-[#0F172A]'
                 }`}
               >
-                {c === ''
-                  ? locale === 'en'
-                    ? 'All cities'
-                    : '2 villes'
-                  : c === 'guangzhou'
-                    ? 'Guangzhou'
-                    : 'Foshan'}
+                {c === '' ? 'GZ · FS' : c === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
               </button>
             ))}
 
             <button
               type="button"
-              onClick={() => setVerifiedOnly((v) => !v)}
-              className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition sm:text-xs ${
-                verifiedOnly
-                  ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              onClick={handleNearMe}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                nearPoint
+                  ? 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-[#F59E0B]'
+                  : 'bg-white text-slate-600 ring-1 ring-[#E4E7E4] hover:text-[#0F172A]'
               }`}
             >
-              ✓ {locale === 'en' ? 'Verified' : 'Vérifiés'}
+              <Icon name="pin" className="h-3 w-3" />
+              <span>{nearPoint ? nearPoint.label : locale === 'en' ? 'Nearby' : 'Proche'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setVerifiedOnly((v) => !v)}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                verifiedOnly
+                  ? 'bg-[#ECFDF5] text-[#064E3B] ring-1 ring-[#064E3B]'
+                  : 'bg-white text-slate-600 ring-1 ring-[#E4E7E4] hover:text-[#0F172A]'
+              }`}
+            >
+              <Icon name="check" className="h-3 w-3" />
+              <span>{locale === 'en' ? 'Verified' : 'Vérifiés'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setOpenNow((v) => !v)}
-              className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition sm:text-xs ${
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                 openNow
-                  ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  ? 'bg-[#ECFDF5] text-[#064E3B] ring-1 ring-[#064E3B]'
+                  : 'bg-white text-slate-600 ring-1 ring-[#E4E7E4] hover:text-[#0F172A]'
               }`}
             >
-              ● {dict.common.openNow}
+              <Icon name="clock" className="h-3 w-3" />
+              <span>{dict.common.openNow}</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <select
-              aria-label={locale === 'en' ? 'Sort results' : 'Trier'}
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 sm:text-xs"
-            >
-              <option value="relevance">{locale === 'en' ? 'Relevance' : 'Pertinence'}</option>
-              <option value="recently_checked">
-                {locale === 'en' ? 'Recently checked' : 'Contrôle récent'}
-              </option>
-              <option value="popular_useful">
-                {locale === 'en' ? 'Most useful' : 'Populaires'}
-              </option>
-              <option value="proximity">{locale === 'en' ? 'Proximity' : 'Proximité'}</option>
-            </select>
-
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[10px] font-bold sm:text-xs">
-              {(['both', 'grid', 'map'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setViewMode(m)}
-                  className={`rounded-md px-2 py-0.5 transition ${
-                    viewMode === m ? 'bg-white text-emerald-900 shadow-sm' : 'text-slate-500'
-                  }`}
-                >
-                  {m === 'both'
-                    ? locale === 'en'
-                      ? 'Split'
-                      : 'Mixte'
-                    : m === 'grid'
-                      ? locale === 'en'
-                        ? 'Grid'
-                        : 'Grille'
-                      : locale === 'en'
-                        ? 'Map'
-                        : 'Carte'}
-                </button>
-              ))}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-slate-500">
+              {loading ? '…' : `${visibleItems.length}/${totalCount}`}
+            </span>
+            {activeClusterId ? (
+              <button
+                type="button"
+                onClick={() => setActiveClusterId(null)}
+                className="text-xs font-semibold text-[#064E3B] underline"
+              >
+                {locale === 'en' ? 'Reset' : 'Tout'}
+              </button>
+            ) : null}
+            <div className="inline-flex rounded-lg bg-white p-0.5 ring-1 ring-[#E4E7E4]">
+              <button
+                type="button"
+                onClick={() => setViewMode(viewMode === 'map' ? 'both' : 'grid')}
+                aria-label="Grille"
+                className={`rounded-md p-1.5 transition ${
+                  viewMode !== 'map' ? 'bg-[#064E3B] text-white' : 'text-slate-500'
+                }`}
+              >
+                <Icon name="grid" className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode(viewMode === 'map' ? 'both' : 'map')}
+                aria-label="Carte"
+                className={`rounded-md p-1.5 transition ${
+                  viewMode === 'map' ? 'bg-[#064E3B] text-white' : 'text-slate-500'
+                }`}
+              >
+                <Icon name="map" className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
         </div>
-
-        {/* Live Result Counter + Cluster Reset */}
-        <div className="flex items-center justify-between text-[11px] text-slate-600 sm:text-xs">
-          <span className="font-semibold">
-            {loading
-              ? locale === 'en'
-                ? 'Updating live results…'
-                : 'Actualisation en direct…'
-              : `${visibleItems.length} / ${totalCount} ${
-                  locale === 'en' ? 'verified entries' : 'fiches affichées'
-                }`}
-          </span>
-          {activeClusterId ? (
-            <button
-              type="button"
-              onClick={() => setActiveClusterId(null)}
-              className="font-semibold text-emerald-800 underline"
-            >
-              {locale === 'en' ? 'Show all clusters' : 'Voir tous les secteurs'}
-            </button>
-          ) : null}
-        </div>
       </section>
 
-      {/* Interactive Cluster Map + 2-Column Mobile Feed */}
+      {/* Visual 2-Column Mobile Feed FIRST Above the Fold + Synchronized Map */}
       {items.length > 0 ? (
-        <div className="space-y-4 sm:space-y-6">
-          {viewMode !== 'grid' ? (
-            <CatalogClusterMap
-              clusters={clusters}
-              locale={locale}
-              activeClusterId={activeClusterId}
-              onSelectCluster={(id) =>
-                setActiveClusterId((curr) => (curr === id ? null : id))
-              }
-            />
-          ) : null}
-
+        <div className="space-y-4">
           {viewMode !== 'map' ? (
             <section
-              aria-label="Résultats vérifiés"
+              aria-label="Catalogue vérifié"
               className={`grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 ${
                 loading ? 'opacity-60 transition-opacity' : ''
               }`}
@@ -587,6 +512,17 @@ export function ExploreInteractiveHub({
                 />
               ))}
             </section>
+          ) : null}
+
+          {viewMode !== 'grid' ? (
+            <CatalogClusterMap
+              clusters={clusters}
+              locale={locale}
+              activeClusterId={activeClusterId}
+              onSelectCluster={(id) =>
+                setActiveClusterId((curr) => (curr === id ? null : id))
+              }
+            />
           ) : null}
         </div>
       ) : (

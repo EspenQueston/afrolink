@@ -106,30 +106,30 @@ export function AdminVerificationsManager() {
                   onClick={() => void issueSignedUrl(doc.id)}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-left font-semibold text-slate-800 hover:bg-slate-100"
                 >
-                  🔒 Voir pièce ({doc.documentType}) — URL signée ≤ 120 s
+                  Voir pièce ({doc.documentType}) · URL ≤ 120s
                 </button>
               ))}
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
+            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#F5F6F4] pt-3">
               <button
                 type="button"
                 onClick={() => void decide(c, 'approved')}
-                className="rounded-lg bg-emerald-800 px-3 py-1 font-bold text-white"
+                className="rounded-lg bg-[#064E3B] px-3 py-1 font-semibold text-white"
               >
-                Approuver KYB
+                Approuver
               </button>
               <button
                 type="button"
                 onClick={() => void decide(c, 'more_info_required')}
-                className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1 font-bold text-amber-900"
+                className="rounded-lg border border-[#F59E0B] bg-[#FEF3C7] px-3 py-1 font-semibold text-[#92400E]"
               >
                 Complément
               </button>
               <button
                 type="button"
                 onClick={() => void decide(c, 'rejected')}
-                className="rounded-lg border border-rose-200 px-3 py-1 font-bold text-rose-700"
+                className="rounded-lg border border-[#E4E7E4] bg-[#F5F6F4] px-3 py-1 font-semibold text-[#0F172A]"
               >
                 Rejeter
               </button>

@@ -2,7 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --afro-emerald: #064e3b;
+  --afro-gold: #d97706;
+  --afro-surface: #ffffff;
+  --afro-canvas: #f5f6f4;
+  --afro-ink: #0f172a;
+}
+
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--afro-canvas);
+  color: var(--afro-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

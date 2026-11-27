@@ -36,13 +36,7 @@ export default async function GuidesIndexPage({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div>
-        <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">{dict.nav.guides}</h1>
-        <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-          Guides terrain vérifiés pour sécuriser vos achats, contrôles qualité et expéditions entre
-          Guangzhou et Foshan.
-        </p>
-      </div>
+      <h1 className="text-lg font-extrabold text-[#0F172A] sm:text-xl">{dict.nav.guides}</h1>
 
       {/* 2-column compact mobile feed */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-5">

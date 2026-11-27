@@ -227,15 +227,15 @@ export function RequestWizard({ locale }: { locale: SupportedLocale }) {
     <div className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-lg font-extrabold text-slate-900 sm:text-2xl">
+          <h1 className="text-base font-extrabold text-[#0F172A] sm:text-xl">
             {dict.requests.ctaTitle}
           </h1>
-          <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
-            {dict.requests.maxRecipientsNotice} (max {MAX_ALLOWED_RECIPIENTS})
+          <p className="mt-0.5 text-xs text-slate-500">
+            Max {MAX_ALLOWED_RECIPIENTS} partenaires vérifiés
           </p>
         </div>
         {referenceCode ? (
-          <span className="rounded-full bg-emerald-100 px-3 py-1 font-mono text-xs font-bold text-emerald-950">
+          <span className="rounded-full bg-[#ECFDF5] px-3 py-1 font-mono text-xs font-bold text-[#064E3B]">
             {referenceCode}
           </span>
         ) : null}
@@ -245,16 +245,16 @@ export function RequestWizard({ locale }: { locale: SupportedLocale }) {
       <ol className="grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold sm:text-xs">
         {[
           { n: 1, label: '1. Besoin' },
-          { n: 2, label: '2. Contact OTP' },
-          { n: 3, label: '3. Consentement' },
+          { n: 2, label: '2. OTP' },
+          { n: 3, label: '3. Accord' },
           { n: 4, label: '4. Suivi' }
         ].map((s) => (
           <li
             key={s.n}
             className={`rounded-xl py-1.5 ${
               step >= s.n
-                ? 'bg-emerald-900 text-white'
-                : 'bg-slate-100 text-slate-400'
+                ? 'bg-[#064E3B] text-white'
+                : 'bg-[#F5F6F4] text-slate-400'
             }`}
           >
             {s.label}
@@ -263,7 +263,7 @@ export function RequestWizard({ locale }: { locale: SupportedLocale }) {
       </ol>
 
       {error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-900">
+        <div className="rounded-xl border border-[#F59E0B] bg-[#FEF3C7] p-3 text-xs font-semibold text-[#92400E]">
           {error}{' '}
           {error.toLowerCase().includes('connect') || error.toLowerCase().includes('sign in') ? (
             <Link href={`/${locale}/auth/sign-in`} className="ml-1 underline">

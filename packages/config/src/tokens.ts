@@ -1,44 +1,48 @@
 /**
- * Jetons de design partagés Web, Admin et Mobile.
- * Règle métier fondamentale : les indicateurs de confiance (vérification)
- * utilisent une sémantique visuelle distincte des mentions commerciales ("Sponsorisé").
+ * AfroLink 5-Color Brand Identity Tokens (Web, Admin, Mobile).
+ * Palette:
+ * 1. Forest Emerald (#064E3B) — Primary brand & verified trust
+ * 2. Saffron Gold   (#D97706 / #F59E0B) — Accent CTA, highlight & sponsored
+ * 3. Pure White     (#FFFFFF) — Card surfaces
+ * 4. Warm Stone     (#F5F6F4 / #E4E7E4) — App canvas & borders
+ * 5. Deep Ink       (#0F172A / #525B6B) — Typography & dark frame
  */
 export const designTokens = {
   colors: {
     brand: {
-      primary: '#0F4C3A', // Vert profond AfroLink (confiance & ancrage)
-      primaryLight: '#1B6E55',
-      accent: '#D97706', // Ocre chaud (actions principales)
+      primary: '#064E3B',
+      primaryLight: '#047857',
+      accent: '#D97706',
       accentSoft: '#FEF3C7'
     },
     neutral: {
-      bg: '#F8FAFC',
+      bg: '#F5F6F4',
       surface: '#FFFFFF',
-      border: '#E2E8F0',
+      border: '#E4E7E4',
       textPrimary: '#0F172A',
       textSecondary: '#475569',
       textMuted: '#64748B'
     },
     trust: {
-      unclaimed: { bg: '#F1F5F9', fg: '#475569', border: '#CBD5E1' },
-      claimed: { bg: '#EFF6FF', fg: '#1D4ED8', border: '#BFDBFE' },
-      identity_checked: { bg: '#ECFDF5', fg: '#047857', border: '#A7F3D0' },
-      location_checked: { bg: '#ECFDF5', fg: '#065F46', border: '#6EE7B7' },
-      performance_observed: { bg: '#F0FDF4', fg: '#15803D', border: '#86EFAC' },
-      expired: { bg: '#FFFBEB', fg: '#B45309', border: '#FDE68A' },
-      suspended: { bg: '#FEF2F2', fg: '#B91C1C', border: '#FECACA' }
+      unclaimed: { bg: '#F5F6F4', fg: '#475569', border: '#E4E7E4' },
+      claimed: { bg: '#F5F6F4', fg: '#0F172A', border: '#CBD5E1' },
+      identity_checked: { bg: '#ECFDF5', fg: '#065F46', border: '#A7F3D0' },
+      location_checked: { bg: '#ECFDF5', fg: '#064E3B', border: '#6EE7B7' },
+      performance_observed: { bg: '#064E3B', fg: '#FFFFFF', border: '#064E3B' },
+      expired: { bg: '#FEF3C7', fg: '#92400E', border: '#FCD34D' },
+      suspended: { bg: '#0F172A', fg: '#F59E0B', border: '#0F172A' }
     },
     sponsored: {
-      // Strictement séparé du vert/bleu de vérification afin d'éviter toute confusion
-      bg: '#FAF5FF',
-      fg: '#6B21A8',
-      border: '#E9D5FF'
+      // Strictly distinct from Emerald verification badges (uses Saffron Gold accent)
+      bg: '#FEF3C7',
+      fg: '#92400E',
+      border: '#FCD34D'
     },
     status: {
-      success: '#15803D',
-      warning: '#B45309',
-      danger: '#B91C1C',
-      info: '#0369A1'
+      success: '#064E3B',
+      warning: '#D97706',
+      danger: '#0F172A',
+      info: '#047857'
     }
   },
   spacing: {

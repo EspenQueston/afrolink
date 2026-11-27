@@ -175,33 +175,30 @@ export function AccountInteractivePanel({
         </div>
       </form>
 
-      <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4 text-xs">
-        <p className="font-bold text-rose-950">Suppression & anonymisation PIPL / RGPD</p>
-        <p className="mt-1 text-rose-800">
-          Supprime vos favoris, révoque vos liens de partage et anonymise vos données personnelles.
-        </p>
+      <div className="rounded-xl border border-[#E4E7E4] bg-[#F5F6F4] p-4 text-xs">
+        <p className="font-bold text-[#0F172A]">Suppression du compte</p>
         {!confirmDelete ? (
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="mt-3 rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-bold text-rose-700 hover:bg-rose-100"
+            className="mt-2.5 rounded-lg border border-[#E4E7E4] bg-white px-3 py-1.5 font-semibold text-[#0F172A] hover:border-[#0F172A]"
           >
-            Demander la suppression du compte
+            Supprimer mon compte
           </button>
         ) : (
-          <div className="mt-3 flex gap-2">
+          <div className="mt-2.5 flex gap-2">
             <button
               type="button"
               disabled={busy}
               onClick={() => void handleDeleteAccount()}
-              className="rounded-lg bg-rose-700 px-3.5 py-1.5 font-bold text-white"
+              className="rounded-lg bg-[#0F172A] px-3.5 py-1.5 font-bold text-[#F59E0B]"
             >
-              Confirmer la suppression définitive
+              Confirmer
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700"
+              className="rounded-lg border border-[#E4E7E4] bg-white px-3 py-1.5 font-semibold text-slate-700"
             >
               Annuler
             </button>

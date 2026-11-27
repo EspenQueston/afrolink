@@ -13,15 +13,9 @@ export default async function PartnerHubPage({
 
   return (
     <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
-      <div>
-        <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
-          {dict.nav.partnerPortal}
-        </h1>
-        <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-          Gérez vos demandes qualifiées reçues (acceptation avec débit atomique et idempotent, refus
-          sans débit), votre portefeuille de crédits et vos indicateurs commerciaux.
-        </p>
-      </div>
+      <h1 className="text-lg font-extrabold text-[#0F172A] sm:text-xl">
+        {dict.nav.partnerPortal}
+      </h1>
       <PartnerHubInteractive locale={locale} />
     </section>
   );

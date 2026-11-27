@@ -35,13 +35,7 @@ export default async function SavedAndTripsPage({
 
   return (
     <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
-      <div>
-        <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">{dict.nav.saved}</h1>
-        <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-          Organisez vos lieux favoris par liste thématique et composez un parcours « Sourcing Trip »
-          exportable hors connexion.
-        </p>
-      </div>
+      <h1 className="text-lg font-extrabold text-[#0F172A] sm:text-xl">{dict.nav.saved}</h1>
 
       <SavedTripsInteractive
         locale={locale}

@@ -102,17 +102,13 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
 
   if (unauth) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 text-xs sm:text-sm">
-        <p className="font-bold text-amber-950">Connexion Partenaire requise</p>
-        <p className="mt-1 text-amber-900">
-          Connectez-vous avec un compte partenaire (ex. « Démo Partenaire ») pour consulter vos
-          demandes qualifiées, accepter un lead et suivre votre solde de crédits.
-        </p>
+      <div className="rounded-2xl border border-[#E4E7E4] bg-[#F5F6F4] p-5 text-xs">
+        <p className="font-bold text-[#0F172A]">Connexion partenaire requise</p>
         <Link
           href={`/${locale}/auth/sign-in`}
-          className="mt-3 inline-block rounded-xl bg-emerald-900 px-4 py-2 text-xs font-extrabold text-white"
+          className="mt-3 inline-block rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white"
         >
-          Accéder à la connexion partenaire →
+          Se connecter →
         </Link>
       </div>
     );
@@ -258,7 +254,7 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
                         type="button"
                         disabled={busyId === a.assignmentId}
                         onClick={() =>
-                          void act(a.assignmentId, 'status', { status: 'won' }, 'Affaire gagnée 🎉')
+                          void act(a.assignmentId, 'status', { status: 'won' }, 'Affaire gagnée')
                         }
                         className="rounded-lg bg-emerald-900 px-3 py-1.5 font-bold text-white"
                       >

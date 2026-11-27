@@ -49,7 +49,7 @@ export function AdminSignInForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-3 text-xs sm:text-sm">
       {error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+        <div className="rounded-xl border border-[#F59E0B] bg-[#FEF3C7] p-3 text-xs font-semibold text-[#92400E]">
           {error}
         </div>
       ) : null}
@@ -122,7 +122,7 @@ export function AdminMfaForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-3 text-xs sm:text-sm">
       {error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+        <div className="rounded-xl border border-[#F59E0B] bg-[#FEF3C7] p-3 text-xs font-semibold text-[#92400E]">
           {error}
         </div>
       ) : null}

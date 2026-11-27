@@ -1,5 +1,6 @@
 import React from 'react';
 import { resolvePublicLocale } from '@afrolink/i18n';
+import { TripDetailInteractive } from '@/components/trip-detail-interactive';
 
 export default async function TripOwnerDetailPage({
   params
@@ -10,15 +11,14 @@ export default async function TripOwnerDetailPage({
   const locale = resolvePublicLocale(rawLocale);
 
   return (
-    <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-8">
-      <h1 className="text-2xl font-extrabold text-slate-900">
-        {locale === 'en' ? 'Sourcing Trip Planner' : 'Parcours Sourcing Trip'}
-      </h1>
-      <p className="font-mono text-xs text-slate-500">Trip ID: {id}</p>
-      <p className="text-sm text-slate-600">
-        Réordonnez vos étapes, ajoutez vos notes privées (jamais exposées dans le lien partagé) et
-        téléchargez votre paquet hors connexion.
-      </p>
+    <section className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+      <div>
+        <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
+          {locale === 'en' ? 'Sourcing Trip Planner' : 'Parcours Sourcing Trip'}
+        </h1>
+        <p className="font-mono text-[11px] text-slate-400">Trip ID: {id}</p>
+      </div>
+      <TripDetailInteractive locale={locale} tripId={id} />
     </section>
   );
 }
