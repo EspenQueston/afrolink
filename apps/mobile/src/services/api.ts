@@ -4,8 +4,9 @@ export const MOBILE_API_BASE_URL = (
   process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3100/api/v1'
 ).replace(/\/+$/, '');
 
-export const MOBILE_SUPABASE_URL =
-  process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://ydrdrbovovvhigbbxwqt.supabase.co';
+// All mobile traffic goes through the AfroLink API (/api/v1) only.
+// The app never talks to Supabase directly (see docs/adr/0003-backend-strategy.md),
+// so the backend or its hosting can change without shipping a new binary.
 
 const SESSION_COOKIE_STORE_KEY = 'afrolink_mobile_session_cookie';
 

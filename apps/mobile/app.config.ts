@@ -20,8 +20,6 @@ const config: ExpoConfig = {
     eas: {
       projectId: EAS_PROJECT_ID
     },
-    supabaseUrl:
-      process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://ydrdrbovovvhigbbxwqt.supabase.co',
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3100/api/v1',
     mapProvider: process.env.EXPO_PUBLIC_MAP_PROVIDER ?? 'osm_dev'
   },
