@@ -5,6 +5,7 @@ import { SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@afrolink/auth';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { AccountInteractivePanel } from '@/components/account-interactive-panel';
+import { AccountSecurityPanel } from '@/components/auth/account-security-panel';
 
 export default async function AccountPage({
   params
@@ -20,7 +21,7 @@ export default async function AccountPage({
   const actor = rawToken ? await verifySignedSessionCookie(rawToken) : null;
 
   if (!actor || actor.isBlocked) {
-    redirect(`/${locale}/auth/sign-in`);
+    redirect(`/${locale}/auth/sign-in?next=${encodeURIComponent(`/${locale}/account`)}`);
   }
 
   let profile;
@@ -51,6 +52,14 @@ export default async function AccountPage({
           countryCode: profile.countryCode
         }}
       />
+
+      <div className="border-t border-[#E8E0C9] pt-6">
+        <AccountSecurityPanel
+          locale={locale}
+          phoneE164={profile.phoneE164 ?? null}
+          isStaff={actor.staffRoles.length > 0}
+        />
+      </div>
     </section>
   );
 }

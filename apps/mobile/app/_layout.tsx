@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { restoreSession } from '../src/services/auth';
 
 export default function MobileRootLayout() {
   const [queryClient] = useState(
@@ -14,6 +15,11 @@ export default function MobileRootLayout() {
         }
       })
   );
+
+  // Keep people signed in: renew the session from the encrypted keystore at launch.
+  useEffect(() => {
+    void restoreSession();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

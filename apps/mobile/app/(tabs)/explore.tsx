@@ -11,7 +11,9 @@ import {
   useWindowDimensions,
   View
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { getListingMedia } from '@afrolink/config/media';
 import { getDictionary } from '@afrolink/i18n';
 import type { InitialCategoryKey, ListingPublicSummary } from '@afrolink/schemas';
@@ -72,18 +74,30 @@ function filterOffline(
 
 export default function MobileExploreScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const locale = useMobileUiStore((s) => s.locale);
   const setLocale = useMobileUiStore((s) => s.setLocale);
   const isOffline = useMobileUiStore((s) => s.isOfflineSimulated);
   const setOffline = useMobileUiStore((s) => s.setOfflineSimulated);
-  const userEmail = useMobileUiStore((s) => s.userEmail);
   const dict = getDictionary(locale);
   const snapshot = PILOT_LISTINGS_SNAPSHOT[locale === 'en' ? 'en' : 'fr'];
 
-  const [query, setQuery] = useState('');
-  const [city, setCity] = useState<CityFilter>('');
-  const [category, setCategory] = useState<CategoryFilter>('');
+  // Opened from the home tiles / search with ?category=, ?city= or ?q=.
+  const params = useLocalSearchParams<{ q?: string; city?: string; category?: string }>();
+  const [query, setQuery] = useState(params.q ?? '');
+  const [city, setCity] = useState<CityFilter>(params.city === 'guangzhou' || params.city === 'foshan' ? params.city : '');
+  const [category, setCategory] = useState<CategoryFilter>(
+    CATEGORY_KEYS.includes(params.category as InitialCategoryKey) ? (params.category as CategoryFilter) : ''
+  );
+
+  useEffect(() => {
+    if (params.q !== undefined) setQuery(params.q);
+    if (params.city !== undefined) setCity(params.city === 'guangzhou' || params.city === 'foshan' ? params.city : '');
+    if (params.category !== undefined) {
+      setCategory(CATEGORY_KEYS.includes(params.category as InitialCategoryKey) ? (params.category as CategoryFilter) : '');
+    }
+  }, [params.q, params.city, params.category]);
   const [items, setItems] = useState<ListingPublicSummary[]>(snapshot);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -117,7 +131,7 @@ export default function MobileExploreScreen() {
     void loadListings();
     // Typing only searches on submit; city and category chips reload immediately.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, city, category]);
+  }, [locale, city, category, params.q]);
 
   const cityLabel = (c: CityFilter) =>
     c === '' ? (locale === 'fr' ? 'Les 2 villes' : 'Both cities') : c === 'guangzhou' ? 'Guangzhou' : 'Foshan';
@@ -141,8 +155,17 @@ export default function MobileExploreScreen() {
       <MobileOfflineBanner visible={isOffline} locale={locale} />
 
       <View style={styles.header}>
-        <View style={styles.topRow}>
-          <Text style={styles.brand}>AfroLink · GZ ↔ FS</Text>
+        <View style={[styles.topRow, { paddingTop: insets.top }]}>
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
+            hitSlop={12}
+            style={styles.pillBtn}
+            accessibilityRole="button"
+            accessibilityLabel={locale === 'fr' ? 'Retour' : 'Back'}
+          >
+            <Ionicons name="chevron-back" size={18} color="#064E3B" />
+          </Pressable>
+          <Text style={styles.brand}>{dict.nav.explore}</Text>
           <View style={styles.headerActions}>
             <Pressable
               onPress={() => setLocale(locale === 'fr' ? 'en' : 'fr')}
@@ -150,15 +173,6 @@ export default function MobileExploreScreen() {
               accessibilityRole="button"
             >
               <Text style={styles.pillBtnText}>{locale === 'fr' ? 'EN' : 'FR'}</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push('/(auth)/sign-in')}
-              style={[styles.pillBtn, styles.accentPill]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.accentPillText}>
-                {userEmail ? '● Compte' : dict.nav.signIn}
-              </Text>
             </Pressable>
           </View>
         </View>

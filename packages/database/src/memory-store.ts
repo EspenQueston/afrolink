@@ -24,6 +24,7 @@ export interface StoredProfile {
   displayName: string;
   preferredLocale: SupportedLocale;
   countryCode: string | null;
+  phoneE164?: string | null;
   preferredChannel: ContactChannel;
   notificationPreferences: Record<string, unknown>;
   isBlocked: boolean;

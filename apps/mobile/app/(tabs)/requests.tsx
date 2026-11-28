@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDictionary } from '@afrolink/i18n';
 import type { RequestType } from '@afrolink/schemas';
 import { mobileApiRequest } from '../../src/services/api';
@@ -16,6 +17,7 @@ const VERTICALS: RequestType[] = [
 ];
 
 export default function MobileRequestsScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const locale = useMobileUiStore((s) => s.locale);
   const dict = getDictionary(locale);
@@ -126,7 +128,8 @@ export default function MobileRequestsScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView style={{ backgroundColor: '#F7F2E3' }}
+      contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: 40 }]}>
       <Text style={styles.title}>{dict.requests.ctaTitle}</Text>
       <Text style={styles.notice}>{dict.requests.maxRecipientsNotice}</Text>
 

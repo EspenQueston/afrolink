@@ -1,150 +1,262 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-function idem(prefix: string): string {
-  const rand =
-    typeof globalThis.crypto?.randomUUID === 'function'
-      ? globalThis.crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  return `${prefix}-${rand}`;
+const WEB_URL = (process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+
+const ERRORS: Record<string, string> = {
+  INVALID_CREDENTIALS: 'E-mail ou mot de passe incorrect.',
+  EMAIL_NOT_CONFIRMED: 'Confirmez d’abord votre adresse e-mail.',
+  FORBIDDEN: 'Ce compte n’a pas accès à l’espace équipe.',
+  ACCOUNT_BLOCKED: 'Ce compte est suspendu.',
+  INVALID_MFA_CODE: 'Code incorrect.',
+  MFA_NOT_ENROLLED: 'Configurez d’abord votre application d’authentification.',
+  SESSION_EXPIRED: 'Session expirée. Reconnectez-vous.',
+  RATE_LIMITED: 'Trop de tentatives. Patientez un instant.',
+  VALIDATION_ERROR: 'Vérifiez les champs.',
+  AUTH_NOT_CONFIGURED: 'Service indisponible.',
+  NETWORK: 'Connexion impossible. Réessayez.'
+};
+const message = (code?: string) => (code && ERRORS[code]) || 'Une erreur est survenue.';
+
+async function call<T = Record<string, unknown>>(path: string, method: 'GET' | 'POST', body?: unknown) {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (method !== 'GET') headers['Idempotency-Key'] = `adm-${globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)}`;
+  try {
+    const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const data = (await res.json().catch(() => ({}))) as T & { code?: string };
+    return { ok: res.ok, data };
+  } catch {
+    return { ok: false, data: { code: 'NETWORK' } as T & { code?: string } };
+  }
 }
 
-export function AdminSignInForm() {
+const input =
+  'block h-11 w-full rounded-xl border border-[#E8E0C9] bg-white px-3.5 text-sm text-[#0B1F17] outline-none transition focus:border-[#064E3B] focus:ring-4 focus:ring-[#064E3B]/10';
+const primary =
+  'flex h-11 w-full items-center justify-center rounded-xl bg-[#064E3B] text-sm font-bold text-white transition hover:bg-[#053F30] disabled:cursor-not-allowed disabled:opacity-60';
+
+function ErrorText({ text }: { text: string | null }) {
+  return text ? (
+    <p role="alert" className="text-sm font-semibold text-[#B91C1C]">
+      {text}
+    </p>
+  ) : null;
+}
+
+export function AdminSignInForm({ demo = false }: { demo?: boolean }) {
   const router = useRouter();
-  const [email, setEmail] = useState('ops.admin@afrolink.test');
-  const [role, setRole] = useState<'admin' | 'editor' | 'verifier' | 'moderator' | 'sales'>('admin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [role, setRole] = useState('admin');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    try {
-      const res = await fetch('/api/admin/auth/session', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Idempotency-Key': idem('adm-login')
-        },
-        body: JSON.stringify({
-          email,
-          staffRoles: [role]
-        })
-      });
-      if (!res.ok) {
-        const data = (await res.json()) as { message?: string };
-        setError(data.message ?? 'Accès refusé.');
-        return;
-      }
-      router.push('/auth/mfa');
-      router.refresh();
-    } finally {
-      setBusy(false);
-    }
+    const body = demo ? { email: email || 'ops.admin@afrolink.test', staffRoles: [role] } : { email, password };
+    const res = await call<{ enrolled?: boolean }>('/api/admin/auth/session', 'POST', body);
+    setBusy(false);
+    if (!res.ok) return setError(message(res.data.code));
+    router.push(res.data.enrolled === false ? '/auth/mfa?setup=1' : '/auth/mfa');
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 text-xs sm:text-sm">
-      {error ? (
-        <div role="alert" className="text-sm font-semibold text-[#B91C1C]">
-          {error}
+    <form onSubmit={submit} className="space-y-4" noValidate>
+      <div>
+        <label htmlFor="adm-email" className="mb-1.5 block text-[13px] font-semibold text-[#34443C]">
+          E-mail
+        </label>
+        <input id="adm-email" type="email" autoComplete="username" className={input} value={email} onChange={(e) => setEmail(e.target.value)} />
+      </div>
+      {demo ? (
+        <div>
+          <label htmlFor="adm-role" className="mb-1.5 block text-[13px] font-semibold text-[#34443C]">
+            Rôle (démo)
+          </label>
+          <select id="adm-role" value={role} onChange={(e) => setRole(e.target.value)} className={input}>
+            <option value="admin">Administrateur</option>
+            <option value="editor">Éditeur</option>
+            <option value="verifier">Vérificateur</option>
+            <option value="moderator">Modérateur</option>
+            <option value="sales">Commercial</option>
+          </select>
         </div>
-      ) : null}
-      <div>
-        <label className="font-semibold text-slate-700">E-mail collaborateur</label>
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"
-        />
-      </div>
-      <div>
-        <label className="font-semibold text-slate-700">Rôle RBAC</label>
-        <select
-          value={role}
-          onChange={(e) => setRole(e.target.value as typeof role)}
-          className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
-        >
-          <option value="admin">Administrateur</option>
-          <option value="editor">Éditeur (Catalogue & Guides)</option>
-          <option value="verifier">Vérificateur KYB</option>
-          <option value="moderator">Modérateur Confiance</option>
-          <option value="sales">Commercial B2B (Leads & Crédits)</option>
-        </select>
-      </div>
-      <button
-        type="submit"
-        disabled={busy}
-        className="w-full rounded-xl bg-slate-950 py-2.5 font-extrabold text-emerald-400 hover:bg-slate-900"
-      >
-        {busy ? 'Authentification…' : 'Continuer vers la validation MFA (AAL2) →'}
+      ) : (
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label htmlFor="adm-password" className="text-[13px] font-semibold text-[#34443C]">
+              Mot de passe
+            </label>
+            <a href={`${WEB_URL}/fr/auth/forgot`} className="text-[13px] font-semibold text-[#064E3B] hover:underline">
+              Oublié ?
+            </a>
+          </div>
+          <div className="relative">
+            <input
+              id="adm-password"
+              type={show ? 'text' : 'password'}
+              autoComplete="current-password"
+              className={`${input} pr-20`}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShow((v) => !v)}
+              className="absolute inset-y-0 right-2 my-1.5 rounded-lg px-2 text-xs font-bold text-[#5F6E66] hover:text-[#064E3B]"
+            >
+              {show ? 'Masquer' : 'Afficher'}
+            </button>
+          </div>
+        </div>
+      )}
+      <ErrorText text={error} />
+      <button type="submit" disabled={busy || (!demo && (!email || !password))} className={primary}>
+        {busy ? '…' : 'Continuer'}
       </button>
     </form>
   );
 }
 
-export function AdminMfaForm() {
+function CodeBoxes({ value, onChange, onComplete }: { value: string; onChange: (v: string) => void; onComplete: (v: string) => void }) {
+  const refs = useRef<Array<HTMLInputElement | null>>([]);
+  useEffect(() => refs.current[0]?.focus(), []);
+  const put = (from: number, digits: string) => {
+    const chars = value.split('');
+    let i = from;
+    for (const d of digits) {
+      if (i > 5) break;
+      chars[i] = d;
+      i += 1;
+    }
+    const next = chars.join('').slice(0, 6);
+    onChange(next);
+    refs.current[Math.min(i, 5)]?.focus();
+    if (next.length === 6 && /^\d{6}$/.test(next)) onComplete(next);
+  };
+  return (
+    <div className="flex gap-2" role="group" aria-label="Code à 6 chiffres">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <input
+          key={i}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          inputMode="numeric"
+          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          aria-label={`Chiffre ${i + 1}`}
+          value={value[i] ?? ''}
+          onChange={(e) => {
+            const d = e.target.value.replace(/\D/g, '');
+            if (d) put(i, d);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Backspace') {
+              e.preventDefault();
+              const chars = value.split('');
+              if (chars[i]) chars.splice(i, 1);
+              else if (i > 0) {
+                chars.splice(i - 1, 1);
+                refs.current[i - 1]?.focus();
+              }
+              onChange(chars.join(''));
+            }
+          }}
+          onPaste={(e) => {
+            e.preventDefault();
+            put(0, e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6));
+          }}
+          className={`h-12 w-full min-w-0 rounded-xl border bg-white text-center text-lg font-bold outline-none focus:border-[#064E3B] focus:ring-4 focus:ring-[#064E3B]/10 ${
+            value[i] ? 'border-[#064E3B]' : 'border-[#E8E0C9]'
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function AdminMfaForm({ setup = false }: { setup?: boolean }) {
   const router = useRouter();
-  const [code, setCode] = useState('000000');
+  const [enrollment, setEnrollment] = useState<{ factorId: string; qrCode: string | null; secret: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void (async () => {
+      let needsSetup = setup;
+      if (!needsSetup) {
+        const status = await call<{ enrolled?: boolean }>('/api/admin/auth/mfa', 'GET');
+        if (!status.ok) {
+          setError(message(status.data.code));
+          setLoading(false);
+          return;
+        }
+        needsSetup = status.data.enrolled === false;
+      }
+      if (needsSetup) {
+        const res = await call<{ factorId: string; qrCode: string | null; secret: string }>('/api/admin/auth/mfa/enroll', 'POST', {});
+        if (res.ok) setEnrollment(res.data);
+        else setError(message(res.data.code));
+      }
+      setLoading(false);
+    })();
+  }, [setup]);
+
+  const verify = async (value = code) => {
+    if (value.length !== 6) return;
     setBusy(true);
     setError(null);
-    try {
-      const res = await fetch('/api/admin/auth/mfa', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Idempotency-Key': idem('adm-mfa')
-        },
-        body: JSON.stringify({ code, method: 'totp' })
-      });
-      if (!res.ok) {
-        const data = (await res.json()) as { message?: string };
-        setError(data.message ?? 'Code MFA invalide.');
-        return;
-      }
-      router.push('/dashboard');
-      router.refresh();
-    } finally {
-      setBusy(false);
+    const res = await call('/api/admin/auth/mfa', 'POST', {
+      code: value,
+      method: 'totp',
+      ...(enrollment ? { factorId: enrollment.factorId } : {})
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setCode('');
+      if (res.data.code === 'SESSION_EXPIRED') router.replace('/auth/sign-in');
+      return setError(message(res.data.code));
     }
+    router.replace('/dashboard');
+    router.refresh();
   };
 
+  if (loading) {
+    return <div className="h-40 animate-pulse rounded-2xl bg-[#F7F2E3]" aria-busy="true" />;
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 text-xs sm:text-sm">
-      {error ? (
-        <div role="alert" className="text-sm font-semibold text-[#B91C1C]">
-          {error}
+    <form
+      className="space-y-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void verify();
+      }}
+    >
+      {enrollment ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E8E0C9] bg-[#F7F2E3]/50 p-4">
+          {enrollment.qrCode ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={enrollment.qrCode} alt="QR code" className="h-44 w-44 rounded-xl bg-white p-2" />
+          ) : null}
+          <code className="max-w-full truncate rounded-lg bg-white px-2.5 py-1 font-mono text-xs text-[#0B1F17]">{enrollment.secret}</code>
         </div>
       ) : null}
-      <div>
-        <label className="font-semibold text-slate-700">Code TOTP (6 chiffres)</label>
-        <input
-          type="text"
-          required
-          minLength={6}
-          maxLength={12}
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-base tracking-widest"
-        />
-        <p className="mt-1 text-[11px] text-slate-500">Environnement local : utilisez 000000.</p>
-      </div>
-      <button
-        type="submit"
-        disabled={busy}
-        className="w-full rounded-xl bg-emerald-900 py-2.5 font-extrabold text-white hover:bg-emerald-800"
-      >
-        {busy ? 'Vérification…' : 'Activer la session AAL2 ✓'}
+      <CodeBoxes value={code} onChange={setCode} onComplete={(v) => void verify(v)} />
+      <ErrorText text={error} />
+      <button type="submit" disabled={busy || code.length !== 6} className={primary}>
+        {busy ? '…' : 'Vérifier'}
       </button>
     </form>
   );

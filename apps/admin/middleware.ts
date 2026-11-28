@@ -23,7 +23,8 @@ const PUBLIC_ADMIN_PATHS = new Set([
   '/auth/sign-in',
   '/auth/mfa',
   '/api/admin/auth/session',
-  '/api/admin/auth/mfa'
+  '/api/admin/auth/mfa',
+  '/api/admin/auth/mfa/enroll'
 ]);
 
 export async function middleware(request: NextRequest) {

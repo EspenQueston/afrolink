@@ -14,9 +14,41 @@ major_version = 15
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3001", "afrolink://auth/callback"]
+# Email links come back to /<locale>/auth/confirm (web) or /auth/confirm (admin).
+additional_redirect_urls = ["http://localhost:3000/**", "http://localhost:3001/**", "afrolink://**"]
 jwt_expiry = 3600
 enable_signup = true
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+minimum_password_length = 10
+password_requirements = "lower_upper_letters_digits"
+
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+secure_password_change = false
+max_frequency = "60s"
+otp_expiry = 3600
+
+[auth.email.template.confirmation]
+subject = "AfroLink · Confirmez votre adresse e-mail / Confirm your email"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "AfroLink · Réinitialisation du mot de passe / Password reset"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "AfroLink · Confirmez votre nouvelle adresse / Confirm your new email"
+content_path = "./supabase/templates/email_change.html"
 
 [storage]
 enabled = true

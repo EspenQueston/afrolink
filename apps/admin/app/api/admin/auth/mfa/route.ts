@@ -1,77 +1,67 @@
 import {
+  AuthServiceError,
+  assertDemoAuthAllowed,
   buildSetSessionCookieHeader,
   mintSignedSessionCookie,
+  readRefreshToken,
+  resolveAuthMode,
   resolveRequestActor,
+  secondsUntil,
+  supabaseListFactors,
+  supabaseVerifyEnrollment,
+  supabaseVerifyMfa,
   type RequestActor
 } from '@afrolink/auth';
-import { DomainError, normalizeIdempotencyKey } from '@afrolink/database';
 import { adminMfaVerifySchema } from '@afrolink/schemas';
-import { adminErrorResponse, adminJsonResponse, parseAdminJsonBody } from '@/lib/admin-api';
+import { NextResponse } from 'next/server';
+import { adminAuthRoute, adminRotatedResponse, adminSessionResponse, assertStaff } from '@/lib/admin-auth';
 
-export async function POST(request: Request) {
-  const requestId = request.headers.get('X-Request-Id') ?? globalThis.crypto.randomUUID();
-  try {
-    const rawKey = request.headers.get('Idempotency-Key') ?? request.headers.get('idempotency-key');
-    try {
-      normalizeIdempotencyKey(rawKey);
-    } catch (err) {
-      throw new DomainError(
-        'VALIDATION_ERROR',
-        400,
-        (err as Error).message,
-        { code: 'MISSING_OR_INVALID_IDEMPOTENCY_KEY' }
-      );
-    }
+const DEMO_CODES = new Set(['000000', '123456']);
 
-    const actor = await resolveRequestActor(request);
-    if (!actor) {
-      return adminJsonResponse(
-        { error: 'UNAUTHORIZED', code: 'UNAUTHORIZED', message: 'Sign in before MFA verification.' },
-        401,
-        { 'X-Request-Id': requestId }
-      );
-    }
-    if (actor.isBlocked || actor.staffRoles.length === 0) {
-      return adminJsonResponse(
-        { error: 'FORBIDDEN', code: 'FORBIDDEN', message: 'Staff role required.' },
-        403,
-        { 'X-Request-Id': requestId }
-      );
-    }
-
-    const body = await parseAdminJsonBody(request);
-    const parsed = adminMfaVerifySchema.parse(body);
-
-    if (parsed.code !== '000000' && parsed.code !== '123456') {
-      return adminJsonResponse(
-        { error: 'VALIDATION_ERROR', code: 'INVALID_MFA_CODE', message: 'Invalid MFA verification code.' },
-        400,
-        { 'X-Request-Id': requestId }
-      );
-    }
-
-    const upgraded: RequestActor = {
-      ...actor,
-      aal: 'aal2',
-      exp: Math.floor(Date.now() / 1000) + 86400
-    };
-    const cookie = await mintSignedSessionCookie(upgraded);
-
-    return adminJsonResponse(
-      {
-        verified: true,
-        mfaVerified: true,
-        aal: 'aal2',
-        userId: upgraded.userId,
-        staffRoles: upgraded.staffRoles
-      },
-      200,
-      {
-        'X-Request-Id': requestId,
-        'Set-Cookie': buildSetSessionCookieHeader(cookie)
-      }
-    );
-  } catch (err) {
-    return adminErrorResponse(err, requestId);
+/** GET /api/admin/auth/mfa — is an authenticator already set up for the pending sign-in? */
+export const GET = adminAuthRoute(async (request) => {
+  if (resolveAuthMode() !== 'supabase') {
+    assertDemoAuthAllowed();
+    return NextResponse.json({ enrolled: true, demo: true });
   }
-}
+  const { factors, state } = await supabaseListFactors(readRefreshToken(request));
+  await assertStaff(state.userId);
+  return adminRotatedResponse(state.refreshToken, { enrolled: factors.length > 0 });
+});
+
+/**
+ * POST /api/admin/auth/mfa { code, factorId? }
+ * With factorId: finishes first-time authenticator setup. Without: verifies the code.
+ * Success opens an 8-hour aal2 back-office session.
+ */
+export const POST = adminAuthRoute(async (request, { body }) => {
+  const parsed = adminMfaVerifySchema.parse(body);
+  const factorId = typeof (body as { factorId?: unknown })?.factorId === 'string' ? (body as { factorId: string }).factorId : null;
+
+  if (resolveAuthMode() === 'supabase') {
+    if (!/^\d{6}$/.test(parsed.code)) throw new AuthServiceError('INVALID_MFA_CODE', 400, 'Enter the 6-digit code.');
+    const refreshToken = readRefreshToken(request);
+    const state = factorId
+      ? await supabaseVerifyEnrollment(refreshToken, factorId, parsed.code)
+      : await supabaseVerifyMfa(refreshToken, parsed.code);
+    return adminSessionResponse(state);
+  }
+
+  assertDemoAuthAllowed();
+  const actor = await resolveRequestActor(request);
+  if (!actor) throw new AuthServiceError('UNAUTHORIZED', 401, 'Sign in before MFA verification.');
+  if (actor.isBlocked || actor.staffRoles.length === 0) throw new AuthServiceError('FORBIDDEN', 403, 'Staff role required.');
+  if (!DEMO_CODES.has(parsed.code)) throw new AuthServiceError('INVALID_MFA_CODE', 400, 'Invalid MFA verification code.');
+  const upgraded: RequestActor = { ...actor, aal: 'aal2', exp: Math.floor(Date.now() / 1000) + 8 * 3600 };
+  const cookie = await mintSignedSessionCookie(upgraded);
+  const res = NextResponse.json({
+    verified: true,
+    mfaVerified: true,
+    aal: 'aal2',
+    userId: upgraded.userId,
+    staffRoles: upgraded.staffRoles,
+    demo: true
+  });
+  res.headers.append('Set-Cookie', buildSetSessionCookieHeader(cookie, secondsUntil(upgraded.exp)));
+  return res;
+});

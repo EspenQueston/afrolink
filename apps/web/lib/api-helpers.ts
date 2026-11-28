@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { resolveRequestActor, type RequestActor } from '@afrolink/auth';
+import { hydrateActor, isAuthServiceError, resolveRequestActor, type RequestActor } from '@afrolink/auth';
 import {
   createDataAccess,
   type DataAccess,
@@ -15,7 +15,7 @@ export async function getRequestContext(request: Request): Promise<{
   repos: DataAccess;
 }> {
   const requestId = request.headers.get('X-Request-Id') ?? globalThis.crypto.randomUUID();
-  const actor = await resolveRequestActor(request);
+  const actor = await hydrateActor(await resolveRequestActor(request));
   const requestIp =
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
     request.headers.get('x-real-ip') ??
@@ -54,6 +54,13 @@ export function jsonErrorResponse(err: unknown, requestId?: string): NextRespons
         issues: err.flatten()
       },
       { status: 422, headers }
+    );
+  }
+
+  if (isAuthServiceError(err)) {
+    return NextResponse.json(
+      { error: err.code, code: err.code, message: err.message },
+      { status: err.httpStatus, headers }
     );
   }
 

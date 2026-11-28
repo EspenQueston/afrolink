@@ -23,3 +23,19 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Auth screens: gentle entrance + slow photo drift (disabled with reduced motion via motion-safe). */
+@keyframes afl-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes afl-drift {
+  from { transform: scale(1.05) translate3d(0, 0, 0); }
+  to { transform: scale(1.12) translate3d(-1.5%, -1%, 0); }
+}
+@keyframes afl-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
