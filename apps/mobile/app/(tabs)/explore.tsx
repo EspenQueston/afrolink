@@ -172,7 +172,7 @@ export default function MobileExploreScreen() {
               ? 'Marché, fret, hôtel, Canaan, Baiyun, Lecong…'
               : 'Market, freight, hotel, Canaan, Baiyun, Lecong…'
           }
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor="#8E9A93"
           returnKeyType="search"
           style={styles.searchInput}
         />
@@ -295,7 +295,7 @@ export default function MobileExploreScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#F7F2E3' },
   header: {
     backgroundColor: '#064E3B',
     paddingHorizontal: 14,
@@ -316,14 +316,14 @@ const styles = StyleSheet.create({
   },
   pillBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   accentPill: { backgroundColor: '#FBBF24' },
-  accentPillText: { color: '#0F172A', fontSize: 12, fontWeight: '800' },
+  accentPillText: { color: '#0B1F17', fontSize: 12, fontWeight: '800' },
   searchInput: {
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
-    color: '#0F172A'
+    color: '#0B1F17'
   },
   chipsRow: { gap: 6 },
   chip: {
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: '#FBBF24' },
   chipText: { color: '#D1FAE5', fontSize: 12, fontWeight: '700' },
-  chipTextActive: { color: '#0F172A' },
+  chipTextActive: { color: '#0B1F17' },
   categoryChip: {
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.28)',
@@ -347,16 +347,16 @@ const styles = StyleSheet.create({
   categoryChipTextActive: { color: '#064E3B', fontWeight: '800' },
   gridContent: { padding: 10, gap: 10, flexGrow: 1 },
   gridRow: { gap: 10 },
-  resultCount: { fontSize: 12, fontWeight: '700', color: '#64748B', marginBottom: 2, marginLeft: 2 },
+  resultCount: { fontSize: 12, fontWeight: '700', color: '#5F6E66', marginBottom: 2, marginLeft: 2 },
   card: {
     flex: 1,
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E8E0C9',
     overflow: 'hidden'
   },
-  cardImageWrap: { height: 110, backgroundColor: '#0F172A' },
+  cardImageWrap: { height: 110, backgroundColor: '#0B1F17' },
   cardImage: { width: '100%', height: '100%' },
   cardImageLabel: {
     position: 'absolute',
@@ -378,13 +378,13 @@ const styles = StyleSheet.create({
   },
   cardBody: { padding: 10, gap: 4 },
   badgeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  cardTitle: { fontSize: 14, fontWeight: '800', color: '#0F172A', marginTop: 2 },
-  cardMeta: { fontSize: 11, fontWeight: '600', color: '#64748B' },
-  cardSummary: { fontSize: 12, color: '#475569', lineHeight: 16 },
+  cardTitle: { fontSize: 14, fontWeight: '800', color: '#0B1F17', marginTop: 2 },
+  cardMeta: { fontSize: 11, fontWeight: '600', color: '#5F6E66' },
+  cardSummary: { fontSize: 12, color: '#4B5B53', lineHeight: 16 },
   cardLangs: { fontSize: 10, fontWeight: '700', color: '#047857', marginTop: 4 },
   emptyState: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24, gap: 8 },
-  emptyTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
-  emptyText: { fontSize: 13, color: '#475569', textAlign: 'center', lineHeight: 18 },
+  emptyTitle: { fontSize: 16, fontWeight: '800', color: '#0B1F17' },
+  emptyText: { fontSize: 13, color: '#4B5B53', textAlign: 'center', lineHeight: 18 },
   emptyButton: {
     marginTop: 6,
     backgroundColor: '#064E3B',

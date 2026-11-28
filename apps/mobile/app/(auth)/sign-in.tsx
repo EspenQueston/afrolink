@@ -62,14 +62,14 @@ export default function MobileSignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: '#F8FAFC', gap: 10 },
+  container: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: '#F7F2E3', gap: 10 },
   title: { fontSize: 22, fontWeight: '900', color: '#064E3B' },
-  subtitle: { fontSize: 13, color: '#475569' },
+  subtitle: { fontSize: 13, color: '#4B5B53' },
   error: { fontSize: 12, color: '#9F1239', fontWeight: '700' },
   input: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#D3CDB8',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,

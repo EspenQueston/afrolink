@@ -13,7 +13,7 @@ export default async function SignInPage({
 
   return (
     <section className="mx-auto max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-      <h1 className="text-lg font-extrabold text-[#0F172A] sm:text-xl">{dict.nav.signIn}</h1>
+      <h1 className="text-lg font-extrabold text-[#0B1F17] sm:text-xl">{dict.nav.signIn}</h1>
       <AuthSignInForm locale={locale} />
     </section>
   );

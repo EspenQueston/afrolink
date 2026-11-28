@@ -20,7 +20,7 @@ export function MobileBottomNav({ locale }: { locale: SupportedLocale }) {
   return (
     <nav
       aria-label={locale === 'en' ? 'Mobile quick navigation' : 'Navigation rapide mobile'}
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-xl border-t border-[#E4E7E4] bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-xl border-t border-[#E8E0C9] bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-md"
     >
       <ul className="grid grid-cols-5 gap-1">
         {tabs.map((tab) => {
@@ -37,7 +37,7 @@ export function MobileBottomNav({ locale }: { locale: SupportedLocale }) {
                     ? 'bg-[#064E3B] text-[#F59E0B]'
                     : active
                       ? 'bg-[#ECFDF5] text-[#064E3B]'
-                      : 'text-slate-500 hover:text-[#0F172A]'
+                      : 'text-slate-500 hover:text-[#0B1F17]'
                 }`}
               >
                 <Icon name={tab.icon} className="h-4 w-4" />

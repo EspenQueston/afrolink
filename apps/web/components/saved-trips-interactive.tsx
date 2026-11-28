@@ -220,7 +220,7 @@ export function SavedTripsInteractive({
                     type="button"
                     disabled={busy}
                     onClick={() => void handleRemoveFavorite(fav.listingId)}
-                    className="font-semibold text-slate-600 hover:text-[#0F172A] hover:underline"
+                    className="font-semibold text-slate-600 hover:text-[#0B1F17] hover:underline"
                   >
                     Retirer
                   </button>

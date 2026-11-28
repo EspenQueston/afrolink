@@ -194,7 +194,7 @@ export function AdminRequestsManager() {
                   <button
                     type="button"
                     onClick={() => void handleRefund(r.id)}
-                    className="rounded-lg border border-[#E4E7E4] bg-[#F5F6F4] px-3 py-1 font-semibold text-[#0F172A]"
+                    className="rounded-lg border border-[#E8E0C9] bg-[#F7F2E3] px-3 py-1 font-semibold text-[#0B1F17]"
                   >
                     Rembourser
                   </button>

@@ -16,6 +16,12 @@ const config: ExpoConfig = {
   version: '0.2.0',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
+  icon: './assets/icon.png',
+  splash: {
+    image: './assets/splash.png',
+    resizeMode: 'contain',
+    backgroundColor: '#F7F2E3'
+  },
   runtimeVersion: {
     policy: 'appVersion'
   },
@@ -39,6 +45,10 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.afrolink.app',
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      backgroundColor: '#084133'
+    },
     permissions: ['ACCESS_COARSE_LOCATION']
   },
   plugins: [

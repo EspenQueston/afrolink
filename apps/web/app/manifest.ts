@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     id: '/fr/app',
     display: 'standalone',
-    background_color: '#F8FAFC',
-    theme_color: '#0F4C3A',
+    background_color: '#F7F2E3',
+    theme_color: '#064E3B',
     icons: [
       {
         src: '/icon-192.png',
@@ -23,6 +23,12 @@ export default function manifest(): MetadataRoute.Manifest {
         src: '/icon-512.png',
         sizes: '512x512',
         type: 'image/png'
+      },
+      {
+        src: '/icon-maskable-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable'
       }
     ]
   };

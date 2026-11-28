@@ -19,9 +19,14 @@ export function MobileTrustBadge({
       accessibilityRole="text"
       style={[
         styles.badge,
-        { backgroundColor: palette.bg, borderColor: palette.border }
+        { backgroundColor: palette.bg, borderColor: palette.border, borderStyle: palette.borderStyle }
       ]}
     >
+      {palette.check ? (
+        <Text style={[styles.badgeCheck, { color: palette.check }]} accessibilityElementsHidden importantForAccessibility="no">
+          ✓
+        </Text>
+      ) : null}
       <Text style={[styles.badgeText, { color: palette.fg }]}>
         {dict.trust[trustLevel]}
       </Text>
@@ -31,10 +36,13 @@ export function MobileTrustBadge({
 
 export function MobileSponsoredPill({ locale = 'fr' }: { locale?: SupportedLocale }) {
   const dict = getDictionary(locale);
-  const { bg, fg, border } = designTokens.colors.sponsored;
+  const { bg, fg, border, borderStyle } = designTokens.colors.sponsored;
+  // Dashed gold outline, never filled: sponsoring must not look like a trust level.
   return (
-    <View style={[styles.badge, { backgroundColor: bg, borderColor: border }]}>
-      <Text style={[styles.badgeText, { color: fg }]}>{dict.common.sponsoredLabel}</Text>
+    <View style={[styles.badge, styles.sponsoredBadge, { backgroundColor: bg, borderColor: border, borderStyle }]}>
+      <Text style={[styles.badgeText, styles.sponsoredText, { color: fg }]}>
+        {dict.common.sponsoredLabel.toUpperCase()}
+      </Text>
     </View>
   );
 }
@@ -95,16 +103,35 @@ export function MobilePrimaryButton({
 }
 
 const styles = StyleSheet.create({
+  // "Tampon" badges: 2px outline, small radius, check icon on verified levels.
   badge: {
-    borderWidth: 1,
-    borderRadius: designTokens.radii.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 2,
+    borderRadius: designTokens.radii.sm,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     alignSelf: 'flex-start'
   },
-  badgeText: {
+  badgeCheck: {
     fontSize: 12,
-    fontWeight: '600'
+    fontWeight: '900',
+    lineHeight: 15
+  },
+  badgeText: {
+    fontSize: 11,
+    fontWeight: '700'
+  },
+  sponsoredBadge: {
+    borderWidth: 1.5,
+    borderRadius: 4,
+    paddingHorizontal: 6
+  },
+  sponsoredText: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 1
   },
   offlineBanner: {
     backgroundColor: '#FFFBEB',
@@ -119,7 +146,7 @@ const styles = StyleSheet.create({
     fontWeight: '600'
   },
   driverBox: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F7F2E3',
     borderWidth: 1,
     borderColor: designTokens.colors.neutral.border,
     borderRadius: designTokens.radii.md,

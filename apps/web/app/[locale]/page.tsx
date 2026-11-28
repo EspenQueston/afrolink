@@ -45,7 +45,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
       <Link
         href={downloadPath(locale)}
         className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition ${
-          dark ? 'bg-[#F59E0B] text-[#0F172A] hover:bg-[#FBBF24]' : 'bg-[#064E3B] text-white hover:bg-[#047857]'
+          dark ? 'bg-[#F59E0B] text-[#0B1F17] hover:bg-[#FBBF24]' : 'bg-[#064E3B] text-white hover:bg-[#047857]'
         }`}
       >
         <Icon name="download" className="h-4 w-4" />
@@ -56,7 +56,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
         className={`inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition ${
           dark
             ? 'border-white/30 text-white hover:border-white'
-            : 'border-[#CBD5D1] text-[#0F172A] hover:border-[#064E3B] hover:text-[#064E3B]'
+            : 'border-[#CBD5D1] text-[#0B1F17] hover:border-[#064E3B] hover:text-[#064E3B]'
         }`}
       >
         {m.nav.openWebApp}
@@ -67,7 +67,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
   const QrCard = ({ dark = false }: { dark?: boolean }) => (
     <div
       className={`flex items-center gap-4 rounded-2xl p-4 ${
-        dark ? 'bg-white/10 text-white' : 'border border-[#E4E7E4] bg-white text-[#0F172A]'
+        dark ? 'bg-white/10 text-white' : 'border border-[#E8E0C9] bg-white text-[#0B1F17]'
       }`}
     >
       <div
@@ -85,11 +85,11 @@ export default async function InformationHomePage({ params }: { params: Promise<
   return (
     <>
       {/* Hero */}
-      <section className="overflow-hidden bg-gradient-to-b from-[#ECFDF5] to-[#F5F6F4]">
+      <section className="overflow-hidden bg-gradient-to-b from-[#ECFDF5] to-[#F7F2E3]">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#047857]">{m.hero.eyebrow}</p>
-            <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight text-[#0F172A] sm:text-5xl">
+            <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight text-[#0B1F17] sm:text-5xl">
               {m.hero.title}
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">{m.hero.subtitle}</p>
@@ -111,7 +111,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
 
           {/* Phone preview built from the live catalogue */}
           <div className="relative mx-auto w-full max-w-[320px]">
-            <div className="rounded-[2.5rem] border-[10px] border-[#0F172A] bg-[#F5F6F4] shadow-2xl">
+            <div className="rounded-[2.5rem] border-[10px] border-[#0B1F17] bg-[#F7F2E3] shadow-2xl">
               <div className="rounded-t-[1.8rem] bg-[#064E3B] px-4 pb-3 pt-5 text-white">
                 <p className="text-sm font-extrabold">
                   {dict.common.appName} <span className="font-semibold text-emerald-200">· GZ ↔ FS</span>
@@ -125,10 +125,10 @@ export default async function InformationHomePage({ params }: { params: Promise<
                 {featured.slice(0, 3).map((item) => {
                   const media = getListingMedia(item.categoryKey);
                   return (
-                    <div key={item.id} className="overflow-hidden rounded-xl border border-[#E4E7E4] bg-white">
+                    <div key={item.id} className="overflow-hidden rounded-xl border border-[#E8E0C9] bg-white">
                       <div
                         className="h-16 bg-cover bg-center"
-                        style={{ backgroundImage: `url(${media.imageUrl})`, backgroundColor: '#0F172A' }}
+                        style={{ backgroundImage: `url(${media.imageUrl})`, backgroundColor: '#0B1F17' }}
                         role="img"
                         aria-label={locale === 'en' ? media.altEn : media.altFr}
                       />
@@ -137,13 +137,13 @@ export default async function InformationHomePage({ params }: { params: Promise<
                           <TrustBadge trustLevel={item.trustLevel} locale={locale} compact />
                           {item.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
                         </div>
-                        <p className="line-clamp-1 text-xs font-bold text-[#0F172A]">{item.title}</p>
+                        <p className="line-clamp-1 text-xs font-bold text-[#0B1F17]">{item.title}</p>
                       </div>
                     </div>
                   );
                 })}
               </div>
-              <div className="grid grid-cols-5 gap-1 rounded-b-[1.8rem] border-t border-[#E4E7E4] bg-white px-2 py-2 text-[#64748B]">
+              <div className="grid grid-cols-5 gap-1 rounded-b-[1.8rem] border-t border-[#E8E0C9] bg-white px-2 py-2 text-[#5F6E66]">
                 {(['compass', 'book', 'plus', 'heart', 'user'] as const).map((name) => (
                   <span key={name} className="flex justify-center">
                     <Icon name={name} className={`h-4 w-4 ${name === 'compass' ? 'text-[#064E3B]' : ''}`} />
@@ -161,7 +161,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
           <h2 className="text-3xl font-extrabold tracking-tight">{m.problem.title}</h2>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {m.problem.items.map((item, i) => (
-              <div key={item.title} className="rounded-2xl border border-[#E4E7E4] bg-[#F5F6F4] p-6">
+              <div key={item.title} className="rounded-2xl border border-[#E8E0C9] bg-[#F7F2E3] p-6">
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#064E3B] text-white">
                   <Icon name={(['clock', 'check', 'phone'] as const)[i] ?? 'check'} className="h-5 w-5" />
                 </span>
@@ -174,13 +174,13 @@ export default async function InformationHomePage({ params }: { params: Promise<
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="bg-[#F5F6F4]">
+      <section id="how-it-works" className="bg-[#F7F2E3]">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <h2 className="text-3xl font-extrabold tracking-tight">{m.howItWorks.title}</h2>
           <p className="mt-2 text-slate-600">{m.howItWorks.subtitle}</p>
           <ol className="mt-8 grid gap-5 md:grid-cols-4">
             {m.howItWorks.steps.map((step, i) => (
-              <li key={step.title} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#E4E7E4]">
+              <li key={step.title} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#E8E0C9]">
                 <span className="text-sm font-black text-[#F59E0B]">{String(i + 1).padStart(2, '0')}</span>
                 <h3 className="mt-2 text-lg font-bold">{step.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">{step.text}</p>
@@ -209,11 +209,11 @@ export default async function InformationHomePage({ params }: { params: Promise<
                 <Link
                   key={key}
                   href={`${appHomePath(locale)}?category=${key}`}
-                  className="group overflow-hidden rounded-2xl border border-[#E4E7E4] bg-white transition hover:shadow-md"
+                  className="group overflow-hidden rounded-2xl border border-[#E8E0C9] bg-white transition hover:shadow-md"
                 >
                   <div
                     className="h-28 bg-cover bg-center transition group-hover:scale-[1.02]"
-                    style={{ backgroundImage: `url(${media.imageUrl})`, backgroundColor: '#0F172A' }}
+                    style={{ backgroundImage: `url(${media.imageUrl})`, backgroundColor: '#0B1F17' }}
                     role="img"
                     aria-label={locale === 'en' ? media.altEn : media.altFr}
                   />
@@ -229,7 +229,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
       </section>
 
       {/* Featured listings (live catalogue) */}
-      <section id="featured" className="bg-[#F5F6F4]">
+      <section id="featured" className="bg-[#F7F2E3]">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -255,7 +255,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
           <p className="mt-2 text-slate-600">{m.trust.subtitle}</p>
           <div className="mt-8 grid gap-4 md:grid-cols-5">
             {m.trust.levels.map((level) => (
-              <div key={level.key} className="rounded-2xl border border-[#E4E7E4] bg-[#F5F6F4] p-5">
+              <div key={level.key} className="rounded-2xl border border-[#E8E0C9] bg-[#F7F2E3] p-5">
                 <TrustBadge trustLevel={level.key as TrustLevel} locale={locale} compact />
                 <h3 className="mt-3 text-sm font-bold">{level.label}</h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">{level.text}</p>
@@ -277,7 +277,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
             <p className="mt-3 text-emerald-100">{m.partners.subtitle}</p>
             <Link
               href={`/${locale}/partner`}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#F59E0B] px-5 py-3 text-sm font-bold text-[#0F172A] hover:bg-[#FBBF24]"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#F59E0B] px-5 py-3 text-sm font-bold text-[#0B1F17] hover:bg-[#FBBF24]"
             >
               <Icon name="briefcase" className="h-4 w-4" />
               {m.partners.cta}
@@ -305,7 +305,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
               </p>
             ))}
           </div>
-          <div className="rounded-2xl border border-[#E4E7E4] bg-[#F5F6F4] p-6">
+          <div className="rounded-2xl border border-[#E8E0C9] bg-[#F7F2E3] p-6">
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">{m.about.notTitle}</h3>
             <ul className="mt-4 space-y-2">
               {m.about.notItems.map((item) => (
@@ -320,10 +320,10 @@ export default async function InformationHomePage({ params }: { params: Promise<
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="bg-[#F5F6F4]">
+      <section id="faq" className="bg-[#F7F2E3]">
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
           <h2 className="text-3xl font-extrabold tracking-tight">{m.faq.title}</h2>
-          <div className="mt-8 divide-y divide-[#E4E7E4] rounded-2xl border border-[#E4E7E4] bg-white">
+          <div className="mt-8 divide-y divide-[#E8E0C9] rounded-2xl border border-[#E8E0C9] bg-white">
             {m.faq.items.map((item) => (
               <details key={item.q} className="group p-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">

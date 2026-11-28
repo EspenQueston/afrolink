@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import { brandSlateScale } from '../../packages/config/src/tokens';
 
 const config: Config = {
   content: [
@@ -7,7 +8,20 @@ const config: Config = {
     '../../packages/ui-web/src/**/*.{ts,tsx}'
   ],
   theme: {
-    extend: {}
+    extend: {
+      colors: {
+        // Brand identity: every slate-* utility uses the warm green-grey scale (see tokens.ts).
+        slate: brandSlateScale,
+        brand: {
+          emerald: '#064E3B',
+          gold: '#F59E0B',
+          ink: '#0B1F17',
+          sand: '#F7F2E3',
+          line: '#E8E0C9',
+          alert: '#B91C1C'
+        }
+      }
+    }
   },
   plugins: []
 };

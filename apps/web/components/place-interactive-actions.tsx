@@ -210,7 +210,7 @@ export function PlaceInteractiveActions({
   return (
     <div className="space-y-4">
       {toast ? (
-        <div className="rounded-xl bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-[#F59E0B]">
+        <div className="rounded-xl bg-[#0B1F17] px-3.5 py-2 text-xs font-semibold text-[#F59E0B]">
           {toast}
         </div>
       ) : null}
@@ -228,7 +228,7 @@ export function PlaceInteractiveActions({
 
         <Link
           href={`/${locale}/request`}
-          className="inline-flex items-center justify-center rounded-xl bg-[#F59E0B] px-3 py-2.5 text-center text-xs font-bold text-[#0F172A] transition hover:bg-[#D97706] sm:px-5 sm:text-sm"
+          className="inline-flex items-center justify-center rounded-xl bg-[#F59E0B] px-3 py-2.5 text-center text-xs font-bold text-[#0B1F17] transition hover:bg-[#D97706] sm:px-5 sm:text-sm"
         >
           {locale === 'en' ? 'Request quote' : 'Devis'}
         </Link>
@@ -252,7 +252,7 @@ export function PlaceInteractiveActions({
         <button
           type="button"
           onClick={() => setDriverModalOpen(true)}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E4E7E4] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:border-[#064E3B] sm:px-4 sm:text-sm"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E8E0C9] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] hover:border-[#064E3B] sm:px-4 sm:text-sm"
         >
           <Icon name="car" className="h-3.5 w-3.5 text-[#064E3B]" />
           <span>{locale === 'en' ? 'Taxi Card' : 'Carte Taxi'}</span>
@@ -266,7 +266,7 @@ export function PlaceInteractiveActions({
               locale === 'en' ? 'Chinese address copied' : 'Adresse copiée'
             )
           }
-          className="inline-flex items-center justify-center rounded-xl border border-[#E4E7E4] bg-[#F5F6F4] px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#064E3B] sm:px-4 sm:text-sm"
+          className="inline-flex items-center justify-center rounded-xl border border-[#E8E0C9] bg-[#F7F2E3] px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#064E3B] sm:px-4 sm:text-sm"
         >
           {locale === 'en' ? 'Copy CN' : 'Copier CN'}
         </button>
@@ -278,7 +278,7 @@ export function PlaceInteractiveActions({
           className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${
             saved
               ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]'
-              : 'border-[#E4E7E4] bg-white text-[#0F172A] hover:border-[#064E3B]'
+              : 'border-[#E8E0C9] bg-white text-[#0B1F17] hover:border-[#064E3B]'
           }`}
         >
           <Icon name={saved ? 'heartFilled' : 'heart'} className="h-3.5 w-3.5" />
@@ -334,7 +334,7 @@ export function PlaceInteractiveActions({
           <button
             type="button"
             onClick={() => setReportOpen((v) => !v)}
-            className="font-medium text-slate-500 hover:text-[#0F172A] hover:underline"
+            className="font-medium text-slate-500 hover:text-[#0B1F17] hover:underline"
           >
             {locale === 'en' ? 'Report issue' : 'Signaler'}
           </button>
@@ -398,15 +398,15 @@ export function PlaceInteractiveActions({
       {reportOpen ? (
         <form
           onSubmit={handleReportSubmit}
-          className="space-y-3 rounded-xl border border-[#E4E7E4] bg-[#F5F6F4] p-4 text-xs"
+          className="space-y-3 rounded-xl border border-[#E8E0C9] bg-[#F7F2E3] p-4 text-xs"
         >
-          <p className="font-bold text-[#0F172A]">
+          <p className="font-bold text-[#0B1F17]">
             {locale === 'en' ? 'Report listing' : 'Signaler cette fiche'}
           </p>
           <select
             value={reportCategory}
             onChange={(e) => setReportCategory(e.target.value)}
-            className="w-full rounded-xl border border-[#E4E7E4] bg-white px-3 py-2"
+            className="w-full rounded-xl border border-[#E8E0C9] bg-white px-3 py-2"
           >
             <option value="wrong_contact_or_hours">Contact ou horaires inexacts</option>
             <option value="closed_or_moved">Lieu fermé ou déménagé</option>
@@ -421,12 +421,12 @@ export function PlaceInteractiveActions({
             onChange={(e) => setReportDesc(e.target.value)}
             rows={2}
             placeholder="Détaillez le problème (10 car. min.)…"
-            className="w-full rounded-xl border border-[#E4E7E4] bg-white p-2.5"
+            className="w-full rounded-xl border border-[#E8E0C9] bg-white p-2.5"
           />
           <button
             type="submit"
             disabled={busy}
-            className="rounded-xl bg-[#0F172A] px-4 py-2 font-semibold text-white hover:bg-[#064E3B]"
+            className="rounded-xl bg-[#0B1F17] px-4 py-2 font-semibold text-white hover:bg-[#064E3B]"
           >
             Envoyer
           </button>

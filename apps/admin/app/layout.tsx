@@ -15,14 +15,13 @@ const ADMIN_NAV = [
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
-      <body className="min-h-screen bg-[#F5F6F4] text-[#0F172A] antialiased">
+      <body className="min-h-screen bg-[#F7F2E3] text-[#0B1F17] antialiased">
         <div className="flex min-h-screen flex-col md:flex-row">
-          <aside className="w-full border-b border-white/10 bg-[#0F172A] p-5 text-white md:w-60 md:border-b-0 md:border-r">
+          <aside className="w-full border-b border-white/10 bg-[#0B1F17] p-5 text-white md:w-60 md:border-b-0 md:border-r">
             <div className="flex items-center justify-between md:block">
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#064E3B] text-xs font-black text-[#F59E0B]">
-                  AL
-                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/afrolink-app-icon.png" alt="" width={28} height={28} className="h-7 w-7 rounded-lg ring-1 ring-white/20" />
                 <p className="text-base font-extrabold tracking-tight text-white">AfroLink Ops</p>
               </div>
               <span className="mt-0 inline-block rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F59E0B] md:mt-2">

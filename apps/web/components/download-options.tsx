@@ -62,7 +62,7 @@ export function DownloadOptions({
   }, []);
 
   const android = (
-    <section key="android" className="rounded-2xl border border-[#E4E7E4] bg-white p-5" aria-labelledby="dl-android">
+    <section key="android" className="rounded-2xl border border-[#E8E0C9] bg-white p-5" aria-labelledby="dl-android">
       <h2 id="dl-android" className="flex items-center gap-2 text-lg font-bold">
         <Icon name="phone" className="h-5 w-5 text-[#047857]" />
         {t.androidTitle}
@@ -92,7 +92,7 @@ export function DownloadOptions({
   );
 
   const ios = (
-    <section key="ios" className="rounded-2xl border border-[#E4E7E4] bg-white p-5" aria-labelledby="dl-ios">
+    <section key="ios" className="rounded-2xl border border-[#E8E0C9] bg-white p-5" aria-labelledby="dl-ios">
       <h2 id="dl-ios" className="flex items-center gap-2 text-lg font-bold">
         <Icon name="phone" className="h-5 w-5 text-[#047857]" />
         {t.iosTitle}
@@ -124,7 +124,7 @@ export function DownloadOptions({
   );
 
   const pwa = (
-    <section key="pwa" className="rounded-2xl border border-[#E4E7E4] bg-white p-5" aria-labelledby="dl-pwa">
+    <section key="pwa" className="rounded-2xl border border-[#E8E0C9] bg-white p-5" aria-labelledby="dl-pwa">
       <h2 id="dl-pwa" className="flex items-center gap-2 text-lg font-bold">
         <Icon name="grid" className="h-5 w-5 text-[#047857]" />
         {t.pwaTitle}
@@ -139,7 +139,7 @@ export function DownloadOptions({
             if (choice.outcome === 'accepted') setInstalled(true);
             setInstallPrompt(null);
           }}
-          className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#F59E0B] px-4 text-sm font-bold text-[#0F172A]"
+          className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#F59E0B] px-4 text-sm font-bold text-[#0B1F17]"
         >
           <Icon name="plus" className="h-4 w-4" />
           {t.pwaButton}

@@ -239,8 +239,8 @@ export default function MobileRequestsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 14, gap: 10, backgroundColor: '#F8FAFC', flexGrow: 1 },
-  title: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  container: { padding: 14, gap: 10, backgroundColor: '#F7F2E3', flexGrow: 1 },
+  title: { fontSize: 18, fontWeight: '800', color: '#0B1F17' },
   notice: {
     fontSize: 12,
     color: '#065F46',
@@ -249,21 +249,21 @@ const styles = StyleSheet.create({
     borderRadius: 10
   },
   card: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, gap: 10 },
-  label: { fontSize: 12, fontWeight: '700', color: '#334155' },
+  label: { fontSize: 12, fontWeight: '700', color: '#34443C' },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#D3CDB8',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5
   },
   pillActive: { backgroundColor: '#065F46', borderColor: '#065F46' },
-  pillText: { fontSize: 11, fontWeight: '700', color: '#334155' },
+  pillText: { fontSize: 11, fontWeight: '700', color: '#34443C' },
   pillTextActive: { color: '#FFFFFF' },
   input: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#D3CDB8',
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   },
   textarea: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#D3CDB8',
     borderRadius: 10,
     padding: 10,
     minHeight: 72,

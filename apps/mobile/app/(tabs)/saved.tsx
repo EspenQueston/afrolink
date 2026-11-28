@@ -145,10 +145,10 @@ export default function MobileSavedTripsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 14, gap: 12, backgroundColor: '#F8FAFC', flexGrow: 1 },
-  title: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
-  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#0F172A', marginTop: 4 },
-  body: { fontSize: 12, color: '#475569' },
+  container: { padding: 14, gap: 12, backgroundColor: '#F7F2E3', flexGrow: 1 },
+  title: { fontSize: 18, fontWeight: '800', color: '#0B1F17' },
+  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#0B1F17', marginTop: 4 },
+  body: { fontSize: 12, color: '#4B5B53' },
   authBox: { backgroundColor: '#FFFFFF', padding: 14, borderRadius: 12, gap: 10 },
   primaryBtn: {
     backgroundColor: '#065F46',
@@ -164,18 +164,18 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E8E0C9',
     gap: 4
   },
   tag: { fontSize: 10, fontWeight: '700', color: '#065F46' },
-  favTitle: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  favTitle: { fontSize: 13, fontWeight: '700', color: '#0B1F17' },
   inputRow: { flexDirection: 'row', gap: 8 },
   input: {
     flex: 1,
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#D3CDB8',
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 12
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E8E0C9',
     gap: 3
   }
 });

@@ -75,7 +75,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale}>
       <body
-        className={`min-h-screen antialiased text-[#0F172A] ${view === 'app' ? 'bg-[#E9ECE9]' : 'bg-white'}`}
+        className={`min-h-screen antialiased text-[#0B1F17] ${view === 'app' ? 'bg-[#EDE5CF]' : 'bg-white'}`}
         data-view={view}
       >
         <SwRegistrar />

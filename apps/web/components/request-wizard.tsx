@@ -227,7 +227,7 @@ export function RequestWizard({ locale }: { locale: SupportedLocale }) {
     <div className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-base font-extrabold text-[#0F172A] sm:text-xl">
+          <h1 className="text-base font-extrabold text-[#0B1F17] sm:text-xl">
             {dict.requests.ctaTitle}
           </h1>
           <p className="mt-0.5 text-xs text-slate-500">
@@ -254,7 +254,7 @@ export function RequestWizard({ locale }: { locale: SupportedLocale }) {
             className={`rounded-xl py-1.5 ${
               step >= s.n
                 ? 'bg-[#064E3B] text-white'
-                : 'bg-[#F5F6F4] text-slate-400'
+                : 'bg-[#F7F2E3] text-slate-400'
             }`}
           >
             {s.label}
@@ -263,7 +263,7 @@ export function RequestWizard({ locale }: { locale: SupportedLocale }) {
       </ol>
 
       {error ? (
-        <div className="rounded-xl border border-[#F59E0B] bg-[#FEF3C7] p-3 text-xs font-semibold text-[#92400E]">
+        <div role="alert" className="text-sm font-semibold text-[#B91C1C]">
           {error}{' '}
           {error.toLowerCase().includes('connect') || error.toLowerCase().includes('sign in') ? (
             <Link href={`/${locale}/auth/sign-in`} className="ml-1 underline">
