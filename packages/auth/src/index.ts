@@ -54,6 +54,8 @@ export interface RequestActor {
   staffRoles: StaffRoleKey[];
   orgMemberships: OrgMembership[];
   exp?: number;
+  /** Set after a password-reset link: allows choosing a new password without the old one. */
+  recoveryUntil?: number;
 }
 
 /**
@@ -192,11 +194,14 @@ export function assertOrgPermission(
 // =============================================================================
 
 function getSessionSigningSecret(explicitSecret?: string): string {
-  return (
-    explicitSecret ??
-    process.env.WEBHOOK_SIGNING_SECRET ??
-    'e2e-local-webhook-hmac-secret-2026'
-  );
+  const configured = explicitSecret ?? process.env.AFROLINK_SESSION_SECRET ?? process.env.WEBHOOK_SIGNING_SECRET;
+  if (configured) return configured;
+  const env = process.env.AFROLINK_ENV ?? process.env.NEXT_PUBLIC_AFROLINK_ENV ?? 'local';
+  if (env === 'staging' || env === 'production') {
+    // Never sign sessions with a key that is written in the source code.
+    throw new Error('[SECURITY] AFROLINK_SESSION_SECRET (or WEBHOOK_SIGNING_SECRET) must be set.');
+  }
+  return 'e2e-local-webhook-hmac-secret-2026';
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -327,22 +332,65 @@ export async function resolveRequestActor(request: Request): Promise<RequestActo
   return null;
 }
 
-export function buildSetSessionCookieHeader(cookieValue: string): string {
-  const isProd = process.env.NODE_ENV === 'production' && process.env.AFROLINK_ENV === 'production';
+function useSecureCookies(): boolean {
+  const env = process.env.AFROLINK_ENV ?? 'local';
+  return process.env.NODE_ENV === 'production' && (env === 'production' || env === 'staging');
+}
+
+export function buildSetSessionCookieHeader(cookieValue: string, maxAgeSeconds = 86400): string {
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(cookieValue)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
-    'Max-Age=86400'
+    `Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`
   ];
-  if (isProd) parts.push('Secure');
+  if (useSecureCookies()) parts.push('Secure');
   return parts.join('; ');
 }
 
 export function buildClearSessionCookieHeader(): string {
   return `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
+
+/** Supabase refresh token, readable only by the API routes (never by page scripts). */
+export const REFRESH_COOKIE_NAME = 'afrolink_refresh' as const;
+
+export function buildSetRefreshCookieHeader(refreshToken: string, maxAgeSeconds: number): string {
+  const parts = [
+    `${REFRESH_COOKIE_NAME}=${encodeURIComponent(refreshToken)}`,
+    'Path=/api',
+    'HttpOnly',
+    'SameSite=Strict',
+    `Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`
+  ];
+  if (useSecureCookies()) parts.push('Secure');
+  return parts.join('; ');
+}
+
+export function buildClearRefreshCookieHeader(): string {
+  return `${REFRESH_COOKIE_NAME}=; Path=/api; HttpOnly; SameSite=Strict; Max-Age=0`;
+}
+
+/** Refresh token from the httpOnly cookie (web/admin) or the X-Refresh-Token header (mobile). */
+export function readRefreshToken(request: Request): string | null {
+  const fromHeader = request.headers.get('x-refresh-token');
+  if (fromHeader && fromHeader.trim().length > 0) return fromHeader.trim();
+  const cookies = parseCookieHeader(request.headers.get('cookie'));
+  return cookies[REFRESH_COOKIE_NAME] ?? null;
+}
+
+export function isMobileClient(request: Request): boolean {
+  return (request.headers.get('x-afrolink-client') ?? '').toLowerCase() === 'mobile';
+}
+
+/** Seconds left before a session payload expires (for the cookie Max-Age). */
+export function secondsUntil(exp: number | undefined, fallback = 86400): number {
+  if (!exp) return fallback;
+  return Math.max(0, exp - Math.floor(Date.now() / 1000));
+}
+
+export * from './supabase-auth';
 
 /**
  * Crée un client Supabase public sécurisé (clé anon uniquement, RLS obligatoire).

@@ -318,7 +318,7 @@ export function createRepositories(ctx: RepositoryContext) {
     });
   }
 
-  function ensureProfileRecord(actor: RepositoryActor, displayNameHint?: string) {
+  function ensureProfileRecord(actor: RepositoryActor, displayNameHint?: string, phoneHint?: string) {
     let profile = store.profiles.get(actor.userId);
     const nowIso = new Date().toISOString();
     if (!profile) {
@@ -329,6 +329,7 @@ export function createRepositories(ctx: RepositoryContext) {
           displayNameHint ?? (actor.email ? actor.email.split('@')[0]! : 'AfroLink User'),
         preferredLocale: 'fr',
         countryCode: null,
+        phoneE164: phoneHint ?? null,
         preferredChannel: 'whatsapp',
         notificationPreferences: {
           transactional: true,
@@ -840,9 +841,19 @@ export function createRepositories(ctx: RepositoryContext) {
   };
 
   const account = {
-    ensureProfile(displayNameHint?: string) {
+    ensureProfile(displayNameHint?: string, phoneE164?: string) {
       const actor = ensureActiveActor(store, ctx.actor);
-      return ensureProfileRecord(actor, displayNameHint);
+      const profile = ensureProfileRecord(actor, displayNameHint, phoneE164);
+      if (phoneE164 && !profile.phoneE164) profile.phoneE164 = phoneE164;
+      return profile;
+    },
+
+    updatePhone(phoneE164: string) {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const profile = ensureProfileRecord(actor);
+      profile.phoneE164 = phoneE164;
+      profile.updatedAt = new Date().toISOString();
+      return profile;
     },
 
     getProfile() {
@@ -898,6 +909,7 @@ export function createRepositories(ctx: RepositoryContext) {
       profile.displayName = 'Deleted User';
       profile.email = `deleted-${actor.userId.slice(0, 8)}@anonymized.local`;
       profile.countryCode = null;
+      profile.phoneE164 = null;
       profile.deletionRequestedAt = nowIso;
       profile.updatedAt = nowIso;
 

@@ -1,149 +1,196 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { SupportedLocale } from '@afrolink/i18n';
+import { authErrorMessage, getAuthDictionary, type PublicLocale } from '@afrolink/i18n';
+import { authRequest, safeNext } from '@/lib/auth-client';
+import {
+  AuthHeading,
+  CodeInput,
+  Field,
+  FormError,
+  PasswordInput,
+  ShieldGlyph,
+  SubmitButton,
+  TextInput
+} from '@/components/auth/auth-ui';
 
-function idemKey(prefix: string): string {
-  const rand =
-    typeof globalThis.crypto?.randomUUID === 'function'
-      ? globalThis.crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  return `${prefix}-${rand}`;
-}
+const DEMO_PARTNER_ORG = '44444444-4444-4444-8444-444444444401';
 
-export function AuthSignInForm({ locale }: { locale: SupportedLocale }) {
+export function AuthSignInForm({
+  locale,
+  next,
+  demo = false
+}: {
+  locale: PublicLocale;
+  next?: string | null;
+  demo?: boolean;
+}) {
+  const t = getAuthDictionary(locale);
   const router = useRouter();
-  const [email, setEmail] = useState('acheteur@afrolink.example');
-  const [displayName, setDisplayName] = useState('Moussa Diallo');
-  const [asPartner, setAsPartner] = useState(false);
+  const destination = safeNext(next, `/${locale}/app`);
+  const [step, setStep] = useState<'credentials' | 'mfa'>('credentials');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shake, setShake] = useState(0);
 
-  const submitLogin = async (payload: {
-    email: string;
-    displayName: string;
-    partnerOrgId?: string;
-    redirectTo: string;
-  }) => {
-    setError(null);
-    setBusy(true);
-    try {
-      const res = await fetch('/api/v1/auth/session', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Idempotency-Key': idemKey('web-signin')
-        },
-        body: JSON.stringify({
-          email: payload.email,
-          displayName: payload.displayName,
-          orgMemberships: payload.partnerOrgId
-            ? [{ organizationId: payload.partnerOrgId, role: 'owner' }]
-            : []
-        })
-      });
-      if (!res.ok) {
-        const data = (await res.json()) as { message?: string };
-        setError(data.message ?? 'Connexion impossible.');
-        return;
-      }
-      router.push(payload.redirectTo);
-      router.refresh();
-    } finally {
-      setBusy(false);
-    }
+  const fail = (codeName: string | undefined) => {
+    setError(authErrorMessage(t, codeName));
+    setShake((n) => n + 1);
   };
 
-  return (
-    <div className="space-y-4">
-      {error ? (
-        <div role="alert" className="text-sm font-semibold text-[#B91C1C]">
-          {error}
-        </div>
-      ) : null}
+  const finish = (to = destination) => {
+    router.replace(to);
+    router.refresh();
+  };
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submitLogin({
-            email,
-            displayName,
-            partnerOrgId: asPartner ? '44444444-4444-4444-8444-444444444401' : undefined,
-            redirectTo: asPartner ? `/${locale}/partner` : `/${locale}/account`
-          });
-        }}
-        className="space-y-3 text-xs sm:text-sm"
-      >
-        <div>
-          <label className="font-semibold text-slate-700">E-mail professionnel</label>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5"
-          />
+  const submitCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const res = await authRequest<{ mfaRequired?: boolean; phoneMissing?: boolean }>('/api/v1/auth/session', { body: { email, password } });
+    setBusy(false);
+    if (!res.ok) return fail(res.data.code);
+    if (res.data.mfaRequired) {
+      setStep('mfa');
+      return;
+    }
+    finish(res.data.phoneMissing ? `/${locale}/account#security` : destination);
+  };
+
+  const submitCode = async (value = code) => {
+    if (value.length !== 6) return;
+    setBusy(true);
+    setError(null);
+    const res = await authRequest<{ phoneMissing?: boolean }>('/api/v1/auth/mfa/verify', { body: { code: value } });
+    setBusy(false);
+    if (!res.ok) {
+      setCode('');
+      return fail(res.data.code);
+    }
+    finish(res.data.phoneMissing ? `/${locale}/account#security` : destination);
+  };
+
+  const demoSignIn = async (asPartner: boolean) => {
+    setBusy(true);
+    setError(null);
+    const res = await authRequest('/api/v1/auth/session', {
+      body: {
+        email: asPartner ? 'partenaire@afrolink.example' : 'acheteur@afrolink.example',
+        displayName: asPartner ? 'Sahel Pearl Cargo' : 'Moussa Diallo',
+        orgMemberships: asPartner ? [{ organizationId: DEMO_PARTNER_ORG, role: 'owner' }] : []
+      }
+    });
+    setBusy(false);
+    if (!res.ok) return fail(res.data.code);
+    finish(asPartner ? `/${locale}/partner` : destination);
+  };
+
+  if (step === 'mfa') {
+    return (
+      <div key={`mfa-${shake}`} className={shake ? 'motion-safe:animate-[afl-shake_.4s]' : undefined}>
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#064E3B]/10 text-[#064E3B]">
+          <ShieldGlyph />
         </div>
-        <div>
-          <label className="font-semibold text-slate-700">Nom d’affichage</label>
-          <input
-            type="text"
-            required
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5"
-          />
-        </div>
-        <label className="flex items-center gap-2 text-xs text-slate-600">
-          <input
-            type="checkbox"
-            checked={asPartner}
-            onChange={(e) => setAsPartner(e.target.checked)}
-            className="h-4 w-4 accent-emerald-800"
-          />
-          <span>Accéder en tant que représentant partenaire (Sahel Pearl Cargo)</span>
-        </label>
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-xl bg-emerald-900 py-3 font-extrabold text-white shadow-sm hover:bg-emerald-800"
+        <AuthHeading title={t.mfa.title} subtitle={t.mfa.subtitle} />
+        <form
+          className="space-y-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitCode();
+          }}
         >
-          {busy ? 'Connexion…' : locale === 'en' ? 'Sign in securely' : 'Se connecter'}
-        </button>
+          <CodeInput label={t.field.code} value={code} onChange={setCode} onComplete={(v) => void submitCode(v)} invalid={Boolean(error)} />
+          <FormError message={error} />
+          <SubmitButton busy={busy} disabled={code.length !== 6}>
+            {t.mfa.submit}
+          </SubmitButton>
+          <button
+            type="button"
+            onClick={() => {
+              setStep('credentials');
+              setCode('');
+              setError(null);
+            }}
+            className="w-full text-center text-sm font-semibold text-[#5F6E66] hover:text-[#064E3B]"
+          >
+            {t.mfa.back}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div key={`cred-${shake}`} className={shake ? 'motion-safe:animate-[afl-shake_.4s]' : undefined}>
+      <AuthHeading title={t.signIn.title} subtitle={t.signIn.subtitle} />
+      <form onSubmit={submitCredentials} className="space-y-4" noValidate>
+        <Field label={t.field.email}>
+          {(id) => (
+            <TextInput
+              id={id}
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="nom@exemple.com"
+            />
+          )}
+        </Field>
+        <Field
+          label={t.field.password}
+          aside={
+            <Link href={`/${locale}/auth/forgot`} className="text-[13px] font-semibold text-[#064E3B] hover:underline">
+              {t.signIn.forgot}
+            </Link>
+          }
+        >
+          {(id) => (
+            <PasswordInput
+              id={id}
+              dict={t}
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          )}
+        </Field>
+        <FormError message={error} />
+        <SubmitButton busy={busy} disabled={!email || !password}>
+          {t.signIn.submit}
+        </SubmitButton>
       </form>
 
-      <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() =>
-            void submitLogin({
-              email: 'buyer.pilot@afrolink.test',
-              displayName: 'Amina Koné (Acheteuse)',
-              redirectTo: `/${locale}/saved`
-            })
-          }
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold text-slate-800 hover:bg-slate-100"
+      <p className="mt-6 text-center text-sm text-[#5F6E66]">
+        {t.signIn.noAccount}{' '}
+        <Link
+          href={`/${locale}/auth/sign-up${next ? `?next=${encodeURIComponent(next)}` : ''}`}
+          className="font-bold text-[#064E3B] hover:underline"
         >
-          Démo Acheteur →
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() =>
-            void submitLogin({
-              email: 'partner.sahel@afrolink.test',
-              displayName: 'Sahel Pearl Cargo',
-              partnerOrgId: '44444444-4444-4444-8444-444444444401',
-              redirectTo: `/${locale}/partner`
-            })
-          }
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
-        >
-          Démo Partenaire →
-        </button>
-      </div>
+          {t.signIn.create}
+        </Link>
+      </p>
+
+      {demo ? (
+        <div className="mt-6 border-t border-dashed border-[#E8E0C9] pt-4">
+          <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-[#B45309]">{t.signIn.demo}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <SubmitButton type="button" variant="ghost" busy={false} disabled={busy} onClick={() => void demoSignIn(false)}>
+              {locale === 'en' ? 'Buyer' : 'Acheteur'}
+            </SubmitButton>
+            <SubmitButton type="button" variant="ghost" busy={false} disabled={busy} onClick={() => void demoSignIn(true)}>
+              {locale === 'en' ? 'Partner' : 'Partenaire'}
+            </SubmitButton>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

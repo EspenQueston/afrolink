@@ -27,7 +27,7 @@ export function MobileTrustBadge({
           ✓
         </Text>
       ) : null}
-      <Text style={[styles.badgeText, { color: palette.fg }]}>
+      <Text style={[styles.badgeText, { color: palette.fg }]} numberOfLines={1}>
         {dict.trust[trustLevel]}
       </Text>
     </View>
@@ -105,6 +105,8 @@ export function MobilePrimaryButton({
 const styles = StyleSheet.create({
   // "Tampon" badges: 2px outline, small radius, check icon on verified levels.
   badge: {
+    flexShrink: 1,
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -120,6 +122,7 @@ const styles = StyleSheet.create({
     lineHeight: 15
   },
   badgeText: {
+    flexShrink: 1,
     fontSize: 11,
     fontWeight: '700'
   },

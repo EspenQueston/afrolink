@@ -9,6 +9,7 @@ import {
   View
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDictionary } from '@afrolink/i18n';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
@@ -27,6 +28,7 @@ interface TripRow {
 }
 
 export default function MobileSavedTripsScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const locale = useMobileUiStore((s) => s.locale);
   const dict = getDictionary(locale);
@@ -85,7 +87,8 @@ export default function MobileSavedTripsScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={styles.container}
+      style={{ backgroundColor: '#F7F2E3' }}
+      contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: 40 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} />}
     >
       <Text style={styles.title}>{dict.nav.saved}</Text>

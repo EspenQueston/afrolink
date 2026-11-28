@@ -4,7 +4,7 @@
 -- =============================================================================
 
 BEGIN;
-SELECT plan(85);
+SELECT plan(90);
 
 -- =============================================================================
 -- 1. Baseline RLS sur toutes les tables public.*
@@ -470,7 +470,7 @@ SELECT is(
 -- 6. Group G (Séparation des rôles Staff : verifier, sales, moderator, editor, admin)
 -- =============================================================================
 -- Verifier
-SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 SELECT ok(
   (SELECT count(*)::int >= 1 FROM public.verification_documents),
   'Le vérificateur peut consulter les documents KYB privés'
@@ -484,7 +484,7 @@ SELECT is(
 );
 
 -- Sales
-SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000003","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}', true);
 SELECT ok(
   (SELECT (SELECT count(*)::int FROM public.service_requests) >= 1
       AND (SELECT count(*)::int FROM public.credit_wallets) >= 1),
@@ -499,7 +499,7 @@ SELECT is(
 );
 
 -- Moderator
-SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000002","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}', true);
 SELECT ok(
   (SELECT (SELECT count(*)::int FROM public.reports) >= 1
       AND (SELECT count(*)::int FROM public.reviews WHERE status = 'pending_moderation') >= 1),
@@ -514,7 +514,7 @@ SELECT is(
 );
 
 -- Editor
-SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000004","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000004","role":"authenticated","aal":"aal2"}', true);
 SELECT ok(
   (SELECT (SELECT count(*)::int FROM public.listings WHERE status = 'draft') >= 1
       AND (SELECT count(*)::int FROM public.guides WHERE status = 'draft') >= 1),
@@ -529,7 +529,7 @@ SELECT is(
 );
 
 -- Admin (includes Group A append-only check on credit_ledger as admin)
-SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000005","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2"}', true);
 SELECT ok(
   (SELECT (SELECT count(*)::int FROM public.audit_logs) >= 1
       AND (SELECT count(*)::int FROM public.verification_documents) >= 1),
@@ -801,6 +801,38 @@ SELECT is(
   (SELECT count(*)::int FROM public.credit_ledger WHERE idempotency_key = 'test-seed-alice-ledger-1' AND created_by IS NULL),
   1,
   'credit_ledger conserve son écriture comptable avec created_by mis à NULL (ON DELETE SET NULL)'
+);
+
+-- =============================================================================
+-- Migration 0011: MFA (aal2) required for staff + phone numbers China / Africa
+-- =============================================================================
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"dddddddd-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}', true);
+SELECT is(
+  (SELECT count(*)::int FROM public.verification_documents),
+  0,
+  'Un vérificateur sans A2F (aal1) ne voit aucun document KYB'
+);
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '{}', true);
+
+SELECT ok(
+  public.is_allowed_phone_e164('+8613812345678') AND public.is_allowed_phone_e164('+2250707070707') AND public.is_allowed_phone_e164('+2348031234567'),
+  'Numéros chinois et africains acceptés'
+);
+SELECT ok(
+  NOT public.is_allowed_phone_e164('+33612345678') AND NOT public.is_allowed_phone_e164('+12025550123') AND NOT public.is_allowed_phone_e164('+262692123456'),
+  'Numéros hors Chine / Afrique refusés (France, USA, Réunion)'
+);
+SELECT throws_ok(
+  $$UPDATE public.profiles SET phone_e164 = '+33612345678' WHERE id = 'dddddddd-0000-4000-8000-000000000002'$$,
+  '23514',
+  NULL,
+  'La contrainte profiles_phone_e164_allowed bloque un numéro non autorisé'
+);
+SELECT lives_ok(
+  $$UPDATE public.profiles SET phone_e164 = '+8613812345678' WHERE id = 'dddddddd-0000-4000-8000-000000000002'$$,
+  'Un numéro chinois valide est enregistré'
 );
 
 SELECT * FROM finish();

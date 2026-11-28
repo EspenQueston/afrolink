@@ -1,44 +1,110 @@
 import React from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
+import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { getDictionary } from '@afrolink/i18n';
+import { getAppDictionary } from '../../src/i18n';
 import { useMobileUiStore } from '../../src/store/ui-store';
+import { colors, shadow } from '../../src/theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
-function tabIcon(active: IconName, inactive: IconName) {
-  return ({ color, size, focused }: { color: string; size: number; focused: boolean }) => (
-    <Ionicons name={focused ? active : inactive} size={size} color={color} />
+const TAB_ICONS: Record<string, [IconName, IconName]> = {
+  home: ['home', 'home-outline'],
+  guides: ['planet', 'planet-outline'],
+  requests: ['add', 'add'],
+  saved: ['heart', 'heart-outline'],
+  me: ['person', 'person-outline']
+};
+
+const VISIBLE = ['home', 'guides', 'requests', 'saved', 'me'];
+
+/** Bottom bar: four tabs + a raised centre "Quote" button (the app's main action). */
+function AfroLinkTabBar({ state, navigation }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  const locale = useMobileUiStore((s) => s.locale);
+  const t = getAppDictionary(locale).tabs;
+  const labels: Record<string, string> = { home: t.home, guides: t.guides, requests: t.quote, saved: t.saved, me: t.me };
+
+  return (
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      {state.routes
+        .filter((r) => VISIBLE.includes(r.name))
+        .sort((a, b) => VISIBLE.indexOf(a.name) - VISIBLE.indexOf(b.name))
+        .map((route) => {
+          const focused = state.routes[state.index]?.key === route.key;
+          const [active, inactive] = TAB_ICONS[route.name] ?? ['ellipse', 'ellipse-outline'];
+          const onPress = () => {
+            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+          };
+          if (route.name === 'requests') {
+            return (
+              <Pressable key={route.key} onPress={onPress} style={styles.item} accessibilityRole="button" accessibilityLabel={labels[route.name]}>
+                <View style={[styles.centre, shadow.float, focused && { backgroundColor: colors.emeraldDeep }]}>
+                  <Ionicons name="add" size={28} color={colors.white} />
+                </View>
+                <Text style={[styles.label, styles.centreLabel, focused && styles.labelActive]}>{labels[route.name]}</Text>
+              </Pressable>
+            );
+          }
+          return (
+            <Pressable
+              key={route.key}
+              onPress={onPress}
+              style={styles.item}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              accessibilityLabel={labels[route.name]}
+            >
+              <Ionicons name={focused ? active : inactive} size={24} color={focused ? colors.emerald : colors.textMuted} />
+              <Text style={[styles.label, focused && styles.labelActive]}>{labels[route.name]}</Text>
+            </Pressable>
+          );
+        })}
+    </View>
   );
 }
 
 export default function MainTabsLayout() {
-  const locale = useMobileUiStore((s) => s.locale);
-  const dict = getDictionary(locale);
-
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: true,
-        tabBarActiveTintColor: '#064E3B',
-        tabBarInactiveTintColor: '#5F6E66'
-      }}
-    >
-      <Tabs.Screen
-        name="explore"
-        options={{ title: dict.nav.explore, tabBarIcon: tabIcon('compass', 'compass-outline') }}
-      />
-      <Tabs.Screen
-        name="saved"
-        options={{ title: dict.nav.saved, tabBarIcon: tabIcon('heart', 'heart-outline') }}
-      />
-      <Tabs.Screen
-        name="requests"
-        options={{
-          title: dict.nav.requests,
-          tabBarIcon: tabIcon('document-text', 'document-text-outline')
-        }}
-      />
+    <Tabs tabBar={(props) => <AfroLinkTabBar {...props} />} screenOptions={{ headerShown: false }}>
+      <Tabs.Screen name="home" />
+      <Tabs.Screen name="guides" />
+      <Tabs.Screen name="requests" />
+      <Tabs.Screen name="saved" />
+      <Tabs.Screen name="me" />
+      <Tabs.Screen name="explore" options={{ href: null }} />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    backgroundColor: colors.white,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+    paddingTop: 6,
+    ...Platform.select({
+      ios: { shadowColor: '#0B1F17', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: -4 } },
+      android: { elevation: 12 }
+    })
+  },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
+  label: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
+  labelActive: { color: colors.emerald, fontWeight: '800' },
+  centre: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.emerald,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -22,
+    borderWidth: 4,
+    borderColor: colors.white
+  },
+  centreLabel: { marginTop: 0 }
+});

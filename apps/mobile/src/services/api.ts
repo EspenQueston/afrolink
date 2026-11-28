@@ -9,6 +9,8 @@ export const MOBILE_API_BASE_URL = (
 // so the backend or its hosting can change without shipping a new binary.
 
 const SESSION_COOKIE_STORE_KEY = 'afrolink_mobile_session_cookie';
+/** Supabase refresh token (rotates on every use), kept in the encrypted keystore. */
+const REFRESH_TOKEN_STORE_KEY = 'afrolink_mobile_refresh_token';
 const REQUEST_TIMEOUT_MS = 8000;
 
 function makeMobileIdempotencyKey(prefix: string): string {
@@ -16,28 +18,26 @@ function makeMobileIdempotencyKey(prefix: string): string {
   return `${prefix}-${rand}`;
 }
 
-export async function mobileApiRequest<T>(
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+
+async function rawRequest<T>(
   path: string,
-  options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-    body?: unknown;
-    idempotencyPrefix?: string;
-  } = {}
+  options: { method?: Method; body?: unknown; idempotencyPrefix?: string }
 ): Promise<{ ok: boolean; status: number; data: T }> {
   const method = options.method ?? 'GET';
-  const storedCookie = await expoSecureSessionStorage.getItem(SESSION_COOKIE_STORE_KEY);
+  const [storedCookie, refreshToken] = await Promise.all([
+    expoSecureSessionStorage.getItem(SESSION_COOKIE_STORE_KEY),
+    expoSecureSessionStorage.getItem(REFRESH_TOKEN_STORE_KEY)
+  ]);
   const headers: Record<string, string> = {
-    Accept: 'application/json'
+    Accept: 'application/json',
+    'X-AfroLink-Client': 'mobile'
   };
-  if (options.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
-  }
-  if (method !== 'GET') {
-    headers['Idempotency-Key'] = makeMobileIdempotencyKey(options.idempotencyPrefix ?? 'mob');
-  }
-  if (storedCookie) {
-    headers.Cookie = storedCookie;
-  }
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (method !== 'GET') headers['Idempotency-Key'] = makeMobileIdempotencyKey(options.idempotencyPrefix ?? 'mob');
+  if (storedCookie) headers.Cookie = storedCookie;
+  // The refresh token only travels to the auth endpoints that need it.
+  if (refreshToken && path.startsWith('/auth/')) headers['X-Refresh-Token'] = refreshToken;
 
   // Fail fast when the API is unreachable so screens switch to offline mode
   // in seconds instead of waiting for the OS network timeout.
@@ -48,7 +48,7 @@ export async function mobileApiRequest<T>(
     res = await fetch(`${MOBILE_API_BASE_URL}${path}`, {
       method,
       headers,
-      credentials: 'include',
+      credentials: 'omit',
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: controller.signal
     });
@@ -56,19 +56,74 @@ export async function mobileApiRequest<T>(
     clearTimeout(timeout);
   }
 
-  const setCookie = res.headers.get('set-cookie');
-  if (setCookie && setCookie.includes('afrolink_session=')) {
-    const tokenPart = setCookie.split(';')[0]?.trim();
-    if (tokenPart) {
-      await expoSecureSessionStorage.setItem(SESSION_COOKIE_STORE_KEY, tokenPart);
+  const setCookie = res.headers.get('set-cookie') ?? '';
+  const sessionMatch = /afrolink_session=([^;,\s]*)/.exec(setCookie);
+  if (sessionMatch) {
+    if (sessionMatch[1]) {
+      await expoSecureSessionStorage.setItem(SESSION_COOKIE_STORE_KEY, `afrolink_session=${sessionMatch[1]}`);
+    } else {
+      await expoSecureSessionStorage.removeItem(SESSION_COOKIE_STORE_KEY);
     }
   }
 
   const text = await res.text();
-  const data = (text ? JSON.parse(text) : {}) as T;
+  let data = {} as T;
+  try {
+    data = (text ? JSON.parse(text) : {}) as T;
+  } catch {
+    data = {} as T;
+  }
+  const rotated = (data as { refreshToken?: unknown })?.refreshToken;
+  if (typeof rotated === 'string' && rotated.length > 0) {
+    await expoSecureSessionStorage.setItem(REFRESH_TOKEN_STORE_KEY, rotated);
+  }
   return { ok: res.ok, status: res.status, data };
 }
 
+let refreshing: Promise<boolean> | null = null;
+
+/** Renews the 24 h app session with the stored refresh token (keeps people signed in). */
+export async function refreshMobileSession(): Promise<boolean> {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    const token = await expoSecureSessionStorage.getItem(REFRESH_TOKEN_STORE_KEY);
+    if (!token) return false;
+    try {
+      const res = await rawRequest('/auth/refresh', { method: 'POST', body: { refreshToken: token }, idempotencyPrefix: 'mob-refresh' });
+      if (!res.ok && (res.status === 401 || res.status === 403)) await clearMobileSessionCookie();
+      return res.ok;
+    } catch {
+      return false;
+    }
+  })();
+  try {
+    return await refreshing;
+  } finally {
+    refreshing = null;
+  }
+}
+
+export async function mobileApiRequest<T>(
+  path: string,
+  options: { method?: Method; body?: unknown; idempotencyPrefix?: string } = {}
+): Promise<{ ok: boolean; status: number; data: T }> {
+  const first = await rawRequest<T>(path, options);
+  // Expired app session: renew silently once, then retry the original request.
+  if (first.status === 401 && !path.startsWith('/auth/')) {
+    const renewed = await refreshMobileSession();
+    if (renewed) return rawRequest<T>(path, options);
+  }
+  return first;
+}
+
+export async function hasStoredSession(): Promise<boolean> {
+  return Boolean(await expoSecureSessionStorage.getItem(REFRESH_TOKEN_STORE_KEY)) ||
+    Boolean(await expoSecureSessionStorage.getItem(SESSION_COOKIE_STORE_KEY));
+}
+
 export async function clearMobileSessionCookie(): Promise<void> {
-  await expoSecureSessionStorage.removeItem(SESSION_COOKIE_STORE_KEY);
+  await Promise.all([
+    expoSecureSessionStorage.removeItem(SESSION_COOKIE_STORE_KEY),
+    expoSecureSessionStorage.removeItem(REFRESH_TOKEN_STORE_KEY)
+  ]);
 }

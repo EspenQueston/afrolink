@@ -1,20 +1,28 @@
 import React from 'react';
-import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
+import type { Metadata } from 'next';
+import { isDemoAuthAllowed } from '@afrolink/auth';
+import { getAuthDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { AuthSignInForm } from '@/components/auth-sign-in-form';
+import { AuthFrame } from '@/components/auth/auth-frame';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: getAuthDictionary(resolvePublicLocale(locale)).signIn.title, robots: { index: false } };
+}
 
 export default async function SignInPage({
-  params
+  params,
+  searchParams
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ next?: string }>;
 }) {
   const { locale: rawLocale } = await params;
+  const { next } = await searchParams;
   const locale = resolvePublicLocale(rawLocale);
-  const dict = getDictionary(locale);
-
   return (
-    <section className="mx-auto max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-      <h1 className="text-lg font-extrabold text-[#0B1F17] sm:text-xl">{dict.nav.signIn}</h1>
-      <AuthSignInForm locale={locale} />
-    </section>
+    <AuthFrame locale={locale}>
+      <AuthSignInForm locale={locale} next={next ?? null} demo={isDemoAuthAllowed()} />
+    </AuthFrame>
   );
 }
