@@ -297,7 +297,7 @@ export function ExploreInteractiveHub({
       <section className="space-y-3">
         <form
           method="get"
-          action={`/${locale}`}
+          action={`/${locale}/app`}
           onSubmit={(e) => {
             e.preventDefault();
             setShowSuggestions(false);

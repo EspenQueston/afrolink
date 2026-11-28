@@ -238,7 +238,7 @@ describe('E2E-M1 Harness Smoke Suite (Phase 1 Baseline)', () => {
         start_url: string;
       }>(manifestRes, 200);
       expect(manifest.short_name).toBe('AfroLink');
-      expect(manifest.start_url).toBe('/fr');
+      expect(manifest.start_url).toBe('/fr/app'); // installed web app opens the app experience
 
       const robotsRes = await client.webRequest('GET', '/robots.txt');
       expect(robotsRes.status).toBe(200);

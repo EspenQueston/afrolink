@@ -2,6 +2,12 @@ import type { ExpoConfig } from 'expo/config';
 
 const EAS_PROJECT_ID = '17e4157c-9174-4b4b-90da-0bb9b8cbc381';
 
+// Plain http:// API calls are blocked in Android release builds by default.
+// Only test profiles (development/preview in eas.json) set this flag, so a laptop
+// dev server such as http://172.20.10.2:3000 can be reached. Staging/production
+// builds keep cleartext traffic disabled and must use an HTTPS API.
+const ALLOW_CLEARTEXT_HTTP = process.env.EXPO_PUBLIC_ALLOW_CLEARTEXT_HTTP === '1';
+
 const config: ExpoConfig = {
   name: 'AfroLink',
   slug: 'afrolink',
@@ -20,7 +26,7 @@ const config: ExpoConfig = {
     eas: {
       projectId: EAS_PROJECT_ID
     },
-    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3100/api/v1',
+    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000/api/v1',
     mapProvider: process.env.EXPO_PUBLIC_MAP_PROVIDER ?? 'osm_dev'
   },
   ios: {
@@ -35,7 +41,16 @@ const config: ExpoConfig = {
     package: 'com.afrolink.app',
     permissions: ['ACCESS_COARSE_LOCATION']
   },
-  plugins: ['expo-router', 'expo-secure-store']
+  plugins: [
+    'expo-router',
+    'expo-secure-store',
+    [
+      'expo-build-properties',
+      {
+        android: { usesCleartextTraffic: ALLOW_CLEARTEXT_HTTP }
+      }
+    ]
+  ]
 };
 
 export default config;

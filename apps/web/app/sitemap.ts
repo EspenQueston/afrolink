@@ -1,14 +1,14 @@
 import type { MetadataRoute } from 'next';
-import { createRepositories, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { PUBLIC_LOCALES } from '@afrolink/i18n';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
-  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
-  const listings = repos.catalog.searchListings({ limit: 50 }, 'fr').items;
-  const guides = repos.content.listPublishedGuides('fr').items;
+  const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
+  const listings = (await repos.catalog.searchListings({ limit: 50 }, 'fr')).items;
+  const guides = (await repos.content.listPublishedGuides('fr')).items;
 
-  const staticPaths = ['', '/request', '/guides', '/legal/privacy', '/legal/mentions', '/legal/terms', '/consent'];
+  const staticPaths = ['', '/app', '/download', '/request', '/guides', '/legal/privacy', '/legal/mentions', '/legal/terms', '/consent'];
   const staticRoutes = PUBLIC_LOCALES.flatMap((locale) =>
     staticPaths.map((suffix) => ({
       url: `${baseUrl}/${locale}${suffix}`,

@@ -302,7 +302,7 @@ export function registerSourcingTripPwaSuite(
         const manifestRes = await client.webRequest('GET', '/manifest.webmanifest');
         const manifest = expectJsonStatus<ManifestJson>(manifestRes, 200);
         expect(manifest.short_name).toBe('AfroLink');
-        expect(manifest.start_url).toBe('/fr');
+        expect(manifest.start_url).toBe('/fr/app'); // installed web app opens the app experience
         expect(manifest.display).toBe('standalone');
         const icons = manifest.icons ?? [];
         expect(icons.some((icon) => icon.sizes === '192x192')).toBe(true);

@@ -10,7 +10,9 @@
       "channel": "development",
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://ydrdrbovovvhigbbxwqt.supabase.co",
-        "EXPO_PUBLIC_MAP_PROVIDER": "osm_dev"
+        "EXPO_PUBLIC_MAP_PROVIDER": "osm_dev",
+        "EXPO_PUBLIC_API_BASE_URL": "http://172.20.10.2:3000/api/v1",
+        "EXPO_PUBLIC_ALLOW_CLEARTEXT_HTTP": "1"
       }
     },
     "preview": {
@@ -21,7 +23,9 @@
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://ydrdrbovovvhigbbxwqt.supabase.co",
-        "EXPO_PUBLIC_MAP_PROVIDER": "osm_dev"
+        "EXPO_PUBLIC_MAP_PROVIDER": "osm_dev",
+        "EXPO_PUBLIC_API_BASE_URL": "http://172.20.10.2:3000/api/v1",
+        "EXPO_PUBLIC_ALLOW_CLEARTEXT_HTTP": "1"
       }
     },
     "staging": {

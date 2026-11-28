@@ -1,7 +1,7 @@
 import { expoSecureSessionStorage } from './secure-storage';
 
 export const MOBILE_API_BASE_URL = (
-  process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3100/api/v1'
+  process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000/api/v1'
 ).replace(/\/+$/, '');
 
 // All mobile traffic goes through the AfroLink API (/api/v1) only.
@@ -9,6 +9,7 @@ export const MOBILE_API_BASE_URL = (
 // so the backend or its hosting can change without shipping a new binary.
 
 const SESSION_COOKIE_STORE_KEY = 'afrolink_mobile_session_cookie';
+const REQUEST_TIMEOUT_MS = 8000;
 
 function makeMobileIdempotencyKey(prefix: string): string {
   const rand = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -38,12 +39,22 @@ export async function mobileApiRequest<T>(
     headers.Cookie = storedCookie;
   }
 
-  const res = await fetch(`${MOBILE_API_BASE_URL}${path}`, {
-    method,
-    headers,
-    credentials: 'include',
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined
-  });
+  // Fail fast when the API is unreachable so screens switch to offline mode
+  // in seconds instead of waiting for the OS network timeout.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${MOBILE_API_BASE_URL}${path}`, {
+      method,
+      headers,
+      credentials: 'include',
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
 
   const setCookie = res.headers.get('set-cookie');
   if (setCookie && setCookie.includes('afrolink_session=')) {

@@ -1,87 +1,94 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { getListingMedia } from '@afrolink/config/media';
 import { getDictionary } from '@afrolink/i18n';
-import type { ListingPublicSummary } from '@afrolink/schemas';
+import type { InitialCategoryKey, ListingPublicSummary } from '@afrolink/schemas';
 import {
   MobileOfflineBanner,
   MobileSponsoredPill,
   MobileTrustBadge
 } from '@afrolink/ui-mobile';
+import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
 
-const FALLBACK_LISTINGS: ListingPublicSummary[] = [
-  {
-    id: '33333333-3333-4333-8333-333333333301',
-    slug: 'sahel-pearl-logistics-baiyun',
-    officialName: 'Guangzhou Sahel Pearl International Freight Co., Ltd.',
-    commonName: 'Sahel Pearl Cargo',
-    categoryKey: 'freight',
-    cityCode: 'guangzhou',
-    districtSlug: 'baiyun-logistics',
-    districtName: 'Baiyun',
-    addressZh: '广州市白云区石井大道货运中心B栋108号',
-    addressTranslated: 'Shijing Freight Hub, Baiyun, Guangzhou',
-    nearestMetroOrLandmark: 'Metro Shijing',
-    coordinatesWgs84: { lat: 23.2015, lng: 113.2412 },
-    coordinatesGcj02: { lat: 23.1988, lng: 113.2465 },
-    spokenLanguages: ['fr', 'en', 'zh-CN'],
-    priceBand: 2,
-    trustLevel: 'performance_observed',
-    lastCheckedAt: '2026-10-18T09:00:00.000Z',
-    isSponsoredPlacement: false,
-    title: 'Sahel Pearl Cargo — Baiyun',
-    summary: 'Groupage LCL/FCL et fret aérien vers l’Afrique.',
-    servicesTags: ['LCL', 'FCL', 'Air']
-  },
-  {
-    id: '33333333-3333-4333-8333-333333333303',
-    slug: 'lecong-louvre-furniture-sourcing-desk',
-    officialName: 'Foshan Kora Sourcing & Quality Control Advisory Ltd.',
-    commonName: 'Kora Sourcing Foshan',
-    categoryKey: 'sourcing',
-    cityCode: 'foshan',
-    districtSlug: 'shunde-lecong',
-    districtName: 'Lecong',
-    addressZh: '佛山市顺德区乐从镇家具大道商会大厦904室',
-    addressTranslated: 'Chamber of Commerce Tower, Lecong, Foshan',
-    nearestMetroOrLandmark: 'Lecong Furniture City',
-    coordinatesWgs84: { lat: 22.9564, lng: 113.0972 },
-    coordinatesGcj02: { lat: 22.9538, lng: 113.1027 },
-    spokenLanguages: ['fr', 'en', 'pt', 'zh-CN'],
-    priceBand: 3,
-    trustLevel: 'identity_checked',
-    lastCheckedAt: '2026-09-25T10:00:00.000Z',
-    isSponsoredPlacement: true,
-    title: 'Kora Sourcing Foshan',
-    summary: 'Mobilier hôtelier, céramique et contrôle qualité usine.',
-    servicesTags: ['Mobilier', 'QC']
-  }
+type CityFilter = '' | 'guangzhou' | 'foshan';
+type CategoryFilter = '' | InitialCategoryKey;
+
+const CATEGORY_KEYS: InitialCategoryKey[] = [
+  'markets',
+  'freight',
+  'sourcing',
+  'interpreters',
+  'hotels',
+  'offices',
+  'restaurants',
+  'business_services'
 ];
+
+function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+}
+
+/** Same filters as the API, applied to the offline snapshot. */
+function filterOffline(
+  items: ListingPublicSummary[],
+  filters: { query: string; city: CityFilter; category: CategoryFilter }
+): ListingPublicSummary[] {
+  const q = normalize(filters.query.trim());
+  return items.filter((item) => {
+    if (filters.city && item.cityCode !== filters.city) return false;
+    if (filters.category && item.categoryKey !== filters.category) return false;
+    if (!q) return true;
+    const haystack = normalize(
+      [
+        item.title,
+        item.commonName ?? '',
+        item.officialName,
+        item.summary,
+        item.districtName,
+        item.addressTranslated,
+        ...item.servicesTags
+      ].join(' ')
+    );
+    return haystack.includes(q);
+  });
+}
 
 export default function MobileExploreScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const locale = useMobileUiStore((s) => s.locale);
   const setLocale = useMobileUiStore((s) => s.setLocale);
   const isOffline = useMobileUiStore((s) => s.isOfflineSimulated);
   const setOffline = useMobileUiStore((s) => s.setOfflineSimulated);
   const userEmail = useMobileUiStore((s) => s.userEmail);
   const dict = getDictionary(locale);
+  const snapshot = PILOT_LISTINGS_SNAPSHOT[locale === 'en' ? 'en' : 'fr'];
 
   const [query, setQuery] = useState('');
-  const [city, setCity] = useState<'' | 'guangzhou' | 'foshan'>('');
-  const [items, setItems] = useState<ListingPublicSummary[]>(FALLBACK_LISTINGS);
+  const [city, setCity] = useState<CityFilter>('');
+  const [category, setCategory] = useState<CategoryFilter>('');
+  const [items, setItems] = useState<ListingPublicSummary[]>(snapshot);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Phones get 2 columns, small tablets and foldables 3, large tablets 4.
+  const columns = width >= 1100 ? 4 : width >= 700 ? 3 : 2;
 
   const loadListings = useCallback(async () => {
     setRefreshing(true);
@@ -89,24 +96,45 @@ export default function MobileExploreScreen() {
       const params = new URLSearchParams({ locale });
       if (query.trim()) params.set('q', query.trim());
       if (city) params.set('city', city);
+      if (category) params.set('category', category);
       const res = await mobileApiRequest<{ items?: ListingPublicSummary[] }>(
         `/catalog/listings?${params.toString()}`
       );
-      if (res.ok && Array.isArray(res.data.items)) {
-        setItems(res.data.items);
-        setOffline(false);
+      if (!res.ok || !Array.isArray(res.data.items)) {
+        throw new Error(`catalog request failed: ${res.status}`);
       }
+      setItems(res.data.items);
+      setOffline(false);
     } catch {
       setOffline(true);
-      setItems(FALLBACK_LISTINGS);
+      setItems(filterOffline(snapshot, { query, city, category }));
     } finally {
       setRefreshing(false);
     }
-  }, [locale, query, city, setOffline]);
+  }, [locale, query, city, category, snapshot, setOffline]);
 
   useEffect(() => {
     void loadListings();
-  }, [loadListings]);
+    // Typing only searches on submit; city and category chips reload immediately.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, city, category]);
+
+  const cityLabel = (c: CityFilter) =>
+    c === '' ? (locale === 'fr' ? 'Les 2 villes' : 'Both cities') : c === 'guangzhou' ? 'Guangzhou' : 'Foshan';
+
+  const categoryChips = useMemo(
+    () => [
+      { key: '' as CategoryFilter, label: locale === 'fr' ? 'Tout' : 'All' },
+      ...CATEGORY_KEYS.map((key) => ({ key: key as CategoryFilter, label: dict.categories[key] }))
+    ],
+    [dict, locale]
+  );
+
+  const resetFilters = () => {
+    setQuery('');
+    setCity('');
+    setCategory('');
+  };
 
   return (
     <View style={styles.container}>
@@ -119,12 +147,14 @@ export default function MobileExploreScreen() {
             <Pressable
               onPress={() => setLocale(locale === 'fr' ? 'en' : 'fr')}
               style={styles.pillBtn}
+              accessibilityRole="button"
             >
               <Text style={styles.pillBtnText}>{locale === 'fr' ? 'EN' : 'FR'}</Text>
             </Pressable>
             <Pressable
               onPress={() => router.push('/(auth)/sign-in')}
               style={[styles.pillBtn, styles.accentPill]}
+              accessibilityRole="button"
             >
               <Text style={styles.accentPillText}>
                 {userEmail ? '● Compte' : dict.nav.signIn}
@@ -138,7 +168,9 @@ export default function MobileExploreScreen() {
           onChangeText={setQuery}
           onSubmitEditing={() => void loadListings()}
           placeholder={
-            locale === 'fr' ? 'Canaan, Baiyun, Lecong…' : 'Canaan, Baiyun, Lecong…'
+            locale === 'fr'
+              ? 'Marché, fret, hôtel, Canaan, Baiyun, Lecong…'
+              : 'Market, freight, hotel, Canaan, Baiyun, Lecong…'
           }
           placeholderTextColor="#94A3B8"
           returnKeyType="search"
@@ -150,12 +182,31 @@ export default function MobileExploreScreen() {
             const active = city === c;
             return (
               <Pressable
-                key={c || 'all'}
+                key={c || 'all-cities'}
                 onPress={() => setCity(c)}
                 style={[styles.chip, active && styles.chipActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
               >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {c === '' ? (locale === 'fr' ? '2 villes' : 'Both cities') : c.toUpperCase()}
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{cityLabel(c)}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+          {categoryChips.map(({ key, label }) => {
+            const active = category === key;
+            return (
+              <Pressable
+                key={key || 'all-categories'}
+                onPress={() => setCategory(key)}
+                style={[styles.categoryChip, active && styles.categoryChipActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.categoryChipText, active && styles.categoryChipTextActive]}>
+                  {label}
                 </Text>
               </Pressable>
             );
@@ -163,37 +214,81 @@ export default function MobileExploreScreen() {
         </ScrollView>
       </View>
 
-      {/* Compact 2-column mobile feed */}
       <FlatList
+        key={`grid-${columns}`}
         data={items}
         keyExtractor={(item) => item.id}
-        numColumns={2}
+        numColumns={columns}
         columnWrapperStyle={styles.gridRow}
         contentContainerStyle={styles.gridContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void loadListings()} />
         }
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => router.push(`/listings/${item.slug}`)}
-            style={styles.card}
-          >
-            <View style={styles.badgeWrap}>
-              <MobileTrustBadge trustLevel={item.trustLevel} locale={locale} />
-              {item.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
-            </View>
-            <Text numberOfLines={2} style={styles.cardTitle}>
-              {item.title}
+        ListHeaderComponent={
+          <Text style={styles.resultCount}>
+            {locale === 'fr'
+              ? `${items.length} adresse${items.length > 1 ? 's' : ''}`
+              : `${items.length} place${items.length > 1 ? 's' : ''}`}
+          </Text>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>
+              {locale === 'fr' ? 'Aucune adresse ne correspond' : 'No place matches'}
             </Text>
-            <Text numberOfLines={1} style={styles.cardMeta}>
-              {item.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'} · {item.districtName}
+            <Text style={styles.emptyText}>
+              {locale === 'fr'
+                ? 'Essayez un autre mot (ex. « fret », « Canaan ») ou retirez un filtre.'
+                : 'Try another word (e.g. “freight”, “Canaan”) or remove a filter.'}
             </Text>
-            <Text numberOfLines={2} style={styles.cardSummary}>
-              {item.summary}
-            </Text>
-            <Text style={styles.cardLangs}>{item.spokenLanguages.join('·').toUpperCase()}</Text>
-          </Pressable>
-        )}
+            <Pressable onPress={resetFilters} style={styles.emptyButton} accessibilityRole="button">
+              <Text style={styles.emptyButtonText}>
+                {locale === 'fr' ? 'Réinitialiser les filtres' : 'Reset filters'}
+              </Text>
+            </Pressable>
+          </View>
+        }
+        renderItem={({ item }) => {
+          const media = getListingMedia(item.categoryKey);
+          return (
+            <Pressable
+              onPress={() => router.push(`/listings/${item.slug}`)}
+              style={[styles.card, { maxWidth: `${100 / columns}%` as `${number}%` }]}
+              accessibilityRole="button"
+              accessibilityLabel={item.title}
+            >
+              <View style={styles.cardImageWrap}>
+                <Image
+                  source={{ uri: media.imageUrl }}
+                  style={styles.cardImage}
+                  resizeMode="cover"
+                  accessibilityLabel={locale === 'fr' ? media.altFr : media.altEn}
+                />
+                <View style={styles.cardImageLabel}>
+                  <Text numberOfLines={1} style={styles.cardImageLabelText}>
+                    {dict.categories[item.categoryKey]}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.cardBody}>
+                <View style={styles.badgeWrap}>
+                  <MobileTrustBadge trustLevel={item.trustLevel} locale={locale} />
+                  {item.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
+                </View>
+                <Text numberOfLines={2} style={styles.cardTitle}>
+                  {item.title}
+                </Text>
+                <Text numberOfLines={1} style={styles.cardMeta}>
+                  {item.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'} · {item.districtName}
+                </Text>
+                <Text numberOfLines={2} style={styles.cardSummary}>
+                  {item.summary}
+                </Text>
+                <Text style={styles.cardLangs}>{item.spokenLanguages.join(' · ').toUpperCase()}</Text>
+              </View>
+            </Pressable>
+          );
+        }}
       />
     </View>
   );
@@ -213,45 +308,89 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', gap: 6 },
   pillBtn: {
     backgroundColor: 'rgba(255,255,255,0.14)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    minHeight: 36,
+    justifyContent: 'center'
   },
-  pillBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  pillBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   accentPill: { backgroundColor: '#FBBF24' },
-  accentPillText: { color: '#0F172A', fontSize: 11, fontWeight: '800' },
+  accentPillText: { color: '#0F172A', fontSize: 12, fontWeight: '800' },
   searchInput: {
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 13,
+    paddingVertical: 10,
+    fontSize: 14,
     color: '#0F172A'
   },
   chipsRow: { gap: 6 },
   chip: {
     backgroundColor: 'rgba(255,255,255,0.12)',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 999
   },
   chipActive: { backgroundColor: '#FBBF24' },
-  chipText: { color: '#D1FAE5', fontSize: 11, fontWeight: '700' },
+  chipText: { color: '#D1FAE5', fontSize: 12, fontWeight: '700' },
   chipTextActive: { color: '#0F172A' },
-  gridContent: { padding: 10, gap: 10 },
+  categoryChip: {
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999
+  },
+  categoryChipActive: { backgroundColor: '#ECFDF5', borderColor: '#ECFDF5' },
+  categoryChipText: { color: '#ECFDF5', fontSize: 12, fontWeight: '600' },
+  categoryChipTextActive: { color: '#064E3B', fontWeight: '800' },
+  gridContent: { padding: 10, gap: 10, flexGrow: 1 },
   gridRow: { gap: 10 },
+  resultCount: { fontSize: 12, fontWeight: '700', color: '#64748B', marginBottom: 2, marginLeft: 2 },
   card: {
     flex: 1,
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
-    padding: 10,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    gap: 4
+    overflow: 'hidden'
   },
+  cardImageWrap: { height: 110, backgroundColor: '#0F172A' },
+  cardImage: { width: '100%', height: '100%' },
+  cardImageLabel: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    right: 8,
+    alignSelf: 'flex-start'
+  },
+  cardImageLabelText: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(6,78,59,0.88)',
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    overflow: 'hidden'
+  },
+  cardBody: { padding: 10, gap: 4 },
   badgeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  cardTitle: { fontSize: 13, fontWeight: '800', color: '#0F172A', marginTop: 2 },
-  cardMeta: { fontSize: 10, fontWeight: '600', color: '#64748B' },
-  cardSummary: { fontSize: 11, color: '#475569', lineHeight: 15 },
-  cardLangs: { fontSize: 10, fontWeight: '700', color: '#047857', marginTop: 4 }
+  cardTitle: { fontSize: 14, fontWeight: '800', color: '#0F172A', marginTop: 2 },
+  cardMeta: { fontSize: 11, fontWeight: '600', color: '#64748B' },
+  cardSummary: { fontSize: 12, color: '#475569', lineHeight: 16 },
+  cardLangs: { fontSize: 10, fontWeight: '700', color: '#047857', marginTop: 4 },
+  emptyState: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24, gap: 8 },
+  emptyTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  emptyText: { fontSize: 13, color: '#475569', textAlign: 'center', lineHeight: 18 },
+  emptyButton: {
+    marginTop: 6,
+    backgroundColor: '#064E3B',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999
+  },
+  emptyButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' }
 });

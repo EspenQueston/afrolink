@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./tokens": "./src/tokens.ts",
     "./env": "./src/env.ts",
+    "./media": "./src/media.ts",
     "./tsconfig/base.json": "./tsconfig/base.json",
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
     "./tsconfig/react-library.json": "./tsconfig/react-library.json",

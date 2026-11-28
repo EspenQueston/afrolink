@@ -195,3 +195,4 @@ export function formatLocalizedDate(isoDate: string | Date, locale: SupportedLoc
     day: '2-digit'
   }).format(date);
 }
+export * from './marketing';

@@ -257,14 +257,14 @@ export function registerSearchAutocompleteSuite(
         ).toBe(true);
       });
 
-      it('T1.6 renders SSR search matches and helpful empty-state reformulations on /[locale]', async () => {
+      it('T1.6 renders SSR search matches and helpful empty-state reformulations on /[locale]/app (explore)', async () => {
         const client = createClient();
 
-        const matchPage = await client.webPage('/fr?q=Canaan');
+        const matchPage = await client.webPage('/fr/app?q=Canaan');
         expect(matchPage.status).toBe(200);
         expect(matchPage.html).toContain(PILOT_LISTINGS.canaanMarket.slug);
 
-        const emptyPage = await client.webPage('/fr?q=aucunresultat999xyz');
+        const emptyPage = await client.webPage('/fr/app?q=aucunresultat999xyz');
         expect(emptyPage.status).toBe(200);
         assertNoLeakedPii(emptyPage.html, FORBIDDEN_PRIVATE_TOKENS);
 
@@ -369,7 +369,7 @@ export function registerSearchAutocompleteSuite(
         );
         expect([200, 400, 422]).toContain(sqliAutoRes.status);
 
-        const xssSsrPage = await client.webPage(`/fr?q=${xssQuery}`);
+        const xssSsrPage = await client.webPage(`/fr/app?q=${xssQuery}`);
         expect([200, 400, 422]).toContain(xssSsrPage.status);
         expect(xssSsrPage.html).not.toContain(xssRaw);
       });
@@ -434,7 +434,7 @@ export function registerSearchAutocompleteSuite(
         expect(autoRes.status).toBe(200);
         assertNoLeakedPii(autoRes.rawBody, FORBIDDEN_PRIVATE_TOKENS);
 
-        const pageRes = await client.webPage('/fr?q=Sahel');
+        const pageRes = await client.webPage('/fr/app?q=Sahel');
         expect(pageRes.status).toBe(200);
         assertNoLeakedPii(pageRes.html, FORBIDDEN_PRIVATE_TOKENS);
       });

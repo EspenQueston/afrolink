@@ -122,10 +122,10 @@ export function registerMapProximitySuite(
         }
       });
 
-      it('T1.4 renders synchronized list/map markup and marker clustering on /[locale]', async () => {
+      it('T1.4 renders synchronized list/map markup and marker clustering on /[locale]/app (explore)', async () => {
         const client = createClient();
 
-        const page = await client.webPage('/fr?city=guangzhou');
+        const page = await client.webPage('/fr/app?city=guangzhou');
         expect(page.status).toBe(200);
 
         const lower = page.html.toLowerCase();

@@ -7,9 +7,10 @@ import type { SupportedLocale } from '@afrolink/i18n';
 import { Icon, type IconName } from '@afrolink/ui-web';
 
 export function MobileBottomNav({ locale }: { locale: SupportedLocale }) {
-  const pathname = usePathname() ?? `/${locale}`;
+  const appHome = `/${locale}/app`;
+  const pathname = usePathname() ?? appHome;
   const tabs: Array<{ href: string; label: string; icon: IconName; accent?: boolean }> = [
-    { href: `/${locale}`, label: locale === 'en' ? 'Explore' : 'Explorer', icon: 'compass' },
+    { href: appHome, label: locale === 'en' ? 'Explore' : 'Explorer', icon: 'compass' },
     { href: `/${locale}/guides`, label: 'Guides', icon: 'book' },
     { href: `/${locale}/request`, label: locale === 'en' ? 'Quote' : 'Devis', icon: 'plus', accent: true },
     { href: `/${locale}/saved`, label: locale === 'en' ? 'Saved' : 'Favoris', icon: 'heart' },
@@ -19,13 +20,13 @@ export function MobileBottomNav({ locale }: { locale: SupportedLocale }) {
   return (
     <nav
       aria-label={locale === 'en' ? 'Mobile quick navigation' : 'Navigation rapide mobile'}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E4E7E4] bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-xl border-t border-[#E4E7E4] bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-md"
     >
       <ul className="grid grid-cols-5 gap-1">
         {tabs.map((tab) => {
           const active =
-            tab.href === `/${locale}`
-              ? pathname === `/${locale}` || pathname === `/${locale}/`
+            tab.href === appHome
+              ? pathname === appHome || pathname.startsWith(`/${locale}/places/`)
               : pathname.startsWith(tab.href);
           return (
             <li key={tab.href}>
