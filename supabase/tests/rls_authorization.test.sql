@@ -4,7 +4,7 @@
 -- =============================================================================
 
 BEGIN;
-SELECT plan(81);
+SELECT plan(83);
 
 -- =============================================================================
 -- 1. Baseline RLS sur toutes les tables public.*
@@ -414,6 +414,18 @@ SELECT is(
   (SELECT count(*)::int FROM public.reviews WHERE id = '15151515-1515-4515-8515-151515150001'),
   0,
   'Alice ne peut pas voir l’avis pending_moderation d’un autre utilisateur'
+);
+
+-- Régression 0009 : aucune récursion RLS entre service_requests et request_assignments
+SELECT is(
+  (SELECT count(*)::int FROM public.service_requests WHERE id = '99999999-9999-4999-8999-999999999997'),
+  1,
+  'Le demandeur lit sa propre demande qualifiée (pas de récursion RLS service_requests <-> request_assignments)'
+);
+
+SELECT lives_ok(
+  $$SELECT count(*) FROM public.request_assignments WHERE request_id = '99999999-9999-4999-8999-999999999997'$$,
+  'Le demandeur interroge les affectations de sa demande sans récursion RLS'
 );
 
 -- Partner A before acceptance

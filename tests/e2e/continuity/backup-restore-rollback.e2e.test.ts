@@ -50,7 +50,8 @@ function createSampleState(versionLabel = 'v1'): SampleState {
       '0005_qualified_requests_and_monetization.sql',
       '0006_content_engagement_and_notifications.sql',
       '0007_audit_logs_and_rls_policies.sql',
-      '0008_phase2_security_search_and_rpcs.sql'
+      '0008_phase2_security_search_and_rpcs.sql',
+      '0009_fix_service_requests_rls_recursion.sql'
     ],
     tables: {
       profiles: [
@@ -318,7 +319,7 @@ describe('F7 & Tech AC #6: Database Backup, Restore & Rollback Continuity E2E Su
       expect(JSON.parse(fs.readFileSync(statePath, 'utf8'))).toEqual(v1State);
     });
 
-    it('executes verified migration rollback (0008 -> 0007) on state file and reports verify-only metadata accurately', () => {
+    it('executes verified migration rollback (0009 + 0008 -> 0007) on state file and reports verify-only metadata accurately', () => {
       const workDir = makeTempDir();
       const statePath = path.join(workDir, 'state.json');
 
@@ -342,7 +343,10 @@ describe('F7 & Tech AC #6: Database Backup, Restore & Rollback Continuity E2E Su
       expect(migRollback.ok).toBe(true);
       expect(migRollback.rollbackType).toBe('migration');
       expect(migRollback.targetMigration).toBe('0007_audit_logs_and_rls_policies.sql');
-      expect(migRollback.revertedMigrations).toEqual(['0008_phase2_security_search_and_rpcs.sql']);
+      expect(migRollback.revertedMigrations).toEqual([
+      '0009_fix_service_requests_rls_recursion.sql',
+      '0008_phase2_security_search_and_rpcs.sql'
+    ]);
       expect(migRollback.verified).toBe(true);
 
       const postRollback = JSON.parse(fs.readFileSync(statePath, 'utf8')) as SampleState;

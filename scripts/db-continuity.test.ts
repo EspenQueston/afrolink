@@ -28,7 +28,8 @@ function createSampleState(versionLabel = 'v1') {
       '0005_qualified_requests_and_monetization.sql',
       '0006_content_engagement_and_notifications.sql',
       '0007_audit_logs_and_rls_policies.sql',
-      '0008_phase2_security_search_and_rpcs.sql'
+      '0008_phase2_security_search_and_rpcs.sql',
+      '0009_fix_service_requests_rls_recursion.sql'
     ],
     tables: {
       profiles: [
@@ -153,7 +154,7 @@ describe('F7 database backup, restore & rollback continuity scripts', () => {
     expect(JSON.parse(fs.readFileSync(targetPath, 'utf8'))).toEqual({ sentinel: 'untouched' });
   });
 
-  it('executes verified snapshot rollback (v2 -> v1) and migration rollback (0008 -> 0007), rejecting unknown targets', () => {
+  it('executes verified snapshot rollback (v2 -> v1) and migration rollback (0009 + 0008 -> 0007), rejecting unknown targets', () => {
     const workDir = makeTempDir();
     const backupsOut = path.join(workDir, 'backups');
     const statePath = path.join(workDir, 'state.json');
@@ -196,7 +197,10 @@ describe('F7 database backup, restore & rollback continuity scripts', () => {
     expect(migRollback.ok).toBe(true);
     expect(migRollback.rollbackType).toBe('migration');
     expect(migRollback.targetMigration).toBe('0007_audit_logs_and_rls_policies.sql');
-    expect(migRollback.revertedMigrations).toEqual(['0008_phase2_security_search_and_rpcs.sql']);
+    expect(migRollback.revertedMigrations).toEqual([
+      '0009_fix_service_requests_rls_recursion.sql',
+      '0008_phase2_security_search_and_rpcs.sql'
+    ]);
     expect(migRollback.verified).toBe(true);
 
     const afterMigState = JSON.parse(fs.readFileSync(statePath, 'utf8'));
@@ -254,6 +258,8 @@ describe('F7 database backup, restore & rollback continuity scripts', () => {
     );
     expect(verifyOnlyRes.ok).toBe(true);
     expect(verifyOnlyRes.targetVerified).toBe(true);
-    expect(verifyOnlyRes.downScriptsReady).toBe(verifyOnlyRes.downScriptsFound === 1);
+    expect(verifyOnlyRes.downScriptsReady).toBe(
+      verifyOnlyRes.downScriptsFound === verifyOnlyRes.revertedMigrations.length
+    );
   });
 });
