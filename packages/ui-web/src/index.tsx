@@ -332,18 +332,33 @@ export function TrustBadge({
   const palette = designTokens.colors.trust[trustLevel];
   const shortTable = locale === 'en' ? COMPACT_TRUST.en : COMPACT_TRUST.fr;
   const label = compact ? shortTable[trustLevel] : dict.trust[trustLevel];
+  // "Tampon" style: strong 2px outline, check icon on verified levels (see tokens.ts).
   return (
     <span
       style={{
         backgroundColor: palette.bg,
         color: palette.fg,
-        borderColor: palette.border
+        borderColor: palette.border,
+        borderStyle: palette.borderStyle
       }}
-      className={`inline-flex max-w-full items-center gap-1 truncate rounded-full border font-semibold ${
-        compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-xs'
+      className={`inline-flex max-w-full items-center gap-1 truncate rounded-md border-2 font-bold ${
+        compact ? 'px-1.5 py-px text-[10px]' : 'px-2 py-0.5 text-xs'
       }`}
     >
-      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+      {palette.check ? (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className={compact ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 shrink-0'}
+          fill="none"
+          stroke={palette.check}
+          strokeWidth={2.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M3 8.5 6.5 12 13 4.5" />
+        </svg>
+      ) : null}
       <span className="truncate">{label}</span>
     </span>
   );
@@ -351,11 +366,12 @@ export function TrustBadge({
 
 export function SponsoredBadge({ locale = 'fr' }: { locale?: SupportedLocale }) {
   const dict = getDictionary(locale);
-  const { bg, fg, border } = designTokens.colors.sponsored;
+  const { bg, fg, border, borderStyle } = designTokens.colors.sponsored;
+  // Dashed gold outline, never filled: sponsoring must not look like a trust level.
   return (
     <span
-      style={{ backgroundColor: bg, color: fg, borderColor: border }}
-      className="inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider"
+      style={{ backgroundColor: bg, color: fg, borderColor: border, borderStyle }}
+      className="inline-flex items-center rounded border-[1.5px] px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.12em]"
     >
       {dict.common.sponsoredLabel}
     </span>
@@ -377,18 +393,18 @@ export function DriverAddressCard({
   return (
     <section
       aria-label={dict.common.showToDriver}
-      className="rounded-2xl border border-[#E4E7E4] bg-[#F5F6F4] p-4 sm:p-5"
+      className="rounded-2xl border border-[#E8E0C9] bg-[#F7F2E3] p-4 sm:p-5"
     >
       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#064E3B]">
         <Icon name="car" className="h-3.5 w-3.5" />
         <span>{dict.common.showToDriver}</span>
       </div>
-      <p lang="zh-CN" className="mt-2 text-lg font-extrabold tracking-wide text-[#0F172A] sm:text-2xl">
+      <p lang="zh-CN" className="mt-2 text-lg font-extrabold tracking-wide text-[#0B1F17] sm:text-2xl">
         {addressZh}
       </p>
       <p className="mt-1 text-xs text-slate-600 sm:text-sm">{addressTranslated}</p>
       {nearestMetroOrLandmark ? (
-        <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B] ring-1 ring-[#E4E7E4]">
+        <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B] ring-1 ring-[#E8E0C9]">
           <Icon name="pin" className="h-3 w-3" />
           <span>{nearestMetroOrLandmark}</span>
         </p>
@@ -433,9 +449,9 @@ export function CatalogClusterMap({
       role="region"
       aria-label={locale === 'en' ? 'Guangzhou & Foshan map' : 'Carte Guangzhou & Foshan'}
       data-testid="catalog-map"
-      className="overflow-hidden rounded-2xl border border-[#E4E7E4] bg-white"
+      className="overflow-hidden rounded-2xl border border-[#E8E0C9] bg-white"
     >
-      <div className="relative h-44 w-full bg-[#0F172A] sm:h-52">
+      <div className="relative h-44 w-full bg-[#0B1F17] sm:h-52">
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
@@ -455,10 +471,10 @@ export function CatalogClusterMap({
             strokeWidth="0.55"
             strokeDasharray="2 2"
           />
-          <text x="8" y="88" fill="#94A3B8" fontSize="3.8" fontWeight="600">
+          <text x="8" y="88" fill="#8E9A93" fontSize="3.8" fontWeight="600">
             FOSHAN
           </text>
-          <text x="64" y="16" fill="#E2E8F0" fontSize="3.8" fontWeight="600">
+          <text x="64" y="16" fill="#E8E0C9" fontSize="3.8" fontWeight="600">
             GUANGZHOU
           </text>
         </svg>
@@ -474,7 +490,7 @@ export function CatalogClusterMap({
               style={{ left: `${x}%`, top: `${y}%` }}
               className={`absolute flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border px-2 text-[11px] font-bold shadow-md transition hover:scale-105 ${
                 isSelected
-                  ? 'z-20 border-white bg-[#F59E0B] text-[#0F172A] ring-4 ring-[#F59E0B]/30'
+                  ? 'z-20 border-white bg-[#F59E0B] text-[#0B1F17] ring-4 ring-[#F59E0B]/30'
                   : 'z-10 border-white/80 bg-[#064E3B] text-white hover:bg-[#047857]'
               }`}
               title={node.markers.map((m) => m.title).join(', ')}
@@ -497,14 +513,14 @@ export function CatalogClusterMap({
               className={`min-w-[160px] shrink-0 cursor-pointer rounded-xl border px-3 py-2 text-xs transition sm:min-w-0 ${
                 isSelected
                   ? 'border-[#D97706] bg-[#FEF3C7]/50'
-                  : 'border-[#E4E7E4] bg-[#F5F6F4]/60 hover:border-[#064E3B]'
+                  : 'border-[#E8E0C9] bg-[#F7F2E3]/60 hover:border-[#064E3B]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <a
                   href={`/${locale}/places/${node.markers[0]?.slug ?? ''}`}
                   onClick={(e) => e.stopPropagation()}
-                  className="truncate font-semibold text-[#0F172A] hover:text-[#064E3B]"
+                  className="truncate font-semibold text-[#0B1F17] hover:text-[#064E3B]"
                 >
                   {node.isCluster ? `${node.count} lieux` : node.markers[0]?.title ?? 'Lieu'}
                 </a>
@@ -538,9 +554,9 @@ export function EmptySearchState({
   return (
     <section
       data-testid="empty-search-state"
-      className="rounded-2xl border border-[#E4E7E4] bg-white p-8 text-center"
+      className="rounded-2xl border border-[#E8E0C9] bg-white p-8 text-center"
     >
-      <h2 className="text-sm font-bold text-[#0F172A] sm:text-base">{dict.common.emptySearchTitle}</h2>
+      <h2 className="text-sm font-bold text-[#0B1F17] sm:text-base">{dict.common.emptySearchTitle}</h2>
       {reformulations.length > 0 ? (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {reformulations.map((sug) =>
@@ -594,7 +610,7 @@ export function MediaPreviewBanner({
   heightClass?: string;
 }) {
   return (
-    <div className={`relative w-full overflow-hidden rounded-2xl bg-[#0F172A] ${heightClass}`}>
+    <div className={`relative w-full overflow-hidden rounded-2xl bg-[#0B1F17] ${heightClass}`}>
       <video
         autoPlay
         muted
@@ -606,9 +622,9 @@ export function MediaPreviewBanner({
       >
         <source src={videoUrl} type="video/mp4" />
       </video>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/75 via-[#0F172A]/15 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1F17]/75 via-[#0B1F17]/15 to-transparent" />
       {badge ? (
-        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0F172A]/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0B1F17]/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
           <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
           <span>{badge}</span>
         </span>
@@ -639,10 +655,10 @@ export function ListingSummaryCard({
   const priceLabel = listing.priceBand ? '$'.repeat(listing.priceBand) : null;
 
   return (
-    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E7E4] bg-white transition hover:border-[#064E3B] hover:shadow-md">
+    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E8E0C9] bg-white transition hover:border-[#064E3B] hover:shadow-md">
       <div>
         {/* Real Free HD Photography Header with Clean Dark Scrim */}
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0F172A]">
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B1F17]">
           <a href={href} tabIndex={-1} className="block h-full w-full">
             <img
               src={media.imageUrl}
@@ -652,10 +668,10 @@ export function ListingSummaryCard({
               className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
             />
           </a>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/80 via-[#0F172A]/15 to-[#0F172A]/30" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1F17]/80 via-[#0B1F17]/15 to-[#0B1F17]/30" />
 
           <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-1 sm:inset-x-2.5 sm:top-2.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A]/75 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#0B1F17]/75 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
               <Icon name={iconName} className="h-3 w-3 text-[#F59E0B]" />
               <span>{locale === 'en' ? meta.en : meta.fr}</span>
             </span>
@@ -667,8 +683,8 @@ export function ListingSummaryCard({
                 aria-label={isSaved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full backdrop-blur-sm transition sm:h-7 sm:w-7 ${
                   isSaved
-                    ? 'bg-[#F59E0B] text-[#0F172A]'
-                    : 'bg-[#0F172A]/65 text-white hover:bg-[#064E3B]'
+                    ? 'bg-[#F59E0B] text-[#0B1F17]'
+                    : 'bg-[#0B1F17]/65 text-white hover:bg-[#064E3B]'
                 }`}
               >
                 <Icon name={isSaved ? 'heartFilled' : 'heart'} className="h-3.5 w-3.5" />
@@ -684,7 +700,7 @@ export function ListingSummaryCard({
                 : ''}
             </span>
             {priceLabel ? (
-              <span className="rounded bg-[#0F172A]/70 px-1.5 py-0.5 text-[10px] font-bold text-[#F59E0B]">
+              <span className="rounded bg-[#0B1F17]/70 px-1.5 py-0.5 text-[10px] font-bold text-[#F59E0B]">
                 {priceLabel}
               </span>
             ) : null}
@@ -698,7 +714,7 @@ export function ListingSummaryCard({
             {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
           </div>
 
-          <h3 className="mt-1.5 line-clamp-2 text-xs font-bold leading-snug text-[#0F172A] group-hover:text-[#064E3B] sm:text-sm">
+          <h3 className="mt-1.5 line-clamp-2 text-xs font-bold leading-snug text-[#0B1F17] group-hover:text-[#064E3B] sm:text-sm">
             <a href={href} className="focus:outline-none">
               {listing.title}
             </a>
@@ -708,7 +724,7 @@ export function ListingSummaryCard({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-1 border-t border-[#F5F6F4] px-2.5 py-2 text-[10px] text-slate-500 sm:px-3.5">
+      <div className="flex items-center justify-between gap-1 border-t border-[#F7F2E3] px-2.5 py-2 text-[10px] text-slate-500 sm:px-3.5">
         <span className="truncate font-semibold uppercase tracking-wide">
           {listing.spokenLanguages.slice(0, 3).join(' · ')}
         </span>

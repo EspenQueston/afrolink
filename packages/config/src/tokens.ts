@@ -1,47 +1,69 @@
 /**
- * AfroLink 5-Color Brand Identity Tokens (Web, Admin, Mobile).
- * Palette:
- * 1. Forest Emerald (#064E3B) — Primary brand & verified trust
- * 2. Saffron Gold   (#D97706 / #F59E0B) — Accent CTA, highlight & sponsored
- * 3. Pure White     (#FFFFFF) — Card surfaces
- * 4. Warm Stone     (#F5F6F4 / #E4E7E4) — App canvas & borders
- * 5. Deep Ink       (#0F172A / #525B6B) — Typography & dark frame
+ * AfroLink brand identity tokens (web, admin, mobile). Reference sheet: docs/brand/afrolink-palette.png
+ *
+ * Five brand colours:
+ * 1. Forest Emerald (#064E3B): primary brand colour, verified trust, logo
+ * 2. Saffron Gold   (#F59E0B): accent (logo check, highlights, "Sponsorisé"); #D97706 / #B45309 on light backgrounds
+ * 3. Forest Ink     (#0B1F17): green-black text and dark frames
+ * 4. Pure White     (#FFFFFF): cards and surfaces
+ * 5. Warm Sand      (#F7F2E3): cream app canvas; borders #E8E0C9
+ * Functional (not a brand colour): Alert Red #B91C1C, errors and destructive actions only.
+ *
+ * Badges use the "tampon" style: a coloured 2px outline with a check icon for verified levels,
+ * solid emerald with a gold check for the highest level, and a dashed gold outline for sponsored
+ * placements so sponsoring can never be mistaken for trust.
  */
+export interface BadgeVisual {
+  bg: string;
+  fg: string;
+  border: string;
+  borderStyle: 'solid' | 'dashed';
+  /** Colour of the leading check icon, or null for levels that are not verified. */
+  check: string | null;
+}
+
+const ink = '#0B1F17';
+const emerald = '#064E3B';
+
 export const designTokens = {
   colors: {
     brand: {
-      primary: '#064E3B',
+      primary: emerald,
       primaryLight: '#047857',
-      accent: '#D97706',
+      accent: '#F59E0B',
+      accentOnLight: '#D97706',
+      accentText: '#B45309',
       accentSoft: '#FEF3C7'
     },
     neutral: {
-      bg: '#F5F6F4',
+      bg: '#F7F2E3',
       surface: '#FFFFFF',
-      border: '#E4E7E4',
-      textPrimary: '#0F172A',
-      textSecondary: '#475569',
-      textMuted: '#64748B'
+      border: '#E8E0C9',
+      textPrimary: ink,
+      textSecondary: '#4B5B53',
+      textMuted: '#5F6E66'
     },
     trust: {
-      unclaimed: { bg: '#F5F6F4', fg: '#475569', border: '#E4E7E4' },
-      claimed: { bg: '#F5F6F4', fg: '#0F172A', border: '#CBD5E1' },
-      identity_checked: { bg: '#ECFDF5', fg: '#065F46', border: '#A7F3D0' },
-      location_checked: { bg: '#ECFDF5', fg: '#064E3B', border: '#6EE7B7' },
-      performance_observed: { bg: '#064E3B', fg: '#FFFFFF', border: '#064E3B' },
-      expired: { bg: '#FEF3C7', fg: '#92400E', border: '#FCD34D' },
-      suspended: { bg: '#0F172A', fg: '#F59E0B', border: '#0F172A' }
-    },
+      unclaimed: { bg: '#FFFFFF', fg: '#4B5B53', border: '#D3CDB8', borderStyle: 'solid', check: null },
+      claimed: { bg: '#FFFFFF', fg: ink, border: '#4B5B53', borderStyle: 'solid', check: null },
+      identity_checked: { bg: '#FFFFFF', fg: emerald, border: emerald, borderStyle: 'solid', check: emerald },
+      location_checked: { bg: '#FFFFFF', fg: emerald, border: emerald, borderStyle: 'solid', check: emerald },
+      performance_observed: { bg: emerald, fg: '#FFFFFF', border: emerald, borderStyle: 'solid', check: '#F59E0B' },
+      expired: { bg: '#FFFFFF', fg: '#B45309', border: '#B45309', borderStyle: 'solid', check: null },
+      suspended: { bg: ink, fg: '#FFFFFF', border: ink, borderStyle: 'solid', check: null }
+    } satisfies Record<string, BadgeVisual>,
     sponsored: {
-      // Strictly distinct from Emerald verification badges (uses Saffron Gold accent)
-      bg: '#FEF3C7',
-      fg: '#92400E',
-      border: '#FCD34D'
-    },
+      // Dashed gold outline, no fill: visibly different from every trust badge.
+      bg: 'transparent',
+      fg: '#B45309',
+      border: '#B45309',
+      borderStyle: 'dashed',
+      check: null
+    } satisfies BadgeVisual,
     status: {
-      success: '#064E3B',
+      success: emerald,
       warning: '#D97706',
-      danger: '#0F172A',
+      danger: '#B91C1C',
       info: '#047857'
     }
   },
@@ -63,3 +85,21 @@ export const designTokens = {
 } as const;
 
 export type TrustVisualKey = keyof typeof designTokens.colors.trust;
+
+/**
+ * Tailwind "slate" scale remapped to warm green-greys derived from Forest Ink and Warm Sand,
+ * so every slate-* utility in web/admin follows the brand. 500+ meet WCAG AA on white and sand.
+ */
+export const brandSlateScale = {
+  50: '#F9F7EF',
+  100: '#F2EFE4',
+  200: '#E8E0C9',
+  300: '#D3CDB8',
+  400: '#8E9A93',
+  500: '#5F6E66',
+  600: '#4B5B53',
+  700: '#34443C',
+  800: '#1E2E26',
+  900: ink,
+  950: '#06130E'
+} as const;

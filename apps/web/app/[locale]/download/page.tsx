@@ -45,7 +45,7 @@ export default async function DownloadPage({ params }: { params: Promise<{ local
           appStoreUrl={APP_STORE_URL}
         />
         {/* Shown on larger screens only: a computer visitor scans it with their phone. */}
-        <aside className="hidden h-fit rounded-2xl border border-[#E4E7E4] bg-white p-4 text-center md:block">
+        <aside className="hidden h-fit rounded-2xl border border-[#E8E0C9] bg-white p-4 text-center md:block">
           <p className="text-sm font-bold">{t.qrTitle}</p>
           <div
             className="mx-auto mt-3 h-40 w-40"

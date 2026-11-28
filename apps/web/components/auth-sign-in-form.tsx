@@ -58,7 +58,7 @@ export function AuthSignInForm({ locale }: { locale: SupportedLocale }) {
   return (
     <div className="space-y-4">
       {error ? (
-        <div className="rounded-xl border border-[#F59E0B] bg-[#FEF3C7] p-3 text-xs font-semibold text-[#92400E]">
+        <div role="alert" className="text-sm font-semibold text-[#B91C1C]">
           {error}
         </div>
       ) : null}

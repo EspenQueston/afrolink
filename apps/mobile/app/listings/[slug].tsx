@@ -212,7 +212,7 @@ export default function MobileListingDetailScreen() {
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 12, backgroundColor: '#FFFFFF', flexGrow: 1 },
   unavailable: { flex: 1, padding: 24, gap: 12, justifyContent: 'center', backgroundColor: '#FFFFFF' },
-  hero: { height: 180, borderRadius: 14, overflow: 'hidden', backgroundColor: '#0F172A' },
+  hero: { height: 180, borderRadius: 14, overflow: 'hidden', backgroundColor: '#0B1F17' },
   heroImage: { width: '100%', height: '100%' },
   heroLabel: {
     position: 'absolute',
@@ -228,13 +228,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden'
   },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  title: { fontSize: 19, fontWeight: '800', color: '#0F172A' },
-  meta: { fontSize: 12, fontWeight: '600', color: '#64748B' },
+  title: { fontSize: 19, fontWeight: '800', color: '#0B1F17' },
+  meta: { fontSize: 12, fontWeight: '600', color: '#5F6E66' },
   lastChecked: { fontSize: 12, fontWeight: '700', color: '#047857' },
-  desc: { fontSize: 13, color: '#475569', lineHeight: 19 },
+  desc: { fontSize: 13, color: '#4B5B53', lineHeight: 19 },
   contactNote: {
     fontSize: 12,
-    color: '#475569',
+    color: '#4B5B53',
     backgroundColor: '#F1F5F9',
     padding: 10,
     borderRadius: 10
@@ -251,17 +251,17 @@ const styles = StyleSheet.create({
   secondaryBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#D3CDB8',
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center'
   },
-  secondaryText: { fontSize: 12, fontWeight: '700', color: '#1E293B' },
+  secondaryText: { fontSize: 12, fontWeight: '700', color: '#1E2E26' },
   ctaQuote: {
     backgroundColor: '#FBBF24',
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center'
   },
-  ctaQuoteText: { fontSize: 13, fontWeight: '800', color: '#0F172A' }
+  ctaQuoteText: { fontSize: 13, fontWeight: '800', color: '#0B1F17' }
 });

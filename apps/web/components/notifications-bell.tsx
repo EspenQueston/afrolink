@@ -64,20 +64,20 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
           void load();
         }}
         aria-label="Notifications"
-        className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E7E4] bg-white text-[#0F172A] transition hover:border-[#064E3B] hover:text-[#064E3B]"
+        className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8E0C9] bg-white text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B]"
       >
         <Icon name="bell" className="h-4 w-4" />
         {unread > 0 ? (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F59E0B] px-1 text-[9px] font-black text-[#0F172A]">
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F59E0B] px-1 text-[9px] font-black text-[#0B1F17]">
             {unread}
           </span>
         ) : null}
       </button>
 
       {open ? (
-        <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-[#E4E7E4] bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-[#F5F6F4] px-3 py-2 text-xs">
-            <span className="font-bold text-[#0F172A]">Notifications ({unread})</span>
+        <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-[#E8E0C9] bg-white shadow-lg">
+          <div className="flex items-center justify-between border-b border-[#F7F2E3] px-3 py-2 text-xs">
+            <span className="font-bold text-[#0B1F17]">Notifications ({unread})</span>
             {unread > 0 ? (
               <button
                 type="button"
@@ -88,7 +88,7 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
               </button>
             ) : null}
           </div>
-          <div className="max-h-56 divide-y divide-[#F5F6F4] overflow-y-auto text-xs">
+          <div className="max-h-56 divide-y divide-[#F7F2E3] overflow-y-auto text-xs">
             {items.length === 0 ? (
               <p className="p-4 text-center text-slate-500">
                 {locale === 'en' ? 'No alerts' : 'Aucune alerte'}
@@ -97,7 +97,7 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
               items.slice(0, 10).map((n) => (
                 <div
                   key={n.id}
-                  className={`p-3 ${n.readAt ? 'bg-white text-slate-500' : 'bg-[#ECFDF5]/60 text-[#0F172A]'}`}
+                  className={`p-3 ${n.readAt ? 'bg-white text-slate-500' : 'bg-[#ECFDF5]/60 text-[#0B1F17]'}`}
                 >
                   <p className="font-semibold">{n.notificationType}</p>
                   {n.payload?.referenceCode ? (

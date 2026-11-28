@@ -75,7 +75,7 @@ export function AdminModerationManager() {
                   <button
                     type="button"
                     onClick={() => void act('review', r.id, 'reject_review')}
-                    className="rounded-lg border border-[#E4E7E4] bg-white px-2.5 py-1 font-semibold text-[#0F172A]"
+                    className="rounded-lg border border-[#E8E0C9] bg-white px-2.5 py-1 font-semibold text-[#0B1F17]"
                   >
                     Rejeter
                   </button>
@@ -100,7 +100,7 @@ export function AdminModerationManager() {
                   <button
                     type="button"
                     onClick={() => void act('report', rep.id, 'suspend_listing')}
-                    className="rounded-lg bg-[#0F172A] px-2.5 py-1 font-semibold text-[#F59E0B]"
+                    className="rounded-lg bg-[#0B1F17] px-2.5 py-1 font-semibold text-[#F59E0B]"
                   >
                     Suspendre
                   </button>

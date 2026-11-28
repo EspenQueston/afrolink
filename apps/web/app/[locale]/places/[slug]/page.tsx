@@ -80,7 +80,7 @@ export default async function PlaceDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="space-y-5 rounded-2xl border border-[#E4E7E4] bg-white p-4 shadow-sm sm:p-6">
+      <div className="space-y-5 rounded-2xl border border-[#E8E0C9] bg-white p-4 shadow-sm sm:p-6">
         <MediaPreviewBanner
           imageUrl={media.imageUrl}
           videoUrl={media.videoUrl}

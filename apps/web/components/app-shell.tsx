@@ -16,13 +16,12 @@ export function AppShell({ locale, children }: { locale: PublicLocale; children:
   const otherLocale = locale === 'fr' ? 'en' : 'fr';
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-[#F5F6F4] shadow-[0_0_0_1px_#E4E7E4]">
+    <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-[#F7F2E3] shadow-[0_0_0_1px_#E8E0C9]">
       <header className="sticky top-0 z-30 bg-[#064E3B] text-white">
         <div className="flex items-center justify-between gap-2 px-3 py-2.5">
           <Link href={appHomePath(locale)} className="flex items-center gap-2 text-base font-extrabold tracking-tight">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-[11px] font-black text-[#F59E0B]">
-              AL
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/afrolink-app-icon.png" alt="" width={30} height={30} className="h-[30px] w-[30px] rounded-lg ring-1 ring-white/20" />
             <span>
               {dict.common.appName} <span className="font-semibold text-emerald-200">· GZ ↔ FS</span>
             </span>

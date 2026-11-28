@@ -110,18 +110,17 @@ export function AppDownloadButton({
           aria-modal="true"
           aria-label={locale === 'en' ? 'Download AfroLink App' : 'Télécharger AfroLink'}
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F17]/70 p-4 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E4E7E4] bg-white shadow-2xl"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E8E0C9] bg-white shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#F5F6F4] bg-[#064E3B] px-5 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-[#F7F2E3] bg-[#064E3B] px-5 py-4 text-white">
               <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 text-xs font-black text-[#F59E0B]">
-                  AL
-                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/afrolink-app-icon.png" alt="" width={32} height={32} className="h-8 w-8 rounded-xl ring-1 ring-white/20" />
                 <div>
                   <h2 className="text-sm font-extrabold leading-tight">AfroLink Mobile</h2>
                   <p className="text-[11px] text-white/80">
@@ -142,13 +141,13 @@ export function AppDownloadButton({
             {/* Body */}
             <div className="space-y-3 p-5">
               {/* 1. Android APK Direct Download */}
-              <div className="rounded-xl border border-[#E4E7E4] bg-[#F5F6F4] p-4">
+              <div className="rounded-xl border border-[#E8E0C9] bg-[#F7F2E3] p-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Icon name="phone" className="h-4 w-4 text-[#064E3B]" />
-                    <span className="text-xs font-bold text-[#0F172A]">Android (.apk)</span>
+                    <span className="text-xs font-bold text-[#0B1F17]">Android (.apk)</span>
                   </div>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#064E3B] ring-1 ring-[#E4E7E4]">
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#064E3B] ring-1 ring-[#E8E0C9]">
                     {apkAvailable ? 'v0.2.0 · Prêt' : 'EAS · afrolink7s-team'}
                   </span>
                 </div>
@@ -179,7 +178,7 @@ export function AppDownloadButton({
                       <button
                         type="button"
                         onClick={() => void copyBuildCommand()}
-                        className="rounded-xl border border-[#E4E7E4] bg-white px-3 py-2 text-[11px] font-semibold text-[#0F172A] hover:border-[#064E3B]"
+                        className="rounded-xl border border-[#E8E0C9] bg-white px-3 py-2 text-[11px] font-semibold text-[#0B1F17] hover:border-[#064E3B]"
                       >
                         {copied ? 'Copié ✓' : 'Cmd APK'}
                       </button>
@@ -189,11 +188,11 @@ export function AppDownloadButton({
               </div>
 
               {/* 2. Instant 1-Click PWA (iPhone Safari + Android Chrome) */}
-              <div className="rounded-xl border border-[#E4E7E4] bg-white p-4">
+              <div className="rounded-xl border border-[#E8E0C9] bg-white p-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Icon name="share" className="h-4 w-4 text-[#D97706]" />
-                    <span className="text-xs font-bold text-[#0F172A]">
+                    <span className="text-xs font-bold text-[#0B1F17]">
                       {locale === 'en' ? 'iPhone & Android (PWA)' : 'iPhone & Android (PWA)'}
                     </span>
                   </div>
@@ -212,7 +211,7 @@ export function AppDownloadButton({
                   <button
                     type="button"
                     onClick={() => void triggerPwaInstall()}
-                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#F59E0B] py-2.5 text-xs font-bold text-[#0F172A] transition hover:bg-[#D97706]"
+                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#F59E0B] py-2.5 text-xs font-bold text-[#0B1F17] transition hover:bg-[#D97706]"
                   >
                     <Icon name="download" className="h-4 w-4" />
                     <span>
@@ -220,7 +219,7 @@ export function AppDownloadButton({
                     </span>
                   </button>
                 ) : (
-                  <div className="mt-2.5 flex items-center gap-2 rounded-lg bg-[#F5F6F4] px-3 py-2 text-[11px] text-slate-600">
+                  <div className="mt-2.5 flex items-center gap-2 rounded-lg bg-[#F7F2E3] px-3 py-2 text-[11px] text-slate-600">
                     <Icon name="share" className="h-3.5 w-3.5 shrink-0 text-[#064E3B]" />
                     <span>
                       {isIos

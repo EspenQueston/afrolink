@@ -46,9 +46,8 @@ export function AppInstallBanner({ locale }: { locale: PublicLocale }) {
       aria-label={t.text}
       className="flex items-center gap-2.5 border-b border-[#FDE68A] bg-[#FFFBEB] px-3 py-2"
     >
-      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#064E3B] text-[11px] font-black text-[#F59E0B]">
-        AL
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/afrolink-app-icon.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-lg" />
       <p className="min-w-0 flex-1 text-xs font-medium leading-snug text-[#78350F]">{t.text}</p>
       <Link
         href={`/${locale}/download`}

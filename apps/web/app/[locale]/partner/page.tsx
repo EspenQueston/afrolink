@@ -13,7 +13,7 @@ export default async function PartnerHubPage({
 
   return (
     <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
-      <h1 className="text-lg font-extrabold text-[#0F172A] sm:text-xl">
+      <h1 className="text-lg font-extrabold text-[#0B1F17] sm:text-xl">
         {dict.nav.partnerPortal}
       </h1>
       <PartnerHubInteractive locale={locale} />
