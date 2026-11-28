@@ -7,7 +7,9 @@ import {
   CatalogClusterMap,
   categoryToIcon,
   DriverAddressCard,
+  getListingMedia,
   Icon,
+  MediaPreviewBanner,
   TrustBadge,
   type ClusterMapNode,
   type IconName
@@ -347,8 +349,9 @@ export function MobilePhoneStudio({
                     <CatalogClusterMap clusters={clusters} locale={locale} />
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
-                      {items.map((item, idx) => {
+                      {items.map((item) => {
                         const isSaved = savedIds.has(item.id);
+                        const media = getListingMedia(item.categoryKey);
                         return (
                           <div
                             key={item.id}
@@ -356,12 +359,17 @@ export function MobilePhoneStudio({
                           >
                             <div
                               onClick={() => void openPlaceDetail(item.slug)}
-                              className={`relative h-14 cursor-pointer p-2 ${
-                                idx % 2 === 1 ? 'bg-[#0F172A]' : 'bg-[#064E3B]'
-                              }`}
+                              className="relative aspect-[16/10] cursor-pointer overflow-hidden bg-[#0F172A]"
                             >
-                              <div className="flex items-start justify-between">
-                                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                              <img
+                                src={media.imageUrl}
+                                alt={item.title}
+                                loading="lazy"
+                                className="h-full w-full object-cover"
+                              />
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/75 via-transparent to-[#0F172A]/30" />
+                              <div className="absolute inset-x-1.5 top-1.5 flex items-start justify-between">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A]/75 px-1.5 py-0.5 text-[9px] font-semibold text-white">
                                   <Icon
                                     name={categoryToIcon(item.categoryKey)}
                                     className="h-2.5 w-2.5 text-[#F59E0B]"
@@ -375,7 +383,7 @@ export function MobilePhoneStudio({
                                     void toggleSave(item.id);
                                   }}
                                   className={`flex h-5 w-5 items-center justify-center rounded-full ${
-                                    isSaved ? 'bg-[#F59E0B] text-[#0F172A]' : 'bg-white/15 text-white'
+                                    isSaved ? 'bg-[#F59E0B] text-[#0F172A]' : 'bg-[#0F172A]/65 text-white'
                                   }`}
                                 >
                                   <Icon
@@ -422,6 +430,18 @@ export function MobilePhoneStudio({
                     <span>Explorer</span>
                   </button>
                   <div className="space-y-3 rounded-2xl border border-[#E4E7E4] bg-white p-3">
+                    {(() => {
+                      const placeMedia = getListingMedia(selectedPlace.categoryKey);
+                      return (
+                        <MediaPreviewBanner
+                          imageUrl={placeMedia.imageUrl}
+                          videoUrl={placeMedia.videoUrl}
+                          alt={selectedPlace.title}
+                          badge={selectedPlace.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
+                          heightClass="h-32"
+                        />
+                      );
+                    })()}
                     <TrustBadge trustLevel={selectedPlace.trustLevel} locale={locale} compact />
                     <h2 className="text-sm font-extrabold text-[#0F172A]">{selectedPlace.title}</h2>
                     <DriverAddressCard

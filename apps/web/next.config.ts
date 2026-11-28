@@ -1,6 +1,15 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'assets.mixkit.co',
+        pathname: '/videos/**'
+      }
+    ]
+  },
   transpilePackages: [
     '@afrolink/config',
     '@afrolink/utils',

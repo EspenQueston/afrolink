@@ -2,6 +2,9 @@ import React from 'react';
 import { designTokens } from '@afrolink/config';
 import { getDictionary, type SupportedLocale } from '@afrolink/i18n';
 import type { ListingPublicSummary, TrustLevel } from '@afrolink/schemas';
+import { getListingMedia } from './media';
+
+export * from './media';
 
 export type IconName =
   | 'markets'
@@ -554,6 +557,43 @@ const CATEGORY_LABELS: Record<string, { fr: string; en: string; dark?: boolean }
   business_services: { fr: 'Conseil', en: 'Advisory', dark: true }
 };
 
+export function MediaPreviewBanner({
+  imageUrl,
+  videoUrl,
+  alt,
+  badge,
+  heightClass = 'h-48 sm:h-64'
+}: {
+  imageUrl: string;
+  videoUrl: string;
+  alt: string;
+  badge?: string;
+  heightClass?: string;
+}) {
+  return (
+    <div className={`relative w-full overflow-hidden rounded-2xl bg-[#0F172A] ${heightClass}`}>
+      <video
+        autoPlay
+        muted
+        loop
+        playsInline
+        poster={imageUrl}
+        aria-label={alt}
+        className="h-full w-full object-cover"
+      >
+        <source src={videoUrl} type="video/mp4" />
+      </video>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/75 via-[#0F172A]/15 to-transparent" />
+      {badge ? (
+        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0F172A]/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+          <span>{badge}</span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function ListingSummaryCard({
   listing,
   locale = 'fr',
@@ -571,30 +611,28 @@ export function ListingSummaryCard({
 }) {
   const dict = getDictionary(locale);
   const meta = CATEGORY_LABELS[listing.categoryKey] ?? CATEGORY_LABELS.markets!;
+  const media = getListingMedia(listing.categoryKey);
   const iconName = categoryToIcon(listing.categoryKey);
   const priceLabel = listing.priceBand ? '$'.repeat(listing.priceBand) : null;
 
   return (
-    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E7E4] bg-white transition hover:border-[#064E3B] hover:shadow-sm">
+    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E7E4] bg-white transition hover:border-[#064E3B] hover:shadow-md">
       <div>
-        {/* Clean Brand Header — Strictly Forest Emerald or Deep Ink + Saffron Gold Accent */}
-        <div
-          className={`relative h-20 w-full overflow-hidden p-2.5 sm:h-24 sm:p-3 ${
-            meta.dark ? 'bg-[#0F172A] text-white' : 'bg-[#064E3B] text-white'
-          }`}
-        >
-          {/* Subtle architectural grid watermark */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 120 60"
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-10"
-          >
-            <path d="M0 30 H120 M40 0 V60 M80 0 V60" stroke="#FFFFFF" strokeWidth="0.8" />
-            <circle cx="102" cy="48" r="24" fill="none" stroke="#F59E0B" strokeWidth="1" />
-          </svg>
+        {/* Real Free HD Photography Header with Clean Dark Scrim */}
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0F172A]">
+          <a href={href} tabIndex={-1} className="block h-full w-full">
+            <img
+              src={media.imageUrl}
+              alt={locale === 'en' ? media.altEn : media.altFr}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            />
+          </a>
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/80 via-[#0F172A]/15 to-[#0F172A]/30" />
 
-          <div className="relative flex items-start justify-between gap-1">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+          <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-1 sm:inset-x-2.5 sm:top-2.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A]/75 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
               <Icon name={iconName} className="h-3 w-3 text-[#F59E0B]" />
               <span>{locale === 'en' ? meta.en : meta.fr}</span>
             </span>
@@ -604,10 +642,10 @@ export function ListingSummaryCard({
                 type="button"
                 onClick={() => onToggleSave(listing.id)}
                 aria-label={isSaved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition sm:h-7 sm:w-7 ${
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full backdrop-blur-sm transition sm:h-7 sm:w-7 ${
                   isSaved
                     ? 'bg-[#F59E0B] text-[#0F172A]'
-                    : 'bg-white/15 text-white hover:bg-white/25'
+                    : 'bg-[#0F172A]/65 text-white hover:bg-[#064E3B]'
                 }`}
               >
                 <Icon name={isSaved ? 'heartFilled' : 'heart'} className="h-3.5 w-3.5" />
@@ -615,15 +653,17 @@ export function ListingSummaryCard({
             ) : null}
           </div>
 
-          <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-1">
-            <span className="truncate text-[10px] font-semibold text-white/85">
+          <div className="pointer-events-none absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-1">
+            <span className="truncate text-[10px] font-semibold text-white">
               {listing.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
               {listing.distanceMeters !== undefined
                 ? ` · ${(listing.distanceMeters / 1000).toFixed(1)} km`
                 : ''}
             </span>
             {priceLabel ? (
-              <span className="text-[10px] font-bold text-[#F59E0B]">{priceLabel}</span>
+              <span className="rounded bg-[#0F172A]/70 px-1.5 py-0.5 text-[10px] font-bold text-[#F59E0B]">
+                {priceLabel}
+              </span>
             ) : null}
           </div>
         </div>

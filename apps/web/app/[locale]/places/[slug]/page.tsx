@@ -4,7 +4,13 @@ import { notFound } from 'next/navigation';
 import { createRepositories, resolveExecutionMode } from '@afrolink/database';
 import { buildLocalBusinessJsonLd } from '@afrolink/domain';
 import { formatLocalizedDate, getDictionary, resolvePublicLocale } from '@afrolink/i18n';
-import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
+import {
+  DriverAddressCard,
+  getListingMedia,
+  MediaPreviewBanner,
+  SponsoredBadge,
+  TrustBadge
+} from '@afrolink/ui-web';
 import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
 import { PlaceInteractiveActions } from '@/components/place-interactive-actions';
 
@@ -65,6 +71,8 @@ export default async function PlaceDetailPage({
     `Bonjour, je vous contacte depuis AfroLink concernant "${listing.title}"`
   );
 
+  const media = getListingMedia(listing.categoryKey);
+
   return (
     <article className="space-y-4 sm:space-y-6">
       <script
@@ -72,7 +80,15 @@ export default async function PlaceDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
+      <div className="space-y-5 rounded-2xl border border-[#E4E7E4] bg-white p-4 shadow-sm sm:p-6">
+        <MediaPreviewBanner
+          imageUrl={media.imageUrl}
+          videoUrl={media.videoUrl}
+          alt={locale === 'en' ? media.altEn : media.altFr}
+          badge={`${listing.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'} · ${listing.districtName}`}
+          heightClass="h-44 sm:h-64"
+        />
+
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <TrustBadge trustLevel={listing.trustLevel} locale={locale} />

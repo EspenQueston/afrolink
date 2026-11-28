@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createRepositories, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
+import { getGuideMedia } from '@afrolink/ui-web';
 
 export async function generateMetadata({
   params
@@ -38,34 +39,44 @@ export default async function GuidesIndexPage({
     <div className="space-y-4 sm:space-y-6">
       <h1 className="text-lg font-extrabold text-[#0F172A] sm:text-xl">{dict.nav.guides}</h1>
 
-      {/* 2-column compact mobile feed */}
+      {/* 2-column compact visual mobile feed */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
-        {items.map((guide) => (
-          <article
-            key={guide.id}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-emerald-600 sm:p-6"
-          >
-            <div>
-              <span className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800 sm:text-xs">
-                {guide.cityCode ?? 'Guangzhou · Foshan'}
-              </span>
-              <h2 className="mt-2 line-clamp-3 text-xs font-extrabold leading-snug text-slate-900 sm:text-lg">
-                <Link href={`/${locale}/guides/${guide.slug}`} className="hover:text-emerald-800">
-                  {guide.title}
-                </Link>
-              </h2>
-              <p className="mt-1.5 line-clamp-3 text-[11px] text-slate-600 sm:mt-2 sm:text-sm">
-                {guide.excerpt}
-              </p>
-            </div>
-            <Link
-              href={`/${locale}/guides/${guide.slug}`}
-              className="mt-3 inline-flex text-[11px] font-bold text-emerald-800 hover:underline sm:text-xs"
+        {items.map((guide) => {
+          const media = getGuideMedia(guide.cityCode);
+          return (
+            <article
+              key={guide.id}
+              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E7E4] bg-white transition hover:border-[#064E3B] hover:shadow-md"
             >
-              {locale === 'en' ? 'Read guide →' : 'Lire le guide →'}
-            </Link>
-          </article>
-        ))}
+              <div>
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0F172A]">
+                  <img
+                    src={media.imageUrl}
+                    alt={locale === 'en' ? media.altEn : media.altFr}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <span className="absolute bottom-2 left-2 rounded-full bg-[#0F172A]/80 px-2 py-0.5 text-[10px] font-semibold uppercase text-white backdrop-blur-sm">
+                    {guide.cityCode ?? 'GZ · FS'}
+                  </span>
+                </div>
+                <div className="p-3 sm:p-5">
+                  <h2 className="line-clamp-2 text-xs font-bold leading-snug text-[#0F172A] group-hover:text-[#064E3B] sm:text-base">
+                    <Link href={`/${locale}/guides/${guide.slug}`}>{guide.title}</Link>
+                  </h2>
+                </div>
+              </div>
+              <div className="border-t border-[#F5F6F4] px-3 py-2 sm:px-5 sm:py-3">
+                <Link
+                  href={`/${locale}/guides/${guide.slug}`}
+                  className="inline-flex text-[11px] font-semibold text-[#064E3B] hover:underline sm:text-xs"
+                >
+                  {locale === 'en' ? 'Read →' : 'Lire →'}
+                </Link>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </div>
   );
