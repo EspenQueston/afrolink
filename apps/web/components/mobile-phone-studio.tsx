@@ -15,6 +15,7 @@ import {
   type IconName
 } from '@afrolink/ui-web';
 import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
+import { AppDownloadButton } from './app-download-modal';
 import { PartnerHubInteractive } from './partner-hub-interactive';
 import { RequestWizard } from './request-wizard';
 
@@ -733,15 +734,18 @@ export function MobilePhoneStudio({
               </button>
             ))}
           </div>
-          <a
-            href="http://localhost:3101/auth/sign-in"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] py-2.5 text-xs font-semibold text-white transition hover:bg-[#064E3B]"
-          >
-            <span>Back-Office (:3101)</span>
-            <Icon name="external" className="h-3.5 w-3.5 text-[#F59E0B]" />
-          </a>
+          <div className="mt-2 grid gap-2">
+            <AppDownloadButton locale={locale} variant="dock" />
+            <a
+              href="http://localhost:3101/auth/sign-in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] py-2.5 text-xs font-semibold text-white transition hover:bg-[#064E3B]"
+            >
+              <span>Back-Office (:3101)</span>
+              <Icon name="external" className="h-3.5 w-3.5 text-[#F59E0B]" />
+            </a>
+          </div>
         </div>
 
         {/* Compact API Console */}

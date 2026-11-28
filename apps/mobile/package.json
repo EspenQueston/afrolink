@@ -7,6 +7,7 @@
     "dev": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
+    "build:apk": "eas build -p android --profile preview",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit"
   },

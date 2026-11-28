@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getDictionary, PUBLIC_LOCALES, resolvePublicLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
+import { AppDownloadButton } from '@/components/app-download-modal';
 import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { SwRegistrar } from '@/components/sw-registrar';
@@ -84,12 +85,13 @@ export default async function LocaleLayout({
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2">
+                <AppDownloadButton locale={locale} />
                 <Link
                   href={`/${locale}/mobile-studio`}
                   className="hidden items-center gap-1.5 rounded-lg border border-[#E4E7E4] bg-[#F5F6F4] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#064E3B] hover:text-[#064E3B] md:inline-flex"
                 >
                   <Icon name="phone" className="h-3.5 w-3.5 text-[#064E3B]" />
-                  <span>App Mobile</span>
+                  <span>Studio</span>
                 </Link>
                 <NotificationsBell locale={locale} />
                 <Link

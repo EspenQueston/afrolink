@@ -33,7 +33,10 @@ export type IconName =
   | 'pin'
   | 'wifiOff'
   | 'arrowLeft'
-  | 'external';
+  | 'external'
+  | 'download'
+  | 'share'
+  | 'x';
 
 export function Icon({
   name,
@@ -254,6 +257,26 @@ export function Icon({
       return (
         <svg {...base}>
           <path d="M14 4h6v6M10 14L20 4M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6" />
+        </svg>
+      );
+    case 'download':
+      return (
+        <svg {...base}>
+          <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
+          <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
+        </svg>
+      );
+    case 'share':
+      return (
+        <svg {...base}>
+          <path d="M12 15V4m0 0l-4 4m4-4l4 4" />
+          <path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" />
+        </svg>
+      );
+    case 'x':
+      return (
+        <svg {...base}>
+          <path d="M18 6L6 18M6 6l12 12" />
         </svg>
       );
   }
