@@ -8,7 +8,7 @@ export async function GET(
   const { repos, requestId } = await getRequestContext(request);
   try {
     const { id } = await context.params;
-    const detail = repos.requests.getRequestDetail(id);
+    const detail = await repos.requests.getRequestDetail(id);
     return NextResponse.json(
       { item: detail, request: detail, ...detail },
       { status: 200, headers: { 'X-Request-Id': requestId } }

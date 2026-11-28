@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { createRepositories, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { buildGuideArticleJsonLd } from '@afrolink/domain';
 import { formatLocalizedDate, getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { getGuideMedia, MediaPreviewBanner, SponsoredBadge } from '@afrolink/ui-web';
@@ -13,8 +13,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale: rawLocale, slug } = await params;
   const locale = resolvePublicLocale(rawLocale);
-  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
-  const guide = repos.content.getPublishedGuideBySlug(slug, locale);
+  const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
+  const guide = await repos.content.getPublishedGuideBySlug(slug, locale);
   const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
   if (!guide) return { title: 'AfroLink' };
 
@@ -39,8 +39,8 @@ export default async function GuideDetailPage({
   const { locale: rawLocale, slug } = await params;
   const locale = resolvePublicLocale(rawLocale);
   const dict = getDictionary(locale);
-  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
-  const guide = repos.content.getPublishedGuideBySlug(slug, locale);
+  const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
+  const guide = await repos.content.getPublishedGuideBySlug(slug, locale);
   if (!guide) notFound();
 
   const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';

@@ -172,6 +172,15 @@ function makeDailyHours(
   );
 }
 
+/** Overrides one day of a weekly schedule (used to mirror supabase/seed.sql exactly). */
+function withDay(
+  hours: OpeningHourEntry[],
+  dayOfWeek: number,
+  patch: Partial<Omit<OpeningHourEntry, 'dayOfWeek'>>
+): OpeningHourEntry[] {
+  return hours.map((h) => (h.dayOfWeek === dayOfWeek ? { ...h, ...patch } : h));
+}
+
 export function createInitialSeedOrganizations(): StoredOrganization[] {
   return [
     {
@@ -264,7 +273,12 @@ export function createInitialSeedListings(): StoredListing[] {
         { id: '77777777-7777-4777-8777-777777777702', channel: 'wechat', contactValue: 'sahelpearl_gz', isPublic: true, isVerified: true },
         { id: '77777777-7777-4777-8777-777777777703', channel: 'email', contactValue: 'desk@sahelpearl.example', isPublic: true, isVerified: true }
       ],
-      hours: makeDailyHours('09:00', '18:30', [0]),
+      // Same as supabase/seed.sql: shorter Saturday hours, receiving by appointment.
+      hours: makeDailyHours('09:00', '18:30', [0]).map((h) =>
+        h.dayOfWeek === 6
+          ? { ...h, opensAt: '09:30', closesAt: '17:00', exceptionNote: 'Réception sur rendez-vous le samedi' }
+          : h
+      ),
       trustSignals: [
         { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' },
         { signalKey: 'median_first_reply_hours', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '2.4' },
@@ -321,7 +335,10 @@ export function createInitialSeedListings(): StoredListing[] {
       contacts: [
         { id: '77777777-7777-4777-8777-777777777704', channel: 'phone', contactValue: '+862086001100', isPublic: true, isVerified: true }
       ],
-      hours: makeDailyHours('09:30', '18:00', []),
+      // Same as supabase/seed.sql: shorter Sunday hours.
+      hours: makeDailyHours('09:30', '18:00', []).map((h) =>
+        h.dayOfWeek === 0 ? { ...h, opensAt: '10:00', closesAt: '17:30' } : h
+      ),
       trustSignals: [
         { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
       ],
@@ -377,7 +394,7 @@ export function createInitialSeedListings(): StoredListing[] {
         { id: '77777777-7777-4777-8777-777777777705', channel: 'whatsapp', contactValue: '+8613800138003', isPublic: true, isVerified: true },
         { id: '77777777-7777-4777-8777-777777777706', channel: 'wechat', contactValue: 'kora_foshan_qc', isPublic: true, isVerified: true }
       ],
-      hours: makeDailyHours('09:00', '18:00', [0]),
+      hours: withDay(makeDailyHours('09:00', '18:00', [0]), 6, { opensAt: '10:00', closesAt: '16:30' }),
       trustSignals: [
         { signalKey: 'median_first_reply_hours', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '3.5' },
         { signalKey: 'verified_interactions_90d', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '11' }
@@ -434,7 +451,11 @@ export function createInitialSeedListings(): StoredListing[] {
         { id: '77777777-7777-4777-8777-777777777707', channel: 'whatsapp', contactValue: '+8613800138004', isPublic: true, isVerified: false },
         { id: '77777777-7777-4777-8777-777777777708', channel: 'wechat', contactValue: 'linguabridge_pz', isPublic: true, isVerified: false }
       ],
-      hours: makeDailyHours('08:30', '18:00', [0]),
+      hours: withDay(
+        withDay(makeDailyHours('08:30', '18:00', [0]), 0, { exceptionNote: 'Disponible durant Canton Fair' }),
+        6,
+        { opensAt: '09:00', closesAt: '17:00' }
+      ),
       trustSignals: [],
       translations: {
         fr: {
@@ -542,7 +563,7 @@ export function createInitialSeedListings(): StoredListing[] {
       contacts: [
         { id: '77777777-7777-4777-8777-777777777710', channel: 'email', contactValue: 'booking@pazhouhub.example', isPublic: true, isVerified: true }
       ],
-      hours: makeDailyHours('08:30', '19:30', [0]),
+      hours: withDay(makeDailyHours('08:30', '19:30', [0]), 6, { opensAt: '09:30', closesAt: '17:30' }),
       trustSignals: [
         { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
       ],
@@ -597,7 +618,7 @@ export function createInitialSeedListings(): StoredListing[] {
       contacts: [
         { id: '77777777-7777-4777-8777-777777777711', channel: 'phone', contactValue: '+862083007700', isPublic: true, isVerified: false }
       ],
-      hours: makeDailyHours('11:30', '22:30', []),
+      hours: withDay(makeDailyHours('11:30', '22:30', []), 0, { opensAt: '12:00', closesAt: '22:00' }),
       trustSignals: [],
       translations: {
         fr: {

@@ -11,7 +11,7 @@ export async function GET(
     const { token } = await context.params;
     const url = new URL(request.url);
     const locale = resolvePublicLocale(url.searchParams.get('locale'));
-    const trip = repos.account.getSharedTripByToken(token, locale);
+    const trip = await repos.account.getSharedTripByToken(token, locale);
     return NextResponse.json(
       { trip, ...trip },
       { status: 200, headers: { 'X-Request-Id': requestId } }

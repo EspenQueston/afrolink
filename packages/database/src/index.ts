@@ -15,6 +15,8 @@ export * from './errors';
 export * from './seed-data';
 export * from './memory-store';
 export * from './repositories';
+export * from './data-access';
+export { closeSqlClient, withRlsSession } from './postgres/client';
 
 export function queryPilotCatalog(
   rawFilter: Partial<CatalogSearchQuery>,

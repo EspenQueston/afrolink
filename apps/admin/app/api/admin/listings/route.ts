@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const limitParam = Number.parseInt(url.searchParams.get('limit') ?? '20', 10);
-    const result = repos.catalog.adminListListings({
+    const result = await repos.catalog.adminListListings({
       city: url.searchParams.get('city') ?? undefined,
       status: url.searchParams.get('status') ?? undefined,
       q: url.searchParams.get('q') ?? undefined,
@@ -27,9 +27,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   return handleAdminIdempotentMutation(
     request,
-    ({ body, repos }) => {
+    async ({ body, repos }) => {
       const parsed = adminListingCreateSchema.parse(body);
-      const listing = repos.catalog.adminCreateListing(parsed);
+      const listing = await repos.catalog.adminCreateListing(parsed);
       return { status: 201, body: { listing, item: listing, ...listing } };
     },
     { requiredPermission: 'catalog:write' }

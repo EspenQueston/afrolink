@@ -11,7 +11,7 @@ export async function GET(
     const { id } = await context.params;
     const url = new URL(request.url);
     const locale = resolvePublicLocale(url.searchParams.get('locale'));
-    const bundle = repos.account.getOfflineTripBundle(id, locale);
+    const bundle = await repos.account.getOfflineTripBundle(id, locale);
     return NextResponse.json(bundle, {
       status: 200,
       headers: {

@@ -5,6 +5,14 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const REPO_ROOT = path.resolve(__dirname, '..');
+// Derived from the repository so adding a migration does not require editing these tests.
+const ALL_MIGRATIONS = fs
+  .readdirSync(path.join(REPO_ROOT, 'supabase', 'migrations'))
+  .filter((name) => name.endsWith('.sql'))
+  .sort();
+const MIGRATIONS_AFTER_0007_NEWEST_FIRST = ALL_MIGRATIONS.filter(
+  (name) => name.localeCompare('0007_audit_logs_and_rls_policies.sql') > 0
+).reverse();
 const BACKUP_SCRIPT = path.join(REPO_ROOT, 'scripts', 'db-backup.mjs');
 const RESTORE_SCRIPT = path.join(REPO_ROOT, 'scripts', 'db-restore.mjs');
 const ROLLBACK_SCRIPT = path.join(REPO_ROOT, 'scripts', 'db-rollback.mjs');
@@ -20,17 +28,7 @@ function makeTempDir(): string {
 function createSampleState(versionLabel = 'v1') {
   return {
     formatVersion: 1,
-    appliedMigrations: [
-      '0001_extensions_and_enums.sql',
-      '0002_identity_rbac_and_consents.sql',
-      '0003_catalog_postgis_and_search.sql',
-      '0004_trust_verification_and_moderation.sql',
-      '0005_qualified_requests_and_monetization.sql',
-      '0006_content_engagement_and_notifications.sql',
-      '0007_audit_logs_and_rls_policies.sql',
-      '0008_phase2_security_search_and_rpcs.sql',
-      '0009_fix_service_requests_rls_recursion.sql'
-    ],
+    appliedMigrations: [...ALL_MIGRATIONS],
     tables: {
       profiles: [
         { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', display_name: `Alice-${versionLabel}` }
@@ -154,7 +152,7 @@ describe('F7 database backup, restore & rollback continuity scripts', () => {
     expect(JSON.parse(fs.readFileSync(targetPath, 'utf8'))).toEqual({ sentinel: 'untouched' });
   });
 
-  it('executes verified snapshot rollback (v2 -> v1) and migration rollback (0009 + 0008 -> 0007), rejecting unknown targets', () => {
+  it('executes verified snapshot rollback (v2 -> v1) and migration rollback (all later migrations -> 0007), rejecting unknown targets', () => {
     const workDir = makeTempDir();
     const backupsOut = path.join(workDir, 'backups');
     const statePath = path.join(workDir, 'state.json');
@@ -197,10 +195,7 @@ describe('F7 database backup, restore & rollback continuity scripts', () => {
     expect(migRollback.ok).toBe(true);
     expect(migRollback.rollbackType).toBe('migration');
     expect(migRollback.targetMigration).toBe('0007_audit_logs_and_rls_policies.sql');
-    expect(migRollback.revertedMigrations).toEqual([
-      '0009_fix_service_requests_rls_recursion.sql',
-      '0008_phase2_security_search_and_rpcs.sql'
-    ]);
+    expect(migRollback.revertedMigrations).toEqual(MIGRATIONS_AFTER_0007_NEWEST_FIRST);
     expect(migRollback.verified).toBe(true);
 
     const afterMigState = JSON.parse(fs.readFileSync(statePath, 'utf8'));

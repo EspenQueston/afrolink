@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { resolveRequestActor, type RequestActor } from '@afrolink/auth';
 import {
-  createRepositories,
+  createDataAccess,
+  type DataAccess,
   DomainError,
   isDomainError,
   resolveExecutionMode
@@ -11,7 +12,7 @@ import { ZodError } from '@afrolink/schemas';
 export async function getRequestContext(request: Request): Promise<{
   actor: RequestActor | null;
   requestId: string;
-  repos: ReturnType<typeof createRepositories>;
+  repos: DataAccess;
 }> {
   const requestId = request.headers.get('X-Request-Id') ?? globalThis.crypto.randomUUID();
   const actor = await resolveRequestActor(request);
@@ -20,7 +21,7 @@ export async function getRequestContext(request: Request): Promise<{
     request.headers.get('x-real-ip') ??
     null;
 
-  const repos = createRepositories({
+  const repos = createDataAccess({
     mode: resolveExecutionMode(),
     actor,
     requestIp,
@@ -95,7 +96,7 @@ export async function handleIdempotentMutation<T>(
       requestId: string;
       idempotencyKey: string;
       body: unknown;
-      repos: ReturnType<typeof createRepositories>;
+      repos: DataAccess;
     }) => Promise<{ status: number; body: T; headers?: Record<string, string> }> | {
       status: number;
       body: T;

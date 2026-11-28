@@ -88,6 +88,12 @@ export interface RepositoryContext {
   actor: RepositoryActor | null;
   requestIp?: string | null;
   requestId?: string;
+  /**
+   * Data the repositories operate on. Defaults to the shared in-memory store.
+   * Postgres mode passes a per-request snapshot loaded under RLS (see postgres/data-access.ts),
+   * so the same filtering, ranking and projection code serves both modes.
+   */
+  store?: MemoryDatabaseState;
 }
 
 const ROLE_PERMISSIONS: Record<StaffRoleKey, ReadonlySet<string>> = {
@@ -121,9 +127,10 @@ function sha256Hex(value: string): string {
 }
 
 export function resolveExecutionMode(): DatabaseExecutionMode {
-  if (process.env.AFROLINK_DB_MODE === 'memory') return 'memory';
-  if (process.env.AFROLINK_DB_MODE === 'postgres') return 'postgres';
-  return 'memory';
+  const raw = (process.env.AFROLINK_DB_MODE ?? process.env.AFROLINK_DATABASE_MODE ?? 'memory')
+    .trim()
+    .toLowerCase();
+  return raw === 'postgres' ? 'postgres' : 'memory';
 }
 
 function ensureActiveActor(
@@ -268,7 +275,7 @@ function paginateByOffsetCursor<T>(
 }
 
 export function createRepositories(ctx: RepositoryContext) {
-  const store = getMemoryStore();
+  const store = ctx.store ?? getMemoryStore();
   const requestId = ctx.requestId ?? crypto.randomUUID();
   const ipTruncated = truncateIpAddress(ctx.requestIp);
 

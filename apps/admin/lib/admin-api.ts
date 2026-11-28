@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { resolveRequestActor, type RequestActor } from '@afrolink/auth';
 import {
-  createRepositories,
+  createDataAccess,
+  type DataAccess,
   DomainError,
   isDomainError,
   resolveExecutionMode
@@ -18,7 +19,7 @@ export const ADMIN_RESPONSE_HEADERS: Record<string, string> = {
 export async function getAdminRequestContext(request: Request): Promise<{
   actor: RequestActor | null;
   requestId: string;
-  repos: ReturnType<typeof createRepositories>;
+  repos: DataAccess;
 }> {
   const requestId = request.headers.get('X-Request-Id') ?? globalThis.crypto.randomUUID();
   const actor = await resolveRequestActor(request);
@@ -27,7 +28,7 @@ export async function getAdminRequestContext(request: Request): Promise<{
     request.headers.get('x-real-ip') ??
     null;
 
-  const repos = createRepositories({
+  const repos = createDataAccess({
     mode: resolveExecutionMode(),
     actor,
     requestIp,
@@ -113,7 +114,7 @@ export async function handleAdminIdempotentMutation<T>(
     requestId: string;
     idempotencyKey: string;
     body: unknown;
-    repos: ReturnType<typeof createRepositories>;
+    repos: DataAccess;
   }) => Promise<{ status: number; body: T; headers?: Record<string, string> }> | {
     status: number;
     body: T;
@@ -133,7 +134,7 @@ export async function handleAdminIdempotentMutation<T>(
       throw new DomainError('MFA_REQUIRED', 403, 'MFA assurance level aal2 required.');
     }
     if (options?.requiredPermission) {
-      repos.auth.requireStaffPermission(options.requiredPermission);
+      await repos.auth.requireStaffPermission(options.requiredPermission);
     }
 
     const rawKey = request.headers.get('Idempotency-Key') ?? request.headers.get('idempotency-key');

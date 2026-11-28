@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const orgId = url.searchParams.get('organizationId') ?? undefined;
-    const credits = repos.partners.getCredits(orgId);
+    const credits = await repos.partners.getCredits(orgId);
     return NextResponse.json(credits, { status: 200, headers: { 'X-Request-Id': requestId } });
   } catch (err) {
     return jsonErrorResponse(err, requestId);

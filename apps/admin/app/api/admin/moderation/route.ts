@@ -7,7 +7,7 @@ import {
 export async function GET(request: Request) {
   const { repos, requestId } = await getAdminRequestContext(request);
   try {
-    const data = repos.trust.adminListModeration();
+    const data = await repos.trust.adminListModeration();
     return adminJsonResponse(data, 200, { 'X-Request-Id': requestId });
   } catch (err) {
     return adminErrorResponse(err, requestId);

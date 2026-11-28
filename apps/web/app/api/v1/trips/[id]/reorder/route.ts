@@ -7,9 +7,9 @@ export async function PATCH(
 ) {
   const { id } = await context.params;
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = reorderTripItemsSchema.parse(body);
-      const trip = repos.account.reorderTripItems(id, parsed.itemIds);
+      const trip = await repos.account.reorderTripItems(id, parsed.itemIds);
       return { status: 200, body: { trip, ...trip } };
     }
   });

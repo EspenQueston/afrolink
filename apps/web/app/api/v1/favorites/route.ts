@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const collectionName = url.searchParams.get('collectionName') ?? undefined;
     const locale = resolvePublicLocale(url.searchParams.get('locale'));
-    const items = repos.account.listFavorites(collectionName, locale);
+    const items = await repos.account.listFavorites(collectionName, locale);
     return NextResponse.json(
       { items, favorites: items },
       { status: 200, headers: { 'X-Request-Id': requestId } }
@@ -23,9 +23,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = upsertFavoriteSchema.parse(body);
-      const favorite = repos.account.upsertFavorite(parsed);
+      const favorite = await repos.account.upsertFavorite(parsed);
       return { status: 201, body: { favorite, ...favorite } };
     }
   });
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const url = new URL(request.url);
       const fromQuery = url.searchParams.get('listingId');
       const rawObj =
@@ -41,7 +41,7 @@ export async function DELETE(request: Request) {
       const parsed = deleteFavoriteQuerySchema.parse({
         listingId: fromQuery ?? rawObj.listingId
       });
-      const result = repos.account.removeFavorite(parsed.listingId);
+      const result = await repos.account.removeFavorite(parsed.listingId);
       return { status: 200, body: result };
     }
   });

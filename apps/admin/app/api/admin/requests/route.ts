@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const limitParam = Number.parseInt(url.searchParams.get('limit') ?? '20', 10);
-    const result = repos.requests.adminListRequests({
+    const result = await repos.requests.adminListRequests({
       city: url.searchParams.get('city') ?? undefined,
       requestType: url.searchParams.get('requestType') ?? undefined,
       status: url.searchParams.get('status') ?? undefined,

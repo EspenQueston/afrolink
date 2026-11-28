@@ -8,7 +8,8 @@ export type DomainErrorCode =
   | 'VALIDATION_ERROR'
   | 'IDEMPOTENCY_CONFLICT'
   | 'INSUFFICIENT_CREDITS'
-  | 'RATE_LIMITED';
+  | 'RATE_LIMITED'
+  | 'NOT_IMPLEMENTED';
 
 export class DomainError extends Error {
   readonly code: DomainErrorCode;

@@ -50,7 +50,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const result = repos.catalog.searchListings(parsed.data, locale);
+    const result = await repos.catalog.searchListings(parsed.data, locale);
     return NextResponse.json(result, {
       status: 200,
       headers: { 'X-Request-Id': requestId }

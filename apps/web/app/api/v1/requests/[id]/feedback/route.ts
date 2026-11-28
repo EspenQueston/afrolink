@@ -7,9 +7,9 @@ export async function POST(
 ) {
   const { id } = await context.params;
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = requestFeedbackSchema.parse(body);
-      const feedback = repos.requests.submitFeedback(id, parsed);
+      const feedback = await repos.requests.submitFeedback(id, parsed);
       return {
         status: 201,
         body: { feedback, ...feedback }

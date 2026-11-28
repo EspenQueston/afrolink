@@ -1,6 +1,6 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { createRepositories, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { resolvePublicLocale } from '@afrolink/i18n';
 import { ClaimFormInteractive } from '@/components/claim-form-interactive';
 
@@ -11,8 +11,8 @@ export default async function ClaimListingPage({
 }) {
   const { locale: rawLocale, slug } = await params;
   const locale = resolvePublicLocale(rawLocale);
-  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
-  const listing = repos.catalog.getBySlug(slug, locale);
+  const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
+  const listing = await repos.catalog.getBySlug(slug, locale);
   if (!listing) notFound();
 
   return (

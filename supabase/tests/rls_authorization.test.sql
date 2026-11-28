@@ -4,7 +4,7 @@
 -- =============================================================================
 
 BEGIN;
-SELECT plan(83);
+SELECT plan(85);
 
 -- =============================================================================
 -- 1. Baseline RLS sur toutes les tables public.*
@@ -120,6 +120,15 @@ INSERT INTO public.listings (
     '广州市越秀区测试路2号',
     extensions.ST_GeogFromText('SRID=4326;POINT(113.2710 23.1410)')
   );
+
+-- Sponsoring fixtures: one active and one draft campaign, each with a placement
+INSERT INTO public.campaigns (id, organization_id, name, starts_at, ends_at, budget_usd, status) VALUES
+  ('5a5a5a5a-5a5a-45a5-85a5-5a5a5a5a0001', 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', 'pgTAP active campaign', now() - interval '1 day', now() + interval '30 days', 900.00, 'active'),
+  ('5a5a5a5a-5a5a-45a5-85a5-5a5a5a5a0002', 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', 'pgTAP draft campaign', now() - interval '1 day', now() + interval '30 days', 100.00, 'draft');
+
+INSERT INTO public.placements (id, campaign_id, listing_id, slot_key, target_city_code) VALUES
+  ('5b5b5b5b-5b5b-45b5-85b5-5b5b5b5b0001', '5a5a5a5a-5a5a-45a5-85a5-5a5a5a5a0001', '33333333-3333-4333-8333-333333339901', 'category_top_sponsored', 'guangzhou'),
+  ('5b5b5b5b-5b5b-45b5-85b5-5b5b5b5b0002', '5a5a5a5a-5a5a-45a5-85a5-5a5a5a5a0002', '33333333-3333-4333-8333-333333339901', 'city_spotlight', 'guangzhou');
 
 INSERT INTO public.verification_cases (id, organization_id, target_trust_level, status) VALUES
   ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5', 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', 'location_checked', 'open');
@@ -273,6 +282,14 @@ SELECT is((SELECT count(*)::int FROM public.service_requests), 0, 'anon ne peut 
 SELECT is((SELECT count(*)::int FROM public.credit_wallets), 0, 'anon ne peut lire aucun portefeuille crédits');
 SELECT is((SELECT count(*)::int FROM public.credit_ledger), 0, 'anon ne peut lire aucune écriture credit_ledger');
 SELECT is((SELECT count(*)::int FROM public.audit_logs), 0, 'anon ne peut lire aucun audit_log');
+
+-- Régression 0010 : le libellé « Sponsorisé » doit être visible des visiteurs
+SELECT is(
+  (SELECT array_agg(id::text ORDER BY id) FROM public.placements WHERE listing_id = '33333333-3333-4333-8333-333333339901'),
+  ARRAY['5b5b5b5b-5b5b-45b5-85b5-5b5b5b5b0001'],
+  'anon voit le placement d’une campagne active, pas celui d’une campagne brouillon'
+);
+SELECT is((SELECT count(*)::int FROM public.campaigns), 0, 'anon ne peut toujours pas lire les campagnes (budgets privés)');
 SELECT is((SELECT count(*)::int FROM public.organizations), 0, 'anon ne peut lire directement public.organizations (registration_no_encrypted protégé)');
 
 -- =============================================================================

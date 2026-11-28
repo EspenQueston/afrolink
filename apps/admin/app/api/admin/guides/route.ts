@@ -9,7 +9,7 @@ import {
 export async function GET(request: Request) {
   const { repos, requestId } = await getAdminRequestContext(request);
   try {
-    const data = repos.content.adminListGuides();
+    const data = await repos.content.adminListGuides();
     return adminJsonResponse(data, 200, { 'X-Request-Id': requestId });
   } catch (err) {
     return adminErrorResponse(err, requestId);
@@ -19,9 +19,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   return handleAdminIdempotentMutation(
     request,
-    ({ body, repos }) => {
+    async ({ body, repos }) => {
       const parsed = adminGuideUpsertSchema.parse(body);
-      const guide = repos.content.adminUpsertGuide(parsed);
+      const guide = await repos.content.adminUpsertGuide(parsed);
       return { status: 201, body: { guide, item: guide, ...guide } };
     },
     { requiredPermission: 'guides:publish' }

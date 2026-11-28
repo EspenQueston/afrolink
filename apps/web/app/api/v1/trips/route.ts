@@ -5,7 +5,7 @@ import { getRequestContext, handleIdempotentMutation, jsonErrorResponse } from '
 export async function GET(request: Request) {
   const { repos, requestId } = await getRequestContext(request);
   try {
-    const items = repos.account.listTrips();
+    const items = await repos.account.listTrips();
     return NextResponse.json(
       { items, trips: items },
       { status: 200, headers: { 'X-Request-Id': requestId } }
@@ -17,9 +17,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = createSourcingTripSchema.parse(body);
-      const trip = repos.account.createTrip(parsed);
+      const trip = await repos.account.createTrip(parsed);
       return { status: 201, body: { trip, ...trip } };
     }
   });

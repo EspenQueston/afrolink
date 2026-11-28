@@ -9,7 +9,7 @@ export async function GET(
   const { repos, requestId } = await getRequestContext(request);
   try {
     const { id } = await context.params;
-    const trip = repos.account.getTrip(id);
+    const trip = await repos.account.getTrip(id);
     return NextResponse.json(
       { trip, ...trip },
       { status: 200, headers: { 'X-Request-Id': requestId } }
@@ -25,9 +25,9 @@ export async function PATCH(
 ) {
   const { id } = await context.params;
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = updateTripSchema.parse(body);
-      const trip = repos.account.updateTrip(id, parsed);
+      const trip = await repos.account.updateTrip(id, parsed);
       return { status: 200, body: { trip, ...trip } };
     }
   });
@@ -39,8 +39,8 @@ export async function DELETE(
 ) {
   const { id } = await context.params;
   return handleIdempotentMutation(request, {
-    handler: ({ repos }) => {
-      const res = repos.account.deleteTrip(id);
+    handler: async ({ repos }) => {
+      const res = await repos.account.deleteTrip(id);
       return { status: 200, body: res };
     }
   });

@@ -5,7 +5,7 @@ import {
   mintSignedSessionCookie,
   type RequestActor
 } from '@afrolink/auth';
-import { createRepositories, DomainError, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, DomainError, resolveExecutionMode } from '@afrolink/database';
 import { sessionSignInSchema } from '@afrolink/schemas';
 import { normalizeIdempotencyKey } from '@afrolink/utils';
 import { jsonErrorResponse, parseJsonBody } from '@/lib/api-helpers';
@@ -45,12 +45,12 @@ export async function POST(request: Request) {
       exp: Math.floor(Date.now() / 1000) + 86400
     };
 
-    const repos = createRepositories({
+    const repos = createDataAccess({
       mode: resolveExecutionMode(),
       actor,
       requestId
     });
-    repos.account.ensureProfile(parsed.displayName);
+    await repos.account.ensureProfile(parsed.displayName);
 
     const signedCookie = await mintSignedSessionCookie(actor);
     return NextResponse.json(

@@ -7,14 +7,14 @@ export async function POST(
 ) {
   const { id } = await context.params;
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const rawObj =
         body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
       const parsed = submitRequestSharingConsentSchema.parse({
         ...rawObj,
         requestId: rawObj.requestId ?? id
       });
-      const result = repos.requests.recordConsent(id, parsed);
+      const result = await repos.requests.recordConsent(id, parsed);
       return {
         status: 200,
         body: result

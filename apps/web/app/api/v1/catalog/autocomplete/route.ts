@@ -41,7 +41,7 @@ export async function GET(request: Request) {
       limit = parsedLimit;
     }
 
-    const result = repos.catalog.autocomplete(q, locale, limit);
+    const result = await repos.catalog.autocomplete(q, locale, limit);
     return NextResponse.json(result, { status: 200, headers: { 'X-Request-Id': requestId } });
   } catch (err) {
     return jsonErrorResponse(err, requestId);

@@ -4,9 +4,9 @@ import { handleIdempotentMutation } from '@/lib/api-helpers';
 
 export async function POST(request: Request) {
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       deleteAccountSchema.parse(body);
-      const result = repos.account.deleteAccountAndAnonymize();
+      const result = await repos.account.deleteAccountAndAnonymize();
       return {
         status: 200,
         body: result,

@@ -7,9 +7,9 @@ export async function POST(
 ) {
   const { id } = await context.params;
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = addTripItemSchema.parse(body);
-      const res = repos.account.addTripItem(id, parsed);
+      const res = await repos.account.addTripItem(id, parsed);
       return { status: 201, body: res };
     }
   });

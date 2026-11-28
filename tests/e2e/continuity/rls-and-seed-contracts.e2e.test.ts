@@ -235,11 +235,11 @@ describe('F5 & Tech AC #4: RLS Policies, pgTAP Suite & Pilot Seed Contracts', ()
       expect(() => assertAppendOnlyAndRpcHardening(combinedSql)).not.toThrow();
     });
 
-    it('verifies supabase/tests/rls_authorization.test.sql covers plan(83), finish(), all roles, and all RPCs', () => {
+    it('verifies supabase/tests/rls_authorization.test.sql covers plan(85), finish(), all roles, and all RPCs', () => {
       expect(fs.existsSync(PGTAP_PATH)).toBe(true);
       const pgTapSql = fs.readFileSync(PGTAP_PATH, 'utf8');
       const { declaredPlan } = assertPgTapContract(pgTapSql);
-      expect(declaredPlan).toBe(83);
+      expect(declaredPlan).toBe(85);
     });
 
     it('verifies supabase/seed.sql idempotency and Guangzhou/Foshan pilot entities (5 roles, 2 cities, 5 districts, 8 categories, 5 orgs, 8 listings, 2 guides)', () => {
@@ -365,7 +365,7 @@ describe('F5 & Tech AC #4: RLS Policies, pgTAP Suite & Pilot Seed Contracts', ()
     it('detects pgTAP contract violations (mismatched plan(N), missing finish(), missing shared-trip test)', () => {
       const pgTapSql = fs.readFileSync(PGTAP_PATH, 'utf8');
 
-      const wrongPlan = pgTapSql.replace('SELECT plan(83);', 'SELECT plan(99);');
+      const wrongPlan = pgTapSql.replace(/SELECT plan\(\d+\);/, 'SELECT plan(99);');
       expect(() => assertPgTapContract(wrongPlan)).toThrow(/does not match/);
 
       const missingFinish = pgTapSql.replace('SELECT * FROM finish();', '-- omitted finish');

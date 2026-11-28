@@ -296,6 +296,44 @@ export interface MemoryDatabaseState {
 
 const GLOBAL_STORE_KEY = '__AFROLINK_PHASE2_MEMORY_STORE__';
 
+/**
+ * A store with no data at all (no pilot seed). Postgres mode fills one per request
+ * with the rows the database returns under RLS.
+ */
+export function createEmptyMemoryState(): MemoryDatabaseState {
+  return {
+    profiles: new Map(),
+    deletedUserIds: new Set(),
+    staffRolesByUser: new Map(),
+    userConsents: new Map(),
+    favorites: new Map(),
+    trips: new Map(),
+    organizations: new Map(),
+    creditWallets: new Map(),
+    creditLedger: [],
+    listings: new Map(),
+    serviceRequests: new Map(),
+    contactChallenges: new Map(),
+    requestConsents: new Map(),
+    requestAssignments: new Map(),
+    requestEvents: [],
+    requestFeedback: [],
+    claims: new Map(),
+    verificationCases: new Map(),
+    verificationDocuments: new Map(),
+    reviews: new Map(),
+    reports: new Map(),
+    guides: new Map(),
+    notifications: [],
+    auditLogs: [],
+    analyticsEvents: [],
+    contactEvents: new Map(),
+    idempotencyRecords: new Map(),
+    refundedAssignmentIds: new Set(),
+    refundReasonsByRequest: new Map()
+  };
+}
+
 function createFreshMemoryState(): MemoryDatabaseState {
   const organizations = new Map<string, StoredOrganization>();
   for (const org of createInitialSeedOrganizations()) {

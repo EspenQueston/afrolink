@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const orgId = url.searchParams.get('organizationId') ?? undefined;
-    const data = repos.partners.listPartnerAssignments(orgId);
+    const data = await repos.partners.listPartnerAssignments(orgId);
     return NextResponse.json(data, { status: 200, headers: { 'X-Request-Id': requestId } });
   } catch (err) {
     return jsonErrorResponse(err, requestId);

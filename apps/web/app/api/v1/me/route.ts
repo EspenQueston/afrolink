@@ -5,7 +5,7 @@ import { getRequestContext, handleIdempotentMutation, jsonErrorResponse } from '
 export async function GET(request: Request) {
   const { repos, requestId } = await getRequestContext(request);
   try {
-    const profile = repos.account.getProfile();
+    const profile = await repos.account.getProfile();
     return NextResponse.json(
       { profile, ...profile },
       { status: 200, headers: { 'X-Request-Id': requestId } }
@@ -17,9 +17,9 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = updateProfileSchema.parse(body);
-      const profile = repos.account.updateProfile(parsed);
+      const profile = await repos.account.updateProfile(parsed);
       return { status: 200, body: { profile, ...profile } };
     }
   });

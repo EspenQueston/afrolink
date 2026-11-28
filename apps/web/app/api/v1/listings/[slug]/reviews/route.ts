@@ -9,7 +9,7 @@ export async function GET(
   const { repos, requestId } = await getRequestContext(request);
   try {
     const { slug } = await context.params;
-    const data = repos.trust.listListingReviews(slug);
+    const data = await repos.trust.listListingReviews(slug);
     return NextResponse.json(data, { status: 200, headers: { 'X-Request-Id': requestId } });
   } catch (err) {
     return jsonErrorResponse(err, requestId);
@@ -22,9 +22,9 @@ export async function POST(
 ) {
   const { slug } = await context.params;
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = createVerifiedReviewSchema.parse(body);
-      const review = repos.trust.submitReview(slug, parsed);
+      const review = await repos.trust.submitReview(slug, parsed);
       return { status: 201, body: { item: review, review } };
     }
   });

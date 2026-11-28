@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { createRepositories, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { getGuideMedia } from '@afrolink/ui-web';
 
@@ -32,8 +32,8 @@ export default async function GuidesIndexPage({
   const { locale: rawLocale } = await params;
   const locale = resolvePublicLocale(rawLocale);
   const dict = getDictionary(locale);
-  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
-  const { items } = repos.content.listPublishedGuides(locale);
+  const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
+  const { items } = await repos.content.listPublishedGuides(locale);
 
   return (
     <div className="space-y-4 sm:space-y-6">

@@ -5,7 +5,7 @@ import { getRequestContext, handleIdempotentMutation, jsonErrorResponse } from '
 export async function GET(request: Request) {
   const { repos, requestId } = await getRequestContext(request);
   try {
-    const items = repos.account.listConsents();
+    const items = await repos.account.listConsents();
     return NextResponse.json(
       { items, consents: items },
       { status: 200, headers: { 'X-Request-Id': requestId } }
@@ -17,9 +17,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = recordUserConsentSchema.parse(body);
-      const entry = repos.account.recordConsent(parsed);
+      const entry = await repos.account.recordConsent(parsed);
       return { status: 201, body: { consent: entry, ...entry } };
     }
   });

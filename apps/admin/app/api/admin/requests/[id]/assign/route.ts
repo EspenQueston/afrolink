@@ -8,9 +8,9 @@ export async function POST(
   const { id } = await context.params;
   return handleAdminIdempotentMutation(
     request,
-    ({ body, repos }) => {
+    async ({ body, repos }) => {
       const parsed = adminAssignRequestSchema.parse(body);
-      const result = repos.requests.adminAssignRequest(id, parsed);
+      const result = await repos.requests.adminAssignRequest(id, parsed);
       return { status: 201, body: result };
     },
     { requiredPermission: 'sales:manage_pipeline' }

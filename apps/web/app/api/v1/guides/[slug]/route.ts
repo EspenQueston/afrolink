@@ -11,7 +11,7 @@ export async function GET(
     const { slug } = await context.params;
     const url = new URL(request.url);
     const locale = resolvePublicLocale(url.searchParams.get('locale'));
-    const guide = repos.content.getPublishedGuideBySlug(slug, locale);
+    const guide = await repos.content.getPublishedGuideBySlug(slug, locale);
     if (!guide) {
       return NextResponse.json(
         { error: 'NOT_FOUND', code: 'NOT_FOUND', message: 'Guide not found.' },

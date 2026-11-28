@@ -8,7 +8,7 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const locale = resolvePublicLocale(url.searchParams.get('locale'));
     const city = url.searchParams.get('city') ?? undefined;
-    const data = repos.content.listPublishedGuides(locale, city);
+    const data = await repos.content.listPublishedGuides(locale, city);
     return NextResponse.json(data, { status: 200, headers: { 'X-Request-Id': requestId } });
   } catch (err) {
     return jsonErrorResponse(err, requestId);

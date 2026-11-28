@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const orgId = url.searchParams.get('organizationId') ?? undefined;
-    const data = repos.partners.listPartnerListings(orgId);
+    const data = await repos.partners.listPartnerListings(orgId);
     return NextResponse.json(data, { status: 200, headers: { 'X-Request-Id': requestId } });
   } catch (err) {
     return jsonErrorResponse(err, requestId);
@@ -16,9 +16,9 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = partnerListingUpdateSchema.parse(body);
-      const updated = repos.partners.updatePartnerListing(parsed);
+      const updated = await repos.partners.updatePartnerListing(parsed);
       return { status: 200, body: { listing: updated, ...updated } };
     }
   });

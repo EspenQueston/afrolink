@@ -2,7 +2,7 @@ import React from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@afrolink/auth';
-import { createRepositories, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { AccountInteractivePanel } from '@/components/account-interactive-panel';
 
@@ -25,8 +25,8 @@ export default async function AccountPage({
 
   let profile;
   try {
-    const repos = createRepositories({ mode: resolveExecutionMode(), actor });
-    profile = repos.account.getProfile();
+    const repos = createDataAccess({ mode: resolveExecutionMode(), actor });
+    profile = await repos.account.getProfile();
   } catch {
     redirect(`/${locale}/auth/sign-in`);
   }

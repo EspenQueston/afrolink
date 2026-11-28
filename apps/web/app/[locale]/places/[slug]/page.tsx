@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { createRepositories, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { buildLocalBusinessJsonLd } from '@afrolink/domain';
 import { formatLocalizedDate, getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import {
@@ -21,8 +21,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale: rawLocale, slug } = await params;
   const locale = resolvePublicLocale(rawLocale);
-  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
-  const listing = repos.catalog.getBySlug(slug, locale);
+  const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
+  const listing = await repos.catalog.getBySlug(slug, locale);
   const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
 
   if (!listing) {
@@ -51,8 +51,8 @@ export default async function PlaceDetailPage({
   const locale = resolvePublicLocale(rawLocale);
   const dict = getDictionary(locale);
 
-  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
-  const listing = repos.catalog.getBySlug(slug, locale);
+  const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
+  const listing = await repos.catalog.getBySlug(slug, locale);
   if (!listing) {
     notFound();
   }

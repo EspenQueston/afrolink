@@ -8,9 +8,9 @@ export async function PATCH(
   const { id } = await context.params;
   return handleAdminIdempotentMutation(
     request,
-    ({ body, repos }) => {
+    async ({ body, repos }) => {
       const parsed = adminListingPatchSchema.parse(body);
-      const listing = repos.catalog.adminPatchListing(id, parsed);
+      const listing = await repos.catalog.adminPatchListing(id, parsed);
       return { status: 200, body: { listing, item: listing, ...listing } };
     },
     { requiredPermission: 'catalog:write' }

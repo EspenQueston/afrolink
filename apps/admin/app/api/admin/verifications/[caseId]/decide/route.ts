@@ -8,13 +8,13 @@ export async function POST(
   const { caseId } = await context.params;
   return handleAdminIdempotentMutation(
     request,
-    ({ body, repos }) => {
+    async ({ body, repos }) => {
       const rawObj = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
       const parsed = recordVerificationDecisionSchema.parse({
         ...rawObj,
         caseId: rawObj.caseId ?? caseId
       });
-      const result = repos.trust.adminDecideVerification(caseId, parsed);
+      const result = await repos.trust.adminDecideVerification(caseId, parsed);
       return { status: 200, body: result };
     },
     { requiredPermission: 'verification:review' }

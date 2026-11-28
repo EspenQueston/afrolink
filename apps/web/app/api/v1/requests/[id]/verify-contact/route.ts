@@ -7,9 +7,9 @@ export async function POST(
 ) {
   const { id } = await context.params;
   return handleIdempotentMutation(request, {
-    handler: ({ body, repos }) => {
+    handler: async ({ body, repos }) => {
       const parsed = verifyContactRequestSchema.parse(body);
-      const result = repos.requests.verifyContact(id, parsed);
+      const result = await repos.requests.verifyContact(id, parsed);
       return {
         status: 200,
         body: result

@@ -8,9 +8,9 @@ export async function POST(
   const { id } = await context.params;
   return handleAdminIdempotentMutation(
     request,
-    ({ body, idempotencyKey, repos }) => {
+    async ({ body, idempotencyKey, repos }) => {
       const parsed = adminInvalidateRefundSchema.parse(body);
-      const result = repos.requests.adminInvalidateAndRefund(id, parsed, idempotencyKey);
+      const result = await repos.requests.adminInvalidateAndRefund(id, parsed, idempotencyKey);
       return { status: 200, body: result };
     },
     { requiredPermission: 'sales:manage_credits' }

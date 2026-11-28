@@ -11,7 +11,7 @@ export async function GET(
     const { slug } = await context.params;
     const url = new URL(request.url);
     const locale = resolvePublicLocale(url.searchParams.get('locale'));
-    const item = repos.catalog.getBySlug(slug, locale);
+    const item = await repos.catalog.getBySlug(slug, locale);
     if (!item) {
       return NextResponse.json(
         { error: 'LISTING_NOT_FOUND', code: 'LISTING_NOT_FOUND', message: 'Listing not found.' },

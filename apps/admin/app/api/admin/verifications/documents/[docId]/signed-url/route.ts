@@ -11,7 +11,7 @@ export async function GET(
   const { repos, requestId } = await getAdminRequestContext(request);
   try {
     const { docId } = await context.params;
-    const data = repos.trust.adminIssueDocumentSignedUrl(docId);
+    const data = await repos.trust.adminIssueDocumentSignedUrl(docId);
     return adminJsonResponse(data, 200, { 'X-Request-Id': requestId });
   } catch (err) {
     return adminErrorResponse(err, requestId);

@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  createRepositories,
+  createDataAccess,
   getSupabaseConnectionSummary,
   resolveExecutionMode
 } from '@afrolink/database';
@@ -14,8 +14,8 @@ export default async function MobileStudioPage({
 }) {
   const { locale: rawLocale } = await params;
   const locale = resolvePublicLocale(rawLocale);
-  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
-  const searchResult = repos.catalog.searchListings({}, locale);
+  const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
+  const searchResult = await repos.catalog.searchListings({}, locale);
   const supabase = getSupabaseConnectionSummary();
 
   return (

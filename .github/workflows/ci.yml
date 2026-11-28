@@ -51,8 +51,14 @@ jobs:
       - name: TypeScript strict check across monorepo
         run: pnpm typecheck
 
+      - name: Lint
+        run: pnpm lint
+
       - name: Run unit & domain/schema tests
         run: pnpm test
+
+      - name: Run requirement-driven E2E suite (routes, pages, continuity)
+        run: pnpm test:e2e
 
       - name: Build web & admin applications
         env:
@@ -61,3 +67,68 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: public-anon-placeholder
         run: pnpm --filter @afrolink/web --filter @afrolink/admin build
+
+  database:
+    name: Migrations, Down Scripts & pgTAP (Supabase Postgres)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Frozen install
+        run: pnpm install --frozen-lockfile
+
+      # Applies every migration, proves each down script restores the previous schema
+      # exactly, loads the seed and runs the full pgTAP RLS/RPC suite. KEEP_DB leaves the
+      # database running for the next step.
+      - name: Verify database layer in Docker
+        env:
+          KEEP_DB: '1'
+        run: bash scripts/ci/verify-database.sh
+
+      # Postgres mode must return exactly what memory mode returns, under RLS.
+      - name: Postgres data-access contract tests
+        env:
+          AFROLINK_TEST_DATABASE_URL: postgres://postgres:verify-only@localhost:54330/postgres
+        run: pnpm exec vitest run packages/database/src/postgres
+
+  mobile-bundle:
+    name: Mobile Android JS Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Frozen install
+        run: pnpm install --frozen-lockfile
+
+      # Same Metro bundling step as the EAS "Bundle JavaScript" phase, so a broken
+      # import fails here instead of during a paid cloud build.
+      - name: Bundle Android JavaScript (expo export)
+        working-directory: apps/mobile
+        env:
+          CI: '1'
+          EXPO_PUBLIC_API_BASE_URL: https://api-staging.afrolink.example/api/v1
+        run: npx expo export --platform android --output-dir .ci-export

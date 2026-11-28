@@ -2,7 +2,7 @@ import React from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@afrolink/auth';
-import { createRepositories, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { SavedTripsInteractive } from '@/components/saved-trips-interactive';
 
@@ -26,9 +26,9 @@ export default async function SavedAndTripsPage({
   let favorites;
   let trips;
   try {
-    const repos = createRepositories({ mode: resolveExecutionMode(), actor });
-    favorites = repos.account.listFavorites(undefined, locale);
-    trips = repos.account.listTrips();
+    const repos = createDataAccess({ mode: resolveExecutionMode(), actor });
+    favorites = await repos.account.listFavorites(undefined, locale);
+    trips = await repos.account.listTrips();
   } catch {
     redirect(`/${locale}/auth/sign-in`);
   }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { createRepositories, isDomainError, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, isDomainError, resolveExecutionMode } from '@afrolink/database';
 import { resolvePublicLocale } from '@afrolink/i18n';
 import { DriverAddressCard } from '@afrolink/ui-web';
 
@@ -11,11 +11,11 @@ export default async function SharedSourcingTripPage({
 }) {
   const { locale: rawLocale, token } = await params;
   const locale = resolvePublicLocale(rawLocale);
-  const repos = createRepositories({ mode: resolveExecutionMode(), actor: null });
+  const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
 
   let trip;
   try {
-    trip = repos.account.getSharedTripByToken(token, locale);
+    trip = await repos.account.getSharedTripByToken(token, locale);
   } catch (err) {
     if (isDomainError(err) && err.httpStatus === 404) {
       notFound();
