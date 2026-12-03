@@ -25,7 +25,7 @@ export const GET = adminAuthRoute(async (request) => {
     return NextResponse.json({ enrolled: true, demo: true });
   }
   const { factors, state } = await supabaseListFactors(readRefreshToken(request));
-  await assertStaff(state.userId);
+  await assertStaff(state.userId, state.accessToken);
   return adminRotatedResponse(state.refreshToken, { enrolled: factors.length > 0 });
 });
 

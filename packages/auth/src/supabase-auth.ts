@@ -78,17 +78,31 @@ function anonClient(): SupabaseClient {
   });
 }
 
+function authenticatedUserClient(accessToken: string): SupabaseClient {
+  const { url, anonKey } = readConfig();
+  return createClient(url, anonKey, {
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
+}
+
 let serviceClientCache: SupabaseClient | null = null;
-function serviceClient(): SupabaseClient {
+function tryServiceClient(): SupabaseClient | null {
   if (serviceClientCache) return serviceClientCache;
   const { url, serviceKey } = readConfig();
-  if (!serviceKey) {
-    throw new AuthServiceError('AUTH_NOT_CONFIGURED', 503, 'SUPABASE_SERVICE_ROLE_KEY is required to read roles.');
-  }
+  if (!serviceKey) return null;
   serviceClientCache = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
   return serviceClientCache;
+}
+
+function serviceClient(): SupabaseClient {
+  const client = tryServiceClient();
+  if (!client) {
+    throw new AuthServiceError('AUTH_NOT_CONFIGURED', 503, 'SUPABASE_SERVICE_ROLE_KEY is required to read roles.');
+  }
+  return client;
 }
 
 // -----------------------------------------------------------------------------
@@ -392,11 +406,16 @@ export interface ActorDirectory {
 const DIRECTORY_CACHE_MS = 30_000;
 const directoryCache = new Map<string, { at: number; value: ActorDirectory }>();
 
-export async function loadActorDirectory(userId: string, options: { fresh?: boolean } = {}): Promise<ActorDirectory> {
+export async function loadActorDirectory(
+  userId: string,
+  options: { fresh?: boolean; accessToken?: string } = {}
+): Promise<ActorDirectory> {
   const cached = directoryCache.get(userId);
   if (!options.fresh && cached && Date.now() - cached.at < DIRECTORY_CACHE_MS) return cached.value;
 
-  const db = serviceClient();
+  const db =
+    tryServiceClient() ??
+    (options.accessToken ? authenticatedUserClient(options.accessToken) : serviceClient());
   const nowIso = new Date().toISOString();
   const [profile, roles, members] = await Promise.all([
     db.from('profiles').select('display_name, phone_e164, is_blocked, deletion_requested_at').eq('id', userId).maybeSingle(),
@@ -427,8 +446,15 @@ export function forgetActorDirectory(userId: string): void {
   directoryCache.delete(userId);
 }
 
-export async function updateProfilePhone(userId: string, phoneE164: string): Promise<void> {
-  const { error } = await serviceClient()
+export async function updateProfilePhone(
+  userId: string,
+  phoneE164: string,
+  accessToken?: string
+): Promise<void> {
+  const db =
+    tryServiceClient() ??
+    (accessToken ? authenticatedUserClient(accessToken) : serviceClient());
+  const { error } = await db
     .from('profiles')
     .update({ phone_e164: phoneE164, phone_verified_at: null })
     .eq('id', userId);
@@ -458,6 +484,20 @@ export function buildActor(state: AuthSessionState, directory: ActorDirectory, k
 /** Re-reads roles / blocked flag for an existing session so revocations apply within ~30 s. */
 export async function hydrateActor(actor: RequestActor | null): Promise<RequestActor | null> {
   if (!actor || resolveAuthMode() !== 'supabase') return actor;
+  if (!tryServiceClient() && !deployedEnvironment()) {
+    // Local dev without SUPABASE_SERVICE_ROLE_KEY: reuse cached RLS directory when fresh,
+    // otherwise keep the HMAC-signed claims verified from Supabase Auth + RLS at sign-in/refresh.
+    const cached = directoryCache.get(actor.userId);
+    if (cached && Date.now() - cached.at < DIRECTORY_CACHE_MS) {
+      return {
+        ...actor,
+        isBlocked: cached.value.isBlocked,
+        staffRoles: cached.value.staffRoles,
+        orgMemberships: cached.value.orgMemberships
+      };
+    }
+    return actor;
+  }
   try {
     const dir = await loadActorDirectory(actor.userId);
     return { ...actor, isBlocked: dir.isBlocked, staffRoles: dir.staffRoles, orgMemberships: dir.orgMemberships };

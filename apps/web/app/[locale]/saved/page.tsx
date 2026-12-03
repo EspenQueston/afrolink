@@ -19,7 +19,7 @@ export default async function SavedAndTripsPage({
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const actor = rawToken ? await verifySignedSessionCookie(rawToken) : null;
 
-  if (!actor || actor.isBlocked) {
+  if (!actor || actor.isBlocked || actor.recoveryOnly) {
     redirect(`/${locale}/auth/sign-in`);
   }
 

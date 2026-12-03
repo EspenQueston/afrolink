@@ -20,7 +20,7 @@ export default async function AccountPage({
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const actor = rawToken ? await verifySignedSessionCookie(rawToken) : null;
 
-  if (!actor || actor.isBlocked) {
+  if (!actor || actor.isBlocked || actor.recoveryOnly) {
     redirect(`/${locale}/auth/sign-in?next=${encodeURIComponent(`/${locale}/account`)}`);
   }
 

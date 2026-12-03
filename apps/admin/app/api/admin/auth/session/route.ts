@@ -21,7 +21,7 @@ export const POST = adminAuthRoute(async (_request, { body }) => {
   if (resolveAuthMode() === 'supabase') {
     const { email, password } = passwordSignInSchema.parse(body);
     const result = await supabaseSignIn(email, password);
-    await assertStaff(result.state.userId);
+    await assertStaff(result.state.userId, result.state.accessToken);
     return adminPendingResponse(result.state.refreshToken, { enrolled: result.hasVerifiedFactor });
   }
 

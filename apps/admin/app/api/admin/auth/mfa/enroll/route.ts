@@ -16,7 +16,7 @@ export const POST = adminAuthRoute(async (request) => {
     return NextResponse.json({ factorId: 'demo-totp', qrCode: null, secret: 'JBSWY3DPEHPK3PXP', uri: '', demo: true });
   }
   const { factors, state } = await supabaseListFactors(readRefreshToken(request));
-  await assertStaff(state.userId);
+  await assertStaff(state.userId, state.accessToken);
   // Prevent an aal1 password-only session from enrolling a second authenticator over an existing one.
   if (factors.length > 0 && state.aal !== 'aal2') {
     throw new AuthServiceError('MFA_REQUIRED', 403, 'Verify your existing authenticator first.');

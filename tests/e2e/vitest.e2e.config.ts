@@ -5,6 +5,11 @@ import { defineConfig } from 'vitest/config';
 const repoRoot = path.resolve(__dirname, '../..');
 const shimsDir = path.resolve(__dirname, 'helpers/shims');
 const webNodeModules = path.resolve(repoRoot, 'apps/web/node_modules');
+const rootNodeModules = path.resolve(repoRoot, 'node_modules');
+const resolveWebPkg = (pkg: string) =>
+  fs.existsSync(path.join(webNodeModules, pkg))
+    ? path.join(webNodeModules, pkg)
+    : path.join(rootNodeModules, pkg);
 
 function appAtAliasPlugin() {
   const tryExtensions = ['', '.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx'];
@@ -129,17 +134,17 @@ export default defineConfig({
       { find: /^next\/navigation$/, replacement: path.join(shimsDir, 'next-navigation.ts') },
       { find: /^next\/link$/, replacement: path.join(shimsDir, 'next-link.tsx') },
       { find: /^next\/image$/, replacement: path.join(shimsDir, 'next-image.tsx') },
-      { find: /^next\/server$/, replacement: path.join(webNodeModules, 'next/server.js') },
-      { find: /^next$/, replacement: path.join(webNodeModules, 'next') },
+      { find: /^next\/server$/, replacement: resolveWebPkg('next/server.js') },
+      { find: /^next$/, replacement: resolveWebPkg('next') },
 
-      // Single React 19 instance resolved from apps/web/node_modules
-      { find: /^react\/jsx-runtime$/, replacement: path.join(webNodeModules, 'react/jsx-runtime.js') },
-      { find: /^react\/jsx-dev-runtime$/, replacement: path.join(webNodeModules, 'react/jsx-dev-runtime.js') },
-      { find: /^react-dom\/static$/, replacement: path.join(webNodeModules, 'react-dom/static.js') },
-      { find: /^react-dom\/server$/, replacement: path.join(webNodeModules, 'react-dom/server.js') },
-      { find: /^react-dom\/client$/, replacement: path.join(webNodeModules, 'react-dom/client.js') },
-      { find: /^react-dom$/, replacement: path.join(webNodeModules, 'react-dom') },
-      { find: /^react$/, replacement: path.join(webNodeModules, 'react') },
+      // Single React 19 instance resolved from apps/web/node_modules (or hoisted root)
+      { find: /^react\/jsx-runtime$/, replacement: resolveWebPkg('react/jsx-runtime.js') },
+      { find: /^react\/jsx-dev-runtime$/, replacement: resolveWebPkg('react/jsx-dev-runtime.js') },
+      { find: /^react-dom\/static$/, replacement: resolveWebPkg('react-dom/static.js') },
+      { find: /^react-dom\/server$/, replacement: resolveWebPkg('react-dom/server.js') },
+      { find: /^react-dom\/client$/, replacement: resolveWebPkg('react-dom/client.js') },
+      { find: /^react-dom$/, replacement: resolveWebPkg('react-dom') },
+      { find: /^react$/, replacement: resolveWebPkg('react') },
 
       // Workspace packages (all 11 @afrolink/* packages)
       { find: '@afrolink/config/tokens', replacement: path.resolve(repoRoot, 'packages/config/src/tokens.ts') },

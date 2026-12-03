@@ -74,7 +74,7 @@ export async function respondWithSupabaseSession(
   options: { status?: number; recovery?: boolean; recoveryOnly?: boolean; displayNameHint?: string } = {}
 ): Promise<NextResponse> {
   const mobile = isMobileClient(request);
-  const directory = await loadActorDirectory(state.userId, { fresh: true });
+  const directory = await loadActorDirectory(state.userId, { fresh: true, accessToken: state.accessToken });
   if (directory.isBlocked) {
     throw new AuthServiceError('ACCOUNT_BLOCKED', 403, 'This account is suspended.');
   }

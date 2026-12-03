@@ -56,7 +56,6 @@ export function MobilePhoneStudio({
   const [device, setDevice] = useState<DevicePreset>('iphone15');
   const [offlineMode, setOfflineMode] = useState(false);
   const [tab, setTab] = useState<PhoneTab>('explore');
-  const [persona, setPersona] = useState<'visitor' | 'buyer' | 'partner'>('visitor');
 
   const [query, setQuery] = useState('');
   const [city, setCity] = useState<'' | 'guangzhou' | 'foshan'>('');
@@ -135,44 +134,16 @@ export function MobilePhoneStudio({
     void refreshUserData();
   }, [refreshUserData]);
 
-  const switchPersona = async (next: 'visitor' | 'buyer' | 'partner') => {
-    if (next === 'visitor') {
-      await fetch('/api/v1/auth/session', {
-        method: 'DELETE',
-        headers: { 'Idempotency-Key': idem('sim-out') }
-      });
-      setPersona('visitor');
-      setProfile(null);
-      setFavorites([]);
-      setSavedIds(new Set());
-      setTrips([]);
-      pushLog('Session → Visiteur');
-      return;
-    }
-
-    const body =
-      next === 'buyer'
-        ? { email: 'amina.buyer@afrolink.test', displayName: 'Amina Koné', orgMemberships: [] }
-        : {
-            email: 'sahel.partner@afrolink.test',
-            displayName: 'Sahel Pearl Cargo',
-            orgMemberships: [{ organizationId: '44444444-4444-4444-8444-444444444401', role: 'owner' }]
-          };
-
-    const res = await fetch('/api/v1/auth/session', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Idempotency-Key': idem('sim-auth')
-      },
-      body: JSON.stringify(body)
+  const signOutSession = async () => {
+    await fetch('/api/v1/auth/session', {
+      method: 'DELETE',
+      headers: { 'Idempotency-Key': idem('sim-out') }
     });
-    if (res.ok) {
-      setPersona(next);
-      pushLog(`Session → ${body.displayName}`);
-      await refreshUserData();
-      if (next === 'partner') setTab('partner');
-    }
+    setProfile(null);
+    setFavorites([]);
+    setSavedIds(new Set());
+    setTrips([]);
+    pushLog('DELETE /api/v1/auth/session');
   };
 
   const openPlaceDetail = async (slug: string) => {
@@ -503,15 +474,14 @@ export function MobilePhoneStudio({
                   <h2 className="text-sm font-bold text-[#0B1F17]">
                     Favoris ({favorites.length}) · Trips ({trips.length})
                   </h2>
-                  {persona === 'visitor' ? (
+                  {!profile ? (
                     <div className="rounded-xl border border-[#E2E7DC] bg-white p-3.5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => void switchPersona('buyer')}
-                        className="rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white"
+                      <a
+                        href={`/${locale}/auth/sign-in`}
+                        className="inline-block rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white"
                       >
-                        Connecter Acheteur
-                      </button>
+                        Se connecter
+                      </a>
                     </div>
                   ) : (
                     <>
@@ -563,28 +533,38 @@ export function MobilePhoneStudio({
               {tab === 'account' ? (
                 <div className="space-y-3 text-xs">
                   <div className="rounded-2xl border border-[#E2E7DC] bg-white p-4">
-                    <p className="text-[10px] font-semibold uppercase text-[#064E3B]">{persona}</p>
+                    <p className="text-[10px] font-semibold uppercase text-[#064E3B]">
+                      {profile ? 'Connecté (Supabase)' : 'Non connecté'}
+                    </p>
                     <p className="mt-1 text-sm font-bold text-[#0B1F17]">
                       {profile?.displayName ?? 'Visiteur'}
                     </p>
                     {profile?.email ? <p className="text-[11px] text-slate-500">{profile.email}</p> : null}
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  {profile ? (
                     <button
                       type="button"
-                      onClick={() => void switchPersona('buyer')}
-                      className="rounded-xl bg-[#064E3B] py-2 font-semibold text-white"
+                      onClick={() => void signOutSession()}
+                      className="w-full rounded-xl border border-[#E2E7DC] bg-white py-2 font-semibold text-[#0B1F17]"
                     >
-                      Acheteur
+                      Se déconnecter
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => void switchPersona('partner')}
-                      className="rounded-xl bg-[#F59E0B] py-2 font-bold text-[#0B1F17]"
-                    >
-                      Partenaire
-                    </button>
-                  </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      <a
+                        href={`/${locale}/auth/sign-in`}
+                        className="rounded-xl bg-[#064E3B] py-2 text-center font-semibold text-white"
+                      >
+                        Connexion
+                      </a>
+                      <a
+                        href={`/${locale}/auth/sign-up`}
+                        className="rounded-xl bg-[#F59E0B] py-2 text-center font-bold text-[#0B1F17]"
+                      >
+                        Créer compte
+                      </a>
+                    </div>
+                  )}
                 </div>
               ) : null}
             </div>
@@ -649,31 +629,38 @@ export function MobilePhoneStudio({
           </span>
         </div>
 
-        {/* Persona */}
+        {/* Auth Session */}
         <div className="space-y-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Session</p>
-          <div className="grid grid-cols-3 gap-2 text-xs">
-            {(
-              [
-                { id: 'visitor', label: 'Visiteur' },
-                { id: 'buyer', label: 'Acheteur' },
-                { id: 'partner', label: 'Partenaire' }
-              ] as const
-            ).map((p) => (
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Session Supabase
+          </p>
+          {profile ? (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs">
+              <span className="truncate font-semibold text-[#0B1F17]">{profile.email || profile.displayName}</span>
               <button
-                key={p.id}
                 type="button"
-                onClick={() => void switchPersona(p.id)}
-                className={`rounded-xl border py-2 font-semibold transition ${
-                  persona === p.id
-                    ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                    : 'border-[#E2E7DC] bg-[#F3F5EE] text-[#0B1F17] hover:border-[#064E3B]'
-                }`}
+                onClick={() => void signOutSession()}
+                className="shrink-0 font-semibold text-[#064E3B] hover:underline"
               >
-                {p.label}
+                Déconnexion
               </button>
-            ))}
-          </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <a
+                href={`/${locale}/auth/sign-in`}
+                className="rounded-xl bg-[#064E3B] py-2 text-center font-semibold text-white"
+              >
+                Connexion
+              </a>
+              <a
+                href={`/${locale}/auth/sign-up`}
+                className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] py-2 text-center font-semibold text-[#0B1F17] hover:border-[#064E3B]"
+              >
+                Créer un compte
+              </a>
+            </div>
+          )}
         </div>
 
         {/* Device */}

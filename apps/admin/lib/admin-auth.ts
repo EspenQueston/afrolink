@@ -46,8 +46,8 @@ export function adminAuthRoute(
 }
 
 /** Only accounts with an active staff role (from user_roles) may use the back-office. */
-export async function assertStaff(userId: string) {
-  const directory = await loadActorDirectory(userId, { fresh: true });
+export async function assertStaff(userId: string, accessToken?: string) {
+  const directory = await loadActorDirectory(userId, { fresh: true, accessToken });
   if (directory.isBlocked) throw new AuthServiceError('ACCOUNT_BLOCKED', 403, 'This account is suspended.');
   if (directory.staffRoles.length === 0) {
     throw new AuthServiceError('FORBIDDEN', 403, 'This account has no back-office access.');
@@ -71,7 +71,7 @@ export function adminRotatedResponse(refreshToken: string, body: Record<string, 
 /** aal2 reached: 8-hour back-office session, MFA asked again at the next sign-in. */
 export async function adminSessionResponse(state: AuthSessionState): Promise<NextResponse> {
   if (state.aal !== 'aal2') throw new AuthServiceError('MFA_REQUIRED', 403, 'Authenticator code required.');
-  const directory = await assertStaff(state.userId);
+  const directory = await assertStaff(state.userId, state.accessToken);
   const actor = buildActor(state, directory, 'admin');
   const token = await mintSignedSessionCookie(actor);
   const maxAge = secondsUntil(actor.exp);
