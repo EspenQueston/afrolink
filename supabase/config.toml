@@ -13,9 +13,9 @@ major_version = 15
 
 [auth]
 enabled = true
-site_url = "http://localhost:3000"
+site_url = "http://localhost:3100"
 # Email links come back to /<locale>/auth/confirm (web) or /auth/confirm (admin).
-additional_redirect_urls = ["http://localhost:3000/**", "http://localhost:3001/**", "afrolink://**"]
+additional_redirect_urls = ["http://localhost:3100/**", "http://localhost:3101/**", "http://localhost:3000/**", "http://localhost:3001/**", "afrolink://**"]
 jwt_expiry = 3600
 enable_signup = true
 enable_refresh_token_rotation = true
@@ -49,6 +49,14 @@ content_path = "./supabase/templates/recovery.html"
 [auth.email.template.email_change]
 subject = "AfroLink · Confirmez votre nouvelle adresse / Confirm your new email"
 content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.magic_link]
+subject = "AfroLink · Votre lien de connexion / Your sign-in link"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.invite]
+subject = "AfroLink · Invitation à rejoindre la plateforme / You're invited"
+content_path = "./supabase/templates/invite.html"
 
 [storage]
 enabled = true

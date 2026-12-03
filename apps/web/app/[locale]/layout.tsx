@@ -1,18 +1,13 @@
 import React from 'react';
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
+import { hydrateActor, SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@afrolink/auth';
+import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, PUBLIC_LOCALES, resolvePublicLocale } from '@afrolink/i18n';
-import { AppShell } from '@/components/app-shell';
+import type { ShellViewer } from '@/components/site-header';
 import { SiteShell } from '@/components/site-shell';
 import { SwRegistrar } from '@/components/sw-registrar';
-import {
-  isLocaleHomePath,
-  parseViewMode,
-  PATH_HEADER,
-  resolveViewMode,
-  VIEW_COOKIE,
-  VIEW_HEADER
-} from '@/lib/device';
+import { isLocaleHomePath, PATH_HEADER } from '@/lib/device';
 import '../globals.css';
 
 export async function generateStaticParams() {
@@ -34,7 +29,7 @@ export async function generateMetadata({
   const { locale: rawLocale } = await params;
   const locale = resolvePublicLocale(rawLocale);
   const dict = getDictionary(locale);
-  const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
+  const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3100';
 
   return {
     title: `${dict.common.appName} — ${dict.common.corridorTagline}`,
@@ -50,10 +45,42 @@ export async function generateMetadata({
   };
 }
 
+async function resolveShellViewer(): Promise<ShellViewer | null> {
+  try {
+    const cookieStore = await cookies();
+    const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!rawToken) return null;
+    const verified = await verifySignedSessionCookie(rawToken);
+    if (!verified || verified.isBlocked || verified.recoveryOnly) return null;
+    const hydrated = await hydrateActor(verified);
+    if (!hydrated || hydrated.isBlocked || hydrated.recoveryOnly) return null;
+
+    const email = hydrated.email ?? '';
+    let displayName = email.split('@')[0] || 'AfroLink';
+    try {
+      const repos = createDataAccess({ mode: resolveExecutionMode(), actor: hydrated });
+      const profile = await repos.account.getProfile();
+      if (profile.displayName?.trim()) {
+        displayName = profile.displayName.trim();
+      }
+    } catch {
+      // Keep email fallback if profile table lookup is unavailable in this mode.
+    }
+
+    return {
+      userId: hydrated.userId,
+      email,
+      displayName,
+      isStaff: hydrated.staffRoles.length > 0
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Mobile-first: phones get the app experience (AppShell), desktops and tablets the
- * information website (SiteShell). middleware.ts resolves the choice per request
- * (user agent, ?view= override, afl_view cookie) and forwards it in x-afl-view.
+ * Unified responsive web layout: phone, tablet, and desktop render the exact same
+ * AfroLink SiteShell with server-verified authentication controls and full navigation.
  */
 export default async function LocaleLayout({
   children,
@@ -64,28 +91,21 @@ export default async function LocaleLayout({
 }) {
   const { locale: rawLocale } = await params;
   const locale = resolvePublicLocale(rawLocale);
-  const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
-  const view =
-    parseViewMode(headerStore.get(VIEW_HEADER)) ??
-    resolveViewMode({
-      userAgent: headerStore.get('user-agent'),
-      cookieValue: cookieStore.get(VIEW_COOKIE)?.value
-    });
+  const [headerStore, viewer] = await Promise.all([headers(), resolveShellViewer()]);
+  const adminUrl = (process.env.NEXT_PUBLIC_ADMIN_URL ?? 'http://localhost:3101').replace(/\/+$/, '');
 
   return (
     <html lang={locale}>
-      <body
-        className={`min-h-screen antialiased text-[#0B1F17] ${view === 'app' ? 'bg-[#EDE5CF]' : 'bg-white'}`}
-        data-view={view}
-      >
+      <body className="min-h-screen bg-white antialiased text-[#0B1F17]" data-view="unified">
         <SwRegistrar />
-        {view === 'app' ? (
-          <AppShell locale={locale}>{children}</AppShell>
-        ) : (
-          <SiteShell locale={locale} fullBleed={isLocaleHomePath(headerStore.get(PATH_HEADER))}>
-            {children}
-          </SiteShell>
-        )}
+        <SiteShell
+          locale={locale}
+          viewer={viewer}
+          adminUrl={adminUrl}
+          fullBleed={isLocaleHomePath(headerStore.get(PATH_HEADER))}
+        >
+          {children}
+        </SiteShell>
       </body>
     </html>
   );

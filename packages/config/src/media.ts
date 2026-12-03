@@ -18,10 +18,10 @@ const CATEGORY_MEDIA: Record<string, MediaAsset> = {
     altEn: 'Container port and maritime freight logistics'
   },
   markets: {
-    imageUrl: 'https://assets.mixkit.co/videos/47213/47213-thumb-720-2.jpg',
-    videoUrl: 'https://assets.mixkit.co/videos/47213/47213-720.mp4',
-    altFr: 'Marché de gros et galerie commerciale',
-    altEn: 'Wholesale trade market gallery'
+    imageUrl: 'https://assets.mixkit.co/videos/33167/33167-thumb-720-0.jpg',
+    videoUrl: 'https://assets.mixkit.co/videos/33167/33167-720.mp4',
+    altFr: 'Marché de gros textile et galerie commerciale',
+    altEn: 'Wholesale apparel market and retail gallery'
   },
   sourcing: {
     imageUrl: 'https://assets.mixkit.co/videos/4046/4046-thumb-720-0.jpg',

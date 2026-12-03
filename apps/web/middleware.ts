@@ -63,13 +63,14 @@ export async function middleware(request: NextRequest) {
 
   const localeRoot = LOCALE_ROOT.exec(pathname);
   let response: NextResponse;
-  if (localeRoot && view === 'app') {
+  // Unified desktop & mobile web: only redirect /fr -> /fr/app when explicitly requested via ?view=app.
+  if (localeRoot && queryView === 'app') {
     const target = request.nextUrl.clone();
     target.pathname = `/${localeRoot[1]}/app`;
     target.searchParams.delete('view');
     response = NextResponse.redirect(target, 307);
   } else {
-    // Hand the decision (and the nonce) to the layout: it cannot read ?view= itself.
+    // Hand the pathname and per-request CSP nonce to the layout.
     const forwarded = new Headers(request.headers);
     forwarded.set(VIEW_HEADER, view);
     forwarded.set(PATH_HEADER, pathname);
