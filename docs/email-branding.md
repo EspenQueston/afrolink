@@ -8,32 +8,43 @@ Les 5 modèles HTML bilingues (FR/EN) respectant l'identité AfroLink (`#064E3B`
 - `supabase/templates/magic_link.html` — Lien de connexion (`type=magiclink`)
 - `supabase/templates/invite.html` — Invitation collaborateur/partenaire (`type=invite`)
 
-## Appliquer sur Supabase Cloud (`ydrdrbovovvhigbbxwqt`)
+## Prérequis Supabase Free Tier : activer un Custom SMTP gratuit
 
-### Option 1 — En 1 commande via Management API (recommandé)
+Sur le plan **Free** de Supabase, la modification des templates d'e-mail est bloquée tant que le mailer par défaut (`noreply@mail.app.supabase.io`) est actif (`entitlement_required: auth.email_templates`).
 
-1. Créez un Personal Access Token sur <https://supabase.com/dashboard/account/tokens>.
-2. Lancez depuis la racine du repo :
+Activer un **Custom SMTP gratuit** débloque immédiatement **les 5 templates AfroLink**, supprime la mention *Supabase Auth*, et lève la limite de 2 e-mails/heure (sans passer au plan Pro) :
+
+- **Production recommandée** : **Resend** (`smtp.resend.com`, port `465`, user `resend`, pass = votre clé API `re_...`, 3 000 e-mails/mois gratuits) ou **Brevo** (`smtp-relay.brevo.com`, port `587`, 300 e-mails/jour gratuits).
+- **Développement rapide (Gmail)** : activez la validation en 2 étapes sur votre compte Gmail, créez un **Mot de passe d'application** (16 caractères), puis utilisez `smtp.gmail.com`, port `465`, user = votre adresse Gmail, pass = le mot de passe d'application.
+
+### Option 1 — Configurer SMTP + déployer les 5 templates en 1 commande
+
+```powershell
+$env:SUPABASE_ACCESS_TOKEN="sbp_..."
+$env:SMTP_HOST="smtp.resend.com"       # ou smtp.gmail.com / smtp-relay.brevo.com
+$env:SMTP_PORT="465"                   # 465 ou 587
+$env:SMTP_USER="resend"                # ou votre e-mail Gmail / login Brevo
+$env:SMTP_PASS="votre_cle_ou_app_pass"
+$env:SMTP_SENDER_EMAIL="no-reply@votre-domaine.com"
+$env:SMTP_SENDER_NAME="AfroLink"
+pnpm auth:push-emails
+```
+
+### Option 2 — Activer SMTP dans le Dashboard puis pousser les templates
+
+1. Activez **Enable Custom SMTP** sur <https://supabase.com/dashboard/project/ydrdrbovovvhigbbxwqt/auth/smtp>.
+2. Lancez ensuite :
 
 ```powershell
 $env:SUPABASE_ACCESS_TOKEN="sbp_..."
 pnpm auth:push-emails
 ```
 
-Cela déploie automatiquement les 5 templates HTML, les objets d'e-mail AfroLink, le `Site URL` (`http://localhost:3100`) et la liste des `Redirect URLs` (`http://localhost:3100/**`, `http://localhost:3101/**`, `afrolink://**`).
+### Mettre à jour uniquement les URLs (`http://localhost:3100/**`) dès maintenant
 
-### Option 2 — Manuellement dans Supabase Dashboard
+Fonctionne même avant la configuration SMTP :
 
-1. Ouvrez **Authentication → URL Configuration** :
-   - **Site URL** : `http://localhost:3100` (ou votre domaine de production `https://afrolink.com`)
-   - **Redirect URLs** : `http://localhost:3100/**`, `http://localhost:3101/**`, `afrolink://**`
-2. Ouvrez **Authentication → Email Templates** et copiez le contenu de chaque fichier `supabase/templates/*.html` dans l'onglet correspondant (`Confirm signup`, `Reset password`, `Change email address`, `Magic Link`, `Invite user`).
-
-## Remplacer l'expéditeur `Supabase Auth <noreply@mail.app.supabase.io>`
-
-Par défaut, l'envoi intégré de Supabase impose toujours l'adresse expéditeur `noreply@mail.app.supabase.io`. Pour envoyer depuis `AfroLink <no-reply@afrolink.com>` :
-
-1. Ouvrez **Project Settings → Authentication → SMTP Settings** (ou **Authentication → Notifications → SMTP**).
-2. Activez **Enable Custom SMTP** avec un fournisseur transactionnel (ex. Resend, Postmark ou Brevo) et votre domaine SPF/DKIM vérifié :
-   - **Sender name** : `AfroLink`
-   - **Sender email** : `no-reply@afrolink.com`
+```powershell
+$env:SUPABASE_ACCESS_TOKEN="sbp_..."
+pnpm auth:push-emails -- --urls-only
+```
