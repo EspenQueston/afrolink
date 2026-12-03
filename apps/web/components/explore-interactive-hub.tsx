@@ -322,11 +322,11 @@ export function ExploreInteractiveHub({
                   : 'Market, freight, hotel, Guangzhou, Foshan…'
               }
               aria-label={dict.nav.search}
-              className="w-full rounded-xl border border-[#E8E0C9] bg-white py-2.5 pl-10 pr-3.5 text-xs text-[#0B1F17] shadow-sm placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none sm:py-3 sm:text-sm"
+              className="w-full rounded-xl border border-[#E2E7DC] bg-white py-2.5 pl-10 pr-3.5 text-xs text-[#0B1F17] shadow-sm placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none sm:py-3 sm:text-sm"
             />
 
             {showSuggestions && suggestions.length > 0 ? (
-              <ul className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#E8E0C9] bg-white shadow-lg">
+              <ul className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#E2E7DC] bg-white shadow-lg">
                 {suggestions.map((sug, idx) => (
                   <li key={`${sug.label}-${idx}`}>
                     <button
@@ -336,7 +336,7 @@ export function ExploreInteractiveHub({
                         setShowSuggestions(false);
                         void fetchListings({ q: sug.label });
                       }}
-                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-[#0B1F17] hover:bg-[#F7F2E3] sm:text-sm"
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-[#0B1F17] hover:bg-[#F3F5EE] sm:text-sm"
                     >
                       <span className="font-medium">{sug.label}</span>
                       <span className="text-[10px] font-semibold uppercase text-[#064E3B]">
@@ -365,7 +365,7 @@ export function ExploreInteractiveHub({
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
               category === ''
                 ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                : 'border-[#E8E0C9] bg-white text-[#0B1F17] hover:border-[#064E3B]'
+                : 'border-[#E2E7DC] bg-white text-[#0B1F17] hover:border-[#064E3B]'
             }`}
           >
             <span>{locale === 'fr' ? 'Tout' : 'All'}</span>
@@ -380,7 +380,7 @@ export function ExploreInteractiveHub({
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   active
                     ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                    : 'border-[#E8E0C9] bg-white text-[#0B1F17] hover:border-[#064E3B]'
+                    : 'border-[#E2E7DC] bg-white text-[#0B1F17] hover:border-[#064E3B]'
                 }`}
               >
                 <Icon
@@ -404,7 +404,7 @@ export function ExploreInteractiveHub({
                 className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   city === c
                     ? 'bg-[#0B1F17] text-white'
-                    : 'bg-white text-slate-600 ring-1 ring-[#E8E0C9] hover:text-[#0B1F17]'
+                    : 'bg-white text-slate-600 ring-1 ring-[#E2E7DC] hover:text-[#0B1F17]'
                 }`}
               >
                 {c === '' ? 'GZ · FS' : c === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
@@ -417,7 +417,7 @@ export function ExploreInteractiveHub({
               className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                 nearPoint
                   ? 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-[#F59E0B]'
-                  : 'bg-white text-slate-600 ring-1 ring-[#E8E0C9] hover:text-[#0B1F17]'
+                  : 'bg-white text-slate-600 ring-1 ring-[#E2E7DC] hover:text-[#0B1F17]'
               }`}
             >
               <Icon name="pin" className="h-3 w-3" />
@@ -430,7 +430,7 @@ export function ExploreInteractiveHub({
               className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                 verifiedOnly
                   ? 'bg-[#ECFDF5] text-[#064E3B] ring-1 ring-[#064E3B]'
-                  : 'bg-white text-slate-600 ring-1 ring-[#E8E0C9] hover:text-[#0B1F17]'
+                  : 'bg-white text-slate-600 ring-1 ring-[#E2E7DC] hover:text-[#0B1F17]'
               }`}
             >
               <Icon name="check" className="h-3 w-3" />
@@ -443,7 +443,7 @@ export function ExploreInteractiveHub({
               className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                 openNow
                   ? 'bg-[#ECFDF5] text-[#064E3B] ring-1 ring-[#064E3B]'
-                  : 'bg-white text-slate-600 ring-1 ring-[#E8E0C9] hover:text-[#0B1F17]'
+                  : 'bg-white text-slate-600 ring-1 ring-[#E2E7DC] hover:text-[#0B1F17]'
               }`}
             >
               <Icon name="clock" className="h-3 w-3" />
@@ -464,7 +464,7 @@ export function ExploreInteractiveHub({
                 {locale === 'en' ? 'Reset' : 'Tout'}
               </button>
             ) : null}
-            <div className="inline-flex rounded-lg bg-white p-0.5 ring-1 ring-[#E8E0C9]">
+            <div className="inline-flex rounded-lg bg-white p-0.5 ring-1 ring-[#E2E7DC]">
               <button
                 type="button"
                 onClick={() => setViewMode(viewMode === 'map' ? 'both' : 'grid')}

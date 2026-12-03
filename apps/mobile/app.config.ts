@@ -20,7 +20,7 @@ const config: ExpoConfig = {
   splash: {
     image: './assets/splash.png',
     resizeMode: 'contain',
-    backgroundColor: '#F7F2E3'
+    backgroundColor: '#F3F5EE'
   },
   runtimeVersion: {
     policy: 'appVersion'

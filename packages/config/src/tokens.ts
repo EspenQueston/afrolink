@@ -6,7 +6,7 @@
  * 2. Saffron Gold   (#F59E0B): accent (logo check, highlights, "Sponsorisé"); #D97706 / #B45309 on light backgrounds
  * 3. Forest Ink     (#0B1F17): green-black text and dark frames
  * 4. Pure White     (#FFFFFF): cards and surfaces
- * 5. Warm Sand      (#F7F2E3): cream app canvas; borders #E8E0C9
+ * 5. Sage Sand      (#F3F5EE): soft green-beige surfaces (cards, chips, panels); page body is white; borders #E2E7DC
  * Functional (not a brand colour): Alert Red #B91C1C, errors and destructive actions only.
  *
  * Badges use the "tampon" style: a coloured 2px outline with a check icon for verified levels,
@@ -36,9 +36,10 @@ export const designTokens = {
       accentSoft: '#FEF3C7'
     },
     neutral: {
-      bg: '#F7F2E3',
+      bg: '#FFFFFF',
+      subtle: '#F3F5EE',
       surface: '#FFFFFF',
-      border: '#E8E0C9',
+      border: '#E2E7DC',
       textPrimary: ink,
       textSecondary: '#4B5B53',
       textMuted: '#5F6E66'
@@ -87,13 +88,13 @@ export const designTokens = {
 export type TrustVisualKey = keyof typeof designTokens.colors.trust;
 
 /**
- * Tailwind "slate" scale remapped to warm green-greys derived from Forest Ink and Warm Sand,
+ * Tailwind "slate" scale remapped to warm green-greys derived from Forest Ink and Sage Sand,
  * so every slate-* utility in web/admin follows the brand. 500+ meet WCAG AA on white and sand.
  */
 export const brandSlateScale = {
   50: '#F9F7EF',
   100: '#F2EFE4',
-  200: '#E8E0C9',
+  200: '#E2E7DC',
   300: '#D3CDB8',
   400: '#8E9A93',
   500: '#5F6E66',

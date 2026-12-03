@@ -16,6 +16,7 @@ export * from './seed-data';
 export * from './memory-store';
 export * from './repositories';
 export * from './data-access';
+export * from './private-documents';
 export { closeSqlClient, withRlsSession } from './postgres/client';
 
 export function queryPilotCatalog(

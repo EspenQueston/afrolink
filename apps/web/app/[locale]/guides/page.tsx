@@ -46,7 +46,7 @@ export default async function GuidesIndexPage({
           return (
             <article
               key={guide.id}
-              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E8E0C9] bg-white transition hover:border-[#064E3B] hover:shadow-md"
+              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white transition hover:border-[#064E3B] hover:shadow-md"
             >
               <div>
                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0B1F17]">
@@ -66,7 +66,7 @@ export default async function GuidesIndexPage({
                   </h2>
                 </div>
               </div>
-              <div className="border-t border-[#F7F2E3] px-3 py-2 sm:px-5 sm:py-3">
+              <div className="border-t border-[#F3F5EE] px-3 py-2 sm:px-5 sm:py-3">
                 <Link
                   href={`/${locale}/guides/${guide.slug}`}
                   className="inline-flex text-[11px] font-semibold text-[#064E3B] hover:underline sm:text-xs"

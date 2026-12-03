@@ -9,6 +9,7 @@ export type DomainErrorCode =
   | 'IDEMPOTENCY_CONFLICT'
   | 'INSUFFICIENT_CREDITS'
   | 'RATE_LIMITED'
+  | 'SERVICE_UNAVAILABLE'
   | 'NOT_IMPLEMENTED';
 
 export class DomainError extends Error {

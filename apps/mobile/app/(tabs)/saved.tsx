@@ -87,7 +87,7 @@ export default function MobileSavedTripsScreen() {
 
   return (
     <ScrollView
-      style={{ backgroundColor: '#F7F2E3' }}
+      style={{ backgroundColor: '#F3F5EE' }}
       contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: 40 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} />}
     >
@@ -148,7 +148,7 @@ export default function MobileSavedTripsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 14, gap: 12, backgroundColor: '#F7F2E3', flexGrow: 1 },
+  container: { padding: 14, gap: 12, backgroundColor: '#F3F5EE', flexGrow: 1 },
   title: { fontSize: 18, fontWeight: '800', color: '#0B1F17' },
   sectionTitle: { fontSize: 14, fontWeight: '800', color: '#0B1F17', marginTop: 4 },
   body: { fontSize: 12, color: '#4B5B53' },
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#E8E0C9',
+    borderColor: '#E2E7DC',
     gap: 4
   },
   tag: { fontSize: 10, fontWeight: '700', color: '#065F46' },
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E8E0C9',
+    borderColor: '#E2E7DC',
     gap: 3
   }
 });

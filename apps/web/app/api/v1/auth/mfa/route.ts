@@ -1,6 +1,7 @@
 import {
   AuthServiceError,
   assertDemoAuthAllowed,
+  hydrateActor,
   readRefreshToken,
   resolveAuthMode,
   resolveRequestActor,
@@ -13,7 +14,7 @@ import { authRoute, requireActor, respondWithSupabaseSession, withRotatedRefresh
 
 /** GET /api/v1/auth/mfa — authenticators of the signed-in account. */
 export const GET = authRoute(async (request) => {
-  const actor = requireActor(await resolveRequestActor(request));
+  const actor = requireActor(await hydrateActor(await resolveRequestActor(request)));
   if (resolveAuthMode() !== 'supabase') {
     assertDemoAuthAllowed();
     return NextResponse.json({ enabled: actor.aal === 'aal2', factors: [], aal: actor.aal, demo: true });
@@ -24,7 +25,7 @@ export const GET = authRoute(async (request) => {
 
 /** DELETE /api/v1/auth/mfa { factorId } — turn two-step verification off (needs aal2). */
 export const DELETE = authRoute(async (request, { body }) => {
-  const actor = requireActor(await resolveRequestActor(request));
+  const actor = requireActor(await hydrateActor(await resolveRequestActor(request)));
   const { factorId } = mfaUnenrollSchema.parse(body);
   if (actor.staffRoles.length > 0) {
     throw new AuthServiceError('MFA_MANDATORY', 403, 'Two-step verification is mandatory for staff accounts.');

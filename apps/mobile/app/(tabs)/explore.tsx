@@ -309,7 +309,7 @@ export default function MobileExploreScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F2E3' },
+  container: { flex: 1, backgroundColor: '#F3F5EE' },
   header: {
     backgroundColor: '#064E3B',
     paddingHorizontal: 14,
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E8E0C9',
+    borderColor: '#E2E7DC',
     overflow: 'hidden'
   },
   cardImageWrap: { height: 110, backgroundColor: '#0B1F17' },

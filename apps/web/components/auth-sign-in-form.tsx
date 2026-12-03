@@ -179,7 +179,7 @@ export function AuthSignInForm({
       </p>
 
       {demo ? (
-        <div className="mt-6 border-t border-dashed border-[#E8E0C9] pt-4">
+        <div className="mt-6 border-t border-dashed border-[#E2E7DC] pt-4">
           <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-[#B45309]">{t.signIn.demo}</p>
           <div className="grid grid-cols-2 gap-2">
             <SubmitButton type="button" variant="ghost" busy={false} disabled={busy} onClick={() => void demoSignIn(false)}>

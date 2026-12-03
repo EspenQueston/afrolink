@@ -16,8 +16,8 @@ const config: Config = {
           emerald: '#064E3B',
           gold: '#F59E0B',
           ink: '#0B1F17',
-          sand: '#F7F2E3',
-          line: '#E8E0C9',
+          sand: '#F3F5EE',
+          line: '#E2E7DC',
           alert: '#B91C1C'
         }
       }

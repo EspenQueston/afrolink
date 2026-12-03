@@ -8,6 +8,7 @@
 process.env.AFROLINK_ENV ??= 'local';
 process.env.AFROLINK_DATABASE_MODE ??= 'memory';
 process.env.AFROLINK_AUTH_MODE ??= 'local';
+process.env.AFROLINK_RATE_LIMIT ??= 'off';
 process.env.WEBHOOK_SIGNING_SECRET ??= 'e2e-local-webhook-hmac-secret-2026';
 process.env.ORG_REGISTRATION_ENCRYPTION_KEY ??=
   '0000000000000000000000000000000000000000000000000000000000000000';

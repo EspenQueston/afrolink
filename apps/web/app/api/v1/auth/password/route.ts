@@ -1,6 +1,7 @@
 import {
   AuthServiceError,
   assertDemoAuthAllowed,
+  hydrateActor,
   readRefreshToken,
   resolveAuthMode,
   resolveRequestActor,
@@ -15,11 +16,12 @@ import { authRoute, requireActor, respondWithSupabaseSession } from '@/lib/auth-
 /**
  * POST /api/v1/auth/password
  * - { currentPassword, newPassword }: change from "My account".
- * - { password }: choose a new password right after opening a reset link (15 min window).
+ * - { password, code? }: choose a new password right after opening a reset link (15 min window).
  */
 export const POST = authRoute(async (request, { body }) => {
-  const actor = requireActor(await resolveRequestActor(request));
   const isChange = typeof (body as { currentPassword?: unknown })?.currentPassword === 'string';
+  const rawActor = await resolveRequestActor(request, { allowRecoveryOnly: !isChange });
+  const actor = requireActor(await hydrateActor(rawActor));
 
   if (resolveAuthMode() !== 'supabase') {
     assertDemoAuthAllowed();

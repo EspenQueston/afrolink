@@ -70,7 +70,7 @@ export function TextInput({
     <input
       id={id}
       aria-invalid={invalid || undefined}
-      className={`${inputBase} ${invalid ? 'border-[#B91C1C]' : 'border-[#E8E0C9]'}`}
+      className={`${inputBase} ${invalid ? 'border-[#B91C1C]' : 'border-[#E2E7DC]'}`}
       {...props}
     />
   );
@@ -89,14 +89,14 @@ export function PasswordInput({
         id={id}
         type={visible ? 'text' : 'password'}
         aria-invalid={invalid || undefined}
-        className={`${inputBase} pr-12 ${invalid ? 'border-[#B91C1C]' : 'border-[#E8E0C9]'}`}
+        className={`${inputBase} pr-12 ${invalid ? 'border-[#B91C1C]' : 'border-[#E2E7DC]'}`}
         {...props}
       />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? dict.field.hide : dict.field.show}
-        className="absolute inset-y-0 right-1 my-1 flex w-10 items-center justify-center rounded-lg text-[#5F6E66] hover:bg-[#F7F2E3] hover:text-[#064E3B]"
+        className="absolute inset-y-0 right-1 my-1 flex w-10 items-center justify-center rounded-lg text-[#5F6E66] hover:bg-[#F3F5EE] hover:text-[#064E3B]"
       >
         {visible ? <EyeOffGlyph /> : <EyeGlyph />}
       </button>
@@ -123,7 +123,7 @@ export function PasswordRules({ value, dict }: { value: string; dict: AuthDictio
           <span
             key={i}
             className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
-              i < score ? (score === 4 ? 'bg-[#064E3B]' : 'bg-[#F59E0B]') : 'bg-[#E8E0C9]'
+              i < score ? (score === 4 ? 'bg-[#064E3B]' : 'bg-[#F59E0B]') : 'bg-[#E2E7DC]'
             }`}
           />
         ))}
@@ -171,10 +171,10 @@ export function PhoneInput({
   return (
     <div
       className={`flex h-12 overflow-hidden rounded-xl border bg-white transition focus-within:border-[#064E3B] focus-within:ring-4 focus-within:ring-[#064E3B]/10 ${
-        invalid ? 'border-[#B91C1C]' : 'border-[#E8E0C9]'
+        invalid ? 'border-[#B91C1C]' : 'border-[#E2E7DC]'
       }`}
     >
-      <div className="relative flex shrink-0 items-center border-r border-[#E8E0C9] bg-[#F7F2E3]/60">
+      <div className="relative flex shrink-0 items-center border-r border-[#E2E7DC] bg-[#F3F5EE]/60">
         <span className="pointer-events-none pl-3 pr-7 text-[15px] font-semibold text-[#0B1F17]">
           {selected.iso} +{selected.dial}
         </span>
@@ -281,7 +281,7 @@ export function CodeInput({
             if (digits) setAt(0, digits);
           }}
           className={`h-14 w-full min-w-0 rounded-xl border bg-white text-center text-xl font-bold text-[#0B1F17] outline-none transition focus:border-[#064E3B] focus:ring-4 focus:ring-[#064E3B]/10 ${
-            invalid ? 'border-[#B91C1C]' : value[i] ? 'border-[#064E3B]' : 'border-[#E8E0C9]'
+            invalid ? 'border-[#B91C1C]' : value[i] ? 'border-[#064E3B]' : 'border-[#E2E7DC]'
           }`}
         />
       ))}
@@ -307,7 +307,7 @@ export function SubmitButton({
   const styles =
     variant === 'primary'
       ? 'bg-[#064E3B] text-white shadow-[0_8px_20px_-10px_rgba(6,78,59,0.7)] hover:bg-[#053F30]'
-      : 'border border-[#E8E0C9] bg-white text-[#0B1F17] hover:border-[#064E3B]';
+      : 'border border-[#E2E7DC] bg-white text-[#0B1F17] hover:border-[#064E3B]';
   return (
     <button
       type={type}

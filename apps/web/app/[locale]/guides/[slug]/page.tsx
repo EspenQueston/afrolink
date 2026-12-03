@@ -50,7 +50,7 @@ export default async function GuideDetailPage({
   const media = getGuideMedia(guide.cityCode);
 
   return (
-    <article className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-[#E8E0C9] bg-white p-5 sm:p-8">
+    <article className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-[#E2E7DC] bg-white p-5 sm:p-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -75,7 +75,7 @@ export default async function GuideDetailPage({
       </div>
       <h1 className="text-2xl font-extrabold text-[#0B1F17] sm:text-3xl">{guide.title}</h1>
       <p className="text-sm font-medium text-slate-600 sm:text-base">{guide.excerpt}</p>
-      <div className="whitespace-pre-line border-t border-[#F7F2E3] pt-5 text-sm leading-relaxed text-slate-700">
+      <div className="whitespace-pre-line border-t border-[#F3F5EE] pt-5 text-sm leading-relaxed text-slate-700">
         {guide.bodyMdx}
       </div>
     </article>

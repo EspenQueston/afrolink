@@ -53,7 +53,7 @@ export default async function AccountPage({
         }}
       />
 
-      <div className="border-t border-[#E8E0C9] pt-6">
+      <div className="border-t border-[#E2E7DC] pt-6">
         <AccountSecurityPanel
           locale={locale}
           phoneE164={profile.phoneE164 ?? null}

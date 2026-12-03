@@ -161,7 +161,7 @@ export function RequestTimelineInteractive({
         <button
           type="button"
           onClick={() => void handleCancel()}
-          className="rounded-xl border border-[#E8E0C9] bg-[#F7F2E3] px-4 py-2 text-xs font-semibold text-[#0B1F17] hover:border-[#0B1F17]"
+          className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-4 py-2 text-xs font-semibold text-[#0B1F17] hover:border-[#0B1F17]"
         >
           Annuler
         </button>

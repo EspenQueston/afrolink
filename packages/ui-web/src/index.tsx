@@ -393,7 +393,7 @@ export function DriverAddressCard({
   return (
     <section
       aria-label={dict.common.showToDriver}
-      className="rounded-2xl border border-[#E8E0C9] bg-[#F7F2E3] p-4 sm:p-5"
+      className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 sm:p-5"
     >
       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#064E3B]">
         <Icon name="car" className="h-3.5 w-3.5" />
@@ -404,7 +404,7 @@ export function DriverAddressCard({
       </p>
       <p className="mt-1 text-xs text-slate-600 sm:text-sm">{addressTranslated}</p>
       {nearestMetroOrLandmark ? (
-        <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B] ring-1 ring-[#E8E0C9]">
+        <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B] ring-1 ring-[#E2E7DC]">
           <Icon name="pin" className="h-3 w-3" />
           <span>{nearestMetroOrLandmark}</span>
         </p>
@@ -449,7 +449,7 @@ export function CatalogClusterMap({
       role="region"
       aria-label={locale === 'en' ? 'Guangzhou & Foshan map' : 'Carte Guangzhou & Foshan'}
       data-testid="catalog-map"
-      className="overflow-hidden rounded-2xl border border-[#E8E0C9] bg-white"
+      className="overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white"
     >
       <div className="relative h-44 w-full bg-[#0B1F17] sm:h-52">
         <svg
@@ -474,7 +474,7 @@ export function CatalogClusterMap({
           <text x="8" y="88" fill="#8E9A93" fontSize="3.8" fontWeight="600">
             FOSHAN
           </text>
-          <text x="64" y="16" fill="#E8E0C9" fontSize="3.8" fontWeight="600">
+          <text x="64" y="16" fill="#E2E7DC" fontSize="3.8" fontWeight="600">
             GUANGZHOU
           </text>
         </svg>
@@ -513,7 +513,7 @@ export function CatalogClusterMap({
               className={`min-w-[160px] shrink-0 cursor-pointer rounded-xl border px-3 py-2 text-xs transition sm:min-w-0 ${
                 isSelected
                   ? 'border-[#D97706] bg-[#FEF3C7]/50'
-                  : 'border-[#E8E0C9] bg-[#F7F2E3]/60 hover:border-[#064E3B]'
+                  : 'border-[#E2E7DC] bg-[#F3F5EE]/60 hover:border-[#064E3B]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -554,7 +554,7 @@ export function EmptySearchState({
   return (
     <section
       data-testid="empty-search-state"
-      className="rounded-2xl border border-[#E8E0C9] bg-white p-8 text-center"
+      className="rounded-2xl border border-[#E2E7DC] bg-white p-8 text-center"
     >
       <h2 className="text-sm font-bold text-[#0B1F17] sm:text-base">{dict.common.emptySearchTitle}</h2>
       {reformulations.length > 0 ? (
@@ -655,7 +655,7 @@ export function ListingSummaryCard({
   const priceLabel = listing.priceBand ? '$'.repeat(listing.priceBand) : null;
 
   return (
-    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E8E0C9] bg-white transition hover:border-[#064E3B] hover:shadow-md">
+    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white transition hover:border-[#064E3B] hover:shadow-md">
       <div>
         {/* Real Free HD Photography Header with Clean Dark Scrim */}
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B1F17]">
@@ -724,7 +724,7 @@ export function ListingSummaryCard({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-1 border-t border-[#F7F2E3] px-2.5 py-2 text-[10px] text-slate-500 sm:px-3.5">
+      <div className="flex items-center justify-between gap-1 border-t border-[#F3F5EE] px-2.5 py-2 text-[10px] text-slate-500 sm:px-3.5">
         <span className="truncate font-semibold uppercase tracking-wide">
           {listing.spokenLanguages.slice(0, 3).join(' · ')}
         </span>

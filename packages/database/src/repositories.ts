@@ -64,6 +64,7 @@ import {
   encryptAes256Gcm
 } from '@afrolink/utils/server';
 import { DomainError } from './errors';
+import { KYB_MAX_DOCUMENTS_PER_CASE, KYB_SIGNED_URL_TTL_SECONDS } from './private-documents';
 import { getMemoryStore, type MemoryDatabaseState } from './memory-store';
 import {
   CATEGORY_ID_BY_KEY,
@@ -1824,6 +1825,23 @@ export function createRepositories(ctx: RepositoryContext) {
     }
   };
 
+  /** The claimant's open case for a claim: where its KYB documents go. */
+  function claimUploadTarget(claimId: string) {
+    const actor = ensureActiveActor(store, ctx.actor);
+    const claim = store.claims.get(claimId);
+    if (!claim || claim.claimantUserId !== actor.userId) {
+      throw new DomainError('NOT_FOUND', 404, 'Claim not found.');
+    }
+    const vcase = Array.from(store.verificationCases.values()).find((c) => c.claimId === claimId);
+    if (!vcase || (vcase.status !== 'open' && vcase.status !== 'pending_supplement')) {
+      throw new DomainError('CONFLICT', 409, 'This verification case no longer accepts documents.');
+    }
+    if (vcase.documentIds.length >= KYB_MAX_DOCUMENTS_PER_CASE) {
+      throw new DomainError('CONFLICT', 409, 'Document limit reached for this case.', { code: 'DOCUMENT_LIMIT' });
+    }
+    return { claimId, caseId: vcase.id, organizationId: vcase.organizationId };
+  }
+
   const partners = {
     submitClaim(input: {
       listingId: string;
@@ -1863,20 +1881,9 @@ export function createRepositories(ctx: RepositoryContext) {
       };
       store.claims.set(claimId, claim);
 
-      // Automatically open a verification case linked to the claim
+      // Open a verification case linked to the claim; documents are uploaded next
+      // (POST /claims/{id}/documents), scanned and attached to this case.
       const caseId = crypto.randomUUID();
-      const docId = crypto.randomUUID();
-      store.verificationDocuments.set(docId, {
-        id: docId,
-        caseId,
-        uploadedBy: actor.userId,
-        privateStoragePath: `partner-kyb-private/claims/${claimId}/registration-proof.pdf`,
-        documentType: 'business_license',
-        mimeType: 'application/pdf',
-        byteSize: 102400,
-        retentionUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-        createdAt: nowIso
-      });
       store.verificationCases.set(caseId, {
         id: caseId,
         organizationId: listing.organizationId ?? claimId,
@@ -1884,7 +1891,7 @@ export function createRepositories(ctx: RepositoryContext) {
         claimId,
         targetTrustLevel: 'identity_checked',
         status: 'open',
-        documentIds: [docId],
+        documentIds: [],
         expiresAt: null,
         decidedAt: null,
         createdAt: nowIso
@@ -1901,6 +1908,100 @@ export function createRepositories(ctx: RepositoryContext) {
         verificationCaseId: caseId,
         createdAt: claim.createdAt
       };
+    },
+
+    getClaimUploadTarget(claimId: string) {
+      return claimUploadTarget(claimId);
+    },
+
+    attachClaimDocument(input: {
+      claimId: string;
+      documentId: string;
+      documentType: 'business_license' | 'lease_or_premise_proof' | 'corporate_authorization' | 'other';
+      privateStoragePath: string;
+      mimeType: string;
+      byteSize: number;
+      sha256: string;
+      scanEngine: string;
+    }) {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const target = claimUploadTarget(input.claimId);
+      const vcase = store.verificationCases.get(target.caseId)!;
+      const nowIso = new Date().toISOString();
+      const doc = {
+        id: input.documentId,
+        caseId: vcase.id,
+        uploadedBy: actor.userId,
+        privateStoragePath: input.privateStoragePath,
+        documentType: input.documentType,
+        mimeType: input.mimeType,
+        byteSize: input.byteSize,
+        antivirusScanStatus: 'clean' as const,
+        sha256: input.sha256,
+        retentionUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        createdAt: nowIso
+      };
+      store.verificationDocuments.set(doc.id, doc);
+      vcase.documentIds.push(doc.id);
+      if (vcase.status === 'pending_supplement') vcase.status = 'open';
+
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: 'user',
+        action: 'verification.document_uploaded',
+        resourceType: 'verification_document',
+        resourceId: doc.id,
+        after: {
+          caseId: vcase.id,
+          documentType: doc.documentType,
+          mimeType: doc.mimeType,
+          byteSize: doc.byteSize,
+          scanEngine: input.scanEngine
+        }
+      });
+      return {
+        id: doc.id,
+        caseId: vcase.id,
+        documentType: doc.documentType,
+        mimeType: doc.mimeType,
+        byteSize: doc.byteSize,
+        antivirusScanStatus: doc.antivirusScanStatus,
+        createdAt: doc.createdAt
+      };
+    },
+
+    /** Records a refused upload (infected or unsafe file) in the audit trail; nothing is stored. */
+    recordRejectedClaimDocument(input: { claimId: string; reason: string; signature?: string }) {
+      const actor = ensureActiveActor(store, ctx.actor);
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: 'user',
+        action: 'verification.document_rejected',
+        resourceType: 'partner_claim',
+        resourceId: input.claimId,
+        after: { reason: input.reason, signature: input.signature ?? null }
+      });
+    },
+
+    listClaimDocuments(claimId: string) {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const claim = store.claims.get(claimId);
+      if (!claim || claim.claimantUserId !== actor.userId) {
+        throw new DomainError('NOT_FOUND', 404, 'Claim not found.');
+      }
+      const vcase = Array.from(store.verificationCases.values()).find((c) => c.claimId === claimId);
+      const items = (vcase?.documentIds ?? [])
+        .map((id) => store.verificationDocuments.get(id))
+        .filter((d): d is NonNullable<typeof d> => Boolean(d))
+        .map((d) => ({
+          id: d.id,
+          documentType: d.documentType,
+          mimeType: d.mimeType,
+          byteSize: d.byteSize,
+          antivirusScanStatus: d.antivirusScanStatus ?? 'pending',
+          createdAt: d.createdAt
+        }));
+      return { items, caseStatus: vcase?.status ?? null };
     },
 
     listPartnerAssignments(organizationId?: string) {
@@ -2487,7 +2588,11 @@ export function createRepositories(ctx: RepositoryContext) {
       if (!doc) {
         throw new DomainError('NOT_FOUND', 404, `Verification document ${docId} not found.`);
       }
-      const expiresInSeconds = 120;
+      if (doc.antivirusScanStatus === 'quarantined' || doc.antivirusScanStatus === 'pending') {
+        throw new DomainError('CONFLICT', 409, 'Document has not passed the antivirus scan.', { code: 'DOCUMENT_NOT_SCANNED' });
+      }
+      const expiresInSeconds = KYB_SIGNED_URL_TTL_SECONDS;
+      // Placeholder link; the API route replaces it with the storage provider's signed URL.
       const expiresAt = new Date(Date.now() + expiresInSeconds * 1000).toISOString();
       const sig = sha256Hex(`${doc.privateStoragePath}:${expiresAt}:${actor.userId}`).slice(0, 32);
       const signedUrl = `https://storage.local.afrolink/object/sign/${doc.privateStoragePath}?token=${sig}&expires=${encodeURIComponent(expiresAt)}`;
@@ -2505,7 +2610,9 @@ export function createRepositories(ctx: RepositoryContext) {
         documentId: doc.id,
         signedUrl,
         expiresInSeconds,
-        expiresAt
+        expiresAt,
+        /** Server side only: the route strips this before responding. */
+        internal: { storagePath: doc.privateStoragePath, mimeType: doc.mimeType }
       };
     },
 

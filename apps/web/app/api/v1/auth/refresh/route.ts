@@ -3,14 +3,15 @@ import {
   readRefreshToken,
   resolveAuthMode,
   resolveRequestActor,
-  supabaseRefresh
+  supabaseListFactors
 } from '@afrolink/auth';
 import { refreshSessionSchema } from '@afrolink/schemas';
-import { authRoute, respondWithSupabaseSession, sessionResponse } from '@/lib/auth-api';
+import { authRoute, pendingMfaResponse, respondWithSupabaseSession, sessionResponse } from '@/lib/auth-api';
 
 /**
  * POST /api/v1/auth/refresh { refreshToken? } — mobile keeps people signed in:
  * a new 24 h app session + a new refresh token (Supabase rotates them).
+ * Never mints an aal1 app session when the account has a verified TOTP authenticator.
  */
 export const POST = authRoute(async (request, { body }) => {
   if (resolveAuthMode() !== 'supabase') {
@@ -21,6 +22,9 @@ export const POST = authRoute(async (request, { body }) => {
   const provided = (body as { refreshToken?: unknown } | null)?.refreshToken;
   const refreshToken = typeof provided === 'string' ? refreshSessionSchema.parse(body).refreshToken : readRefreshToken(request);
   if (!refreshToken) throw new AuthServiceError('SESSION_EXPIRED', 401, 'Session expired. Please sign in again.');
-  const state = await supabaseRefresh(refreshToken);
-  return respondWithSupabaseSession(request, state, {});
+  const { factors, state } = await supabaseListFactors(refreshToken);
+  if (factors.length > 0 && state.aal !== 'aal2') {
+    return pendingMfaResponse(request, state.refreshToken);
+  }
+  return respondWithSupabaseSession(request, state, { mfaEnabled: factors.length > 0 });
 });

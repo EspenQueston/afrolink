@@ -12,10 +12,13 @@ const ADMIN_NAV = [
   { href: '/audit', label: 'RBAC & Audit' }
 ] as const;
 
+// Rendered per request so Next.js can apply the CSP nonce to its scripts.
+export const dynamic = 'force-dynamic';
+
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
-      <body className="min-h-screen bg-[#F7F2E3] text-[#0B1F17] antialiased">
+      <body className="min-h-screen bg-[#F3F5EE] text-[#0B1F17] antialiased">
         <div className="flex min-h-screen flex-col md:flex-row">
           <aside className="w-full border-b border-white/10 bg-[#0B1F17] p-5 text-white md:w-60 md:border-b-0 md:border-r">
             <div className="flex items-center justify-between md:block">

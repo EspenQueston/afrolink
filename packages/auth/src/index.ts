@@ -56,6 +56,11 @@ export interface RequestActor {
   exp?: number;
   /** Set after a password-reset link: allows choosing a new password without the old one. */
   recoveryUntil?: number;
+  /**
+   * When true (password-reset link on an MFA-protected account), the cookie is rejected
+   * everywhere except POST /api/v1/auth/password so MFA cannot be bypassed via recovery.
+   */
+  recoveryOnly?: boolean;
 }
 
 /**
@@ -318,18 +323,26 @@ export function parseCookieHeader(cookieHeader: string | null | undefined): Reco
   return result;
 }
 
-export async function resolveRequestActor(request: Request): Promise<RequestActor | null> {
+export async function resolveRequestActor(
+  request: Request,
+  options: { allowRecoveryOnly?: boolean } = {}
+): Promise<RequestActor | null> {
   const cookies = parseCookieHeader(request.headers.get('cookie'));
   const sessionCookie = cookies[SESSION_COOKIE_NAME];
+  let actor: RequestActor | null = null;
   if (sessionCookie) {
-    return verifySignedSessionCookie(sessionCookie);
+    actor = await verifySignedSessionCookie(sessionCookie);
+  } else {
+    const authHeader = request.headers.get('authorization');
+    if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
+      const token = authHeader.slice(7).trim();
+      actor = await verifySignedSessionCookie(token);
+    }
   }
-  const authHeader = request.headers.get('authorization');
-  if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
-    const token = authHeader.slice(7).trim();
-    return verifySignedSessionCookie(token);
+  if (actor?.recoveryOnly && !options.allowRecoveryOnly) {
+    return null;
   }
-  return null;
+  return actor;
 }
 
 function useSecureCookies(): boolean {
@@ -350,7 +363,9 @@ export function buildSetSessionCookieHeader(cookieValue: string, maxAgeSeconds =
 }
 
 export function buildClearSessionCookieHeader(): string {
-  return `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+  const parts = [`${SESSION_COOKIE_NAME}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0'];
+  if (useSecureCookies()) parts.push('Secure');
+  return parts.join('; ');
 }
 
 /** Supabase refresh token, readable only by the API routes (never by page scripts). */
@@ -369,7 +384,9 @@ export function buildSetRefreshCookieHeader(refreshToken: string, maxAgeSeconds:
 }
 
 export function buildClearRefreshCookieHeader(): string {
-  return `${REFRESH_COOKIE_NAME}=; Path=/api; HttpOnly; SameSite=Strict; Max-Age=0`;
+  const parts = [`${REFRESH_COOKIE_NAME}=`, 'Path=/api', 'HttpOnly', 'SameSite=Strict', 'Max-Age=0'];
+  if (useSecureCookies()) parts.push('Secure');
+  return parts.join('; ');
 }
 
 /** Refresh token from the httpOnly cookie (web/admin) or the X-Refresh-Token header (mobile). */

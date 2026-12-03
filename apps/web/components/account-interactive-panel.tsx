@@ -175,13 +175,13 @@ export function AccountInteractivePanel({
         </div>
       </form>
 
-      <div className="rounded-xl border border-[#E8E0C9] bg-[#F7F2E3] p-4 text-xs">
+      <div className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 text-xs">
         <p className="font-bold text-[#0B1F17]">Suppression du compte</p>
         {!confirmDelete ? (
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="mt-2.5 rounded-lg border border-[#E8E0C9] bg-white px-3 py-1.5 font-semibold text-[#0B1F17] hover:border-[#0B1F17]"
+            className="mt-2.5 rounded-lg border border-[#E2E7DC] bg-white px-3 py-1.5 font-semibold text-[#0B1F17] hover:border-[#0B1F17]"
           >
             Supprimer mon compte
           </button>
@@ -198,7 +198,7 @@ export function AccountInteractivePanel({
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className="rounded-lg border border-[#E8E0C9] bg-white px-3 py-1.5 font-semibold text-slate-700"
+              className="rounded-lg border border-[#E2E7DC] bg-white px-3 py-1.5 font-semibold text-slate-700"
             >
               Annuler
             </button>

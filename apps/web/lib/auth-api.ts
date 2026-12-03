@@ -71,7 +71,7 @@ export async function respondWithSupabaseSession(
   request: Request,
   state: AuthSessionState,
   body: Record<string, unknown>,
-  options: { status?: number; recovery?: boolean; displayNameHint?: string } = {}
+  options: { status?: number; recovery?: boolean; recoveryOnly?: boolean; displayNameHint?: string } = {}
 ): Promise<NextResponse> {
   const mobile = isMobileClient(request);
   const directory = await loadActorDirectory(state.userId, { fresh: true });
@@ -80,6 +80,10 @@ export async function respondWithSupabaseSession(
   }
   const actor: RequestActor = buildActor(state, directory, mobile ? 'mobile' : 'web');
   if (options.recovery) actor.recoveryUntil = Math.floor(Date.now() / 1000) + RECOVERY_WINDOW_SECONDS;
+  if (options.recoveryOnly) {
+    actor.recoveryOnly = true;
+    actor.exp = Math.min(actor.exp ?? Infinity, Math.floor(Date.now() / 1000) + RECOVERY_WINDOW_SECONDS);
+  }
 
   // Keep the profile used by the data layer in step (memory mode); Postgres mode reads the table.
   try {

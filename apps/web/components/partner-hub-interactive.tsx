@@ -102,7 +102,7 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
 
   if (unauth) {
     return (
-      <div className="rounded-2xl border border-[#E8E0C9] bg-[#F7F2E3] p-5 text-xs">
+      <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-5 text-xs">
         <p className="font-bold text-[#0B1F17]">Connexion partenaire requise</p>
         <Link
           href={`/${locale}/auth/sign-in`}

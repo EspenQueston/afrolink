@@ -255,7 +255,7 @@ export function MobilePhoneStudio({
           <div className="absolute -left-1 top-40 h-11 w-1 rounded-l bg-slate-700" />
           <div className="absolute -right-1 top-32 h-14 w-1 rounded-r bg-slate-700" />
 
-          <div className="relative flex flex-1 flex-col overflow-hidden rounded-[34px] bg-[#F7F2E3]">
+          <div className="relative flex flex-1 flex-col overflow-hidden rounded-[34px] bg-[#F3F5EE]">
             {/* Status Bar */}
             <div className="flex items-center justify-between bg-[#064E3B] px-5 pb-2 pt-2.5 text-[10px] font-semibold text-white">
               <span>09:41</span>
@@ -286,7 +286,7 @@ export function MobilePhoneStudio({
                           setLocale(nextLoc);
                           void refreshCatalog({ loc: nextLoc });
                         }}
-                        className="rounded-lg border border-[#E8E0C9] bg-white px-2 py-0.5 text-[10px] font-bold text-[#0B1F17]"
+                        className="rounded-lg border border-[#E2E7DC] bg-white px-2 py-0.5 text-[10px] font-bold text-[#0B1F17]"
                       >
                         {locale.toUpperCase()}
                       </button>
@@ -294,7 +294,7 @@ export function MobilePhoneStudio({
                         type="button"
                         onClick={() => setShowMap((v) => !v)}
                         className={`rounded-lg p-1 ${
-                          showMap ? 'bg-[#064E3B] text-white' : 'border border-[#E8E0C9] bg-white text-[#0B1F17]'
+                          showMap ? 'bg-[#064E3B] text-white' : 'border border-[#E2E7DC] bg-white text-[#0B1F17]'
                         }`}
                         aria-label="Carte"
                       >
@@ -315,7 +315,7 @@ export function MobilePhoneStudio({
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="Rechercher à GZ / Foshan…"
-                      className="flex-1 rounded-xl border border-[#E8E0C9] bg-white px-3 py-2 text-[11px] text-[#0B1F17] placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none"
+                      className="flex-1 rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-[11px] text-[#0B1F17] placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none"
                     />
                     <button
                       type="submit"
@@ -338,7 +338,7 @@ export function MobilePhoneStudio({
                         className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
                           city === c
                             ? 'bg-[#064E3B] text-white'
-                            : 'border border-[#E8E0C9] bg-white text-slate-600'
+                            : 'border border-[#E2E7DC] bg-white text-slate-600'
                         }`}
                       >
                         {c === '' ? 'GZ · FS' : c === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
@@ -356,7 +356,7 @@ export function MobilePhoneStudio({
                         return (
                           <div
                             key={item.id}
-                            className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E8E0C9] bg-white"
+                            className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white"
                           >
                             <div
                               onClick={() => void openPlaceDetail(item.slug)}
@@ -430,7 +430,7 @@ export function MobilePhoneStudio({
                     <Icon name="arrowLeft" className="h-3.5 w-3.5" />
                     <span>Explorer</span>
                   </button>
-                  <div className="space-y-3 rounded-2xl border border-[#E8E0C9] bg-white p-3">
+                  <div className="space-y-3 rounded-2xl border border-[#E2E7DC] bg-white p-3">
                     {(() => {
                       const placeMedia = getListingMedia(selectedPlace.categoryKey);
                       return (
@@ -476,7 +476,7 @@ export function MobilePhoneStudio({
                       <button
                         type="button"
                         onClick={() => void toggleSave(selectedPlace.id)}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#E8E0C9] py-2 text-[11px] font-semibold text-[#0B1F17]"
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#E2E7DC] py-2 text-[11px] font-semibold text-[#0B1F17]"
                       >
                         <Icon
                           name={savedIds.has(selectedPlace.id) ? 'heartFilled' : 'heart'}
@@ -504,7 +504,7 @@ export function MobilePhoneStudio({
                     Favoris ({favorites.length}) · Trips ({trips.length})
                   </h2>
                   {persona === 'visitor' ? (
-                    <div className="rounded-xl border border-[#E8E0C9] bg-white p-3.5 text-center">
+                    <div className="rounded-xl border border-[#E2E7DC] bg-white p-3.5 text-center">
                       <button
                         type="button"
                         onClick={() => void switchPersona('buyer')}
@@ -521,7 +521,7 @@ export function MobilePhoneStudio({
                             key={f.listingId}
                             type="button"
                             onClick={() => void openPlaceDetail(f.slug ?? '')}
-                            className="rounded-xl border border-[#E8E0C9] bg-white p-2.5 text-left"
+                            className="rounded-xl border border-[#E2E7DC] bg-white p-2.5 text-left"
                           >
                             <p className="text-[9px] font-semibold uppercase text-[#064E3B]">
                               {f.collectionName}
@@ -537,7 +537,7 @@ export function MobilePhoneStudio({
                           value={newTripTitle}
                           onChange={(e) => setNewTripTitle(e.target.value)}
                           placeholder="Nouveau Trip…"
-                          className="flex-1 rounded-xl border border-[#E8E0C9] bg-white px-2.5 py-1.5 text-[11px]"
+                          className="flex-1 rounded-xl border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-[11px]"
                         />
                         <button
                           type="submit"
@@ -548,7 +548,7 @@ export function MobilePhoneStudio({
                         </button>
                       </form>
                       {trips.map((t) => (
-                        <div key={t.id} className="rounded-xl border border-[#E8E0C9] bg-white p-2.5">
+                        <div key={t.id} className="rounded-xl border border-[#E2E7DC] bg-white p-2.5">
                           <p className="font-bold text-[#0B1F17]">{t.title}</p>
                           <p className="text-[10px] text-slate-500">{t.items.length} étape(s)</p>
                         </div>
@@ -562,7 +562,7 @@ export function MobilePhoneStudio({
 
               {tab === 'account' ? (
                 <div className="space-y-3 text-xs">
-                  <div className="rounded-2xl border border-[#E8E0C9] bg-white p-4">
+                  <div className="rounded-2xl border border-[#E2E7DC] bg-white p-4">
                     <p className="text-[10px] font-semibold uppercase text-[#064E3B]">{persona}</p>
                     <p className="mt-1 text-sm font-bold text-[#0B1F17]">
                       {profile?.displayName ?? 'Visiteur'}
@@ -610,7 +610,7 @@ export function MobilePhoneStudio({
             ) : null}
 
             {/* Mobile Bottom Tab Bar */}
-            <div className="border-t border-[#E8E0C9] bg-white px-2 pb-2.5 pt-1.5">
+            <div className="border-t border-[#E2E7DC] bg-white px-2 pb-2.5 pt-1.5">
               <div className="grid grid-cols-5 gap-1">
                 {bottomTabs.map((item) => {
                   const active = tab === item.id || (tab === 'place' && item.id === 'explore');
@@ -640,7 +640,7 @@ export function MobilePhoneStudio({
       </div>
 
       {/* RIGHT: MINIMAL CONTROL DOCK */}
-      <aside className="space-y-4 rounded-2xl border border-[#E8E0C9] bg-white p-5">
+      <aside className="space-y-4 rounded-2xl border border-[#E2E7DC] bg-white p-5">
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-extrabold text-[#0B1F17]">AfroLink Mobile</h1>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B]">
@@ -667,7 +667,7 @@ export function MobilePhoneStudio({
                 className={`rounded-xl border py-2 font-semibold transition ${
                   persona === p.id
                     ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                    : 'border-[#E8E0C9] bg-[#F7F2E3] text-[#0B1F17] hover:border-[#064E3B]'
+                    : 'border-[#E2E7DC] bg-[#F3F5EE] text-[#0B1F17] hover:border-[#064E3B]'
                 }`}
               >
                 {p.label}
@@ -688,7 +688,7 @@ export function MobilePhoneStudio({
                 className={`rounded-xl border px-3 py-1.5 font-semibold ${
                   device === key
                     ? 'border-[#0B1F17] bg-[#0B1F17] text-white'
-                    : 'border-[#E8E0C9] bg-white text-slate-700'
+                    : 'border-[#E2E7DC] bg-white text-slate-700'
                 }`}
               >
                 {DEVICES[key].label}
@@ -700,7 +700,7 @@ export function MobilePhoneStudio({
               className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 font-semibold ${
                 offlineMode
                   ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]'
-                  : 'border-[#E8E0C9] bg-white text-slate-700'
+                  : 'border-[#E2E7DC] bg-white text-slate-700'
               }`}
             >
               <Icon name="wifiOff" className="h-3.5 w-3.5" />
@@ -727,7 +727,7 @@ export function MobilePhoneStudio({
                 key={btn.label}
                 type="button"
                 onClick={btn.run}
-                className="flex items-center gap-2 rounded-xl border border-[#E8E0C9] bg-[#F7F2E3] px-3 py-2.5 text-left font-semibold text-[#0B1F17] transition hover:border-[#064E3B] hover:bg-white"
+                className="flex items-center gap-2 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2.5 text-left font-semibold text-[#0B1F17] transition hover:border-[#064E3B] hover:bg-white"
               >
                 <Icon name={btn.icon} className="h-4 w-4 text-[#064E3B]" />
                 <span>{btn.label}</span>

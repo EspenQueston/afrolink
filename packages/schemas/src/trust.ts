@@ -53,3 +53,11 @@ export const createReportSchema = z.object({
   description: z.string().trim().min(10).max(1200)
 });
 export type CreateReportInput = z.infer<typeof createReportSchema>;
+
+export const kybDocumentTypeSchema = z.enum([
+  'business_license',
+  'lease_or_premise_proof',
+  'corporate_authorization',
+  'other'
+]);
+export type KybDocumentType = z.infer<typeof kybDocumentTypeSchema>;

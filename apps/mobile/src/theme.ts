@@ -1,6 +1,6 @@
 /**
  * AfroLink mobile theme. Five brand colours only (+ functional red for errors):
- * Forest Emerald, Saffron Gold, Forest Ink, White, Warm Sand. Everything else is a tint of these.
+ * Forest Emerald, Saffron Gold, Forest Ink, White, Sage Sand. Everything else is a tint of these.
  */
 export const colors = {
   emerald: '#064E3B',
@@ -10,8 +10,8 @@ export const colors = {
   goldText: '#B45309',
   ink: '#0B1F17',
   white: '#FFFFFF',
-  sand: '#F7F2E3',
-  line: '#E8E0C9',
+  sand: '#F3F5EE',
+  line: '#E2E7DC',
   textSecondary: '#4B5B53',
   textMuted: '#5F6E66',
   placeholder: '#8E9A93',

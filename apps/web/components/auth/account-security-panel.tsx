@@ -27,7 +27,7 @@ function splitPhone(e164: string | null): { country: string; number: string } {
 
 function Section({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[#E8E0C9] bg-white p-5 sm:p-6">
+    <section className="rounded-2xl border border-[#E2E7DC] bg-white p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="text-[15px] font-bold text-[#0B1F17]">{title}</h3>
         {aside}
@@ -162,7 +162,7 @@ export function AccountSecurityPanel({
       <Section title={t.security.mfaTitle} aside={badge}>
         {enroll ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-start">
-            <div className="mx-auto flex h-[180px] w-[180px] items-center justify-center rounded-2xl border border-[#E8E0C9] bg-white p-2">
+            <div className="mx-auto flex h-[180px] w-[180px] items-center justify-center rounded-2xl border border-[#E2E7DC] bg-white p-2">
               {enroll.qrCode ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={enroll.qrCode} alt="QR code" className="h-full w-full" />
@@ -172,7 +172,7 @@ export function AccountSecurityPanel({
             </div>
             <div className="min-w-0 space-y-3">
               <p className="text-sm text-[#4B5B53]">{t.security.scan}</p>
-              <div className="flex items-center gap-2 rounded-xl bg-[#F7F2E3] px-3 py-2">
+              <div className="flex items-center gap-2 rounded-xl bg-[#F3F5EE] px-3 py-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#5F6E66]">{t.security.manual}</span>
                 <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-[#0B1F17]">{enroll.secret}</code>
                 <button
@@ -215,7 +215,7 @@ export function AccountSecurityPanel({
                   type="button"
                   disabled={mfaBusy}
                   onClick={() => void disable()}
-                  className="h-10 rounded-xl border border-[#E8E0C9] px-4 text-sm font-bold text-[#0B1F17] hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                  className="h-10 rounded-xl border border-[#E2E7DC] px-4 text-sm font-bold text-[#0B1F17] hover:border-[#B91C1C] hover:text-[#B91C1C]"
                 >
                   {t.security.disable}
                 </button>

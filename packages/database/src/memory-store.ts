@@ -186,6 +186,9 @@ export interface StoredVerificationDocument {
   documentType: string;
   mimeType: string;
   byteSize: number;
+  /** clean once scanned; quarantined files are never served. */
+  antivirusScanStatus?: 'pending' | 'clean' | 'quarantined';
+  sha256?: string;
   retentionUntil: string;
   createdAt: string;
 }
@@ -400,6 +403,7 @@ function createFreshMemoryState(): MemoryDatabaseState {
         documentType: 'business_license',
         mimeType: 'application/pdf',
         byteSize: 245760,
+        antivirusScanStatus: 'clean',
         retentionUntil: '2028-11-01T00:00:00.000Z',
         createdAt: nowIso
       }

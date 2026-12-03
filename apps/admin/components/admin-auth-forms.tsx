@@ -34,7 +34,7 @@ async function call<T = Record<string, unknown>>(path: string, method: 'GET' | '
 }
 
 const input =
-  'block h-11 w-full rounded-xl border border-[#E8E0C9] bg-white px-3.5 text-sm text-[#0B1F17] outline-none transition focus:border-[#064E3B] focus:ring-4 focus:ring-[#064E3B]/10';
+  'block h-11 w-full rounded-xl border border-[#E2E7DC] bg-white px-3.5 text-sm text-[#0B1F17] outline-none transition focus:border-[#064E3B] focus:ring-4 focus:ring-[#064E3B]/10';
 const primary =
   'flex h-11 w-full items-center justify-center rounded-xl bg-[#064E3B] text-sm font-bold text-white transition hover:bg-[#053F30] disabled:cursor-not-allowed disabled:opacity-60';
 
@@ -173,7 +173,7 @@ function CodeBoxes({ value, onChange, onComplete }: { value: string; onChange: (
             put(0, e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6));
           }}
           className={`h-12 w-full min-w-0 rounded-xl border bg-white text-center text-lg font-bold outline-none focus:border-[#064E3B] focus:ring-4 focus:ring-[#064E3B]/10 ${
-            value[i] ? 'border-[#064E3B]' : 'border-[#E8E0C9]'
+            value[i] ? 'border-[#064E3B]' : 'border-[#E2E7DC]'
           }`}
         />
       ))}
@@ -233,7 +233,7 @@ export function AdminMfaForm({ setup = false }: { setup?: boolean }) {
   };
 
   if (loading) {
-    return <div className="h-40 animate-pulse rounded-2xl bg-[#F7F2E3]" aria-busy="true" />;
+    return <div className="h-40 animate-pulse rounded-2xl bg-[#F3F5EE]" aria-busy="true" />;
   }
 
   return (
@@ -245,7 +245,7 @@ export function AdminMfaForm({ setup = false }: { setup?: boolean }) {
       }}
     >
       {enrollment ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E8E0C9] bg-[#F7F2E3]/50 p-4">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-4">
           {enrollment.qrCode ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={enrollment.qrCode} alt="QR code" className="h-44 w-44 rounded-xl bg-white p-2" />

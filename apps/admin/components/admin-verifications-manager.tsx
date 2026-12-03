@@ -111,7 +111,7 @@ export function AdminVerificationsManager() {
               ))}
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#F7F2E3] pt-3">
+            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#F3F5EE] pt-3">
               <button
                 type="button"
                 onClick={() => void decide(c, 'approved')}
@@ -129,7 +129,7 @@ export function AdminVerificationsManager() {
               <button
                 type="button"
                 onClick={() => void decide(c, 'rejected')}
-                className="rounded-lg border border-[#E8E0C9] bg-[#F7F2E3] px-3 py-1 font-semibold text-[#0B1F17]"
+                className="rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-1 font-semibold text-[#0B1F17]"
               >
                 Rejeter
               </button>

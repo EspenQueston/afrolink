@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     fontWeight: '600'
   },
   driverBox: {
-    backgroundColor: '#F7F2E3',
+    backgroundColor: '#F3F5EE',
     borderWidth: 1,
     borderColor: designTokens.colors.neutral.border,
     borderRadius: designTokens.radii.md,

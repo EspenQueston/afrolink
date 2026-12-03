@@ -1,16 +1,59 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+  buildContentSecurityPolicy,
+  checkRateLimit,
+  clientIpFromHeaders,
+  createNonce,
+  createRateLimitStoreFromEnv,
+  findRateLimitRule,
+  rateLimitHeaders,
+  sentryOriginFromDsn,
+  WEB_RATE_LIMIT_RULES
+} from '@afrolink/config/security';
 import { parseViewMode, PATH_HEADER, resolveViewMode, VIEW_COOKIE, VIEW_HEADER } from './lib/device';
 
 const LOCALE_ROOT = /^\/(fr|en)\/?$/;
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+const IS_DEV = process.env.NODE_ENV !== 'production';
+const rateLimitStore = createRateLimitStoreFromEnv(process.env);
+
+const MEDIA_HOSTS = ['https://assets.mixkit.co'];
+
+async function handleApi(request: NextRequest): Promise<NextResponse> {
+  const rule = findRateLimitRule(WEB_RATE_LIMIT_RULES, request.method, request.nextUrl.pathname);
+  if (!rule) return NextResponse.next();
+  const result = await checkRateLimit(rateLimitStore, rule, clientIpFromHeaders(request.headers));
+  const headers = rateLimitHeaders(result);
+  if (!result.allowed) {
+    return NextResponse.json(
+      { error: 'RATE_LIMITED', code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' },
+      { status: 429, headers }
+    );
+  }
+  const response = NextResponse.next();
+  for (const [k, v] of Object.entries(headers)) response.headers.set(k, v);
+  return response;
+}
 
 /**
- * Mobile-first entry: phones opening /fr or /en land in the app experience (/fr/app);
- * desktops and tablets get the information website. ?view=site|app overrides and is
- * remembered in the afl_view cookie.
+ * Pages: per-request CSP nonce, then the mobile-first entry (phones opening /fr or /en
+ * land in the app experience, desktops get the information website; ?view=site|app
+ * overrides and is remembered in the afl_view cookie).
+ * API routes: per-IP, per-route rate limiting.
  */
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
+  if (pathname.startsWith('/api/')) return handleApi(request);
+
+  const nonce = createNonce();
+  const csp = buildContentSecurityPolicy({
+    nonce,
+    isDev: IS_DEV,
+    connectSrc: sentryOriginFromDsn(process.env.NEXT_PUBLIC_SENTRY_DSN),
+    imgSrc: MEDIA_HOSTS,
+    mediaSrc: MEDIA_HOSTS
+  });
+
   const queryView = parseViewMode(searchParams.get('view'));
   const view = resolveViewMode({
     userAgent: request.headers.get('user-agent'),
@@ -26,12 +69,15 @@ export function middleware(request: NextRequest) {
     target.searchParams.delete('view');
     response = NextResponse.redirect(target, 307);
   } else {
-    // Hand the decision to the layout (it cannot read ?view= itself).
+    // Hand the decision (and the nonce) to the layout: it cannot read ?view= itself.
     const forwarded = new Headers(request.headers);
     forwarded.set(VIEW_HEADER, view);
     forwarded.set(PATH_HEADER, pathname);
+    forwarded.set('x-nonce', nonce);
+    forwarded.set('Content-Security-Policy', csp);
     response = NextResponse.next({ request: { headers: forwarded } });
   }
+  response.headers.set('Content-Security-Policy', csp);
 
   if (queryView) {
     response.cookies.set(VIEW_COOKIE, queryView, {
@@ -44,6 +90,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Pages only: skip API routes, Next internals and files with an extension.
-  matcher: ['/((?!api|_next|.*\\..*).*)']
+  // Pages and API routes; skip Next internals and files with an extension.
+  matcher: ['/((?!_next/static|_next/image|.*\\..*).*)', '/api/:path*']
 };

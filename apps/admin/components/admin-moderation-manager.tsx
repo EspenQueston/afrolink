@@ -75,7 +75,7 @@ export function AdminModerationManager() {
                   <button
                     type="button"
                     onClick={() => void act('review', r.id, 'reject_review')}
-                    className="rounded-lg border border-[#E8E0C9] bg-white px-2.5 py-1 font-semibold text-[#0B1F17]"
+                    className="rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1 font-semibold text-[#0B1F17]"
                   >
                     Rejeter
                   </button>

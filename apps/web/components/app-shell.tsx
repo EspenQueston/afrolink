@@ -16,7 +16,7 @@ export function AppShell({ locale, children }: { locale: PublicLocale; children:
   const otherLocale = locale === 'fr' ? 'en' : 'fr';
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-[#F7F2E3] shadow-[0_0_0_1px_#E8E0C9]">
+    <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-[#F3F5EE] shadow-[0_0_0_1px_#E2E7DC]">
       <header className="sticky top-0 z-30 bg-[#064E3B] text-white">
         <div className="flex items-center justify-between gap-2 px-3 py-2.5">
           <Link href={appHomePath(locale)} className="flex items-center gap-2 text-base font-extrabold tracking-tight">

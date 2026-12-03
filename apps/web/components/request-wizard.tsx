@@ -254,7 +254,7 @@ export function RequestWizard({ locale }: { locale: SupportedLocale }) {
             className={`rounded-xl py-1.5 ${
               step >= s.n
                 ? 'bg-[#064E3B] text-white'
-                : 'bg-[#F7F2E3] text-slate-400'
+                : 'bg-[#F3F5EE] text-slate-400'
             }`}
           >
             {s.label}

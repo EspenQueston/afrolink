@@ -274,9 +274,11 @@ export async function supabaseChangePassword(
   currentPassword: string,
   newPassword: string
 ): Promise<AuthSessionState> {
-  // Re-check the current password before changing it.
-  const check = await anonClient().auth.signInWithPassword({ email, password: currentPassword });
+  // Re-check the current password before changing it, then revoke the temporary check session.
+  const checkClient = anonClient();
+  const check = await checkClient.auth.signInWithPassword({ email, password: currentPassword });
   if (check.error) throw mapAuthError(check.error);
+  await checkClient.auth.signOut({ scope: 'local' }).catch(() => undefined);
   return supabaseUpdatePassword(refreshToken, newPassword);
 }
 

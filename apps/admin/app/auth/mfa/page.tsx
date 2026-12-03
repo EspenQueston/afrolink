@@ -5,7 +5,7 @@ export default async function AdminMfaPage({ searchParams }: { searchParams: Pro
   const { setup } = await searchParams;
   const firstTime = setup === '1';
   return (
-    <section className="mx-auto w-full max-w-sm rounded-3xl border border-[#E8E0C9] bg-white p-7 shadow-[0_20px_50px_-30px_rgba(11,31,23,0.35)]">
+    <section className="mx-auto w-full max-w-sm rounded-3xl border border-[#E2E7DC] bg-white p-7 shadow-[0_20px_50px_-30px_rgba(11,31,23,0.35)]">
       <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-[#064E3B]/10 text-[#064E3B]">
         <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" aria-hidden>
           <path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />

@@ -64,7 +64,7 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
           void load();
         }}
         aria-label="Notifications"
-        className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8E0C9] bg-white text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B]"
+        className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E7DC] bg-white text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B]"
       >
         <Icon name="bell" className="h-4 w-4" />
         {unread > 0 ? (
@@ -75,8 +75,8 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
       </button>
 
       {open ? (
-        <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-[#E8E0C9] bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-[#F7F2E3] px-3 py-2 text-xs">
+        <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white shadow-lg">
+          <div className="flex items-center justify-between border-b border-[#F3F5EE] px-3 py-2 text-xs">
             <span className="font-bold text-[#0B1F17]">Notifications ({unread})</span>
             {unread > 0 ? (
               <button
@@ -88,7 +88,7 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
               </button>
             ) : null}
           </div>
-          <div className="max-h-56 divide-y divide-[#F7F2E3] overflow-y-auto text-xs">
+          <div className="max-h-56 divide-y divide-[#F3F5EE] overflow-y-auto text-xs">
             {items.length === 0 ? (
               <p className="p-4 text-center text-slate-500">
                 {locale === 'en' ? 'No alerts' : 'Aucune alerte'}

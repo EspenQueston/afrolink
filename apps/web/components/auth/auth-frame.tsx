@@ -41,7 +41,7 @@ export function AuthFrame({ locale, children }: { locale: PublicLocale; children
       </aside>
 
       <div className="flex items-start justify-center sm:items-center">
-        <div className="w-full max-w-[400px] rounded-[24px] bg-white p-6 shadow-[0_1px_0_#E8E0C9,0_20px_50px_-30px_rgba(11,31,23,0.35)] motion-safe:animate-[afl-rise_.45s_ease-out] sm:p-8 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <div className="w-full max-w-[400px] rounded-[24px] bg-white p-6 shadow-[0_1px_0_#E2E7DC,0_20px_50px_-30px_rgba(11,31,23,0.35)] motion-safe:animate-[afl-rise_.45s_ease-out] sm:p-8 lg:bg-transparent lg:p-0 lg:shadow-none">
           {children}
         </div>
       </div>

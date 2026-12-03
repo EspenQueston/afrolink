@@ -128,7 +128,7 @@ export default function MobileRequestsScreen() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: '#F7F2E3' }}
+    <ScrollView style={{ backgroundColor: '#F3F5EE' }}
       contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: 40 }]}>
       <Text style={styles.title}>{dict.requests.ctaTitle}</Text>
       <Text style={styles.notice}>{dict.requests.maxRecipientsNotice}</Text>
@@ -242,7 +242,7 @@ export default function MobileRequestsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 14, gap: 10, backgroundColor: '#F7F2E3', flexGrow: 1 },
+  container: { padding: 14, gap: 10, backgroundColor: '#F3F5EE', flexGrow: 1 },
   title: { fontSize: 18, fontWeight: '800', color: '#0B1F17' },
   notice: {
     fontSize: 12,
