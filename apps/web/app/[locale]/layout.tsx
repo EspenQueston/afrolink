@@ -2,11 +2,13 @@ import React from 'react';
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
 import { hydrateActor, SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@afrolink/auth';
+import { parseThemePreference, THEME_COOKIE_NAME, THEME_INIT_SCRIPT } from '@afrolink/config';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, PUBLIC_LOCALES, resolvePublicLocale } from '@afrolink/i18n';
 import type { ShellViewer } from '@/components/site-header';
 import { SiteShell } from '@/components/site-shell';
 import { SwRegistrar } from '@/components/sw-registrar';
+import { ThemeProvider } from '@/components/theme-provider';
 import { isLocaleHomePath, PATH_HEADER } from '@/lib/device';
 import '../globals.css';
 
@@ -15,7 +17,10 @@ export async function generateStaticParams() {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#064E3B',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#064E3B' },
+    { media: '(prefers-color-scheme: dark)', color: '#07140F' }
+  ],
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover'
@@ -45,9 +50,8 @@ export async function generateMetadata({
   };
 }
 
-async function resolveShellViewer(): Promise<ShellViewer | null> {
+async function resolveShellViewer(cookieStore: Awaited<ReturnType<typeof cookies>>): Promise<ShellViewer | null> {
   try {
-    const cookieStore = await cookies();
     const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!rawToken) return null;
     const verified = await verifySignedSessionCookie(rawToken);
@@ -80,7 +84,7 @@ async function resolveShellViewer(): Promise<ShellViewer | null> {
 
 /**
  * Unified responsive web layout: phone, tablet, and desktop render the exact same
- * AfroLink SiteShell with server-verified authentication controls and full navigation.
+ * AfroLink SiteShell with server-verified authentication controls and Dark / Light / System mode.
  */
 export default async function LocaleLayout({
   children,
@@ -91,21 +95,38 @@ export default async function LocaleLayout({
 }) {
   const { locale: rawLocale } = await params;
   const locale = resolvePublicLocale(rawLocale);
-  const [headerStore, viewer] = await Promise.all([headers(), resolveShellViewer()]);
+  const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
+  const viewer = await resolveShellViewer(cookieStore);
+  const themePref = parseThemePreference(cookieStore.get(THEME_COOKIE_NAME)?.value);
+  const nonce = headerStore.get('x-nonce') ?? undefined;
   const adminUrl = (process.env.NEXT_PUBLIC_ADMIN_URL ?? 'http://localhost:3101').replace(/\/+$/, '');
 
   return (
-    <html lang={locale}>
-      <body className="min-h-screen bg-white antialiased text-[#0B1F17]" data-view="unified">
-        <SwRegistrar />
-        <SiteShell
-          locale={locale}
-          viewer={viewer}
-          adminUrl={adminUrl}
-          fullBleed={isLocaleHomePath(headerStore.get(PATH_HEADER))}
-        >
-          {children}
-        </SiteShell>
+    <html
+      lang={locale}
+      className={themePref === 'dark' ? 'dark' : undefined}
+      data-theme={themePref === 'dark' ? 'dark' : themePref === 'light' ? 'light' : undefined}
+      data-theme-pref={themePref}
+      suppressHydrationWarning
+    >
+      <head>
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body
+        className="min-h-screen bg-white text-[#0B1F17] antialiased dark:bg-[#07140F] dark:text-[#F3F6F1]"
+        data-view="unified"
+      >
+        <ThemeProvider initialPreference={themePref}>
+          <SwRegistrar />
+          <SiteShell
+            locale={locale}
+            viewer={viewer}
+            adminUrl={adminUrl}
+            fullBleed={isLocaleHomePath(headerStore.get(PATH_HEADER))}
+          >
+            {children}
+          </SiteShell>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -85,6 +85,35 @@ export const designTokens = {
   touchTargetMinPx: 44
 } as const;
 
+export const darkDesignTokens = {
+  colors: {
+    brand: {
+      primary: '#10B981',
+      primarySurface: emerald,
+      primaryLight: '#34D399',
+      accent: '#F59E0B',
+      accentBright: '#FBBF24',
+      accentSoft: 'rgba(245, 158, 11, 0.16)'
+    },
+    neutral: {
+      bg: '#07140F',
+      subtle: '#0D1F18',
+      surface: '#12271F',
+      surfaceElevated: '#173228',
+      border: '#223D32',
+      textPrimary: '#F3F6F1',
+      textSecondary: '#C2D1C9',
+      textMuted: '#8FA49A'
+    },
+    status: {
+      success: '#34D399',
+      warning: '#FBBF24',
+      danger: '#F87171',
+      info: '#34D399'
+    }
+  }
+} as const;
+
 export type TrustVisualKey = keyof typeof designTokens.colors.trust;
 
 /**

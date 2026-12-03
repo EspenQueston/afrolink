@@ -1,6 +1,11 @@
+import { useColorScheme } from 'react-native';
+import { resolveThemePreference, type ResolvedTheme, type ThemePreference } from '@afrolink/config';
+import { useMobileUiStore } from './store/ui-store';
+
 /**
- * AfroLink mobile theme. Five brand colours only (+ functional red for errors):
- * Forest Emerald, Saffron Gold, Forest Ink, White, Sage Sand. Everything else is a tint of these.
+ * AfroLink mobile theme (Light + Dark Forest Night + System auto-sync).
+ * Five brand colours only (+ functional red for errors):
+ * Forest Emerald, Saffron Gold, Forest Ink, White / Forest Night, Sage Sand / Pine Slate.
  */
 export const colors = {
   emerald: '#064E3B',
@@ -19,6 +24,50 @@ export const colors = {
   goldSoft: 'rgba(245,158,11,0.14)',
   alert: '#B91C1C'
 } as const;
+
+export const darkColors = {
+  emerald: '#10B981',
+  emeraldDeep: '#064E3B',
+  emeraldIcon: '#064E3B',
+  gold: '#F59E0B',
+  goldText: '#FBBF24',
+  ink: '#F3F6F1',
+  white: '#12271F',
+  sand: '#07140F',
+  line: '#223D32',
+  textSecondary: '#C2D1C9',
+  textMuted: '#8FA49A',
+  placeholder: '#7C9489',
+  emeraldSoft: 'rgba(16,185,129,0.16)',
+  goldSoft: 'rgba(245,158,11,0.18)',
+  alert: '#F87171'
+} as const;
+
+export type ThemeColors = {
+  [K in keyof typeof colors]: string;
+};
+
+export function useAppTheme(): {
+  preference: ThemePreference;
+  resolved: ResolvedTheme;
+  isDark: boolean;
+  colors: ThemeColors;
+  setPreference: (pref: ThemePreference) => void;
+} {
+  const systemScheme = useColorScheme();
+  const preference = useMobileUiStore((s) => s.themePreference);
+  const setPreference = useMobileUiStore((s) => s.setThemePreference);
+  const resolved = resolveThemePreference(preference, systemScheme === 'dark');
+  const isDark = resolved === 'dark';
+
+  return {
+    preference,
+    resolved,
+    isDark,
+    colors: isDark ? darkColors : colors,
+    setPreference
+  };
+}
 
 export const radius = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const;
 

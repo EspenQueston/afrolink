@@ -3,11 +3,12 @@ import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View 
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ThemePreference } from '@afrolink/config';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
 import { loadProfile, signOut, WEB_BASE_URL } from '../../src/services/auth';
 import { useMobileUiStore } from '../../src/store/ui-store';
-import { colors, radius, shadow } from '../../src/theme';
+import { colors, radius, shadow, useAppTheme } from '../../src/theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -34,6 +35,7 @@ export default function MeScreen() {
   const email = useMobileUiStore((s) => s.userEmail);
   const name = useMobileUiStore((s) => s.displayName);
   const phone = useMobileUiStore((s) => s.phoneE164);
+  const { preference: themePref, setPreference: setThemePref, colors: themeColors } = useAppTheme();
   const t = getAppDictionary(locale).me;
   const [counts, setCounts] = useState<Counts>(EMPTY);
   const [refreshing, setRefreshing] = useState(false);
@@ -87,8 +89,14 @@ export default function MeScreen() {
     { key: 'legal', icon: 'lock-closed-outline', onPress: () => void Linking.openURL(`${WEB_BASE_URL}/${locale}/legal/privacy`) }
   ];
 
+  const themeOptions: Array<{ id: ThemePreference; label: string; icon: IconName }> = [
+    { id: 'light', label: locale === 'en' ? 'Light' : 'Clair', icon: 'sunny-outline' },
+    { id: 'system', label: locale === 'en' ? 'System' : 'Système', icon: 'phone-portrait-outline' },
+    { id: 'dark', label: locale === 'en' ? 'Dark' : 'Sombre', icon: 'moon-outline' }
+  ];
+
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: themeColors.sand }]}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={colors.white} />}
@@ -194,14 +202,53 @@ export default function MeScreen() {
           </View>
         </View>
 
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: themeColors.white }]}>
+          <View style={styles.cardHead}>
+            <Text style={[styles.cardTitle, { color: themeColors.ink }]}>
+              {locale === 'en' ? 'Appearance' : 'Apparence'}
+            </Text>
+          </View>
+          <View style={[styles.themeRow, { backgroundColor: themeColors.sand }]}>
+            {themeOptions.map((opt) => {
+              const active = themePref === opt.id;
+              return (
+                <Pressable
+                  key={opt.id}
+                  onPress={() => setThemePref(opt.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  style={[
+                    styles.themeBtn,
+                    active && { backgroundColor: colors.emerald }
+                  ]}
+                >
+                  <Ionicons
+                    name={opt.icon}
+                    size={16}
+                    color={active ? '#FFFFFF' : themeColors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.themeBtnText,
+                      { color: active ? '#FFFFFF' : themeColors.textSecondary }
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: themeColors.white }]}>
           <View style={styles.row}>
             {tools.map((tool) => (
               <Pressable key={tool.key} onPress={tool.onPress} style={styles.cell}>
-                <View style={styles.toolIcon}>
-                  <Ionicons name={tool.icon} size={22} color={colors.emerald} />
+                <View style={[styles.toolIcon, { backgroundColor: themeColors.emeraldSoft }]}>
+                  <Ionicons name={tool.icon} size={22} color={themeColors.emerald} />
                 </View>
-                <Text style={styles.cellText} numberOfLines={1}>
+                <Text style={[styles.cellText, { color: themeColors.textSecondary }]} numberOfLines={1}>
                   {t.tools[tool.key]}
                 </Text>
               </Pressable>
@@ -305,6 +352,17 @@ const styles = StyleSheet.create({
   },
   dotBadgeText: { fontSize: 10, fontWeight: '900', color: colors.ink },
   toolIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.emeraldSoft, alignItems: 'center', justifyContent: 'center' },
+  themeRow: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: radius.md },
+  themeBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: radius.sm
+  },
+  themeBtnText: { fontSize: 12, fontWeight: '700' },
   signOut: { alignSelf: 'center', marginTop: 22, padding: 10 },
   signOutText: { color: colors.alert, fontWeight: '800', fontSize: 15 }
 });

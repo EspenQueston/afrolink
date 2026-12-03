@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { getAppDictionary } from '../../src/i18n';
 import { useMobileUiStore } from '../../src/store/ui-store';
-import { colors, shadow } from '../../src/theme';
+import { colors, shadow, useAppTheme } from '../../src/theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -24,11 +24,21 @@ const VISIBLE = ['home', 'guides', 'requests', 'saved', 'me'];
 function AfroLinkTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
+  const { colors: themeColors } = useAppTheme();
   const t = getAppDictionary(locale).tabs;
   const labels: Record<string, string> = { home: t.home, guides: t.guides, requests: t.quote, saved: t.saved, me: t.me };
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+    <View
+      style={[
+        styles.bar,
+        {
+          backgroundColor: themeColors.white,
+          borderTopColor: themeColors.line,
+          paddingBottom: Math.max(insets.bottom, 8)
+        }
+      ]}
+    >
       {state.routes
         .filter((r) => VISIBLE.includes(r.name))
         .sort((a, b) => VISIBLE.indexOf(a.name) - VISIBLE.indexOf(b.name))
@@ -42,10 +52,26 @@ function AfroLinkTabBar({ state, navigation }: BottomTabBarProps) {
           if (route.name === 'requests') {
             return (
               <Pressable key={route.key} onPress={onPress} style={styles.item} accessibilityRole="button" accessibilityLabel={labels[route.name]}>
-                <View style={[styles.centre, shadow.float, focused && { backgroundColor: colors.emeraldDeep }]}>
-                  <Ionicons name="add" size={28} color={colors.white} />
+                <View
+                  style={[
+                    styles.centre,
+                    shadow.float,
+                    { borderColor: themeColors.white },
+                    focused && { backgroundColor: colors.emeraldDeep }
+                  ]}
+                >
+                  <Ionicons name="add" size={28} color="#FFFFFF" />
                 </View>
-                <Text style={[styles.label, styles.centreLabel, focused && styles.labelActive]}>{labels[route.name]}</Text>
+                <Text
+                  style={[
+                    styles.label,
+                    styles.centreLabel,
+                    { color: focused ? themeColors.emerald : themeColors.textMuted },
+                    focused && styles.labelActive
+                  ]}
+                >
+                  {labels[route.name]}
+                </Text>
               </Pressable>
             );
           }
@@ -58,8 +84,16 @@ function AfroLinkTabBar({ state, navigation }: BottomTabBarProps) {
               accessibilityState={{ selected: focused }}
               accessibilityLabel={labels[route.name]}
             >
-              <Ionicons name={focused ? active : inactive} size={24} color={focused ? colors.emerald : colors.textMuted} />
-              <Text style={[styles.label, focused && styles.labelActive]}>{labels[route.name]}</Text>
+              <Ionicons name={focused ? active : inactive} size={24} color={focused ? themeColors.emerald : themeColors.textMuted} />
+              <Text
+                style={[
+                  styles.label,
+                  { color: focused ? themeColors.emerald : themeColors.textMuted },
+                  focused && styles.labelActive
+                ]}
+              >
+                {labels[route.name]}
+              </Text>
             </Pressable>
           );
         })}

@@ -4,16 +4,120 @@
 
 :root {
   --afro-emerald: #064e3b;
-  --afro-gold: #d97706;
+  --afro-emerald-bright: #047857;
+  --afro-gold: #f59e0b;
   --afro-surface: #ffffff;
-  --afro-canvas: #FFFFFF;
-  --afro-ink: #0B1F17;
+  --afro-canvas: #ffffff;
+  --afro-subtle: #f3f5ee;
+  --afro-border: #e2e7dc;
+  --afro-ink: #0b1f17;
+  --afro-ink-secondary: #4b5b53;
+  --afro-ink-muted: #5f6e66;
+  color-scheme: light;
+}
+
+html.dark {
+  --afro-emerald: #10b981;
+  --afro-emerald-bright: #34d399;
+  --afro-gold: #f59e0b;
+  --afro-surface: #12271f;
+  --afro-canvas: #07140f;
+  --afro-subtle: #0d1f18;
+  --afro-border: #223d32;
+  --afro-ink: #f3f6f1;
+  --afro-ink-secondary: #c2d1c9;
+  --afro-ink-muted: #8fa49a;
+  color-scheme: dark;
 }
 
 body {
   background-color: var(--afro-canvas);
   color: var(--afro-ink);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* Automatic AfroLink Forest-Night dark-mode harmonization for pages & shared UI
+   that don't override with explicit dark:* utilities. QR codes use .afl-keep-light. */
+html.dark .bg-white:not([class*="dark:bg-"]):not(.afl-keep-light) {
+  background-color: #12271f;
+}
+html.dark .bg-white\/95:not([class*="dark:bg-"]):not(.afl-keep-light) {
+  background-color: rgba(11, 29, 22, 0.95);
+}
+html.dark .bg-white\/90:not([class*="dark:bg-"]):not(.afl-keep-light) {
+  background-color: rgba(18, 39, 31, 0.92);
+}
+html.dark .bg-\[\#F3F5EE\]:not([class*="dark:bg-"]),
+html.dark .bg-\[\#F3F5EE\]\/90:not([class*="dark:bg-"]),
+html.dark .bg-\[\#F5F6F4\]:not([class*="dark:bg-"]),
+html.dark .bg-slate-50:not([class*="dark:bg-"]),
+html.dark .bg-slate-100:not([class*="dark:bg-"]) {
+  background-color: #0d1f18;
+}
+html.dark .bg-\[\#ECFDF5\]:not([class*="dark:bg-"]),
+html.dark .bg-\[\#ECFDF5\]\/60:not([class*="dark:bg-"]),
+html.dark .bg-emerald-50:not([class*="dark:bg-"]) {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+html.dark .bg-\[\#FFFBEB\]:not([class*="dark:bg-"]),
+html.dark .bg-amber-50:not([class*="dark:bg-"]) {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+html.dark .from-\[\#ECFDF5\]:not([class*="dark:from-"]) {
+  --tw-gradient-from: #092118 var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(9 33 24 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+html.dark .to-\[\#F3F5EE\]:not([class*="dark:to-"]) {
+  --tw-gradient-to: #07140f var(--tw-gradient-to-position);
+}
+
+html.dark .border-\[\#E2E7DC\]:not([class*="dark:border-"]),
+html.dark .border-\[\#CBD5D1\]:not([class*="dark:border-"]),
+html.dark .border-slate-200:not([class*="dark:border-"]),
+html.dark .border-slate-300:not([class*="dark:border-"]) {
+  border-color: #223d32;
+}
+html.dark .divide-\[\#E2E7DC\] > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-\[\#F3F5EE\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #223d32;
+}
+html.dark .ring-\[\#E2E7DC\] {
+  --tw-ring-color: #223d32;
+}
+
+html.dark .text-\[\#0B1F17\]:not([class*="dark:text-"]):not(.bg-\[\#F59E0B\]):not(.bg-\[\#FBBF24\]):not(.afl-keep-light),
+html.dark .text-slate-900:not([class*="dark:text-"]),
+html.dark .text-slate-800:not([class*="dark:text-"]) {
+  color: #f3f6f1;
+}
+html.dark .text-slate-700:not([class*="dark:text-"]),
+html.dark .text-\[\#34443C\]:not([class*="dark:text-"]),
+html.dark .text-\[\#4B5B53\]:not([class*="dark:text-"]) {
+  color: #c2d1c9;
+}
+html.dark .text-slate-600:not([class*="dark:text-"]),
+html.dark .text-slate-500:not([class*="dark:text-"]),
+html.dark .text-\[\#5F6E66\]:not([class*="dark:text-"]) {
+  color: #8fa49a;
+}
+html.dark .text-\[\#064E3B\]:not([class*="dark:text-"]),
+html.dark .text-\[\#047857\]:not([class*="dark:text-"]) {
+  color: #34d399;
+}
+
+/* Native form controls in dark mode */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark textarea,
+html.dark select {
+  background-color: #0d1f18;
+  color: #f3f6f1;
+  border-color: #28483b;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #7c9489;
 }
 
 .no-scrollbar::-webkit-scrollbar {

@@ -35,7 +35,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label={locale === 'en' ? 'Mobile quick navigation' : 'Navigation rapide mobile'}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E7DC] bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E7DC] bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-md dark:border-[#223D32] dark:bg-[#0B1D16]/95 md:hidden"
     >
       <ul className="mx-auto grid max-w-xl grid-cols-5 gap-1">
         {tabs.map((tab) => {
@@ -53,8 +53,8 @@ export function MobileBottomNav({
                   tab.accent
                     ? 'bg-[#064E3B] text-[#F59E0B]'
                     : active
-                      ? 'bg-[#ECFDF5] text-[#064E3B]'
-                      : 'text-[#5F6E66] hover:text-[#0B1F17]'
+                      ? 'bg-[#ECFDF5] text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#34D399]'
+                      : 'text-[#5F6E66] hover:text-[#0B1F17] dark:text-[#8FA49A] dark:hover:text-[#F3F6F1]'
                 }`}
               >
                 <Icon name={tab.icon} className="h-4 w-4" />

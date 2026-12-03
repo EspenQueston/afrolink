@@ -2,6 +2,7 @@ import type { Config } from 'tailwindcss';
 import { brandSlateScale } from '../../packages/config/src/tokens';
 
 const config: Config = {
+  darkMode: 'class',
   content: [
     './app/**/*.{ts,tsx}',
     './components/**/*.{ts,tsx}',

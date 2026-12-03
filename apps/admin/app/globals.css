@@ -2,8 +2,93 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --afro-emerald: #064e3b;
+  --afro-gold: #f59e0b;
+  --afro-canvas: #f3f5ee;
+  --afro-surface: #ffffff;
+  --afro-border: #e2e7dc;
+  --afro-ink: #0b1f17;
+  --afro-muted: #5f6e66;
+  color-scheme: light;
+}
+
+html.dark {
+  --afro-emerald: #10b981;
+  --afro-gold: #f59e0b;
+  --afro-canvas: #07140f;
+  --afro-surface: #12271f;
+  --afro-border: #223d32;
+  --afro-ink: #f3f6f1;
+  --afro-muted: #8fa49a;
+  color-scheme: dark;
+}
+
 body {
-  background-color: #FFFFFF;
-  color: #0B1F17;
+  background-color: var(--afro-canvas);
+  color: var(--afro-ink);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* Back-Office Forest-Night dark harmonization */
+html.dark .bg-white:not([class*="dark:bg-"]):not(.afl-keep-light) {
+  background-color: #12271f;
+}
+html.dark .bg-\[\#F3F5EE\]:not([class*="dark:bg-"]),
+html.dark .bg-slate-50:not([class*="dark:bg-"]),
+html.dark .bg-slate-100:not([class*="dark:bg-"]) {
+  background-color: #0d1f18;
+}
+html.dark .bg-emerald-50:not([class*="dark:bg-"]),
+html.dark .bg-\[\#ECFDF5\]:not([class*="dark:bg-"]) {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+html.dark .bg-amber-50:not([class*="dark:bg-"]) {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+html.dark .bg-red-50:not([class*="dark:bg-"]) {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+html.dark .border-\[\#E2E7DC\]:not([class*="dark:border-"]),
+html.dark .border-slate-200:not([class*="dark:border-"]),
+html.dark .border-slate-300:not([class*="dark:border-"]) {
+  border-color: #223d32;
+}
+html.dark .text-\[\#0B1F17\]:not([class*="dark:text-"]):not(.bg-\[\#F59E0B\]):not(.afl-keep-light),
+html.dark .text-slate-900:not([class*="dark:text-"]),
+html.dark .text-slate-800:not([class*="dark:text-"]) {
+  color: #f3f6f1;
+}
+html.dark .text-slate-700:not([class*="dark:text-"]),
+html.dark .text-slate-600:not([class*="dark:text-"]) {
+  color: #c2d1c9;
+}
+html.dark .text-slate-500:not([class*="dark:text-"]),
+html.dark .text-\[\#5F6E66\]:not([class*="dark:text-"]) {
+  color: #8fa49a;
+}
+html.dark .text-\[\#064E3B\]:not([class*="dark:text-"]),
+html.dark .text-emerald-800:not([class*="dark:text-"]),
+html.dark .text-emerald-700:not([class*="dark:text-"]) {
+  color: #34d399;
+}
+html.dark .text-amber-800:not([class*="dark:text-"]),
+html.dark .text-amber-900:not([class*="dark:text-"]) {
+  color: #fbbf24;
+}
+html.dark .text-red-700:not([class*="dark:text-"]),
+html.dark .text-red-800:not([class*="dark:text-"]) {
+  color: #fca5a5;
+}
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark textarea,
+html.dark select {
+  background-color: #0d1f18;
+  color: #f3f6f1;
+  border-color: #28483b;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #7c9489;
 }

@@ -15,7 +15,7 @@ const config: ExpoConfig = {
   scheme: 'afrolink',
   version: '0.2.0',
   orientation: 'portrait',
-  userInterfaceStyle: 'light',
+  userInterfaceStyle: 'automatic',
   icon: './assets/icon.png',
   splash: {
     image: './assets/splash.png',

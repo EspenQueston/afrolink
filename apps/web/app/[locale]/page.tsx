@@ -71,7 +71,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
       }`}
     >
       <div
-        className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-white p-1"
+        className="afl-keep-light h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-white p-1"
         role="img"
         aria-label={m.hero.scanToInstall}
         dangerouslySetInnerHTML={{ __html: qrSvg }}

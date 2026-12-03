@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getDictionary, getMarketingDictionary, type PublicLocale } from '@afrolink/i18n';
 import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { SiteHeader, type ShellViewer } from '@/components/site-header';
+import { ThemeSwitcher } from '@/components/theme-switcher';
 import { appHomePath, downloadPath } from '@/lib/app-links';
 
 /**
@@ -29,10 +30,10 @@ export function SiteShell({
   const home = `/${locale}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-white dark:bg-[#07140F]">
       <SiteHeader locale={locale} viewer={viewer} adminUrl={adminUrl} />
 
-      <main className="flex-1 bg-[#F3F5EE]">
+      <main className="flex-1 bg-[#F3F5EE] dark:bg-[#07140F]">
         {fullBleed ? (
           children
         ) : (
@@ -40,7 +41,7 @@ export function SiteShell({
         )}
       </main>
 
-      <footer className="border-t border-[#E2E7DC] bg-[#0B1F17] pb-20 text-slate-300 md:pb-0">
+      <footer className="border-t border-[#E2E7DC] bg-[#0B1F17] pb-20 text-slate-300 dark:border-[#223D32] dark:bg-[#040D0A] md:pb-0">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-4">
           <div className="md:col-span-1">
             <p className="text-base font-extrabold text-white">{dict.common.appName}</p>
@@ -135,13 +136,16 @@ export function SiteShell({
           </div>
         </div>
         <div className="border-t border-white/10">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-slate-500 sm:px-6">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-slate-400 sm:px-6">
             <span>
               © {new Date().getFullYear()} AfroLink · Guangzhou &amp; Foshan. {m.footer.rights}
             </span>
-            <Link href={appHomePath(locale)} className="hover:text-white">
-              {m.nav.openWebApp}
-            </Link>
+            <div className="flex items-center gap-3">
+              <ThemeSwitcher locale={locale} variant="labeled" tone="darkFooter" />
+              <Link href={appHomePath(locale)} className="hover:text-white">
+                {m.nav.openWebApp}
+              </Link>
+            </div>
           </div>
         </div>
       </footer>
