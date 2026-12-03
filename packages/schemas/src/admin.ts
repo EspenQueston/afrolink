@@ -253,12 +253,32 @@ export const adminGuidePatchSchema = z.object({
 });
 export type AdminGuidePatchInput = z.infer<typeof adminGuidePatchSchema>;
 
-export const adminRoleGrantSchema = z.object({
-  userId: z.string().uuid(),
-  roleKey: staffRoleKeySchema,
-  action: z.enum(['grant', 'revoke']).default('grant'),
-  expiresAt: z.string().datetime().nullable().optional()
-});
+export const adminRoleGrantSchema = z
+  .object({
+    userId: z.string().uuid(),
+    roleKey: staffRoleKeySchema.optional(),
+    action: z.enum(['grant', 'revoke', 'offboard']).default('grant'),
+    expiresAt: z.string().datetime().nullable().optional()
+  })
+  .superRefine((val, ctx) => {
+    if (val.action !== 'offboard' && !val.roleKey) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['roleKey'],
+        message: 'roleKey is required for grant and revoke actions.'
+      });
+    }
+    if (val.action === 'grant' && val.expiresAt) {
+      const ts = Date.parse(val.expiresAt);
+      if (!Number.isFinite(ts) || ts <= Date.now()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['expiresAt'],
+          message: 'expiresAt must be a future ISO timestamp.'
+        });
+      }
+    }
+  });
 
 export const analyticsEventInputSchema = z.object({
   name: z.enum([

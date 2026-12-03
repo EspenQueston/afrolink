@@ -311,6 +311,99 @@ describe('F23: Admin KYB Verification, Moderation, Guides CMS, Audit Logs & Role
       expect(auditPage.items.some((entry) => entry.resourceId === targetUserId)).toBe(true);
       assertNoAdminSecretLeakage(auditPage);
     });
+
+    it('enforces Last-Admin protection, temporary expiresAt role grants, and atomic staff offboarding', async () => {
+      const adminClient = createE2EClient();
+      const adminSession = await signInAsAdmin(
+        adminClient,
+        { email: 'f23-last-admin@afrolink.test' },
+        { role: 'admin' }
+      );
+      const primaryAdminId = adminSession.actor!.userId;
+
+      // 1. Grant temporary verifier role with future expiresAt
+      const staffUserId = crypto.randomUUID();
+      const futureExpiry = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
+      const grantRes = await adminClient.adminRequest('POST', '/api/admin/roles', {
+        body: {
+          userId: staffUserId,
+          roleKey: 'verifier',
+          action: 'grant',
+          expiresAt: futureExpiry
+        },
+        idempotencyKey: uniqueIdempotencyKey('f23-temp-grant')
+      });
+      const grantBody = expectJsonStatus<{ expiresAt: string | null; staffRoles: string[] }>(
+        grantRes,
+        200
+      );
+      expect(grantBody.staffRoles).toContain('verifier');
+      expect(grantBody.expiresAt).toBe(futureExpiry);
+
+      // 2. Offboard departing staff member: revokes all roles + blocks account + audits
+      const offboardRes = await adminClient.adminRequest('POST', '/api/admin/roles', {
+        body: { userId: staffUserId, action: 'offboard' },
+        idempotencyKey: uniqueIdempotencyKey('f23-offboard-staff')
+      });
+      const offboardBody = expectJsonStatus<{
+        isBlocked: boolean;
+        revokedRoles: string[];
+        staffRoles: string[];
+      }>(offboardRes, 200);
+      expect(offboardBody.isBlocked).toBe(true);
+      expect(offboardBody.revokedRoles).toContain('verifier');
+      expect(offboardBody.staffRoles).toEqual([]);
+
+      // 3. Last-Admin Protection: cannot revoke or offboard the sole active admin
+      const rolesList = expectJsonStatus<{
+        items: Array<{ userId: string; isBlocked: boolean; roles: Array<{ roleKey: string }> }>;
+      }>(await adminClient.adminRequest('GET', '/api/admin/roles'), 200);
+      const otherAdmins = rolesList.items.filter(
+        (m) =>
+          m.userId !== primaryAdminId &&
+          !m.isBlocked &&
+          m.roles.some((r) => r.roleKey === 'admin')
+      );
+      // Revoke any pre-existing test admins from earlier tests in this file so primaryAdminId is sole admin
+      for (const other of otherAdmins) {
+        expectJsonStatus(
+          await adminClient.adminRequest('POST', '/api/admin/roles', {
+            body: { userId: other.userId, roleKey: 'admin', action: 'revoke' },
+            idempotencyKey: uniqueIdempotencyKey('f23-clean-admin')
+          }),
+          200
+        );
+      }
+
+      const selfRevokeRes = await adminClient.adminRequest('POST', '/api/admin/roles', {
+        body: { userId: primaryAdminId, roleKey: 'admin', action: 'revoke' },
+        idempotencyKey: uniqueIdempotencyKey('f23-last-admin-revoke')
+      });
+      expect(selfRevokeRes.status).toBe(409);
+
+      const selfOffboardRes = await adminClient.adminRequest('POST', '/api/admin/roles', {
+        body: { userId: primaryAdminId, action: 'offboard' },
+        idempotencyKey: uniqueIdempotencyKey('f23-last-admin-offboard')
+      });
+      expect(selfOffboardRes.status).toBe(409);
+
+      // 4. Once a 2nd (break-glass) admin exists, revoking the 1st admin succeeds
+      const backupAdminId = crypto.randomUUID();
+      expectJsonStatus(
+        await adminClient.adminRequest('POST', '/api/admin/roles', {
+          body: { userId: backupAdminId, roleKey: 'admin', action: 'grant' },
+          idempotencyKey: uniqueIdempotencyKey('f23-backup-admin')
+        }),
+        200
+      );
+      expectJsonStatus(
+        await adminClient.adminRequest('POST', '/api/admin/roles', {
+          body: { userId: primaryAdminId, roleKey: 'admin', action: 'revoke' },
+          idempotencyKey: uniqueIdempotencyKey('f23-revoke-after-backup')
+        }),
+        200
+      );
+    });
   });
 
   describe('Tier 2 — Signed URL TTL & Auth Guard, Role Boundaries, Validation & Idempotency', () => {

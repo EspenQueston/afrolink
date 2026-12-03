@@ -255,6 +255,7 @@ export interface MemoryDatabaseState {
   profiles: Map<string, StoredProfile>;
   deletedUserIds: Set<string>;
   staffRolesByUser: Map<string, Set<StaffRoleKey>>;
+  staffRoleExpirations: Map<string, string | null>; // `${userId}:${roleKey}` -> ISO expiresAt | null
   userConsents: Map<string, StoredUserConsent[]>;
   favorites: Map<string, StoredFavorite>; // `${userId}:${listingId}`
   trips: Map<string, SourcingTripInternal>;
@@ -309,6 +310,7 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
     profiles: new Map(),
     deletedUserIds: new Set(),
     staffRolesByUser: new Map(),
+    staffRoleExpirations: new Map(),
     userConsents: new Map(),
     favorites: new Map(),
     trips: new Map(),
@@ -414,6 +416,7 @@ function createFreshMemoryState(): MemoryDatabaseState {
     profiles: new Map(),
     deletedUserIds: new Set(),
     staffRolesByUser: new Map(),
+    staffRoleExpirations: new Map(),
     userConsents: new Map(),
     favorites: new Map(),
     trips: new Map(),

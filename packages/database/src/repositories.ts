@@ -2976,17 +2976,140 @@ export function createRepositories(ctx: RepositoryContext) {
 
     recordAudit: recordAuditEntry,
 
+    listStaffRoles() {
+      requireStaff(store, ctx.actor, 'admin:manage_roles');
+      const nowIso = new Date().toISOString();
+      const items: Array<{
+        userId: string;
+        email: string | null;
+        displayName: string | null;
+        isBlocked: boolean;
+        roles: Array<{ roleKey: StaffRoleKey; expiresAt: string | null; active: boolean }>;
+      }> = [];
+      for (const [uid, roles] of store.staffRolesByUser.entries()) {
+        const profile = store.profiles.get(uid);
+        const roleItems = Array.from(roles).map((rk) => {
+          const exp = store.staffRoleExpirations?.get(`${uid}:${rk}`) ?? null;
+          return { roleKey: rk, expiresAt: exp, active: !exp || exp > nowIso };
+        });
+        items.push({
+          userId: uid,
+          email: profile?.email ?? null,
+          displayName: profile?.displayName ?? null,
+          isBlocked: Boolean(profile?.isBlocked) || store.deletedUserIds.has(uid),
+          roles: roleItems
+        });
+      }
+      return { items };
+    },
+
     adminManageRole(input: {
       userId: string;
-      roleKey: StaffRoleKey;
-      action: 'grant' | 'revoke';
+      roleKey?: StaffRoleKey;
+      action: 'grant' | 'revoke' | 'offboard';
+      expiresAt?: string | null;
     }) {
       const actor = requireStaff(store, ctx.actor, 'admin:manage_roles');
+      const nowIso = new Date().toISOString();
+
+      // Ensure the acting admin is tracked in the role directory so Last-Admin counting is accurate.
+      if (actor.staffRoles.includes('admin')) {
+        const actorSet = store.staffRolesByUser.get(actor.userId) ?? new Set<StaffRoleKey>();
+        actorSet.add('admin');
+        store.staffRolesByUser.set(actor.userId, actorSet);
+      }
+
+      const countActiveAdminsExcluding = (excludedUserId: string): number => {
+        let count = 0;
+        for (const [uid, roles] of store.staffRolesByUser.entries()) {
+          if (uid === excludedUserId || !roles.has('admin')) continue;
+          const profile = store.profiles.get(uid);
+          if (profile?.isBlocked || store.deletedUserIds.has(uid)) continue;
+          const exp = store.staffRoleExpirations?.get(`${uid}:admin`) ?? null;
+          if (exp && exp <= nowIso) continue;
+          count += 1;
+        }
+        return count;
+      };
+
       const set = store.staffRolesByUser.get(input.userId) ?? new Set<StaffRoleKey>();
+
+      if (input.action === 'offboard') {
+        if (set.has('admin') && countActiveAdminsExcluding(input.userId) === 0) {
+          throw new DomainError(
+            'CONFLICT',
+            409,
+            'Cannot offboard or block the last active administrator.',
+            { code: 'LAST_ADMIN_PROTECTED' }
+          );
+        }
+        const revokedRoles = Array.from(set);
+        for (const rk of revokedRoles) {
+          store.staffRoleExpirations?.delete(`${input.userId}:${rk}`);
+        }
+        set.clear();
+        store.staffRolesByUser.set(input.userId, set);
+
+        const existing = store.profiles.get(input.userId);
+        const ts = new Date().toISOString();
+        if (existing) {
+          existing.isBlocked = true;
+          existing.updatedAt = ts;
+        } else {
+          store.profiles.set(input.userId, {
+            id: input.userId,
+            email: '',
+            displayName: 'Offboarded Staff',
+            preferredLocale: 'fr',
+            countryCode: null,
+            phoneE164: null,
+            preferredChannel: 'whatsapp',
+            notificationPreferences: {
+              transactional: false,
+              request_updates: false,
+              sponsored_campaigns: false
+            },
+            isBlocked: true,
+            deletionRequestedAt: null,
+            createdAt: ts,
+            updatedAt: ts
+          });
+        }
+
+        recordAuditEntry({
+          actorId: actor.userId,
+          actorRole: 'admin',
+          action: 'rbac.staff_offboarded',
+          resourceType: 'user_role',
+          resourceId: input.userId,
+          after: { userId: input.userId, revokedRoles, isBlocked: true }
+        });
+
+        return {
+          userId: input.userId,
+          action: 'offboard' as const,
+          revokedRoles,
+          isBlocked: true,
+          roles: [] as StaffRoleKey[],
+          staffRoles: [] as StaffRoleKey[]
+        };
+      }
+
+      const roleKey = input.roleKey!;
       if (input.action === 'grant') {
-        set.add(input.roleKey);
+        set.add(roleKey);
+        store.staffRoleExpirations?.set(`${input.userId}:${roleKey}`, input.expiresAt ?? null);
       } else {
-        set.delete(input.roleKey);
+        if (roleKey === 'admin' && set.has('admin') && countActiveAdminsExcluding(input.userId) === 0) {
+          throw new DomainError(
+            'CONFLICT',
+            409,
+            'Cannot revoke the admin role from the last active administrator.',
+            { code: 'LAST_ADMIN_PROTECTED' }
+          );
+        }
+        set.delete(roleKey);
+        store.staffRoleExpirations?.delete(`${input.userId}:${roleKey}`);
       }
       store.staffRolesByUser.set(input.userId, set);
 
@@ -2996,13 +3119,19 @@ export function createRepositories(ctx: RepositoryContext) {
         action: `rbac.role_${input.action}ed`,
         resourceType: 'user_role',
         resourceId: input.userId,
-        after: { userId: input.userId, roleKey: input.roleKey, roles: Array.from(set) }
+        after: {
+          userId: input.userId,
+          roleKey,
+          expiresAt: input.action === 'grant' ? (input.expiresAt ?? null) : null,
+          roles: Array.from(set)
+        }
       });
 
       return {
         userId: input.userId,
-        roleKey: input.roleKey,
+        roleKey,
         action: input.action,
+        expiresAt: input.action === 'grant' ? (input.expiresAt ?? null) : null,
         roles: Array.from(set),
         staffRoles: Array.from(set)
       };
