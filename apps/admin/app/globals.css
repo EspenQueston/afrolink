@@ -51,13 +51,16 @@ html.dark .bg-red-50:not([class*="dark:bg-"]) {
   background-color: rgba(239, 68, 68, 0.14);
 }
 html.dark .border-\[\#E2E7DC\]:not([class*="dark:border-"]),
+html.dark .border-slate-100:not([class*="dark:border-"]),
 html.dark .border-slate-200:not([class*="dark:border-"]),
 html.dark .border-slate-300:not([class*="dark:border-"]) {
   border-color: #223d32;
 }
 html.dark .text-\[\#0B1F17\]:not([class*="dark:text-"]):not(.bg-\[\#F59E0B\]):not(.afl-keep-light),
+html.dark .text-slate-950:not([class*="dark:text-"]),
 html.dark .text-slate-900:not([class*="dark:text-"]),
-html.dark .text-slate-800:not([class*="dark:text-"]) {
+html.dark .text-slate-800:not([class*="dark:text-"]),
+html.dark .text-black:not([class*="dark:text-"]) {
   color: #f3f6f1;
 }
 html.dark .text-slate-700:not([class*="dark:text-"]),
@@ -69,6 +72,8 @@ html.dark .text-\[\#5F6E66\]:not([class*="dark:text-"]) {
   color: #8fa49a;
 }
 html.dark .text-\[\#064E3B\]:not([class*="dark:text-"]),
+html.dark .text-emerald-950:not([class*="dark:text-"]),
+html.dark .text-emerald-900:not([class*="dark:text-"]),
 html.dark .text-emerald-800:not([class*="dark:text-"]),
 html.dark .text-emerald-700:not([class*="dark:text-"]) {
   color: #34d399;

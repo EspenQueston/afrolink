@@ -335,6 +335,7 @@ export function TrustBadge({
   // "Tampon" style: strong 2px outline, check icon on verified levels (see tokens.ts).
   return (
     <span
+      data-trust-level={trustLevel}
       style={{
         backgroundColor: palette.bg,
         color: palette.fg,
@@ -370,6 +371,7 @@ export function SponsoredBadge({ locale = 'fr' }: { locale?: SupportedLocale }) 
   // Dashed gold outline, never filled: sponsoring must not look like a trust level.
   return (
     <span
+      data-sponsored-badge="true"
       style={{ backgroundColor: bg, color: fg, borderColor: border, borderStyle }}
       className="inline-flex items-center rounded border-[1.5px] px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.12em]"
     >

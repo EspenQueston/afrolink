@@ -75,9 +75,20 @@ html.dark .to-\[\#F3F5EE\]:not([class*="dark:to-"]) {
 
 html.dark .border-\[\#E2E7DC\]:not([class*="dark:border-"]),
 html.dark .border-\[\#CBD5D1\]:not([class*="dark:border-"]),
+html.dark .border-slate-100:not([class*="dark:border-"]),
 html.dark .border-slate-200:not([class*="dark:border-"]),
 html.dark .border-slate-300:not([class*="dark:border-"]) {
   border-color: #223d32;
+}
+html.dark .border-emerald-200:not([class*="dark:border-"]) {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+html.dark .border-amber-200:not([class*="dark:border-"]),
+html.dark .border-\[\#FDE68A\]:not([class*="dark:border-"]) {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+html.dark .border-red-200:not([class*="dark:border-"]) {
+  border-color: rgba(248, 113, 113, 0.35);
 }
 html.dark .divide-\[\#E2E7DC\] > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-\[\#F3F5EE\] > :not([hidden]) ~ :not([hidden]) {
@@ -88,23 +99,78 @@ html.dark .ring-\[\#E2E7DC\] {
 }
 
 html.dark .text-\[\#0B1F17\]:not([class*="dark:text-"]):not(.bg-\[\#F59E0B\]):not(.bg-\[\#FBBF24\]):not(.afl-keep-light),
+html.dark .text-slate-950:not([class*="dark:text-"]),
 html.dark .text-slate-900:not([class*="dark:text-"]),
-html.dark .text-slate-800:not([class*="dark:text-"]) {
+html.dark .text-slate-800:not([class*="dark:text-"]),
+html.dark .text-gray-900:not([class*="dark:text-"]),
+html.dark .text-gray-800:not([class*="dark:text-"]),
+html.dark .text-black:not([class*="dark:text-"]) {
   color: #f3f6f1;
 }
 html.dark .text-slate-700:not([class*="dark:text-"]),
+html.dark .text-gray-700:not([class*="dark:text-"]),
 html.dark .text-\[\#34443C\]:not([class*="dark:text-"]),
 html.dark .text-\[\#4B5B53\]:not([class*="dark:text-"]) {
   color: #c2d1c9;
 }
 html.dark .text-slate-600:not([class*="dark:text-"]),
 html.dark .text-slate-500:not([class*="dark:text-"]),
+html.dark .text-gray-600:not([class*="dark:text-"]),
+html.dark .text-gray-500:not([class*="dark:text-"]),
 html.dark .text-\[\#5F6E66\]:not([class*="dark:text-"]) {
   color: #8fa49a;
 }
 html.dark .text-\[\#064E3B\]:not([class*="dark:text-"]),
-html.dark .text-\[\#047857\]:not([class*="dark:text-"]) {
+html.dark .text-\[\#047857\]:not([class*="dark:text-"]),
+html.dark .text-emerald-950:not([class*="dark:text-"]),
+html.dark .text-emerald-900:not([class*="dark:text-"]),
+html.dark .text-emerald-800:not([class*="dark:text-"]),
+html.dark .text-emerald-700:not([class*="dark:text-"]) {
   color: #34d399;
+}
+html.dark .text-amber-900:not([class*="dark:text-"]),
+html.dark .text-amber-800:not([class*="dark:text-"]),
+html.dark .text-amber-700:not([class*="dark:text-"]),
+html.dark .text-\[\#78350F\]:not([class*="dark:text-"]),
+html.dark .text-\[\#92400E\]:not([class*="dark:text-"]),
+html.dark .text-\[\#B45309\]:not([class*="dark:text-"]) {
+  color: #fbbf24;
+}
+html.dark .text-red-900:not([class*="dark:text-"]),
+html.dark .text-red-800:not([class*="dark:text-"]),
+html.dark .text-red-700:not([class*="dark:text-"]),
+html.dark .text-\[\#B91C1C\]:not([class*="dark:text-"]) {
+  color: #fca5a5;
+}
+html.dark .bg-red-50:not([class*="dark:bg-"]) {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+
+/* Badges: crisp dark-surface contrast while preserving brand tampon hierarchy */
+html.dark [data-trust-level="unclaimed"],
+html.dark [data-trust-level="claimed"] {
+  background-color: #12271f !important;
+  color: #c2d1c9 !important;
+  border-color: #365748 !important;
+}
+html.dark [data-trust-level="identity_checked"],
+html.dark [data-trust-level="location_checked"] {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  color: #34d399 !important;
+  border-color: #10b981 !important;
+}
+html.dark [data-trust-level="identity_checked"] svg,
+html.dark [data-trust-level="location_checked"] svg {
+  stroke: #34d399 !important;
+}
+html.dark [data-trust-level="expired"] {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  color: #fbbf24 !important;
+  border-color: #f59e0b !important;
+}
+html.dark [data-sponsored-badge="true"] {
+  color: #fbbf24 !important;
+  border-color: #f59e0b !important;
 }
 
 /* Native form controls in dark mode */

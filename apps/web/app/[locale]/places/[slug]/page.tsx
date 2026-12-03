@@ -110,7 +110,7 @@ export default async function PlaceDetailPage({
             ) : null}
           </div>
 
-          <h1 className="mt-2.5 text-xl font-extrabold text-slate-950 sm:text-3xl">
+          <h1 className="mt-2.5 text-xl font-extrabold text-[#0B1F17] dark:text-[#F3F6F1] sm:text-3xl">
             {listing.title}
           </h1>
           <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">
