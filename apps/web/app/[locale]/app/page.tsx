@@ -1,4 +1,6 @@
 import React from 'react';
+import { cookies } from 'next/headers';
+import { SESSION_COOKIE_NAME } from '@afrolink/auth';
 import {
   createDataAccess,
   getSupabaseConnectionSummary,
@@ -38,6 +40,8 @@ export default async function ExploreCorridorPage({
     locale
   );
   const supabase = getSupabaseConnectionSummary();
+  const cookieStore = await cookies();
+  const hasSessionCookie = Boolean(cookieStore.get(SESSION_COOKIE_NAME)?.value);
 
   return (
     <ExploreInteractiveHub
@@ -50,6 +54,7 @@ export default async function ExploreCorridorPage({
       initialCity={typeof rawQuery.city === 'string' ? rawQuery.city : ''}
       initialCategory={typeof rawQuery.category === 'string' ? rawQuery.category : ''}
       supabaseProjectRef={supabase.projectRef}
+      isAuthenticated={hasSessionCookie}
     />
   );
 }

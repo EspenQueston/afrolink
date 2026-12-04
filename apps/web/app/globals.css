@@ -30,11 +30,45 @@ html.dark {
   color-scheme: dark;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: var(--afro-canvas);
   color: var(--afro-ink);
   -webkit-font-smoothing: antialiased;
   transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* Profitex-inspired architectural dark footer (strictly within AfroLink's 5 brand colors) */
+.afl-footer-aurora {
+  background:
+    radial-gradient(60% 55% at 18% 12%, rgba(6, 78, 59, 0.42) 0%, rgba(11, 31, 23, 0) 70%),
+    radial-gradient(45% 45% at 78% 24%, rgba(245, 158, 11, 0.12) 0%, rgba(11, 31, 23, 0) 72%),
+    #0b1f17;
+}
+html.dark .afl-footer-aurora {
+  background:
+    radial-gradient(60% 55% at 18% 12%, rgba(6, 78, 59, 0.45) 0%, rgba(4, 13, 10, 0) 70%),
+    radial-gradient(45% 45% at 78% 24%, rgba(245, 158, 11, 0.14) 0%, rgba(4, 13, 10, 0) 72%),
+    #040d0a;
+}
+.afl-footer-grid {
+  background-image:
+    linear-gradient(to right, rgba(245, 158, 11, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 185, 129, 0.1) 1px, transparent 1px);
+  background-size: 64px 42px;
+  transform: perspective(520px) rotateX(62deg) scale(1.6);
+  transform-origin: center bottom;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, transparent 78%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, transparent 78%);
+}
+.afl-footer-watermark {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(245, 158, 11, 0.18);
+  letter-spacing: 0.08em;
+  line-height: 0.82;
 }
 
 /* Automatic AfroLink Forest-Night dark-mode harmonization for pages & shared UI

@@ -110,7 +110,11 @@ export default async function LocaleLayout({
       suppressHydrationWarning
     >
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+        />
       </head>
       <body
         className="min-h-screen bg-white text-[#0B1F17] antialiased dark:bg-[#07140F] dark:text-[#F3F6F1]"

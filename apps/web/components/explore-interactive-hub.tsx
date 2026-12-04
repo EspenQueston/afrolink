@@ -84,7 +84,8 @@ export function ExploreInteractiveHub({
   initialTotal,
   initialQuery = '',
   initialCity = '',
-  initialCategory = ''
+  initialCategory = '',
+  isAuthenticated = false
 }: {
   locale: SupportedLocale;
   initialItems: ListingItem[];
@@ -95,6 +96,7 @@ export function ExploreInteractiveHub({
   initialCity?: string;
   initialCategory?: string;
   supabaseProjectRef?: string | null;
+  isAuthenticated?: boolean;
 }) {
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
@@ -229,6 +231,7 @@ export function ExploreInteractiveHub({
   }, [query, locale]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     fetch(`/api/v1/favorites?locale=${locale}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { items?: Array<{ listingId: string }> } | null) => {
@@ -237,7 +240,7 @@ export function ExploreInteractiveHub({
         }
       })
       .catch(() => {});
-  }, [locale]);
+  }, [locale, isAuthenticated]);
 
   const handleToggleSave = async (listingId: string) => {
     const already = savedIds.has(listingId);

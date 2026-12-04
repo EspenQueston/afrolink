@@ -717,7 +717,7 @@ export function ListingSummaryCard({
     `https://uri.amap.com/marker?position=${navPoint.lng},${navPoint.lat}&name=${encodeURIComponent(`${listing.officialName} (${listing.addressZh})`)}&coordinate=gaode&callnative=1`;
 
   return (
-    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white transition hover:border-[#064E3B] hover:shadow-md">
+    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#064E3B] hover:shadow-md dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#12271F]">
       <div>
         {/* Real Free HD Photography Header with Clean Dark Scrim */}
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B1F17]">

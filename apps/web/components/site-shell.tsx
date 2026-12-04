@@ -1,15 +1,16 @@
 import React from 'react';
 import Link from 'next/link';
 import { getDictionary, getMarketingDictionary, type PublicLocale } from '@afrolink/i18n';
+import { BackToTopButton } from '@/components/back-to-top-button';
 import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { SiteHeader, type ShellViewer } from '@/components/site-header';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { appHomePath, downloadPath } from '@/lib/app-links';
 
 /**
- * Unified AfroLink responsive web shell shared across desktop, tablet, and phone:
- * consistent header with authentication controls, web-app entry, footer, and
- * thumb-friendly mobile bottom tabs on compact screens.
+ * Unified AfroLink responsive web shell:
+ * consistent header, content container, Profitex-inspired dark architectural footer
+ * (strictly 5 AfroLink brand colors), floating back-to-top, and mobile bottom tabs.
  */
 export function SiteShell({
   locale,
@@ -22,15 +23,14 @@ export function SiteShell({
   children: React.ReactNode;
   viewer?: ShellViewer | null;
   adminUrl?: string;
-  /** The home page lays out its own full-width sections; other pages get a container. */
   fullBleed?: boolean;
 }) {
   const dict = getDictionary(locale);
   const m = getMarketingDictionary(locale);
-  const home = `/${locale}`;
+  const isEn = locale === 'en';
 
   return (
-    <div className="flex min-h-screen flex-col bg-white dark:bg-[#07140F]">
+    <div id="top" className="flex min-h-screen flex-col bg-white dark:bg-[#07140F]">
       <SiteHeader locale={locale} viewer={viewer} adminUrl={adminUrl} />
 
       <main className="flex-1 bg-[#F3F5EE] dark:bg-[#07140F]">
@@ -41,125 +41,150 @@ export function SiteShell({
         )}
       </main>
 
-      <footer className="border-t border-[#E2E7DC] bg-[#0B1F17] pb-20 text-slate-300 dark:border-[#223D32] dark:bg-[#040D0A] md:pb-0">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-4">
-          <div className="md:col-span-1">
-            <p className="text-base font-extrabold text-white">{dict.common.appName}</p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">{m.footer.tagline}</p>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#F59E0B]">{m.footer.product}</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li>
-                <Link href={appHomePath(locale)} className="hover:text-white">
-                  {m.nav.openWebApp}
-                </Link>
-              </li>
-              <li>
-                <Link href={downloadPath(locale)} className="hover:text-white">
-                  {m.nav.download}
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/guangzhou`} className="hover:text-white">
-                  Guangzhou
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/foshan`} className="hover:text-white">
-                  Foshan
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/guides`} className="hover:text-white">
-                  {m.nav.guides}
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/partner`} className="hover:text-white">
-                  {m.nav.partners}
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
-              {locale === 'en' ? 'Account' : 'Compte'}
-            </p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {viewer ? (
-                <li>
-                  <Link href={`/${locale}/account`} className="hover:text-white">
-                    {dict.nav.account}
-                  </Link>
-                </li>
-              ) : (
-                <>
-                  <li>
-                    <Link href={`/${locale}/auth/sign-in`} className="hover:text-white">
-                      {dict.nav.signIn}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href={`/${locale}/auth/sign-up`} className="hover:text-white">
-                      {locale === 'en' ? 'Create account' : 'Créer un compte'}
-                    </Link>
-                  </li>
-                </>
-              )}
-              <li>
-                <Link href={`${home}#how-it-works`} className="hover:text-white">
-                  {m.nav.howItWorks}
-                </Link>
-              </li>
-              <li>
-                <Link href={`${home}#faq`} className="hover:text-white">
-                  FAQ
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#F59E0B]">{m.footer.legal}</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li>
-                <Link href={`/${locale}/legal/mentions`} className="hover:text-white">
-                  {dict.legal.mentionsTitle}
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/legal/privacy`} className="hover:text-white">
-                  {dict.legal.privacyTitle}
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/legal/terms`} className="hover:text-white">
-                  {dict.legal.termsTitle}
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/consent`} className="hover:text-white">
-                  {dict.legal.consentTitle}
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-white/10">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-slate-400 sm:px-6">
-            <span>
-              © {new Date().getFullYear()} AfroLink · Guangzhou &amp; Foshan. {m.footer.rights}
-            </span>
-            <div className="flex items-center gap-3">
-              <ThemeSwitcher locale={locale} variant="labeled" tone="darkFooter" />
-              <Link href={appHomePath(locale)} className="hover:text-white">
-                {m.nav.openWebApp}
+      {/* Architectural Dark Footer — Profitex B2B reference adapted to AfroLink 5-color identity */}
+      <footer className="afl-footer-aurora relative overflow-hidden border-t border-white/10 pb-20 text-white/80 md:pb-0">
+        {/* Subtle perspective grid floor */}
+        <div
+          aria-hidden="true"
+          className="afl-footer-grid pointer-events-none absolute inset-x-0 bottom-0 h-56 opacity-70"
+        />
+
+        <div className="relative z-10 mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
+          {/* Asymmetric 2-region layout: brand block (1.15fr) + 2 glassmorphic link cards (0.85fr) */}
+          <div className="grid gap-8 md:grid-cols-[1.15fr_0.85fr] md:items-start md:gap-12">
+            {/* Left: Brand identity + 2 crisp lines */}
+            <div className="max-w-md space-y-4">
+              <Link href={`/${locale}`} className="inline-flex items-center gap-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/afrolink-app-icon.png"
+                  alt=""
+                  width={36}
+                  height={36}
+                  className="h-9 w-9 rounded-xl ring-1 ring-white/15"
+                />
+                <span className="text-2xl font-black tracking-tight text-white">
+                  Afro<span className="text-[#F59E0B]">Link</span>
+                </span>
               </Link>
+              <p className="text-sm leading-relaxed text-white/70">
+                {isEn
+                  ? 'Field-verified addresses and qualified B2B matching across Guangzhou & Foshan.'
+                  : 'Adresses vérifiées terrain et mise en relation B2B qualifiée à Guangzhou & Foshan.'}
+              </p>
+              <p className="text-xs leading-relaxed text-white/55">
+                {isEn
+                  ? 'Your favorites, trips, and requests stay private — contact details remain masked until acceptance.'
+                  : 'Favoris, parcours et demandes restent privés : vos coordonnées sont masquées jusqu’à acceptation.'}
+              </p>
+            </div>
+
+            {/* Right: 2 rounded glassmorphic link cards */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm sm:p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F59E0B]">
+                  {isEn ? 'Platform' : 'Plateforme'}
+                </p>
+                <ul className="mt-3.5 space-y-2.5 text-sm text-white/85">
+                  <li>
+                    <Link href={appHomePath(locale)} className="transition hover:text-[#F59E0B]">
+                      {dict.nav.explore}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${locale}/guangzhou`} className="transition hover:text-[#F59E0B]">
+                      Guangzhou
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${locale}/foshan`} className="transition hover:text-[#F59E0B]">
+                      Foshan
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${locale}/guides`} className="transition hover:text-[#F59E0B]">
+                      {m.nav.guides}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={downloadPath(locale)} className="transition hover:text-[#F59E0B]">
+                      {m.nav.download}
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm sm:p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F59E0B]">
+                  {isEn ? 'My Space' : 'Mon Espace'}
+                </p>
+                <ul className="mt-3.5 space-y-2.5 text-sm text-white/85">
+                  <li>
+                    <Link href={`/${locale}/request`} className="transition hover:text-[#F59E0B]">
+                      {isEn ? 'Request a quote' : 'Demander un devis'}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${locale}/partner`} className="transition hover:text-[#F59E0B]">
+                      {m.nav.partners}
+                    </Link>
+                  </li>
+                  {viewer ? (
+                    <li>
+                      <Link href={`/${locale}/account`} className="transition hover:text-[#F59E0B]">
+                        {dict.nav.account}
+                      </Link>
+                    </li>
+                  ) : (
+                    <li>
+                      <Link href={`/${locale}/auth/sign-in`} className="transition hover:text-[#F59E0B]">
+                        {dict.nav.signIn}
+                      </Link>
+                    </li>
+                  )}
+                  <li>
+                    <Link href={`/${locale}/legal/privacy`} className="transition hover:text-[#F59E0B]">
+                      {isEn ? 'Privacy & PIPL' : 'Confidentialité'}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${locale}/legal/mentions`} className="transition hover:text-[#F59E0B]">
+                      {dict.legal.mentionsTitle}
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Hairline bottom bar */}
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-5 text-xs text-white/60">
+            <span>© {new Date().getFullYear()} AfroLink · Guangzhou &amp; Foshan</span>
+            <div className="flex items-center gap-4">
+              <ThemeSwitcher locale={locale} variant="compact" tone="darkFooter" />
+              <a
+                href="#top"
+                className="inline-flex items-center gap-1 font-semibold text-white/75 transition hover:text-[#F59E0B]"
+              >
+                <span>{isEn ? 'Back to top' : 'Haut de page'}</span>
+                <span aria-hidden="true">↑</span>
+              </a>
             </div>
           </div>
         </div>
+
+        {/* Oversized cropped outlined signature watermark */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none relative z-0 -mb-3 select-none overflow-hidden text-center"
+        >
+          <span className="afl-footer-watermark block whitespace-nowrap text-[16vw] font-black uppercase sm:text-[13vw] lg:text-[152px]">
+            AFROLINK
+          </span>
+        </div>
       </footer>
 
+      <BackToTopButton label={isEn ? 'Back to top' : 'Remonter en haut de la page'} />
       <MobileBottomNav locale={locale} isAuthenticated={Boolean(viewer)} />
     </div>
   );

@@ -188,15 +188,15 @@ export function SiteHeader({
           {isHome ? (
             <Link
               href={webAppHref}
-              className="hidden items-center rounded-lg border border-[#E2E7DC] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1] dark:hover:border-[#34D399] dark:hover:text-[#34D399] lg:inline-flex"
+              className="hidden whitespace-nowrap items-center rounded-lg border border-[#E2E7DC] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1] dark:hover:border-[#34D399] dark:hover:text-[#34D399] lg:inline-flex"
             >
-              {m.nav.openWebApp}
+              {labels.webAppShort}
             </Link>
           ) : null}
 
           <Link
             href={downloadPath(locale)}
-            className="hidden items-center gap-1.5 rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs font-semibold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1] dark:hover:border-[#34D399] dark:hover:text-[#34D399] xl:inline-flex"
+            className="hidden whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs font-semibold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1] dark:hover:border-[#34D399] dark:hover:text-[#34D399] xl:inline-flex"
           >
             <Icon name="download" className="h-3.5 w-3.5 text-[#064E3B] dark:text-[#34D399]" />
             {labels.downloadShort}
@@ -247,14 +247,14 @@ export function SiteHeader({
               <Link
                 href={`/${locale}/auth/sign-in`}
                 onClick={() => setMenuOpen(false)}
-                className="inline-flex items-center rounded-lg border border-[#064E3B]/30 bg-white px-2.5 py-1.5 text-xs font-bold text-[#064E3B] transition hover:border-[#064E3B] hover:bg-[#ECFDF5] sm:px-3 sm:py-2"
+                className="inline-flex whitespace-nowrap items-center rounded-lg border border-[#064E3B]/30 bg-white px-2.5 py-1.5 text-xs font-bold text-[#064E3B] transition hover:border-[#064E3B] hover:bg-[#ECFDF5] sm:px-3 sm:py-2"
               >
                 {labels.signIn}
               </Link>
               <Link
                 href={`/${locale}/auth/sign-up`}
                 onClick={() => setMenuOpen(false)}
-                className="inline-flex items-center rounded-lg bg-[#064E3B] px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#053F30] sm:px-3.5 sm:py-2"
+                className="inline-flex whitespace-nowrap items-center rounded-lg bg-[#064E3B] px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#053F30] sm:px-3.5 sm:py-2"
               >
                 <span className="sm:hidden">{labels.signUp}</span>
                 <span className="hidden sm:inline">{labels.createAccount}</span>
@@ -293,18 +293,25 @@ export function SiteHeader({
       <div className="border-t border-[#E2E7DC] bg-[#F3F5EE]/90 dark:border-[#223D32] dark:bg-[#0D1F18]/95 lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-1.5">
-            <Link
-              href={webAppHref}
-              onClick={() => setMenuOpen(false)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
-                isWebApp
-                  ? 'border-[#064E3B] bg-[#ECFDF5] text-[#064E3B] dark:border-[#34D399] dark:bg-[#064E3B]/40 dark:text-[#34D399]'
-                  : 'border-[#E2E7DC] bg-white text-[#0B1F17] hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1]'
-              }`}
-            >
-              <Icon name="compass" className="h-3.5 w-3.5 text-[#064E3B] dark:text-[#34D399]" />
-              <span className="truncate">{m.nav.openWebApp}</span>
-            </Link>
+            {isWebApp ? (
+              <Link
+                href={home}
+                onClick={() => setMenuOpen(false)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-xs font-bold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1]"
+              >
+                <Icon name="arrowLeft" className="h-3.5 w-3.5 text-[#064E3B] dark:text-[#34D399]" />
+                <span className="truncate">{labels.home}</span>
+              </Link>
+            ) : (
+              <Link
+                href={webAppHref}
+                onClick={() => setMenuOpen(false)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-xs font-bold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1]"
+              >
+                <Icon name="compass" className="h-3.5 w-3.5 text-[#064E3B] dark:text-[#34D399]" />
+                <span className="truncate">{m.nav.openWebApp}</span>
+              </Link>
+            )}
             <Link
               href={downloadPath(locale)}
               onClick={() => setMenuOpen(false)}

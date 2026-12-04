@@ -1,9 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
-import { getListingMedia } from '@afrolink/config/media';
+import { CORRIDOR_MEDIA, getListingMedia } from '@afrolink/config/media';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
-import { getDictionary, getMarketingDictionary, resolvePublicLocale } from '@afrolink/i18n';
+import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import type { InitialCategoryKey, TrustLevel } from '@afrolink/schemas';
 import { categoryToIcon, Icon, ListingSummaryCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { appHomePath, downloadPath, webBaseUrl } from '@/lib/app-links';
@@ -19,15 +19,44 @@ const CATEGORY_KEYS: InitialCategoryKey[] = [
   'business_services'
 ];
 
+const SHORT_CATEGORY: Record<'fr' | 'en', Record<InitialCategoryKey, string>> = {
+  fr: {
+    markets: 'Marchés',
+    freight: 'Fret & Cargo',
+    sourcing: 'Sourcing',
+    interpreters: 'Interprètes',
+    hotels: 'Hôtels',
+    offices: 'Bureaux',
+    restaurants: 'Tables',
+    business_services: 'Conseil B2B'
+  },
+  en: {
+    markets: 'Markets',
+    freight: 'Freight',
+    sourcing: 'Sourcing',
+    interpreters: 'Interpreters',
+    hotels: 'Hotels',
+    offices: 'Offices',
+    restaurants: 'Dining',
+    business_services: 'Advisory'
+  }
+};
+
+const TRUST_STRIP: TrustLevel[] = [
+  'claimed',
+  'identity_checked',
+  'location_checked',
+  'performance_observed'
+];
+
 /**
- * Information website home (desktop and tablet). Phones are sent to the app view by
- * middleware.ts. Goal of the page: explain AfroLink and get the visitor to install the app.
+ * AfroLink Live Home — concise, visual, interactive, strictly 5 brand colors.
  */
-export default async function InformationHomePage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: rawLocale } = await params;
   const locale = resolvePublicLocale(rawLocale);
   const dict = getDictionary(locale);
-  const m = getMarketingDictionary(locale);
+  const isEn = locale === 'en';
 
   const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
   const featured = (await repos.catalog.searchListings({ limit: 6, sortBy: 'recently_checked' }, locale)).items;
@@ -40,186 +69,205 @@ export default async function InformationHomePage({ params }: { params: Promise<
     color: { dark: '#064E3B', light: '#FFFFFF' }
   });
 
-  const DownloadCta = ({ dark = false }: { dark?: boolean }) => (
-    <div className="flex flex-wrap items-center gap-3">
-      <Link
-        href={downloadPath(locale)}
-        className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition ${
-          dark ? 'bg-[#F59E0B] text-[#0B1F17] hover:bg-[#FBBF24]' : 'bg-[#064E3B] text-white hover:bg-[#047857]'
-        }`}
-      >
-        <Icon name="download" className="h-4 w-4" />
-        {m.hero.primaryCta}
-      </Link>
-      <Link
-        href={appHomePath(locale)}
-        className={`inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition ${
-          dark
-            ? 'border-white/30 text-white hover:border-white'
-            : 'border-[#CBD5D1] text-[#0B1F17] hover:border-[#064E3B] hover:text-[#064E3B]'
-        }`}
-      >
-        {m.nav.openWebApp}
-      </Link>
-    </div>
-  );
-
-  const QrCard = ({ dark = false }: { dark?: boolean }) => (
-    <div
-      className={`flex items-center gap-4 rounded-2xl p-4 ${
-        dark ? 'bg-white/10 text-white' : 'border border-[#E2E7DC] bg-white text-[#0B1F17]'
-      }`}
-    >
-      <div
-        className="afl-keep-light h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-white p-1"
-        role="img"
-        aria-label={m.hero.scanToInstall}
-        dangerouslySetInnerHTML={{ __html: qrSvg }}
-      />
-      <p className={`text-sm font-medium leading-snug ${dark ? 'text-emerald-50' : 'text-slate-600'}`}>
-        {m.hero.scanToInstall}
-      </p>
-    </div>
-  );
-
   return (
     <>
-      {/* Hero */}
-      <section className="overflow-hidden bg-gradient-to-b from-[#ECFDF5] to-[#F3F5EE]">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#047857]">{m.hero.eyebrow}</p>
-            <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight text-[#0B1F17] sm:text-5xl">
-              {m.hero.title}
+      {/* 1. Live Cinematic Video Hero + Instant Directory Search */}
+      <section className="relative overflow-hidden bg-[#0B1F17] text-white">
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          poster={CORRIDOR_MEDIA.guangzhou.imageUrl}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+        >
+          <source src={CORRIDOR_MEDIA.guangzhou.videoUrl} type="video/mp4" />
+        </video>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0B1F17]/95 via-[#064E3B]/80 to-[#0B1F17]/92"
+        />
+
+        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:py-16">
+          <div className="space-y-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold tracking-wide text-[#F59E0B] backdrop-blur-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+              <span>Guangzhou · Foshan</span>
+            </div>
+
+            <h1 className="max-w-xl text-3xl font-black leading-[1.1] tracking-tight text-white sm:text-5xl">
+              {isEn
+                ? 'Verified China trade directory, built for Africa.'
+                : 'L’annuaire vérifié de Guangzhou & Foshan.'}
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">{m.hero.subtitle}</p>
-            <ul className="mt-6 space-y-2">
-              {m.hero.points.map((point) => (
-                <li key={point} className="flex items-start gap-2 text-sm font-medium text-slate-700">
-                  <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-[#047857]" />
-                  {point}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-8">
-              <DownloadCta />
-            </div>
-            <div className="mt-6 max-w-sm">
-              <QrCard />
-            </div>
-          </div>
 
-          {/* Phone preview built from the live catalogue */}
-          <div className="relative mx-auto w-full max-w-[320px]">
-            <div className="rounded-[2.5rem] border-[10px] border-[#0B1F17] bg-[#F3F5EE] shadow-2xl">
-              <div className="rounded-t-[1.8rem] bg-[#064E3B] px-4 pb-3 pt-5 text-white">
-                <p className="text-sm font-extrabold">
-                  {dict.common.appName} <span className="font-semibold text-emerald-200">· GZ ↔ FS</span>
-                </p>
-                <div className="mt-2 flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs text-slate-400">
-                  <Icon name="search" className="h-3.5 w-3.5" />
-                  Canaan, Baiyun, Lecong…
-                </div>
-              </div>
-              <div className="space-y-2.5 p-3">
-                {featured.slice(0, 3).map((item) => {
-                  const media = getListingMedia(item.categoryKey);
-                  return (
-                    <div key={item.id} className="overflow-hidden rounded-xl border border-[#E2E7DC] bg-white">
-                      <div
-                        className="h-16 bg-cover bg-center"
-                        style={{ backgroundImage: `url(${media.imageUrl})`, backgroundColor: '#0B1F17' }}
-                        role="img"
-                        aria-label={locale === 'en' ? media.altEn : media.altFr}
-                      />
-                      <div className="space-y-1 p-2">
-                        <div className="flex flex-wrap gap-1">
-                          <TrustBadge trustLevel={item.trustLevel} locale={locale} compact />
-                          {item.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
-                        </div>
-                        <p className="line-clamp-1 text-xs font-bold text-[#0B1F17]">{item.title}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="grid grid-cols-5 gap-1 rounded-b-[1.8rem] border-t border-[#E2E7DC] bg-white px-2 py-2 text-[#5F6E66]">
-                {(['compass', 'book', 'plus', 'heart', 'user'] as const).map((name) => (
-                  <span key={name} className="flex justify-center">
-                    <Icon name={name} className={`h-4 w-4 ${name === 'compass' ? 'text-[#064E3B]' : ''}`} />
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Why */}
-      <section id="why" className="bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-extrabold tracking-tight">{m.problem.title}</h2>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {m.problem.items.map((item, i) => (
-              <div key={item.title} className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-6">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#064E3B] text-white">
-                  <Icon name={(['clock', 'check', 'phone'] as const)[i] ?? 'check'} className="h-5 w-5" />
+            {/* Live Interactive Search directly in Hero */}
+            <form
+              method="get"
+              action={appHomePath(locale)}
+              className="flex flex-col gap-2 rounded-2xl border border-white/15 bg-white/10 p-2 backdrop-blur-md sm:flex-row sm:items-center"
+            >
+              <div className="relative flex-1">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#5F6E66] dark:text-[#8FA49A]">
+                  <Icon name="search" className="h-4 w-4" />
                 </span>
-                <h3 className="mt-4 text-lg font-bold">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.text}</p>
+                <input
+                  type="search"
+                  name="q"
+                  placeholder={
+                    isEn
+                      ? 'Canaan, Baiyun freight, Lecong furniture…'
+                      : 'Canaan, fret Baiyun, mobilier Lecong…'
+                  }
+                  aria-label={dict.nav.search}
+                  className="w-full rounded-xl bg-white/95 py-2.5 pl-9 pr-3 text-sm font-medium text-[#0B1F17] placeholder:text-[#5F6E66] focus:outline-none dark:bg-[#0D2119] dark:text-white dark:placeholder:text-[#8FA49A]"
+                />
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+              <select
+                name="city"
+                aria-label={isEn ? 'City' : 'Ville'}
+                defaultValue=""
+                className="rounded-xl bg-white/95 px-3 py-2.5 text-xs font-bold text-[#0B1F17] focus:outline-none dark:bg-[#0D2119] dark:text-white"
+              >
+                <option value="">GZ · FS</option>
+                <option value="guangzhou">Guangzhou</option>
+                <option value="foshan">Foshan</option>
+              </select>
+              <button
+                type="submit"
+                className="rounded-xl bg-[#F59E0B] px-5 py-2.5 text-sm font-extrabold text-[#0B1F17] transition hover:bg-[#FBBF24]"
+              >
+                {dict.nav.search}
+              </button>
+            </form>
 
-      {/* How it works */}
-      <section id="how-it-works" className="bg-[#F3F5EE]">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-extrabold tracking-tight">{m.howItWorks.title}</h2>
-          <p className="mt-2 text-slate-600">{m.howItWorks.subtitle}</p>
-          <ol className="mt-8 grid gap-5 md:grid-cols-4">
-            {m.howItWorks.steps.map((step, i) => (
-              <li key={step.title} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#E2E7DC]">
-                <span className="text-sm font-black text-[#F59E0B]">{String(i + 1).padStart(2, '0')}</span>
-                <h3 className="mt-2 text-lg font-bold">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* Services */}
-      <section id="services" className="bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-3xl font-extrabold tracking-tight">{m.services.title}</h2>
-              <p className="mt-2 text-slate-600">{m.services.subtitle}</p>
+            {/* Compact Actions + Corridor Links */}
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href={appHomePath(locale)}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#F3F5EE] sm:text-sm"
+              >
+                <Icon name="compass" className="h-4 w-4" />
+                <span>{isEn ? 'Explore directory' : 'Explorer l’annuaire'}</span>
+              </Link>
+              <Link
+                href={`/${locale}/request`}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/5 px-4 py-2.5 text-xs font-bold text-white transition hover:border-[#F59E0B] hover:text-[#F59E0B] sm:text-sm"
+              >
+                <Icon name="plus" className="h-4 w-4" />
+                <span>{isEn ? 'Request a quote (max 2)' : 'Demander un devis (max 2)'}</span>
+              </Link>
+              <Link
+                href={downloadPath(locale)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-white/80 transition hover:text-[#F59E0B]"
+              >
+                <Icon name="download" className="h-3.5 w-3.5" />
+                <span>{isEn ? 'Android APK' : 'App Android'}</span>
+              </Link>
             </div>
-            <Link href={appHomePath(locale)} className="text-sm font-bold text-[#047857] hover:underline">
-              {m.services.exploreCta} →
+          </div>
+
+          {/* Right: Live Visual Cards Stack + Desktop QR Pill */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="grid grid-cols-2 gap-3">
+              {featured.slice(0, 2).map((item) => {
+                const media = getListingMedia(item.categoryKey);
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/${locale}/places/${item.slug}`}
+                    className="group overflow-hidden rounded-2xl border border-white/15 bg-[#0B1F17]/75 backdrop-blur-md transition hover:-translate-y-0.5 hover:border-[#F59E0B]"
+                  >
+                    <div className="relative h-28 overflow-hidden">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={media.imageUrl}
+                        alt={isEn ? media.altEn : media.altFr}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1F17]/85 via-transparent to-transparent" />
+                      <span className="absolute bottom-2 left-2.5 text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
+                        {item.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5 p-3">
+                      <TrustBadge trustLevel={item.trustLevel} locale={locale} compact />
+                      <p className="line-clamp-1 text-xs font-bold text-white">{item.title}</p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <Link
+              href={downloadPath(locale)}
+              className="hidden items-center gap-3.5 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md transition hover:border-[#F59E0B] lg:flex"
+            >
+              <div
+                className="afl-keep-light h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white p-1"
+                role="img"
+                aria-label={isEn ? 'Scan to install AfroLink' : 'Scanner pour installer AfroLink'}
+                dangerouslySetInnerHTML={{ __html: qrSvg }}
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-white">
+                  {isEn ? 'AfroLink Mobile' : 'Application AfroLink'}
+                </p>
+                <p className="mt-0.5 text-[11px] text-white/75">
+                  {isEn ? 'Scan QR · Offline driver cards & trips' : 'Scannez · Fiches chauffeur hors ligne'}
+                </p>
+              </div>
+              <span className="ml-auto text-xs font-bold text-[#F59E0B]">APK →</span>
             </Link>
           </div>
-          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+        </div>
+      </section>
+
+      {/* 2. 8 Visual Verticals Strip (Zero Subtitle Bloat) */}
+      <section className="bg-white dark:bg-[#07140F]">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-2xl">
+              {isEn ? 'Explore by category' : 'Explorer par métier'}
+            </h2>
+            <div className="flex items-center gap-3 text-xs font-bold text-[#064E3B] dark:text-[#34D399]">
+              <Link href={`/${locale}/guangzhou`} className="hover:underline">
+                Guangzhou
+              </Link>
+              <span className="text-[#E2E7DC] dark:text-[#223D32]">·</span>
+              <Link href={`/${locale}/foshan`} className="hover:underline">
+                Foshan
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {CATEGORY_KEYS.map((key) => {
               const media = getListingMedia(key);
               return (
                 <Link
                   key={key}
                   href={`/${locale}/categories/${key}`}
-                  className="group overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white transition hover:shadow-md"
+                  className="group relative overflow-hidden rounded-2xl border border-[#E2E7DC] bg-[#0B1F17] dark:border-[#223D32]"
                 >
-                  <div
-                    className="h-28 bg-cover bg-center transition group-hover:scale-[1.02]"
-                    style={{ backgroundImage: `url(${media.imageUrl})`, backgroundColor: '#0B1F17' }}
-                    role="img"
-                    aria-label={locale === 'en' ? media.altEn : media.altFr}
-                  />
-                  <div className="flex items-center gap-2 p-3">
-                    <Icon name={categoryToIcon(key)} className="h-4 w-4 shrink-0 text-[#047857]" />
-                    <span className="text-sm font-semibold leading-tight">{dict.categories[key]}</span>
+                  <div className="aspect-[16/10] w-full overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={media.imageUrl}
+                      alt={isEn ? media.altEn : media.altFr}
+                      loading="lazy"
+                      className="h-full w-full object-cover opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
+                    />
+                  </div>
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1F17]/90 via-[#0B1F17]/20 to-transparent" />
+                  <div className="absolute inset-x-3 bottom-2.5 flex items-center gap-2 text-white">
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#064E3B]/90 text-[#F59E0B]">
+                      <Icon name={categoryToIcon(key)} className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="truncate text-xs font-extrabold sm:text-sm">
+                      {SHORT_CATEGORY[locale][key]}
+                    </span>
                   </div>
                 </Link>
               );
@@ -228,126 +276,98 @@ export default async function InformationHomePage({ params }: { params: Promise<
         </div>
       </section>
 
-      {/* Featured listings (live catalogue) */}
-      <section id="featured" className="bg-[#F3F5EE]">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-3xl font-extrabold tracking-tight">{m.featured.title}</h2>
-              <p className="mt-2 text-slate-600">{m.featured.subtitle}</p>
-            </div>
-            <Link href={appHomePath(locale)} className="text-sm font-bold text-[#047857] hover:underline">
-              {m.featured.seeAll} →
+      {/* 3. Live Verified Directory Showcase */}
+      <section className="bg-[#F3F5EE] dark:bg-[#0A1A14]">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-2xl">
+              {isEn ? 'Verified places' : 'Adresses vérifiées'}
+            </h2>
+            <Link
+              href={appHomePath(locale)}
+              className="text-xs font-extrabold text-[#064E3B] hover:underline dark:text-[#34D399] sm:text-sm"
+            >
+              {isEn ? 'View all →' : 'Tout voir →'}
             </Link>
           </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {featured.map((item) => (
-              <ListingSummaryCard key={item.id} listing={item} locale={locale} href={`/${locale}/places/${item.slug}`} />
+              <ListingSummaryCard
+                key={item.id}
+                listing={item}
+                locale={locale}
+                href={`/${locale}/places/${item.slug}`}
+              />
             ))}
           </div>
         </div>
       </section>
 
-      {/* Trust model */}
-      <section id="trust" className="bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-extrabold tracking-tight">{m.trust.title}</h2>
-          <p className="mt-2 text-slate-600">{m.trust.subtitle}</p>
-          <div className="mt-8 grid gap-4 md:grid-cols-5">
-            {m.trust.levels.map((level) => (
-              <div key={level.key} className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-5">
-                <TrustBadge trustLevel={level.key as TrustLevel} locale={locale} compact />
-                <h3 className="mt-3 text-sm font-bold">{level.label}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">{level.text}</p>
+      {/* 4. Compact 3-Step Flow & Trust Standard (Scannable, No Walls of Text) */}
+      <section className="bg-white dark:bg-[#07140F]">
+        <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 sm:py-12">
+          <div className="grid gap-3 md:grid-cols-3">
+            {(isEn
+              ? [
+                  { n: '01', title: 'Filter & verify', sub: 'City, category, KYB badge & Chinese address.' },
+                  { n: '02', title: 'Open in Maps', sub: '1 tap to Amap, Baidu, Apple or Google Maps.' },
+                  { n: '03', title: 'Max 2 partners', sub: 'Masked contact until verified partners accept.' }
+                ]
+              : [
+                  { n: '01', title: 'Filtrer & vérifier', sub: 'Ville, métier, badge KYB et adresse en chinois.' },
+                  { n: '02', title: 'Ouvrir dans Maps', sub: '1 clic vers Amap, Baidu, Apple ou Google Maps.' },
+                  { n: '03', title: 'Max 2 partenaires', sub: 'Coordonnées masquées jusqu’à acceptation.' }
+                ]
+            ).map((step) => (
+              <div
+                key={step.n}
+                className="flex items-start gap-3.5 rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-[#F3F5EE]/60 p-4 dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#0D2119]"
+              >
+                <span className="text-lg font-black text-[#F59E0B]">{step.n}</span>
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#0B1F17] dark:text-white">{step.title}</h3>
+                  <p className="mt-0.5 text-xs text-[#4B5B53] dark:text-[#C2D1C9]">{step.sub}</p>
+                </div>
               </div>
             ))}
           </div>
-          <p className="mt-6 flex items-center gap-2 text-sm text-slate-600">
-            <SponsoredBadge locale={locale} />
-            {m.trust.sponsoredNote}
-          </p>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/40 px-4 py-3 dark:border-[#223D32] dark:bg-[#0D2119]">
+            <div className="flex flex-wrap items-center gap-2">
+              {TRUST_STRIP.map((level) => (
+                <TrustBadge key={level} trustLevel={level} locale={locale} compact />
+              ))}
+              <SponsoredBadge locale={locale} />
+            </div>
+            <p className="text-xs font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+              {isEn ? 'Sponsoring never changes KYB trust level.' : 'Le sponsoring ne modifie jamais le niveau KYB.'}
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Partners */}
-      <section id="partners" className="bg-[#064E3B] text-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-2">
-          <div>
-            <h2 className="text-3xl font-extrabold tracking-tight">{m.partners.title}</h2>
-            <p className="mt-3 text-emerald-100">{m.partners.subtitle}</p>
+      {/* 5. Profitex-Style Rounded Pre-Footer Emerald CTA Card */}
+      <section className="bg-[#F3F5EE] px-4 py-10 dark:bg-[#07140F] sm:px-6 sm:py-12">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl bg-[#064E3B] px-6 py-10 text-center text-white shadow-xl sm:px-10 sm:py-12">
+          <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+            {isEn ? 'Ready for Guangzhou & Foshan?' : 'Prêt pour Guangzhou & Foshan ?'}
+          </h2>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href={appHomePath(locale)}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-extrabold text-[#064E3B] transition hover:bg-[#F3F5EE]"
+            >
+              <span>{isEn ? 'Open directory' : 'Ouvrir l’annuaire'}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
             <Link
               href={`/${locale}/partner`}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#F59E0B] px-5 py-3 text-sm font-bold text-[#0B1F17] hover:bg-[#FBBF24]"
+              className="inline-flex items-center gap-2 rounded-full border border-[#F59E0B] bg-[#F59E0B] px-6 py-3 text-sm font-extrabold text-[#0B1F17] transition hover:bg-[#FBBF24]"
             >
-              <Icon name="briefcase" className="h-4 w-4" />
-              {m.partners.cta}
+              <span>{isEn ? 'Partner Hub' : 'Espace Partenaire'}</span>
             </Link>
           </div>
-          <ul className="space-y-3">
-            {m.partners.items.map((item) => (
-              <li key={item} className="flex items-start gap-3 rounded-xl bg-white/10 p-4 text-sm leading-relaxed">
-                <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* About */}
-      <section id="about" className="bg-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-[1.3fr_1fr]">
-          <div>
-            <h2 className="text-3xl font-extrabold tracking-tight">{m.about.title}</h2>
-            {m.about.paragraphs.map((p) => (
-              <p key={p.slice(0, 24)} className="mt-4 leading-relaxed text-slate-600">
-                {p}
-              </p>
-            ))}
-          </div>
-          <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-6">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">{m.about.notTitle}</h3>
-            <ul className="mt-4 space-y-2">
-              {m.about.notItems.map((item) => (
-                <li key={item} className="flex items-start gap-2 text-sm text-slate-700">
-                  <Icon name="x" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section id="faq" className="bg-[#F3F5EE]">
-        <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-extrabold tracking-tight">{m.faq.title}</h2>
-          <div className="mt-8 divide-y divide-[#E2E7DC] rounded-2xl border border-[#E2E7DC] bg-white">
-            {m.faq.items.map((item) => (
-              <details key={item.q} className="group p-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
-                  {item.q}
-                  <Icon name="plus" className="h-4 w-4 shrink-0 text-[#047857] transition group-open:rotate-45" />
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-slate-600">{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Final call to action */}
-      <section id="download" className="bg-[#0B1F17] text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 sm:px-6 md:grid-cols-[1.4fr_1fr]">
-          <div>
-            <h2 className="text-3xl font-extrabold tracking-tight">{m.finalCta.title}</h2>
-            <p className="mt-3 text-slate-300">{m.finalCta.subtitle}</p>
-            <div className="mt-6">
-              <DownloadCta dark />
-            </div>
-          </div>
-          <QrCard dark />
         </div>
       </section>
     </>
