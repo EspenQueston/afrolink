@@ -24,6 +24,7 @@ export type LocationStatus = 'idle' | 'locating' | 'ready' | 'denied' | 'error';
 
 interface UserLocationContextValue {
   location: UserLocationState | null;
+  hydrated: boolean;
   status: LocationStatus;
   errorMessage: string | null;
   locateMe: (locale?: 'fr' | 'en') => Promise<UserLocationState | null>;
@@ -36,6 +37,7 @@ const STORAGE_KEY = 'afrolink_user_location_v1';
 
 const UserLocationContext = createContext<UserLocationContextValue>({
   location: null,
+  hydrated: false,
   status: 'idle',
   errorMessage: null,
   locateMe: async () => null,
@@ -62,33 +64,37 @@ function resolveLocationLabel(point: GeoPoint, locale: 'fr' | 'en'): string {
 
 export function UserLocationProvider({ children }: { children: React.ReactNode }) {
   const [location, setLocation] = useState<UserLocationState | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const [status, setStatus] = useState<LocationStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<UserLocationState>;
-      if (
-        typeof parsed.lat === 'number' &&
-        typeof parsed.lng === 'number' &&
-        Number.isFinite(parsed.lat) &&
-        Number.isFinite(parsed.lng) &&
-        typeof parsed.label === 'string'
-      ) {
-        setLocation({
-          lat: parsed.lat,
-          lng: parsed.lng,
-          accuracyMeters: typeof parsed.accuracyMeters === 'number' ? parsed.accuracyMeters : null,
-          label: parsed.label,
-          source: parsed.source === 'preset' ? 'preset' : 'gps',
-          updatedAt: parsed.updatedAt ?? new Date().toISOString()
-        });
-        setStatus('ready');
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<UserLocationState>;
+        if (
+          typeof parsed.lat === 'number' &&
+          typeof parsed.lng === 'number' &&
+          Number.isFinite(parsed.lat) &&
+          Number.isFinite(parsed.lng) &&
+          typeof parsed.label === 'string'
+        ) {
+          setLocation({
+            lat: parsed.lat,
+            lng: parsed.lng,
+            accuracyMeters: typeof parsed.accuracyMeters === 'number' ? parsed.accuracyMeters : null,
+            label: parsed.label,
+            source: parsed.source === 'preset' ? 'preset' : 'gps',
+            updatedAt: parsed.updatedAt ?? new Date().toISOString()
+          });
+          setStatus('ready');
+        }
       }
     } catch {
       // Ignore malformed storage
+    } finally {
+      setHydrated(true);
     }
   }, []);
 
@@ -209,6 +215,7 @@ export function UserLocationProvider({ children }: { children: React.ReactNode }
   const value = useMemo<UserLocationContextValue>(
     () => ({
       location,
+      hydrated,
       status,
       errorMessage,
       locateMe,
@@ -216,7 +223,7 @@ export function UserLocationProvider({ children }: { children: React.ReactNode }
       clearLocation,
       distanceTo
     }),
-    [location, status, errorMessage, locateMe, setPresetCity, clearLocation, distanceTo]
+    [location, hydrated, status, errorMessage, locateMe, setPresetCity, clearLocation, distanceTo]
   );
 
   return <UserLocationContext.Provider value={value}>{children}</UserLocationContext.Provider>;

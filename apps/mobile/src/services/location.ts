@@ -91,3 +91,33 @@ export function buildPresetMobileLocation(cityCode: GuangdongCityKey): MobileUse
     updatedAt: new Date().toISOString()
   };
 }
+
+/**
+ * Checks whether device location services or foreground permission are currently off.
+ */
+export async function checkMobileLocationOff(): Promise<boolean> {
+  try {
+    const [servicesEnabled, perm] = await Promise.all([
+      Location.hasServicesEnabledAsync(),
+      Location.getForegroundPermissionsAsync()
+    ]);
+    return !servicesEnabled || perm.status !== 'granted';
+  } catch {
+    return true;
+  }
+}
+
+type ScrollListener = () => void;
+const scrollListeners = new Set<ScrollListener>();
+
+/** Zero-rerender scroll activity signal used by the 7-minute location re-prompt. */
+export function notifyMobileScrollActivity(): void {
+  scrollListeners.forEach((fn) => fn());
+}
+
+export function subscribeMobileScrollActivity(listener: ScrollListener): () => void {
+  scrollListeners.add(listener);
+  return () => {
+    scrollListeners.delete(listener);
+  };
+}

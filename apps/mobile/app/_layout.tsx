@@ -3,6 +3,7 @@ import { StatusBar } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MobileLocationPromptModal } from '../src/components/location-prompt-modal';
 import { restoreSession } from '../src/services/auth';
 import { registerForPushNotificationsAsync, resolveNotificationTargetRoute } from '../src/services/push';
 import { useMobileUiStore } from '../src/store/ui-store';
@@ -62,6 +63,7 @@ export default function MobileRootLayout() {
           contentStyle: { backgroundColor: themeColors.sand }
         }}
       />
+      <MobileLocationPromptModal />
     </QueryClientProvider>
   );
 }

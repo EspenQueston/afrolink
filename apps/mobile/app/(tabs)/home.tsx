@@ -27,7 +27,7 @@ import { approximateDistanceMeters, formatDistanceLabel } from '@afrolink/utils'
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
-import { detectMobileCurrentLocation } from '../../src/services/location';
+import { detectMobileCurrentLocation, notifyMobileScrollActivity } from '../../src/services/location';
 import { openAddressInPreferredMap } from '../../src/services/maps';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, radius, shadow, useAppTheme, type ThemeColors } from '../../src/theme';
@@ -201,6 +201,7 @@ export default function HomeScreen() {
         style={[styles.sheet, { backgroundColor: tc.sand }]}
         contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
+        onScrollBeginDrag={notifyMobileScrollActivity}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={tc.emerald} />}
       >
         <MobileOfflineBanner visible={isOffline} locale={locale} />

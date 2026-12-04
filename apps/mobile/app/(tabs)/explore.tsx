@@ -32,7 +32,7 @@ import {
 import { approximateDistanceMeters, formatDistanceLabel } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { mobileApiRequest } from '../../src/services/api';
-import { detectMobileCurrentLocation } from '../../src/services/location';
+import { detectMobileCurrentLocation, notifyMobileScrollActivity } from '../../src/services/location';
 import {
   getMapAppShortLabel,
   getStoredMobileMapApp,
@@ -357,6 +357,7 @@ export default function MobileExploreScreen() {
         numColumns={columns}
         columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
         contentContainerStyle={styles.gridContent}
+        onScrollBeginDrag={notifyMobileScrollActivity}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void loadListings()} tintColor={tc.emerald} />
         }
