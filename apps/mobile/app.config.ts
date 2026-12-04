@@ -28,6 +28,10 @@ const config: ExpoConfig = {
   updates: {
     url: `https://u.expo.dev/${EAS_PROJECT_ID}`
   },
+  web: {
+    bundler: 'metro',
+    favicon: './assets/app-icon-small.png'
+  },
   extra: {
     eas: {
       projectId: EAS_PROJECT_ID

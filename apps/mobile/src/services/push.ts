@@ -6,15 +6,17 @@ import { expoSecureSessionStorage } from './secure-storage';
 
 const PUSH_TOKEN_STORE_KEY = 'afrolink_mobile_push_token';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false
-  })
-});
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false
+    })
+  });
+}
 
 export interface PushRegistrationResult {
   status: 'registered' | 'denied' | 'unsupported' | 'unauthenticated' | 'error';

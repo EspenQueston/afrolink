@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { StatusBar } from 'react-native';
+import { Platform, StatusBar } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MobileLocationPromptModal } from '../src/components/location-prompt-modal';
+import { WebPhoneFrame } from '../src/components/web-phone-frame';
 import { restoreSession } from '../src/services/auth';
 import { registerForPushNotificationsAsync, resolveNotificationTargetRoute } from '../src/services/push';
 import { useMobileUiStore } from '../src/store/ui-store';
@@ -40,6 +41,7 @@ export default function MobileRootLayout() {
 
   // Deep-link to native screen when the user taps a push notification.
   useEffect(() => {
+    if (Platform.OS === 'web') return;
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
       const target = resolveNotificationTargetRoute(
         response.notification.request.content.data as Record<string, unknown> | undefined
@@ -57,13 +59,15 @@ export default function MobileRootLayout() {
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={themeColors.sand}
       />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: themeColors.sand }
-        }}
-      />
-      <MobileLocationPromptModal />
+      <WebPhoneFrame>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: themeColors.sand }
+          }}
+        />
+        <MobileLocationPromptModal />
+      </WebPhoneFrame>
     </QueryClientProvider>
   );
 }

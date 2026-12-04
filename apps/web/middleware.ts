@@ -19,20 +19,42 @@ const rateLimitStore = createRateLimitStoreFromEnv(process.env);
 
 const MEDIA_HOSTS = ['https://assets.mixkit.co'];
 
+const DEV_EXPO_ORIGINS = new Set(['http://localhost:8081', 'http://127.0.0.1:8081']);
+
+function applyDevCorsHeaders(request: NextRequest, response: NextResponse): NextResponse {
+  if (!IS_DEV) return response;
+  const origin = request.headers.get('origin');
+  if (!origin || !DEV_EXPO_ORIGINS.has(origin)) return response;
+  response.headers.set('Access-Control-Allow-Origin', origin);
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
+  response.headers.set(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Accept, Idempotency-Key, X-AfroLink-Client, X-Refresh-Token'
+  );
+  response.headers.set('Vary', 'Origin');
+  return response;
+}
+
 async function handleApi(request: NextRequest): Promise<NextResponse> {
+  if (IS_DEV && request.method === 'OPTIONS') {
+    return applyDevCorsHeaders(request, new NextResponse(null, { status: 204 }));
+  }
   const rule = findRateLimitRule(WEB_RATE_LIMIT_RULES, request.method, request.nextUrl.pathname);
-  if (!rule) return NextResponse.next();
+  if (!rule) return applyDevCorsHeaders(request, NextResponse.next());
   const result = await checkRateLimit(rateLimitStore, rule, clientIpFromHeaders(request.headers));
   const headers = rateLimitHeaders(result);
   if (!result.allowed) {
-    return NextResponse.json(
-      { error: 'RATE_LIMITED', code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' },
-      { status: 429, headers }
+    return applyDevCorsHeaders(
+      request,
+      NextResponse.json(
+        { error: 'RATE_LIMITED', code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' },
+        { status: 429, headers }
+      )
     );
   }
   const response = NextResponse.next();
   for (const [k, v] of Object.entries(headers)) response.headers.set(k, v);
-  return response;
+  return applyDevCorsHeaders(request, response);
 }
 
 /**

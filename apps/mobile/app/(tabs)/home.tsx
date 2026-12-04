@@ -164,22 +164,23 @@ export default function HomeScreen() {
             Afro<Text style={{ color: colors.gold }}>Link</Text>
           </Text>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}>
           <Pressable
             onPress={() => void handleLocateMe()}
             disabled={locating}
             style={[
               styles.cityPill,
+              { maxWidth: 104, paddingHorizontal: 8 },
               userLocation ? { backgroundColor: 'rgba(245,158,11,0.22)', borderWidth: 1, borderColor: colors.gold } : null
             ]}
             accessibilityRole="button"
           >
-            <Ionicons name="navigate" size={13} color={colors.gold} />
-            <Text style={styles.cityText} numberOfLines={1}>
+            <Ionicons name="navigate" size={12} color={colors.gold} />
+            <Text style={[styles.cityText, { fontSize: 12, flexShrink: 1 }]} numberOfLines={1}>
               {locating
                 ? 'GPS…'
                 : userLocation
-                  ? userLocation.label.replace(/^Près de |^Near /, '')
+                  ? userLocation.label.replace(/^Près de |^Near /, '').replace(/\s*\([^)]*\)$/, '')
                   : locale === 'en'
                     ? 'GPS'
                     : 'Ma pos.'}
@@ -187,12 +188,14 @@ export default function HomeScreen() {
           </Pressable>
           <Pressable
             onPress={cycleCity}
-            style={styles.cityPill}
+            style={[styles.cityPill, { paddingHorizontal: 9 }]}
             accessibilityRole="button"
           >
-            <Ionicons name="location" size={14} color={colors.gold} />
-            <Text style={styles.cityText}>{city ? formatCityLabel(city) : 'Guangdong'}</Text>
-            <Ionicons name="chevron-down" size={13} color={colors.white} />
+            <Ionicons name="location" size={13} color={colors.gold} />
+            <Text style={[styles.cityText, { fontSize: 12 }]} numberOfLines={1}>
+              {city ? formatCityLabel(city) : 'Guangdong'}
+            </Text>
+            <Ionicons name="chevron-down" size={12} color={colors.white} />
           </Pressable>
         </View>
       </View>
@@ -544,10 +547,10 @@ function GuideCard({ guide, label, onPress }: { guide: GuideItem; label: string;
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.emerald },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 18 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logo: { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
-  brand: { fontSize: 22, fontWeight: '900', color: colors.white, letterSpacing: -0.4 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingHorizontal: 12, paddingBottom: 14 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
+  logo: { width: 26, height: 26, borderRadius: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  brand: { fontSize: 18, fontWeight: '900', color: colors.white, letterSpacing: -0.4 },
   cityPill: {
     flexDirection: 'row',
     alignItems: 'center',
