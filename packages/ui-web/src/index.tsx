@@ -829,20 +829,36 @@ export function ListingSummaryCard({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-1 border-t border-[#F3F5EE] px-2.5 py-2 text-[10px] text-slate-500 sm:px-3.5">
-        <span className="truncate font-semibold uppercase tracking-wide">
-          {listing.spokenLanguages.slice(0, 3).join(' · ')}
-        </span>
+      <div className="flex items-center justify-between gap-1.5 border-t border-[#F3F5EE] px-2 py-2 text-[10px] text-slate-500 dark:border-[#223D32] sm:px-3.5">
+        {typeof listing.averageScore === 'number' && (listing.reviewCount ?? 0) > 0 ? (
+          <span
+            data-listing-score="true"
+            className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-extrabold text-[#92400E] dark:bg-amber-950/60 dark:text-[#F59E0B] sm:gap-1 sm:px-2"
+          >
+            <span aria-hidden="true" className="text-[#F59E0B]">★</span>
+            <span>{listing.averageScore.toFixed(1)}/5</span>
+            <span className="hidden font-semibold opacity-80 sm:inline">({listing.reviewCount})</span>
+          </span>
+        ) : (
+          <span className="min-w-0 truncate font-medium text-slate-400 dark:text-[#8FA49A]">
+            {listing.districtName}
+          </span>
+        )}
         {isOpenNow !== undefined ? (
           <span
-            className={`inline-flex shrink-0 items-center gap-1 font-semibold ${
-              isOpenNow ? 'text-[#064E3B]' : 'text-slate-400'
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold ${
+              isOpenNow ? 'text-[#064E3B] dark:text-[#34D399]' : 'text-slate-400'
             }`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${isOpenNow ? 'bg-[#064E3B]' : 'bg-slate-300'}`}
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${isOpenNow ? 'bg-[#064E3B] dark:bg-[#34D399]' : 'bg-slate-300'}`}
             />
-            <span>{isOpenNow ? dict.common.openNow : dict.common.closedNow}</span>
+            <span className="sm:hidden">
+              {isOpenNow ? (locale === 'en' ? 'Open' : 'Ouvert') : locale === 'en' ? 'Closed' : 'Fermé'}
+            </span>
+            <span className="hidden sm:inline">
+              {isOpenNow ? dict.common.openNow : dict.common.closedNow}
+            </span>
           </span>
         ) : null}
       </div>

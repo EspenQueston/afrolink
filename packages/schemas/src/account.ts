@@ -22,6 +22,17 @@ export const sessionSignInSchema = z.object({
 });
 export type SessionSignInInput = z.infer<typeof sessionSignInSchema>;
 
+const avatarUrlSchema = z
+  .string()
+  .trim()
+  .max(350_000, 'Avatar image must be smaller than 250 KB')
+  .refine(
+    (val) =>
+      /^https:\/\/[^\s]+$/i.test(val) ||
+      /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(val),
+    { message: 'Avatar must be a valid HTTPS URL or JPEG/PNG/WebP data URI.' }
+  );
+
 export const updateProfileSchema = z
   .object({
     displayName: z.string().trim().min(1).max(120).optional(),
@@ -33,6 +44,7 @@ export const updateProfileSchema = z
       .transform((s) => s.toUpperCase())
       .nullable()
       .optional(),
+    avatarUrl: avatarUrlSchema.nullable().optional(),
     preferredChannel: contactChannelSchema.optional(),
     notificationPreferences: z.record(z.string(), z.unknown()).optional()
   })

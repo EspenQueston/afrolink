@@ -263,10 +263,35 @@ function requireOrgMember(
   return active;
 }
 
+function buildListingRatingsIndex(store: MemoryDatabaseState): Map<string, RatingSummary> {
+  const byListing = new Map<
+    string,
+    Array<{
+      overallRating?: number | null;
+      criteriaRatings?: { responsiveness: number; transparency: number; accuracy: number };
+    }>
+  >();
+  for (const r of store.reviews.values()) {
+    if (r.status !== 'published') continue;
+    let bucket = byListing.get(r.listingId);
+    if (!bucket) {
+      bucket = [];
+      byListing.set(r.listingId, bucket);
+    }
+    bucket.push(r);
+  }
+  const summaries = new Map<string, RatingSummary>();
+  for (const [listingId, list] of byListing.entries()) {
+    summaries.set(listingId, computeRatingSummary(list));
+  }
+  return summaries;
+}
+
 function projectListingSummary(
   stored: StoredListing,
   locale: SupportedLocale,
-  refPoint?: { lat: number; lng: number }
+  refPoint?: { lat: number; lng: number },
+  ratingsIndex?: Map<string, RatingSummary>
 ): ListingPublicSummary & { isOpenNow: boolean; description: string } {
   const translationsList = Object.values(stored.translations);
   const localized = pickLocalizedContent(translationsList, locale);
@@ -278,6 +303,7 @@ function projectListingSummary(
   const distanceMeters = refPoint
     ? approximateDistanceMeters(refPoint, stored.coordinatesWgs84)
     : undefined;
+  const rating = ratingsIndex?.get(stored.id);
 
   return {
     id: stored.id,
@@ -303,6 +329,8 @@ function projectListingSummary(
     description: localized.item?.description ?? localized.item?.summary ?? '',
     servicesTags: localized.item?.servicesTags ?? [],
     distanceMeters,
+    averageScore: rating ? rating.averageScore : null,
+    reviewCount: rating ? rating.reviewCount : 0,
     isOpenNow: isListingOpenNow(stored.hours)
   };
 }
@@ -392,6 +420,7 @@ export function createRepositories(ctx: RepositoryContext) {
           displayNameHint ?? (actor.email ? actor.email.split('@')[0]! : 'AfroLink User'),
         preferredLocale: 'fr',
         countryCode: null,
+        avatarUrl: null,
         phoneE164: phoneHint ?? null,
         preferredChannel: 'whatsapp',
         notificationPreferences: {
@@ -501,6 +530,7 @@ export function createRepositories(ctx: RepositoryContext) {
       const published = Array.from(store.listings.values()).filter(
         (l) => l.status === 'published'
       );
+      const ratingsIndex = buildListingRatingsIndex(store);
 
       const scored: Array<{
         item: ListingPublicSummary & { isOpenNow: boolean; description: string };
@@ -509,7 +539,7 @@ export function createRepositories(ctx: RepositoryContext) {
       }> = [];
 
       for (const raw of published) {
-        const projected = projectListingSummary(raw, locale, refPoint);
+        const projected = projectListingSummary(raw, locale, refPoint, ratingsIndex);
         if (projected.trustLevel === 'expired' || projected.trustLevel === 'suspended') {
           continue;
         }
@@ -520,6 +550,14 @@ export function createRepositories(ctx: RepositoryContext) {
           rawFilter.maxPriceBand &&
           projected.priceBand !== null &&
           projected.priceBand > rawFilter.maxPriceBand
+        ) {
+          continue;
+        }
+        if (
+          rawFilter.minRating !== undefined &&
+          (projected.averageScore === null ||
+            projected.averageScore === undefined ||
+            projected.averageScore < rawFilter.minRating)
         ) {
           continue;
         }
@@ -575,6 +613,13 @@ export function createRepositories(ctx: RepositoryContext) {
             (a.item.distanceMeters ?? Number.POSITIVE_INFINITY) -
             (b.item.distanceMeters ?? Number.POSITIVE_INFINITY)
         );
+      } else if (sortBy === 'highest_rated') {
+        scored.sort(
+          (a, b) =>
+            (b.item.averageScore ?? -1) - (a.item.averageScore ?? -1) ||
+            (b.item.reviewCount ?? 0) - (a.item.reviewCount ?? 0) ||
+            b.popularity - a.popularity
+        );
       } else if (sortBy === 'recently_checked') {
         scored.sort((a, b) =>
           (b.item.lastCheckedAt ?? '').localeCompare(a.item.lastCheckedAt ?? '')
@@ -624,7 +669,8 @@ export function createRepositories(ctx: RepositoryContext) {
       );
       if (!stored) return null;
 
-      const summary = projectListingSummary(stored, locale);
+      const ratingsIndex = buildListingRatingsIndex(store);
+      const summary = projectListingSummary(stored, locale, undefined, ratingsIndex);
       if (summary.trustLevel === 'expired' || summary.trustLevel === 'suspended') {
         return null;
       }
@@ -934,6 +980,7 @@ export function createRepositories(ctx: RepositoryContext) {
       if (patch.displayName !== undefined) profile.displayName = patch.displayName;
       if (patch.preferredLocale !== undefined) profile.preferredLocale = patch.preferredLocale;
       if (patch.countryCode !== undefined) profile.countryCode = patch.countryCode;
+      if (patch.avatarUrl !== undefined) profile.avatarUrl = patch.avatarUrl;
       if (patch.preferredChannel !== undefined) profile.preferredChannel = patch.preferredChannel;
       if (patch.notificationPreferences !== undefined) {
         profile.notificationPreferences = patch.notificationPreferences;
@@ -976,6 +1023,7 @@ export function createRepositories(ctx: RepositoryContext) {
       profile.displayName = 'Deleted User';
       profile.email = `deleted-${actor.userId.slice(0, 8)}@anonymized.local`;
       profile.countryCode = null;
+      profile.avatarUrl = null;
       profile.phoneE164 = null;
       profile.deletionRequestedAt = nowIso;
       profile.updatedAt = nowIso;
@@ -1247,11 +1295,17 @@ export function createRepositories(ctx: RepositoryContext) {
       const actor = ensureActiveActor(store, ctx.actor);
       return Array.from(store.serviceRequests.values())
         .filter((r) => r.requesterId === actor.userId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .map((r) => ({
           id: r.id,
           referenceCode: r.referenceCode,
           requestType: r.requestType,
           city: r.city,
+          targetDateStart: r.targetDateStart,
+          budgetMinUsd: r.budgetMinUsd,
+          budgetMaxUsd: r.budgetMaxUsd,
+          preferredChannel: r.preferredChannel,
+          summaryNeed: r.summaryNeed,
           status: r.status,
           contactVerifiedAt: r.contactVerifiedAt,
           createdAt: r.createdAt

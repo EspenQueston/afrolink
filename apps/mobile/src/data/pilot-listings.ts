@@ -18,6 +18,22 @@ const SUB_CAT_MAP = Object.fromEntries(
   GUANGDONG_MARKET_CATEGORIES.map((c) => [c.key, c])
 ) as Record<MarketSubCategoryKey, (typeof GUANGDONG_MARKET_CATEGORIES)[number]>;
 
+const SEEDED_OFFLINE_SCORES: Record<string, { averageScore: number; reviewCount: number }> = {
+  '33333333-3333-4333-8333-333333333301': { averageScore: 5.0, reviewCount: 2 },
+  '33333333-3333-4333-8333-333333333302': { averageScore: 4.7, reviewCount: 3 },
+  '33333333-3333-4333-8333-333333333303': { averageScore: 4.5, reviewCount: 2 },
+  '33333333-3333-4333-8333-333333333305': { averageScore: 5.0, reviewCount: 1 },
+  '55555555-5555-4555-8555-000000000001': { averageScore: 5.0, reviewCount: 1 },
+  '55555555-5555-4555-8555-000000000113': { averageScore: 5.0, reviewCount: 1 }
+};
+
+function attachOfflineScores(list: ListingPublicSummary[]): ListingPublicSummary[] {
+  return list.map((item) => {
+    const score = SEEDED_OFFLINE_SCORES[item.id];
+    return score ? { ...item, ...score } : item;
+  });
+}
+
 function buildGuangdongOfflineMarkets(locale: 'fr' | 'en'): ListingPublicSummary[] {
   return GUANGDONG_MARKETS.map((m) => {
     const sub = SUB_CAT_MAP[m.subCategory];
@@ -661,6 +677,6 @@ const BASE_PILOT_LISTINGS: Record<'fr' | 'en', ListingPublicSummary[]> = {
 };
 
 export const PILOT_LISTINGS_SNAPSHOT: Record<'fr' | 'en', ListingPublicSummary[]> = {
-  fr: [...BASE_PILOT_LISTINGS.fr, ...buildGuangdongOfflineMarkets('fr')],
-  en: [...BASE_PILOT_LISTINGS.en, ...buildGuangdongOfflineMarkets('en')]
+  fr: attachOfflineScores([...BASE_PILOT_LISTINGS.fr, ...buildGuangdongOfflineMarkets('fr')]),
+  en: attachOfflineScores([...BASE_PILOT_LISTINGS.en, ...buildGuangdongOfflineMarkets('en')])
 };

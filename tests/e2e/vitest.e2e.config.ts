@@ -148,6 +148,7 @@ export default defineConfig({
 
       // Workspace packages (all 11 @afrolink/* packages)
       { find: '@afrolink/config/guangdong', replacement: path.resolve(repoRoot, 'packages/config/src/guangdong-directory.ts') },
+      { find: '@afrolink/config/countries', replacement: path.resolve(repoRoot, 'packages/config/src/countries.ts') },
       { find: '@afrolink/config/media', replacement: path.resolve(repoRoot, 'packages/config/src/media.ts') },
       { find: '@afrolink/config/tokens', replacement: path.resolve(repoRoot, 'packages/config/src/tokens.ts') },
       { find: '@afrolink/config/env', replacement: path.resolve(repoRoot, 'packages/config/src/env.ts') },

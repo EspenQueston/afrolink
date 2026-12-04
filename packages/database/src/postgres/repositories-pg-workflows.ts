@@ -480,12 +480,19 @@ export function buildPostgresWorkflowRepositories(
             reference_code: string;
             request_type: RequestType;
             city_code: PilotCityCode;
+            target_date_start: Date | string;
+            budget_min_usd: number | null;
+            budget_max_usd: number | null;
+            preferred_channel: string;
+            summary_need: string;
             status: RequestStatus;
             contact_verified_at: Date | null;
             created_at: Date;
           }>
         >`
           select id, reference_code, request_type::text as request_type, city_code,
+                 target_date_start, budget_min_usd, budget_max_usd,
+                 preferred_channel::text as preferred_channel, summary_need,
                  status::text as status, contact_verified_at, created_at
           from public.service_requests
           where requester_id = ${actor.userId}::uuid
@@ -496,6 +503,14 @@ export function buildPostgresWorkflowRepositories(
           referenceCode: r.reference_code,
           requestType: r.request_type,
           city: r.city_code,
+          targetDateStart:
+            r.target_date_start instanceof Date
+              ? r.target_date_start.toISOString().slice(0, 10)
+              : String(r.target_date_start).slice(0, 10),
+          budgetMinUsd: r.budget_min_usd !== null ? Number(r.budget_min_usd) : null,
+          budgetMaxUsd: r.budget_max_usd !== null ? Number(r.budget_max_usd) : null,
+          preferredChannel: r.preferred_channel,
+          summaryNeed: r.summary_need,
           status: r.status,
           contactVerifiedAt: iso(r.contact_verified_at),
           createdAt: iso(r.created_at) ?? new Date(0).toISOString()

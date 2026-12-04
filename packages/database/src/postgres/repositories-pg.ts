@@ -70,6 +70,7 @@ interface ProfileRow {
   display_name: string;
   preferred_locale: SupportedLocale;
   country_code: string | null;
+  avatar_url: string | null;
   phone_e164: string | null;
   preferred_channel: 'whatsapp' | 'wechat' | 'phone' | 'email';
   notification_preferences: Record<string, boolean> | null;
@@ -87,6 +88,7 @@ function mapProfileRow(row: ProfileRow, email: string): StoredProfile {
     displayName: row.display_name,
     preferredLocale: row.preferred_locale,
     countryCode: row.country_code?.trim() || null,
+    avatarUrl: row.avatar_url ?? null,
     phoneE164: row.phone_e164,
     preferredChannel: row.preferred_channel,
     notificationPreferences: {
@@ -109,7 +111,7 @@ async function fetchOrCreateProfile(
 ): Promise<StoredProfile> {
   const rows = await tx<ProfileRow[]>`
     select id, display_name, preferred_locale::text as preferred_locale, country_code,
-           phone_e164, preferred_channel::text as preferred_channel,
+           avatar_url, phone_e164, preferred_channel::text as preferred_channel,
            notification_preferences, is_blocked, deletion_requested_at, created_at, updated_at
     from public.profiles
     where id = ${actor.userId}::uuid
@@ -123,7 +125,7 @@ async function fetchOrCreateProfile(
         set phone_e164 = ${phoneE164}, updated_at = now()
         where id = ${actor.userId}::uuid
         returning id, display_name, preferred_locale::text as preferred_locale, country_code,
-                  phone_e164, preferred_channel::text as preferred_channel,
+                  avatar_url, phone_e164, preferred_channel::text as preferred_channel,
                   notification_preferences, is_blocked, deletion_requested_at, created_at, updated_at
       `;
       if (updated[0]) return mapProfileRow(updated[0], email);
@@ -137,7 +139,7 @@ async function fetchOrCreateProfile(
     values (${actor.userId}::uuid, ${fallbackName}, ${phoneE164 ?? null})
     on conflict (id) do update set updated_at = now()
     returning id, display_name, preferred_locale::text as preferred_locale, country_code,
-              phone_e164, preferred_channel::text as preferred_channel,
+              avatar_url, phone_e164, preferred_channel::text as preferred_channel,
               notification_preferences, is_blocked, deletion_requested_at, created_at, updated_at
   `;
   return mapProfileRow(inserted[0]!, email);
@@ -250,7 +252,7 @@ export function buildPostgresRepositories(
           set phone_e164 = ${phoneE164}, updated_at = now()
           where id = ${actor.userId}::uuid
           returning id, display_name, preferred_locale::text as preferred_locale, country_code,
-                    phone_e164, preferred_channel::text as preferred_channel,
+                    avatar_url, phone_e164, preferred_channel::text as preferred_channel,
                     notification_preferences, is_blocked, deletion_requested_at, created_at, updated_at
         `;
         return mapProfileRow(rows[0]!, actor.email ?? `${actor.userId}@afrolink.local`);
@@ -264,6 +266,7 @@ export function buildPostgresRepositories(
         const nextDisplay = patch.displayName ?? current.displayName;
         const nextLocale = patch.preferredLocale ?? current.preferredLocale;
         const nextCountry = patch.countryCode !== undefined ? patch.countryCode : current.countryCode;
+        const nextAvatar = patch.avatarUrl !== undefined ? patch.avatarUrl : (current.avatarUrl ?? null);
         const nextChannel = patch.preferredChannel ?? current.preferredChannel;
         const nextPrefs = patch.notificationPreferences ?? current.notificationPreferences;
         const rows = await tx<ProfileRow[]>`
@@ -271,12 +274,13 @@ export function buildPostgresRepositories(
           set display_name = ${nextDisplay},
               preferred_locale = ${nextLocale}::public.app_locale,
               country_code = ${nextCountry},
+              avatar_url = ${nextAvatar},
               preferred_channel = ${nextChannel}::public.contact_channel,
               notification_preferences = ${JSON.stringify(nextPrefs)}::jsonb,
               updated_at = now()
           where id = ${actor.userId}::uuid
           returning id, display_name, preferred_locale::text as preferred_locale, country_code,
-                    phone_e164, preferred_channel::text as preferred_channel,
+                    avatar_url, phone_e164, preferred_channel::text as preferred_channel,
                     notification_preferences, is_blocked, deletion_requested_at, created_at, updated_at
         `;
         return mapProfileRow(rows[0]!, actor.email ?? `${actor.userId}@afrolink.local`);
@@ -301,6 +305,7 @@ export function buildPostgresRepositories(
             update public.profiles
             set display_name = 'Deleted User',
                 country_code = null,
+                avatar_url = null,
                 phone_e164 = null,
                 deletion_requested_at = ${nowIso}::timestamptz,
                 updated_at = ${nowIso}::timestamptz

@@ -244,11 +244,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      {/* 2. 8 Visual Verticals Strip (Zero Subtitle Bloat) */}
+      {/* 2. Categories: Dianping-style King Kong Grid on Mobile + 4-Col Visual Showcase on Desktop */}
       <section className="bg-white dark:bg-[#07140F]">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-2xl">
+            <h2 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-2xl">
               {isEn ? 'Explore by category' : 'Explorer par métier'}
             </h2>
             <div className="no-scrollbar flex items-center gap-2.5 overflow-x-auto text-xs font-bold text-[#064E3B] dark:text-[#34D399]">
@@ -260,7 +260,90 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {/* Mobile Dianping "King Kong" (金刚区) 4×2 Squircle Icon Grid + Instant Filter Strip */}
+          <div className="mt-4 space-y-3 md:hidden">
+            <div className="grid grid-cols-4 gap-x-2 gap-y-4 rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/55 p-3.5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+              {CATEGORY_KEYS.map((key, idx) => {
+                const isPrimaryRow = idx < 4;
+                const badge =
+                  key === 'markets' ? '159' : key === 'freight' ? 'KYB' : null;
+                const tileTone =
+                  idx === 0
+                    ? 'bg-[#064E3B] text-[#F59E0B] shadow-md'
+                    : idx === 1
+                      ? 'bg-[#F59E0B] text-[#0B1F17] shadow-md'
+                      : idx === 2
+                        ? 'bg-[#0B1F17] text-[#F59E0B] shadow-md'
+                        : idx === 3
+                          ? 'bg-[#064E3B] text-white shadow-md'
+                          : 'border border-[#E2E7DC] bg-white text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#34D399]';
+
+                return (
+                  <Link
+                    key={key}
+                    href={`/${locale}/categories/${key}`}
+                    className="group flex flex-col items-center gap-1.5 text-center active:scale-95 transition"
+                  >
+                    <div
+                      className={`relative flex h-12 w-12 items-center justify-center rounded-[16px] transition group-hover:-translate-y-0.5 ${tileTone}`}
+                    >
+                      <Icon
+                        name={categoryToIcon(key)}
+                        className={isPrimaryRow ? 'h-5 w-5' : 'h-5 w-5'}
+                      />
+                      {badge ? (
+                        <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#F59E0B] px-1.5 py-[1px] text-[9px] font-black leading-tight text-[#0B1F17] ring-2 ring-white dark:ring-[#0D2119]">
+                          {badge}
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="line-clamp-1 w-full text-[11px] font-bold leading-tight text-[#0B1F17] dark:text-[#F3F6F1]">
+                      {key === 'hotels'
+                        ? isEn
+                          ? 'Hotels & Apts'
+                          : 'Hôtels & App.'
+                        : SHORT_CATEGORY[locale][key]}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Dianping Quick Action Strip */}
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
+              <Link
+                href={`${appHomePath(locale)}?sortBy=highest_rated`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#FEF3C7] px-3 py-1.5 text-[11px] font-extrabold text-[#92400E] dark:bg-amber-950/50 dark:text-[#F59E0B]"
+              >
+                <span aria-hidden="true">★</span>
+                <span>{isEn ? 'Top rated 4★+' : 'Mieux notés 4★+'}</span>
+              </Link>
+              <Link
+                href={`${appHomePath(locale)}?verified=1`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#064E3B]/20 bg-[#ECFDF5] px-3 py-1.5 text-[11px] font-extrabold text-[#064E3B] dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-[#34D399]"
+              >
+                <Icon name="check" className="h-3 w-3" />
+                <span>{isEn ? 'Verified KYB' : 'Vérifiés KYB'}</span>
+              </Link>
+              <Link
+                href={`/${locale}/request`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white"
+              >
+                <Icon name="plus" className="h-3 w-3 text-[#F59E0B]" />
+                <span>{isEn ? 'Quick Quote' : 'Devis express'}</span>
+              </Link>
+              <Link
+                href={`/${locale}/guides`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E2E7DC] bg-white px-3 py-1.5 text-[11px] font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1]"
+              >
+                <Icon name="book" className="h-3 w-3 text-[#064E3B] dark:text-[#34D399]" />
+                <span>{isEn ? 'Guides' : 'Guides'}</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Desktop 4-Column Visual Photo Grid */}
+          <div className="mt-5 hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-4">
             {CATEGORY_KEYS.map((key) => {
               const media = getListingMedia(key);
               return (

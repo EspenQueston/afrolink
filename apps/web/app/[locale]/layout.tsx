@@ -64,12 +64,14 @@ async function resolveShellViewer(cookieStore: Awaited<ReturnType<typeof cookies
 
     const email = hydrated.email ?? '';
     let displayName = email.split('@')[0] || 'AfroLink';
+    let avatarUrl: string | null = null;
     try {
       const repos = createDataAccess({ mode: resolveExecutionMode(), actor: hydrated });
       const profile = await repos.account.getProfile();
       if (profile.displayName?.trim()) {
         displayName = profile.displayName.trim();
       }
+      avatarUrl = profile.avatarUrl ?? null;
     } catch {
       // Keep email fallback if profile table lookup is unavailable in this mode.
     }
@@ -78,6 +80,7 @@ async function resolveShellViewer(cookieStore: Awaited<ReturnType<typeof cookies
       userId: hydrated.userId,
       email,
       displayName,
+      avatarUrl,
       isStaff: hydrated.staffRoles.length > 0
     };
   } catch {

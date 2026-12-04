@@ -379,9 +379,12 @@ export function MobilePhoneStudio({
                                   {item.districtName}
                                 </p>
                               </div>
-                              <p className="mt-1.5 text-[9px] font-semibold uppercase text-[#064E3B]">
-                                {item.spokenLanguages.slice(0, 3).join(' · ')}
-                              </p>
+                              {typeof item.averageScore === 'number' && (item.reviewCount ?? 0) > 0 ? (
+                                <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[9px] font-extrabold text-[#92400E]">
+                                  <span className="text-[#F59E0B]">★</span>
+                                  <span>{item.averageScore.toFixed(1)} / 5 ({item.reviewCount})</span>
+                                </p>
+                              ) : null}
                             </button>
                           </div>
                         );

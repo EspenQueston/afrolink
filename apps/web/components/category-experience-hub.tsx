@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   formatCityLabel,
@@ -76,11 +76,14 @@ export function CategoryExperienceHub({
 
   // Dynamic Filter State
   const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
   const [city, setCity] = useState<'' | GuangdongCityKey>('');
   const [subCat, setSubCat] = useState<'' | MarketSubCategoryKey>('');
   const [visibility, setVisibility] = useState<'' | MarketVisibility>('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [minRatingOnly, setMinRatingOnly] = useState(false);
   const [sortNearest, setSortNearest] = useState(false);
+  const [sortTopRated, setSortTopRated] = useState(false);
   const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
   const [marketTab, setMarketTab] = useState<'directory' | 'routes' | 'keywords'>('directory');
   const [visibleLimit, setVisibleLimit] = useState(24);
@@ -121,7 +124,7 @@ export function CategoryExperienceHub({
   // Filtered 159 Guangdong Markets (when categoryKey === 'markets')
   const filteredMarkets = useMemo(() => {
     if (!isMarkets) return [];
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     const activeRoute = activeRouteId
       ? GUANGDONG_SOURCING_ROUTES.find((r) => r.id === activeRouteId) ?? null
       : null;
@@ -146,12 +149,12 @@ export function CategoryExperienceHub({
       );
     }
     return list;
-  }, [isMarkets, search, city, subCat, visibility, activeRouteId, sortNearest, userLocation, distanceTo]);
+  }, [isMarkets, deferredSearch, city, subCat, visibility, activeRouteId, sortNearest, userLocation, distanceTo]);
 
   // Filtered Listings (for the other 7 verticals)
   const filteredListings = useMemo(() => {
     if (isMarkets) return [];
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     const list = initialListings
       .filter((item) => {
         if (city && item.cityCode !== city) return false;
@@ -161,6 +164,9 @@ export function CategoryExperienceHub({
           item.trustLevel !== 'location_checked' &&
           item.trustLevel !== 'performance_observed'
         ) {
+          return false;
+        }
+        if (minRatingOnly && ((item.averageScore ?? 0) < 4 || (item.reviewCount ?? 0) === 0)) {
           return false;
         }
         if (q) {
@@ -179,8 +185,13 @@ export function CategoryExperienceHub({
         (a, b) => (a.distanceMeters ?? Number.MAX_SAFE_INTEGER) - (b.distanceMeters ?? Number.MAX_SAFE_INTEGER)
       );
     }
+    if (sortTopRated) {
+      return [...list].sort(
+        (a, b) => (b.averageScore ?? -1) - (a.averageScore ?? -1) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
+      );
+    }
     return list;
-  }, [isMarkets, initialListings, search, city, verifiedOnly, sortNearest, userLocation, distanceTo]);
+  }, [isMarkets, initialListings, deferredSearch, city, verifiedOnly, minRatingOnly, sortNearest, sortTopRated, userLocation, distanceTo]);
 
   const toggleNearestSort = () => {
     if (sortNearest) {
@@ -606,6 +617,32 @@ export function CategoryExperienceHub({
               >
                 <Icon name="compass" className="h-3.5 w-3.5 text-[#F59E0B]" />
                 <span>{locStatus === 'locating' ? 'GPS…' : isEn ? 'Nearest' : 'Plus proches'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSortTopRated((v) => !v);
+                  setSortNearest(false);
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
+                  sortTopRated
+                    ? 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-[#F59E0B]'
+                    : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
+                }`}
+              >
+                <span aria-hidden="true" className="text-[#F59E0B]">★</span>
+                <span>{isEn ? 'Top rated' : 'Mieux notés'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMinRatingOnly((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
+                  minRatingOnly
+                    ? 'bg-[#064E3B] text-white'
+                    : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
+                }`}
+              >
+                <span>4★+</span>
               </button>
               <span className="font-bold text-[#0B1F17] dark:text-white">
                 {filteredListings.length} {isEn ? 'places' : 'adresses'}

@@ -9,6 +9,7 @@
     "./env": "./src/env.ts",
     "./media": "./src/media.ts",
     "./guangdong": "./src/guangdong-directory.ts",
+    "./countries": "./src/countries.ts",
     "./security": "./src/security.ts",
     "./tsconfig/base.json": "./tsconfig/base.json",
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",

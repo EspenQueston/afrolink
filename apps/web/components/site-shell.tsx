@@ -50,10 +50,10 @@ export function SiteShell({
         />
 
         <div className="relative z-10 mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-          {/* Asymmetric 2-region layout: brand block (1.15fr) + 2 glassmorphic link cards (0.85fr) */}
-          <div className="grid gap-8 md:grid-cols-[1.15fr_0.85fr] md:items-start md:gap-12">
-            {/* Left: Brand identity + 2 crisp lines */}
-            <div className="max-w-md space-y-4">
+          {/* Asymmetric 2-region layout: brand block + 3 glassmorphic link cards reflecting full Guangdong scope */}
+          <div className="grid gap-8 md:grid-cols-[0.95fr_1.45fr] md:items-start md:gap-10">
+            {/* Left: Brand identity + live Guangdong scope */}
+            <div className="max-w-sm space-y-4">
               <Link href={`/${locale}`} className="inline-flex items-center gap-2.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -67,30 +67,31 @@ export function SiteShell({
                   Afro<span className="text-[#F59E0B]">Link</span>
                 </span>
               </Link>
-              <p className="text-sm leading-relaxed text-white/70">
+              <p className="text-sm leading-relaxed text-white/75">
                 {isEn
-                  ? 'Field-verified addresses and qualified B2B matching across Guangdong Province.'
-                  : 'Adresses vérifiées terrain et mise en relation B2B qualifiée dans tout le Guangdong.'}
+                  ? 'Verified B2B trade directory, live GPS distances, and masked-contact quotes across all 6 Guangdong Province hubs.'
+                  : 'Annuaire B2B vérifié, distances GPS en temps réel et devis qualifiés sur les 6 pôles de la province du Guangdong.'}
               </p>
-              <p className="text-xs leading-relaxed text-white/55">
-                {isEn
-                  ? 'Your favorites, trips, and requests stay private — contact details remain masked until acceptance.'
-                  : 'Favoris, parcours et demandes restent privés : vos coordonnées sont masquées jusqu’à acceptation.'}
-              </p>
+              <div className="flex flex-wrap gap-1.5 pt-0.5 text-[11px] font-bold">
+                <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[#F59E0B]">
+                  {isEn ? '6 Cities' : '6 Villes'}
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-white/85">
+                  {isEn ? '159+ Markets' : '159+ Marchés'}
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-white/85">
+                  {isEn ? 'Max 2 KYB Partners' : 'Max 2 Partenaires KYB'}
+                </span>
+              </div>
             </div>
 
-            {/* Right: 2 rounded glassmorphic link cards */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            {/* Right: 3 rounded glassmorphic link cards */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
               <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm sm:p-5">
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F59E0B]">
-                  {isEn ? 'Platform' : 'Plateforme'}
+                  Guangdong
                 </p>
-                <ul className="mt-3.5 space-y-2.5 text-sm text-white/85">
-                  <li>
-                    <Link href={appHomePath(locale)} className="transition hover:text-[#F59E0B]">
-                      {dict.nav.explore}
-                    </Link>
-                  </li>
+                <ul className="mt-3.5 space-y-2 text-sm text-white/85">
                   <li>
                     <Link href={`/${locale}/guangzhou`} className="transition hover:text-[#F59E0B]">
                       Guangzhou
@@ -102,13 +103,23 @@ export function SiteShell({
                     </Link>
                   </li>
                   <li>
-                    <Link href={`/${locale}/guides`} className="transition hover:text-[#F59E0B]">
-                      {m.nav.guides}
+                    <Link href={`${appHomePath(locale)}?city=shenzhen`} className="transition hover:text-[#F59E0B]">
+                      Shenzhen
                     </Link>
                   </li>
                   <li>
-                    <Link href={downloadPath(locale)} className="transition hover:text-[#F59E0B]">
-                      {m.nav.download}
+                    <Link href={`${appHomePath(locale)}?city=dongguan`} className="transition hover:text-[#F59E0B]">
+                      Dongguan
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`${appHomePath(locale)}?city=zhongshan`} className="transition hover:text-[#F59E0B]">
+                      Zhongshan
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`${appHomePath(locale)}?city=zhaoqing`} className="transition hover:text-[#F59E0B]">
+                      Zhaoqing
                     </Link>
                   </li>
                 </ul>
@@ -116,9 +127,47 @@ export function SiteShell({
 
               <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm sm:p-5">
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F59E0B]">
-                  {isEn ? 'My Space' : 'Mon Espace'}
+                  {isEn ? 'Directory' : 'Annuaire'}
                 </p>
-                <ul className="mt-3.5 space-y-2.5 text-sm text-white/85">
+                <ul className="mt-3.5 space-y-2 text-sm text-white/85">
+                  <li>
+                    <Link href={appHomePath(locale)} className="transition hover:text-[#F59E0B]">
+                      {dict.nav.explore}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${locale}/categories/markets`} className="transition hover:text-[#F59E0B]">
+                      {isEn ? 'Wholesale Markets' : 'Marchés de gros'}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${locale}/categories/freight`} className="transition hover:text-[#F59E0B]">
+                      {isEn ? 'Freight & Cargo' : 'Fret & Cargo'}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${locale}/categories/hotels`} className="transition hover:text-[#F59E0B]">
+                      {isEn ? 'Hotels & Apartments' : 'Hôtels & Apparts'}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${locale}/guides`} className="transition hover:text-[#F59E0B]">
+                      {m.nav.guides}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={downloadPath(locale)} className="transition hover:text-[#F59E0B]">
+                      {isEn ? 'Android APK' : 'App Android'}
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="col-span-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm sm:col-span-1 sm:p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F59E0B]">
+                  {isEn ? 'B2B & Account' : 'Devis & Compte'}
+                </p>
+                <ul className="mt-3.5 space-y-2 text-sm text-white/85">
                   <li>
                     <Link href={`/${locale}/request`} className="transition hover:text-[#F59E0B]">
                       {isEn ? 'Request a quote' : 'Demander un devis'}
@@ -127,6 +176,11 @@ export function SiteShell({
                   <li>
                     <Link href={`/${locale}/partner`} className="transition hover:text-[#F59E0B]">
                       {m.nav.partners}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${locale}/saved`} className="transition hover:text-[#F59E0B]">
+                      {isEn ? 'Saved & Trips' : 'Favoris & Parcours'}
                     </Link>
                   </li>
                   {viewer ? (
@@ -159,7 +213,12 @@ export function SiteShell({
 
           {/* Hairline bottom bar */}
           <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-5 text-xs text-white/60">
-            <span>© {new Date().getFullYear()} AfroLink · Guangdong, China</span>
+            <span>
+              © {new Date().getFullYear()} AfroLink ·{' '}
+              {isEn
+                ? 'Guangdong Province, China · Africa–China B2B Directory'
+                : 'Province du Guangdong, Chine · Annuaire B2B Afrique–Chine'}
+            </span>
             <div className="flex items-center gap-4">
               <ThemeSwitcher locale={locale} variant="compact" tone="darkFooter" />
               <a

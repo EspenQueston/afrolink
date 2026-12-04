@@ -63,7 +63,9 @@ export const listingPublicSummarySchema = z.object({
   title: z.string(),
   summary: z.string(),
   servicesTags: z.array(z.string()),
-  distanceMeters: z.number().nonnegative().optional()
+  distanceMeters: z.number().nonnegative().optional(),
+  averageScore: z.number().min(0).max(5).nullable().optional(),
+  reviewCount: z.number().int().nonnegative().optional()
 });
 export type ListingPublicSummary = z.infer<typeof listingPublicSummarySchema>;
 
@@ -104,10 +106,13 @@ export const catalogSearchQuerySchema = cursorPaginationSchema
       ])
       .optional(),
     maxPriceBand: z.coerce.number().int().min(1).max(4).optional(),
+    minRating: z.coerce.number().min(1).max(5).optional(),
     lat: z.coerce.number().min(-90).max(90).optional(),
     lng: z.coerce.number().min(-180).max(180).optional(),
     radiusMeters: z.coerce.number().int().min(200).max(50000).default(10000),
-    sortBy: z.enum(['relevance', 'proximity', 'popular_useful', 'recently_checked']).default('relevance')
+    sortBy: z
+      .enum(['relevance', 'proximity', 'popular_useful', 'recently_checked', 'highest_rated'])
+      .default('relevance')
   })
   .refine((data) => (data.lat === undefined) === (data.lng === undefined), {
     message: 'Both lat and lng must be provided together.',

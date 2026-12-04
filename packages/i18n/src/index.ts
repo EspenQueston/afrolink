@@ -11,7 +11,7 @@ export const DEFAULT_LOCALE: PublicLocale = 'fr';
 export const frMessages = {
   common: {
     appName: 'AfroLink',
-    corridorTagline: 'Découverte vérifiée & mise en relation qualifiée — Guangzhou & Foshan',
+    corridorTagline: 'Annuaire vérifié & devis B2B — Province du Guangdong (6 villes)',
     sponsoredLabel: 'Sponsorisé',
     verifiedInteraction: 'Interaction vérifiée',
     showToDriver: 'Adresse en chinois (à montrer au chauffeur)',
@@ -21,7 +21,7 @@ export const frMessages = {
     openNow: 'Ouvert maintenant',
     closedNow: 'Fermé actuellement',
     emptySearchTitle: 'Aucun lieu ne correspond exactement à votre recherche',
-    emptySearchHint: 'Essayez une reformulation ou élargissez vos filtres sur Guangzhou et Foshan.'
+    emptySearchHint: 'Essayez une reformulation ou élargissez vos filtres sur la province du Guangdong.'
   },
   nav: {
     explore: 'Explorer',
@@ -89,7 +89,7 @@ export type TranslationDictionary = {
 export const enMessages: TranslationDictionary = {
   common: {
     appName: 'AfroLink',
-    corridorTagline: 'Trusted local discovery & qualified B2B matching — Guangzhou & Foshan',
+    corridorTagline: 'Verified B2B discovery & quotes — Guangdong Province (6 cities)',
     sponsoredLabel: 'Sponsored',
     verifiedInteraction: 'Verified interaction',
     showToDriver: 'Chinese address (show to taxi driver)',
@@ -99,7 +99,7 @@ export const enMessages: TranslationDictionary = {
     openNow: 'Open now',
     closedNow: 'Currently closed',
     emptySearchTitle: 'No places match your exact query',
-    emptySearchHint: 'Try a broader keyword or relax your filters across Guangzhou and Foshan.'
+    emptySearchHint: 'Try a broader keyword or relax your filters across Guangdong Province.'
   },
   nav: {
     explore: 'Explore',

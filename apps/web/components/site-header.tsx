@@ -15,6 +15,7 @@ export interface ShellViewer {
   userId: string;
   email: string;
   displayName: string;
+  avatarUrl?: string | null;
   isStaff: boolean;
 }
 
@@ -176,14 +177,16 @@ export function SiteHeader({
           <LocationSelectorButton locale={locale} compact />
 
           {/* Desktop theme switcher (Light / System / Dark) */}
-          <div className="hidden lg:inline-flex">
+          <div className={viewer ? 'hidden 2xl:inline-flex' : 'hidden lg:inline-flex'}>
             <ThemeSwitcher locale={locale} variant="compact" />
           </div>
 
           {/* Desktop secondary actions */}
           <Link
             href={downloadPath(locale)}
-            className="hidden whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs font-semibold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1] dark:hover:border-[#34D399] dark:hover:text-[#34D399] xl:inline-flex"
+            className={`hidden whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-2.5 py-2 text-xs font-semibold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1] dark:hover:border-[#34D399] dark:hover:text-[#34D399] ${
+              viewer ? '2xl:inline-flex' : 'xl:inline-flex'
+            }`}
           >
             <Icon name="download" className="h-3.5 w-3.5 text-[#064E3B] dark:text-[#34D399]" />
             {labels.downloadShort}
@@ -192,7 +195,7 @@ export function SiteHeader({
           <Link
             href={localeSwitchHref}
             hrefLang={otherLocale}
-            className="hidden rounded-lg border border-[#E2E7DC] px-2.5 py-2 text-[11px] font-bold uppercase text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:text-[#F3F6F1] dark:hover:border-[#34D399] lg:inline-flex"
+            className="hidden rounded-lg border border-[#E2E7DC] px-2 py-2 text-[11px] font-bold uppercase text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:text-[#F3F6F1] dark:hover:border-[#34D399] lg:inline-flex"
           >
             {otherLocale.toUpperCase()}
           </Link>
@@ -204,7 +207,7 @@ export function SiteHeader({
               {viewer.isStaff ? (
                 <a
                   href={adminUrl}
-                  className="hidden items-center rounded-lg bg-[#FEF3C7] px-2.5 py-2 text-xs font-bold text-[#92400E] ring-1 ring-[#F59E0B]/40 transition hover:bg-[#FDE68A] lg:inline-flex"
+                  className="hidden whitespace-nowrap items-center rounded-lg bg-[#FEF3C7] px-2.5 py-2 text-xs font-bold text-[#92400E] ring-1 ring-[#F59E0B]/40 transition hover:bg-[#FDE68A] xl:inline-flex"
                 >
                   {labels.admin}
                 </a>
@@ -212,19 +215,28 @@ export function SiteHeader({
               <Link
                 href={`/${locale}/account`}
                 onClick={() => setMenuOpen(false)}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-2 py-1.5 text-xs font-bold text-[#0B1F17] transition hover:border-[#064E3B] sm:px-2.5"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-2 py-1.5 text-xs font-bold text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1] sm:px-2.5"
                 title={viewer.email}
               >
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-[10px] font-extrabold text-white">
-                  {initials}
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#064E3B] text-[10px] font-extrabold text-white">
+                  {viewer.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={viewer.avatarUrl}
+                      alt={viewer.displayName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    initials
+                  )}
                 </span>
-                <span className="hidden max-w-[110px] truncate sm:inline">{viewer.displayName}</span>
+                <span className="hidden max-w-[92px] truncate sm:inline">{viewer.displayName}</span>
               </Link>
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
                 disabled={signingOut}
-                className="hidden rounded-lg border border-[#E2E7DC] px-3 py-2 text-xs font-semibold text-[#5F6E66] transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 lg:inline-flex"
+                className="hidden whitespace-nowrap rounded-lg border border-[#E2E7DC] px-2.5 py-2 text-xs font-semibold text-[#5F6E66] transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:border-[#223D32] dark:text-[#C2D1C9] xl:inline-flex"
               >
                 {signingOut ? labels.signingOut : labels.signOut}
               </button>

@@ -1,9 +1,21 @@
-import React, { useCallback, useState } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  Image,
+  Linking,
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ThemePreference } from '@afrolink/config';
+import { formatCountryName, getSortedCountries } from '@afrolink/config/countries';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
 import { loadProfile, signOut, WEB_BASE_URL } from '../../src/services/auth';
@@ -15,6 +27,7 @@ type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 const OPEN = new Set(['draft', 'contact_verified', 'consented', 'qualified']);
 const ACTIVE = new Set(['matched', 'accepted', 'contacted', 'quoted']);
+const CHANNELS = ['whatsapp', 'wechat', 'phone', 'email'] as const;
 
 interface Counts {
   favorites: number;
@@ -36,11 +49,88 @@ export default function MeScreen() {
   const email = useMobileUiStore((s) => s.userEmail);
   const name = useMobileUiStore((s) => s.displayName);
   const phone = useMobileUiStore((s) => s.phoneE164);
+  const countryCode = useMobileUiStore((s) => s.countryCode);
+  const avatarUrl = useMobileUiStore((s) => s.avatarUrl);
+  const preferredChannel = useMobileUiStore((s) => s.preferredChannel);
+  const setProfile = useMobileUiStore((s) => s.setProfile);
   const { preference: themePref, setPreference: setThemePref, colors: themeColors } = useAppTheme();
   const t = getAppDictionary(locale).me;
+  const isEn = locale === 'en';
+  const countries = useMemo(() => getSortedCountries(locale), [locale]);
+
   const [counts, setCounts] = useState<Counts>(EMPTY);
   const [refreshing, setRefreshing] = useState(false);
   const [pushStatus, setPushStatus] = useState<string | null>(null);
+
+  // Profile editor modal state
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [countryModalOpen, setCountryModalOpen] = useState(false);
+  const [countrySearch, setCountrySearch] = useState('');
+  const [draftName, setDraftName] = useState('');
+  const [draftCountry, setDraftCountry] = useState<string | null>(null);
+  const [draftAvatar, setDraftAvatar] = useState('');
+  const [draftChannel, setDraftChannel] = useState<(typeof CHANNELS)[number]>('whatsapp');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileMsg, setProfileMsg] = useState<string | null>(null);
+
+  const openProfileEditor = () => {
+    setDraftName(name ?? '');
+    setDraftCountry(countryCode ?? null);
+    setDraftAvatar(avatarUrl ?? '');
+    setDraftChannel(preferredChannel);
+    setProfileMsg(null);
+    setProfileModalOpen(true);
+  };
+
+  const filteredCountries = useMemo(() => {
+    const q = countrySearch.trim().toLowerCase();
+    if (!q) return countries;
+    return countries.filter(
+      (c) =>
+        c.nameFr.toLowerCase().includes(q) ||
+        c.nameEn.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q) ||
+        c.dialCode.includes(q)
+    );
+  }, [countries, countrySearch]);
+
+  const saveProfileEdits = async () => {
+    if (!email) return;
+    setSavingProfile(true);
+    setProfileMsg(null);
+    const trimmedAvatar = draftAvatar.trim();
+    try {
+      const res = await mobileApiRequest<{ message?: string }>('/me', {
+        method: 'PATCH',
+        idempotencyPrefix: 'mob-me-patch',
+        body: {
+          displayName: draftName.trim() || name || email,
+          countryCode: draftCountry,
+          avatarUrl: trimmedAvatar ? trimmedAvatar : null,
+          preferredChannel: draftChannel
+        }
+      });
+      if (!res.ok) {
+        setProfileMsg(
+          res.data.message ?? (isEn ? 'Could not update profile.' : 'Erreur de mise à jour du profil.')
+        );
+        return;
+      }
+      setProfile({
+        email,
+        displayName: draftName.trim() || name || email,
+        phoneE164: phone,
+        countryCode: draftCountry,
+        avatarUrl: trimmedAvatar ? trimmedAvatar : null,
+        preferredChannel: draftChannel
+      });
+      setProfileModalOpen(false);
+    } catch {
+      setProfileMsg(isEn ? 'Network error.' : 'Erreur réseau.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   const load = useCallback(async () => {
     if (!email) return;
@@ -84,7 +174,11 @@ export default function MeScreen() {
     .join('');
 
   const tools: Array<{ key: keyof typeof t.tools; icon: IconName; onPress: () => void }> = [
-    { key: 'profile', icon: 'id-card-outline', onPress: () => router.push('/account/security') },
+    {
+      key: 'profile',
+      icon: 'id-card-outline',
+      onPress: () => (email ? openProfileEditor() : router.push('/(auth)/sign-in'))
+    },
     { key: 'security', icon: 'shield-checkmark-outline', onPress: () => router.push('/account/security') },
     { key: 'language', icon: 'language-outline', onPress: () => setLocale(locale === 'fr' ? 'en' : 'fr') },
     { key: 'partner', icon: 'storefront-outline', onPress: () => router.push('/partner/dashboard') },
@@ -92,9 +186,9 @@ export default function MeScreen() {
   ];
 
   const themeOptions: Array<{ id: ThemePreference; label: string; icon: IconName }> = [
-    { id: 'light', label: locale === 'en' ? 'Light' : 'Clair', icon: 'sunny-outline' },
-    { id: 'system', label: locale === 'en' ? 'System' : 'Système', icon: 'phone-portrait-outline' },
-    { id: 'dark', label: locale === 'en' ? 'Dark' : 'Sombre', icon: 'moon-outline' }
+    { id: 'light', label: isEn ? 'Light' : 'Clair', icon: 'sunny-outline' },
+    { id: 'system', label: isEn ? 'System' : 'Système', icon: 'phone-portrait-outline' },
+    { id: 'dark', label: isEn ? 'Dark' : 'Sombre', icon: 'moon-outline' }
   ];
 
   return (
@@ -106,9 +200,16 @@ export default function MeScreen() {
         <View style={[styles.header, { paddingTop: insets.top + 18 }]}>
           <View style={styles.headerDecor} />
           {email ? (
-            <View style={styles.profileRow}>
+            <Pressable onPress={openProfileEditor} style={styles.profileRow} accessibilityRole="button">
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{initials}</Text>
+                {avatarUrl ? (
+                  <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
+                ) : (
+                  <Text style={styles.avatarText}>{initials}</Text>
+                )}
+                <View style={styles.avatarEditBadge}>
+                  <Ionicons name="camera" size={11} color={colors.ink} />
+                </View>
               </View>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -122,8 +223,17 @@ export default function MeScreen() {
                 <Text style={styles.email} numberOfLines={1}>
                   {email}
                 </Text>
+                {countryCode ? (
+                  <Text style={styles.countryLine} numberOfLines={1}>
+                    {formatCountryName(countryCode, locale)} ({countryCode})
+                  </Text>
+                ) : (
+                  <Text style={styles.countryLine}>
+                    {isEn ? 'Tap to set country & photo →' : 'Modifier pays & photo →'}
+                  </Text>
+                )}
               </View>
-            </View>
+            </Pressable>
           ) : (
             <View>
               <Text style={styles.name}>{t.guest}</Text>
@@ -208,21 +318,21 @@ export default function MeScreen() {
           <View style={[styles.card, { backgroundColor: themeColors.white }]}>
             <View style={styles.cardHead}>
               <Text style={[styles.cardTitle, { color: themeColors.ink }]}>
-                {locale === 'en' ? 'Push alerts' : 'Alertes push'}
+                {isEn ? 'Push alerts' : 'Alertes push'}
               </Text>
               <Pressable
                 onPress={() => {
                   void registerForPushNotificationsAsync().then((res) => {
                     setPushStatus(
                       res.status === 'registered'
-                        ? locale === 'en'
+                        ? isEn
                           ? 'Device registered'
                           : 'Appareil enregistré'
                         : res.status === 'denied'
-                          ? locale === 'en'
+                          ? isEn
                             ? 'Permission denied'
                             : 'Permission refusée'
-                          : locale === 'en'
+                          : isEn
                             ? 'Available on physical device'
                             : 'Disponible sur appareil physique'
                     );
@@ -230,13 +340,13 @@ export default function MeScreen() {
                 }}
               >
                 <Text style={[styles.cardLink, { color: themeColors.emerald, fontWeight: '800' }]}>
-                  {locale === 'en' ? 'Sync device' : 'Synchroniser'}
+                  {isEn ? 'Sync device' : 'Synchroniser'}
                 </Text>
               </Pressable>
             </View>
             <Text style={[styles.statLabel, { color: themeColors.textMuted }]}>
               {pushStatus ??
-                (locale === 'en'
+                (isEn
                   ? 'Receive instant updates on B2B quotes and partner responses.'
                   : 'Recevez vos alertes devis B2B et réponses partenaires en temps réel.')}
             </Text>
@@ -246,7 +356,7 @@ export default function MeScreen() {
         <View style={[styles.card, { backgroundColor: themeColors.white }]}>
           <View style={styles.cardHead}>
             <Text style={[styles.cardTitle, { color: themeColors.ink }]}>
-              {locale === 'en' ? 'Appearance' : 'Apparence'}
+              {isEn ? 'Appearance' : 'Apparence'}
             </Text>
           </View>
           <View style={[styles.themeRow, { backgroundColor: themeColors.sand }]}>
@@ -258,22 +368,10 @@ export default function MeScreen() {
                   onPress={() => setThemePref(opt.id)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  style={[
-                    styles.themeBtn,
-                    active && { backgroundColor: colors.emerald }
-                  ]}
+                  style={[styles.themeBtn, active && { backgroundColor: colors.emerald }]}
                 >
-                  <Ionicons
-                    name={opt.icon}
-                    size={16}
-                    color={active ? '#FFFFFF' : themeColors.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.themeBtnText,
-                      { color: active ? '#FFFFFF' : themeColors.textSecondary }
-                    ]}
-                  >
+                  <Ionicons name={opt.icon} size={16} color={active ? '#FFFFFF' : themeColors.textSecondary} />
+                  <Text style={[styles.themeBtnText, { color: active ? '#FFFFFF' : themeColors.textSecondary }]}>
                     {opt.label}
                   </Text>
                 </Pressable>
@@ -311,6 +409,179 @@ export default function MeScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
+
+      {/* Edit Profile Modal (Photo + Name + 55 Countries Africa & China + Channel) */}
+      <Modal
+        visible={profileModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setProfileModalOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setProfileModalOpen(false)}>
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[styles.modalSheet, { backgroundColor: themeColors.white, paddingBottom: insets.bottom + 18 }]}
+          >
+            <View style={styles.modalHead}>
+              <Text style={[styles.modalTitle, { color: themeColors.ink }]}>
+                {isEn ? 'Edit profile' : 'Modifier mon profil'}
+              </Text>
+              <Pressable onPress={() => setProfileModalOpen(false)} hitSlop={10}>
+                <Ionicons name="close" size={22} color={themeColors.ink} />
+              </Pressable>
+            </View>
+
+            {profileMsg ? <Text style={{ color: colors.alert, fontSize: 12, fontWeight: '700' }}>{profileMsg}</Text> : null}
+
+            <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
+              {isEn ? 'Display name' : 'Nom d’affichage'}
+            </Text>
+            <TextInput
+              value={draftName}
+              onChangeText={setDraftName}
+              style={[styles.modalInput, { backgroundColor: themeColors.sand, borderColor: themeColors.line, color: themeColors.ink }]}
+            />
+
+            <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
+              {isEn ? 'Profile picture URL (HTTPS)' : 'Photo de profil (URL HTTPS)'}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={[styles.avatar, { width: 44, height: 44, borderRadius: 22 }]}>
+                {draftAvatar.trim() ? (
+                  <Image source={{ uri: draftAvatar.trim() }} style={{ width: 44, height: 44, borderRadius: 22 }} />
+                ) : (
+                  <Text style={[styles.avatarText, { fontSize: 16 }]}>{initials}</Text>
+                )}
+              </View>
+              <TextInput
+                value={draftAvatar}
+                onChangeText={setDraftAvatar}
+                placeholder="https://..."
+                placeholderTextColor={themeColors.placeholder}
+                autoCapitalize="none"
+                style={[styles.modalInput, { flex: 1, backgroundColor: themeColors.sand, borderColor: themeColors.line, color: themeColors.ink }]}
+              />
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
+              {isEn ? 'Country (Africa 54 + China)' : 'Pays (Afrique 54 + Chine)'}
+            </Text>
+            <Pressable
+              onPress={() => setCountryModalOpen(true)}
+              style={[
+                styles.modalInput,
+                {
+                  backgroundColor: themeColors.sand,
+                  borderColor: themeColors.line,
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center'
+                }
+              ]}
+            >
+              <Text style={{ color: themeColors.ink, fontSize: 13, fontWeight: '700' }}>
+                {draftCountry
+                  ? `${formatCountryName(draftCountry, locale)} (${draftCountry})`
+                  : isEn
+                    ? 'Select country (55)'
+                    : 'Choisir un pays (55)'}
+              </Text>
+              <Ionicons name="chevron-down" size={16} color={themeColors.textMuted} />
+            </Pressable>
+
+            <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
+              {isEn ? 'Preferred channel' : 'Canal préféré'}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {CHANNELS.map((ch) => {
+                const active = draftChannel === ch;
+                return (
+                  <Pressable
+                    key={ch}
+                    onPress={() => setDraftChannel(ch)}
+                    style={[
+                      styles.channelChip,
+                      { borderColor: active ? colors.emerald : themeColors.line },
+                      active && { backgroundColor: colors.emerald }
+                    ]}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: active ? '#FFFFFF' : themeColors.ink }}>
+                      {ch.toUpperCase()}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Pressable
+              onPress={() => void saveProfileEdits()}
+              disabled={savingProfile}
+              style={[styles.saveBtn, { backgroundColor: colors.emerald, opacity: savingProfile ? 0.6 : 1 }]}
+            >
+              <Text style={styles.saveBtnText}>
+                {savingProfile ? '…' : isEn ? 'Save profile' : 'Enregistrer le profil'}
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Searchable 55-Country Modal */}
+      <Modal
+        visible={countryModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCountryModalOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setCountryModalOpen(false)}>
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[styles.modalSheet, { backgroundColor: themeColors.white, paddingBottom: insets.bottom + 16 }]}
+          >
+            <View style={styles.modalHead}>
+              <Text style={[styles.modalTitle, { color: themeColors.ink }]}>
+                {isEn ? 'Africa & China (55)' : 'Afrique & Chine (55)'}
+              </Text>
+              <Pressable onPress={() => setCountryModalOpen(false)} hitSlop={10}>
+                <Ionicons name="close" size={22} color={themeColors.ink} />
+              </Pressable>
+            </View>
+            <TextInput
+              value={countrySearch}
+              onChangeText={setCountrySearch}
+              placeholder={isEn ? 'Search country…' : 'Rechercher un pays…'}
+              placeholderTextColor={themeColors.placeholder}
+              style={[styles.modalInput, { backgroundColor: themeColors.sand, borderColor: themeColors.line, color: themeColors.ink }]}
+            />
+            <ScrollView style={{ maxHeight: 340 }}>
+              {filteredCountries.map((c) => {
+                const active = draftCountry === c.code;
+                return (
+                  <Pressable
+                    key={c.code}
+                    onPress={() => {
+                      setDraftCountry(c.code);
+                      setCountryModalOpen(false);
+                    }}
+                    style={[
+                      styles.countryItem,
+                      { borderBottomColor: themeColors.line },
+                      active && { backgroundColor: themeColors.emeraldSoft }
+                    ]}
+                  >
+                    <Text style={{ color: themeColors.ink, fontWeight: active ? '800' : '600', fontSize: 13 }}>
+                      {isEn ? c.nameEn : c.nameFr}
+                    </Text>
+                    <Text style={{ color: themeColors.textMuted, fontSize: 12, fontWeight: '700' }}>
+                      {c.code} · {c.dialCode}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -338,9 +609,24 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: 'rgba(255,255,255,0.35)'
   },
+  avatarImage: { width: 58, height: 58, borderRadius: 29 },
+  avatarEditBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.emerald
+  },
   avatarText: { fontSize: 24, fontWeight: '900', color: colors.ink },
   name: { fontSize: 22, fontWeight: '900', color: colors.white, flexShrink: 1 },
   email: { fontSize: 13, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
+  countryLine: { fontSize: 12, fontWeight: '700', color: colors.gold, marginTop: 3 },
   memberPill: { borderWidth: 1.5, borderColor: colors.gold, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 1 },
   memberText: { fontSize: 11, fontWeight: '800', color: colors.gold },
   guestButtons: { flexDirection: 'row', gap: 10, marginTop: 16 },
@@ -408,5 +694,22 @@ const styles = StyleSheet.create({
   },
   themeBtnText: { fontSize: 12, fontWeight: '700' },
   signOut: { alignSelf: 'center', marginTop: 22, padding: 10 },
-  signOutText: { color: colors.alert, fontWeight: '800', fontSize: 15 }
+  signOutText: { color: colors.alert, fontWeight: '800', fontSize: 15 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,31,23,0.62)', justifyContent: 'flex-end' },
+  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 10 },
+  modalHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  modalTitle: { fontSize: 17, fontWeight: '900' },
+  fieldLabel: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 },
+  modalInput: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13 },
+  channelChip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  saveBtn: { borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 4 },
+  saveBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  countryItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 11,
+    paddingHorizontal: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth
+  }
 });

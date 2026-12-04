@@ -34,13 +34,11 @@ export default async function AccountPage({
   }
 
   return (
-    <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-      <div>
-        <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">{dict.nav.account}</h1>
-        <div className="mt-3 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-800 sm:text-sm">
-          <p className="font-bold">{profile.displayName}</p>
-          <p className="text-slate-600">{profile.email}</p>
-        </div>
+    <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white p-5 shadow-sm dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#0D2119] sm:p-8">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-2xl">
+          {dict.nav.account}
+        </h1>
       </div>
 
       <AccountInteractivePanel
@@ -50,7 +48,8 @@ export default async function AccountPage({
           email: profile.email,
           preferredLocale: profile.preferredLocale,
           preferredChannel: profile.preferredChannel,
-          countryCode: profile.countryCode
+          countryCode: profile.countryCode,
+          avatarUrl: profile.avatarUrl ?? null
         }}
       />
 

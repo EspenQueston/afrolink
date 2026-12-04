@@ -124,7 +124,8 @@ export default function MobileExploreScreen() {
   const userLocation = useMobileUiStore((s) => s.userLocation);
   const setUserLocation = useMobileUiStore((s) => s.setUserLocation);
   const { colors: tc, isDark } = useAppTheme();
-  const [sortNearest, setSortNearest] = useState(false);
+  const [sortMode, setSortMode] = useState<'default' | 'nearest' | 'highest_rated'>('default');
+  const [minRatingOnly, setMinRatingOnly] = useState(false);
   const [locating, setLocating] = useState(false);
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
@@ -179,6 +180,8 @@ export default function MobileExploreScreen() {
       if (category) qs.set('category', category);
       if (verifiedOnly) qs.set('trustLevels', 'identity_checked,location_checked,performance_observed');
       if (openNow) qs.set('openNow', 'true');
+      if (minRatingOnly) qs.set('minRating', '4');
+      if (sortMode === 'highest_rated') qs.set('sortBy', 'highest_rated');
       if (language) qs.set('languages', language);
       const res = await mobileApiRequest<{ items?: ListingPublicSummary[] }>(
         `/catalog/listings?${qs.toString()}`
@@ -194,12 +197,15 @@ export default function MobileExploreScreen() {
     } finally {
       setRefreshing(false);
     }
-  }, [locale, query, city, category, verifiedOnly, openNow, language, snapshot, setOffline]);
+  }, [locale, query, city, category, verifiedOnly, openNow, minRatingOnly, sortMode, language, snapshot, setOffline]);
 
   useEffect(() => {
-    void loadListings();
+    const timer = setTimeout(() => {
+      void loadListings();
+    }, 180);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, city, category, verifiedOnly, openNow, language, params.q]);
+  }, [locale, query, city, category, verifiedOnly, openNow, minRatingOnly, sortMode, language, params.q]);
 
   const categoryChips = useMemo(
     () => [
@@ -209,7 +215,8 @@ export default function MobileExploreScreen() {
     [dict, isEn]
   );
 
-  const activeAdvancedCount = (verifiedOnly ? 1 : 0) + (openNow ? 1 : 0) + (language ? 1 : 0);
+  const activeAdvancedCount =
+    (verifiedOnly ? 1 : 0) + (openNow ? 1 : 0) + (minRatingOnly ? 1 : 0) + (language ? 1 : 0);
 
   const resetFilters = () => {
     setQuery('');
@@ -217,22 +224,31 @@ export default function MobileExploreScreen() {
     setCategory('');
     setVerifiedOnly(false);
     setOpenNow(false);
+    setMinRatingOnly(false);
     setLanguage('');
-    setSortNearest(false);
+    setSortMode('default');
   };
 
   const displayItems = useMemo(() => {
-    const withDist = items.map((it) => {
+    const base = minRatingOnly
+      ? items.filter((it) => typeof it.averageScore === 'number' && it.averageScore >= 4 && (it.reviewCount ?? 0) > 0)
+      : items;
+    const withDist = base.map((it) => {
       if (!userLocation) return it;
       return { ...it, distanceMeters: approximateDistanceMeters(userLocation, it.coordinatesWgs84) };
     });
-    if (sortNearest && userLocation) {
+    if (sortMode === 'nearest' && userLocation) {
       return [...withDist].sort(
         (a, b) => (a.distanceMeters ?? Number.MAX_SAFE_INTEGER) - (b.distanceMeters ?? Number.MAX_SAFE_INTEGER)
       );
     }
+    if (sortMode === 'highest_rated') {
+      return [...withDist].sort(
+        (a, b) => (b.averageScore ?? -1) - (a.averageScore ?? -1) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
+      );
+    }
     return withDist;
-  }, [items, userLocation, sortNearest]);
+  }, [items, userLocation, sortMode, minRatingOnly]);
 
   return (
     <View style={[styles.container, { backgroundColor: tc.sand }]}>
@@ -355,6 +371,10 @@ export default function MobileExploreScreen() {
         data={displayItems}
         keyExtractor={(item) => item.id}
         numColumns={columns}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+        removeClippedSubviews
         columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
         contentContainerStyle={styles.gridContent}
         onScrollBeginDrag={notifyMobileScrollActivity}
@@ -362,22 +382,17 @@ export default function MobileExploreScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={() => void loadListings()} tintColor={tc.emerald} />
         }
         ListHeaderComponent={
-          <View style={styles.summaryStrip}>
-            <Text style={[styles.resultCount, { color: tc.textMuted }]}>
-              {isEn
-                ? `${displayItems.length} place${displayItems.length !== 1 ? 's' : ''}`
-                : `${displayItems.length} adresse${displayItems.length > 1 ? 's' : ''}`}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               <Pressable
                 disabled={locating}
                 onPress={() => {
-                  if (sortNearest) {
-                    setSortNearest(false);
+                  if (sortMode === 'nearest') {
+                    setSortMode('default');
                     return;
                   }
                   if (userLocation) {
-                    setSortNearest(true);
+                    setSortMode('nearest');
                     return;
                   }
                   setLocating(true);
@@ -385,24 +400,77 @@ export default function MobileExploreScreen() {
                     .then((res) => {
                       if (res.ok) {
                         setUserLocation(res.location);
-                        setSortNearest(true);
+                        setSortMode('nearest');
                       }
                     })
                     .finally(() => setLocating(false));
                 }}
                 style={[
                   styles.nearTogglePill,
-                  sortNearest
+                  sortMode === 'nearest'
                     ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
                     : { backgroundColor: tc.white, borderColor: tc.line }
                 ]}
                 accessibilityRole="button"
               >
                 <Ionicons name="navigate" size={11} color={colors.gold} />
-                <Text style={[styles.nearToggleText, { color: sortNearest ? '#FFFFFF' : tc.emerald }]}>
+                <Text style={[styles.nearToggleText, { color: sortMode === 'nearest' ? '#FFFFFF' : tc.emerald }]}>
                   {locating ? 'GPS…' : isEn ? 'Nearest' : 'Plus proches'}
                 </Text>
               </Pressable>
+
+              <Pressable
+                onPress={() => setSortMode((m) => (m === 'highest_rated' ? 'default' : 'highest_rated'))}
+                style={[
+                  styles.nearTogglePill,
+                  sortMode === 'highest_rated'
+                    ? { backgroundColor: '#FEF3C7', borderColor: colors.gold }
+                    : { backgroundColor: tc.white, borderColor: tc.line }
+                ]}
+                accessibilityRole="button"
+              >
+                <Ionicons name="star" size={11} color={colors.gold} />
+                <Text style={[styles.nearToggleText, { color: sortMode === 'highest_rated' ? '#92400E' : tc.ink }]}>
+                  {isEn ? 'Top rated' : 'Mieux notés'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setMinRatingOnly((v) => !v)}
+                style={[
+                  styles.nearTogglePill,
+                  minRatingOnly
+                    ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+                    : { backgroundColor: tc.white, borderColor: tc.line }
+                ]}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.nearToggleText, { color: minRatingOnly ? '#FFFFFF' : tc.ink }]}>4★+</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setVerifiedOnly((v) => !v)}
+                style={[
+                  styles.nearTogglePill,
+                  verifiedOnly
+                    ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+                    : { backgroundColor: tc.white, borderColor: tc.line }
+                ]}
+                accessibilityRole="button"
+              >
+                <Ionicons name="shield-checkmark" size={11} color={verifiedOnly ? colors.gold : tc.emerald} />
+                <Text style={[styles.nearToggleText, { color: verifiedOnly ? '#FFFFFF' : tc.ink }]}>
+                  {isEn ? 'Verified' : 'Vérifiés'}
+                </Text>
+              </Pressable>
+            </ScrollView>
+
+            <View style={styles.summaryStrip}>
+              <Text style={[styles.resultCount, { color: tc.textMuted }]}>
+                {isEn
+                  ? `${displayItems.length} place${displayItems.length !== 1 ? 's' : ''}`
+                  : `${displayItems.length} adresse${displayItems.length > 1 ? 's' : ''}`}
+              </Text>
               <Pressable
                 onPress={() => setFiltersSheetOpen(true)}
                 style={styles.mapPrefBtn}
@@ -509,9 +577,19 @@ export default function MobileExploreScreen() {
                   <Ionicons name="open-outline" size={13} color={tc.emerald} />
                 </Pressable>
 
-                <Text style={[styles.cardLangs, { color: tc.textMuted }]}>
-                  {formatCityLabel(item.cityCode)} · {item.spokenLanguages.join(' · ').toUpperCase()}
-                </Text>
+                <View style={styles.cardFooterRow}>
+                  <Text style={[styles.cardLangs, { color: tc.textMuted }]} numberOfLines={1}>
+                    {formatCityLabel(item.cityCode)}
+                  </Text>
+                  {typeof item.averageScore === 'number' && (item.reviewCount ?? 0) > 0 ? (
+                    <View style={styles.cardScorePill}>
+                      <Ionicons name="star" size={10} color={colors.gold} />
+                      <Text style={styles.cardScoreText}>
+                        {item.averageScore.toFixed(1)} / 5 ({item.reviewCount})
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
               </View>
             </Pressable>
           );
@@ -801,7 +879,24 @@ const styles = StyleSheet.create({
     marginTop: 2
   },
   addressPillText: { flex: 1, fontSize: 12, fontWeight: '700' },
-  cardLangs: { fontSize: 10, fontWeight: '700', marginTop: 2 },
+  cardFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    marginTop: 2
+  },
+  cardLangs: { fontSize: 10, fontWeight: '700', flexShrink: 1 },
+  cardScorePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999
+  },
+  cardScoreText: { fontSize: 10, fontWeight: '800', color: '#92400E' },
   emptyState: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24, gap: 8 },
   emptyTitle: { fontSize: 16, fontWeight: '800' },
   emptyText: { fontSize: 13, textAlign: 'center', lineHeight: 18 },

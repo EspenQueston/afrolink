@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { formatCountryName, getSortedCountries } from '@afrolink/config/countries';
 import { GUANGDONG_CITIES, type GuangdongCityKey } from '@afrolink/config/guangdong';
 import { getDictionary } from '@afrolink/i18n';
 import type { RequestType } from '@afrolink/schemas';
@@ -10,14 +11,16 @@ import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
-const VERTICALS: RequestType[] = [
-  'freight',
-  'sourcing',
-  'interpretation',
-  'office',
-  'accommodation',
-  'business_support'
+const VERTICAL_ITEMS: Array<{ key: RequestType; fr: string; en: string }> = [
+  { key: 'freight', fr: 'Fret & Cargo', en: 'Freight & Cargo' },
+  { key: 'sourcing', fr: 'Sourcing Usine', en: 'Factory Sourcing' },
+  { key: 'interpretation', fr: 'Interprète', en: 'Interpreter' },
+  { key: 'office', fr: 'Bureau / Entrepôt', en: 'Office / Hub' },
+  { key: 'accommodation', fr: 'Hôtels & Apparts', en: 'Hotels & Apts' },
+  { key: 'business_support', fr: 'Conseil Société', en: 'Business Support' }
 ];
+
+const CHANNELS = ['whatsapp', 'wechat', 'phone', 'email'] as const;
 
 export default function MobileNewRequestScreen() {
   const insets = useSafeAreaInsets();
@@ -27,16 +30,25 @@ export default function MobileNewRequestScreen() {
   const { colors: tc } = useAppTheme();
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
+  const countries = useMemo(() => getSortedCountries(locale), [locale]);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [requestType, setRequestType] = useState<RequestType>(
-    VERTICALS.includes(params.type as RequestType) ? (params.type as RequestType) : 'freight'
+    VERTICAL_ITEMS.some((v) => v.key === params.type) ? (params.type as RequestType) : 'freight'
   );
   const [city, setCity] = useState<GuangdongCityKey>(
     GUANGDONG_CITIES.some((c) => c.code === params.city)
       ? (params.city as GuangdongCityKey)
       : 'guangzhou'
   );
+  const [channel, setChannel] = useState<(typeof CHANNELS)[number]>('whatsapp');
+  const [destinationCountryCode, setDestinationCountryCode] = useState('SN');
+  const [destinationCity, setDestinationCity] = useState('Dakar');
+  const [volumeCbm, setVolumeCbm] = useState('4.5');
+  const [weightKg, setWeightKg] = useState('450');
+  const [countryModalOpen, setCountryModalOpen] = useState(false);
+  const [countrySearch, setCountrySearch] = useState('');
+
   const [summaryNeed, setSummaryNeed] = useState('');
   const [contactValue, setContactValue] = useState('+221771234567');
   const [otpCode, setOtpCode] = useState('000000');
@@ -46,46 +58,71 @@ export default function MobileNewRequestScreen() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const filteredCountries = useMemo(() => {
+    const q = countrySearch.trim().toLowerCase();
+    if (!q) return countries;
+    return countries.filter(
+      (c) =>
+        c.nameFr.toLowerCase().includes(q) ||
+        c.nameEn.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q)
+    );
+  }, [countries, countrySearch]);
+
+  const buildDetails = () => {
+    switch (requestType) {
+      case 'freight':
+        return {
+          weightKg: Math.max(1, Number(weightKg) || 400),
+          volumeCbm: Math.max(0.1, Number(volumeCbm) || 3.5),
+          destinationCountryCode: destinationCountryCode.toUpperCase().slice(0, 2) || 'SN',
+          destinationCity: destinationCity.trim().length >= 2 ? destinationCity.trim() : 'Dakar',
+          transportMode: 'sea_lcl' as const,
+          hasBatteriesOrLiquids: false
+        };
+      case 'sourcing':
+        return {
+          productSector: 'Textiles / Furniture / Hardware',
+          estimatedPurchaseUsd: 10000,
+          needsFactoryInspection: true,
+          needsConsolidation: true
+        };
+      case 'interpretation':
+        return {
+          sourceLanguage: isEn ? ('en' as const) : ('fr' as const),
+          targetLanguage: 'zh-CN' as const,
+          durationDays: 2,
+          missionContext: 'wholesale_market' as const
+        };
+      case 'office':
+        return {
+          surfaceSqmMin: 40,
+          workstationsCount: 4,
+          durationMonths: 6,
+          needsWarehouseAttachment: false
+        };
+      case 'accommodation':
+        return {
+          guestsCount: 1,
+          nightsCount: 4,
+          preferredDistrict: city === 'guangzhou' ? 'Yuexiu / Xiaobei' : 'Center'
+        };
+      case 'business_support':
+        return {
+          entityStage: 'existing_foreign_company' as const,
+          declaredAdministrativeNeed: 'company_registration_orientation' as const
+        };
+    }
+  };
+
   const submitDraft = async () => {
     setFeedback(null);
-    if (summaryNeed.trim().length < 20) {
-      setFeedback(isEn ? 'Describe your need in at least 20 characters.' : 'Décrivez votre besoin (20 caractères min).');
+    if (summaryNeed.trim().length < 15) {
+      setFeedback(isEn ? 'Describe your need in at least 15 characters.' : 'Décrivez votre besoin (15 caractères min).');
       return;
     }
     setBusy(true);
-    const details =
-      requestType === 'freight'
-        ? {
-            mode: 'sea_lcl',
-            destinationCountry: 'SN',
-            estimatedVolumeCbm: 3.5,
-            estimatedWeightKg: 400,
-            cargoDescription: summaryNeed.trim()
-          }
-        : requestType === 'sourcing'
-          ? {
-              productCategory: 'Textiles / Furniture',
-              targetMoq: 150,
-              needsFactoryAudit: true,
-              needsPreShipmentQc: true
-            }
-          : requestType === 'interpretation'
-            ? {
-                sourceLanguage: 'fr',
-                targetLanguage: 'zh-CN',
-                durationDays: 2,
-                missionContext: 'wholesale_market'
-              }
-            : requestType === 'office'
-              ? {
-                  workspaceType: 'meeting_room',
-                  seatsRequired: 4,
-                  durationUnit: 'days',
-                  durationCount: 2
-                }
-              : requestType === 'accommodation'
-                ? { guestsCount: 1, nightsCount: 4, preferredDistrict: 'yuexiu-xiaobei' }
-                : { serviceScope: 'company_setup_orientation', companyStage: 'existing_importer' };
+    const targetDateStart = new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
 
     try {
       const res = await mobileApiRequest<{ id?: string; referenceCode?: string; message?: string }>(
@@ -96,21 +133,21 @@ export default function MobileNewRequestScreen() {
           body: {
             requestType,
             city,
-            targetDateStart: '2026-12-10',
+            targetDateStart,
             preferredLanguage: isEn ? 'en' : 'fr',
-            preferredChannel: 'whatsapp',
+            preferredChannel: channel,
             urgencyDays: 7,
             summaryNeed: summaryNeed.trim(),
-            details
+            details: buildDetails()
           }
         }
       );
       if (res.status === 401) {
-        setFeedback(isEn ? 'Sign in first to submit a request.' : 'Connectez-vous d’abord pour soumettre une demande.');
+        setFeedback(isEn ? 'Sign in first to submit a quote.' : 'Connectez-vous d’abord pour soumettre un devis.');
         return;
       }
       if (!res.ok || !res.data.id) {
-        setFeedback(res.data.message ?? (isEn ? 'Check description (min 20 chars).' : 'Vérifiez la description (20 car. min).'));
+        setFeedback(res.data.message ?? (isEn ? 'Check description (min 15 chars).' : 'Vérifiez la description (15 car. min).'));
         return;
       }
       setRequestId(res.data.id);
@@ -131,7 +168,7 @@ export default function MobileNewRequestScreen() {
       const vRes = await mobileApiRequest(`/requests/${requestId}/verify-contact`, {
         method: 'POST',
         idempotencyPrefix: 'mob-otp',
-        body: { channel: 'whatsapp', contactValue, otpCode }
+        body: { channel, contactValue: contactValue.trim(), otpCode: otpCode.trim() }
       });
       if (!vRes.ok) {
         setFeedback(isEn ? 'Invalid OTP code (use 000000 in pilot).' : 'Code OTP invalide (utilisez 000000 en pilote).');
@@ -140,7 +177,7 @@ export default function MobileNewRequestScreen() {
       const cRes = await mobileApiRequest(`/requests/${requestId}/consent`, {
         method: 'POST',
         idempotencyPrefix: 'mob-cns',
-        body: { maxRecipients, policyVersion: '2026.11', explicitConsentAccepted: true }
+        body: { requestId, maxRecipients, policyVersion: '2026.11', explicitConsentAccepted: true }
       });
       if (!cRes.ok) {
         setFeedback(isEn ? 'Could not record sharing consent.' : 'Échec enregistrement consentement.');
@@ -158,7 +195,7 @@ export default function MobileNewRequestScreen() {
         <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backBtn} accessibilityRole="button">
           <Ionicons name="chevron-back" size={22} color={tc.ink} />
         </Pressable>
-        <Text style={[styles.topTitle, { color: tc.ink }]}>{dict.requests.ctaTitle}</Text>
+        <Text style={[styles.topTitle, { color: tc.ink }]}>{isEn ? 'New B2B Quote' : 'Nouveau Devis B2B'}</Text>
         <View style={{ width: 36 }} />
       </View>
 
@@ -184,15 +221,15 @@ export default function MobileNewRequestScreen() {
         {step === 1 ? (
           <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
             <Text style={[styles.label, { color: tc.textSecondary }]}>
-              {isEn ? '1. Business vertical' : '1. Verticale métier'}
+              {isEn ? '1. Service vertical' : '1. Service recherché'}
             </Text>
             <View style={styles.wrapRow}>
-              {VERTICALS.map((v) => {
-                const active = requestType === v;
+              {VERTICAL_ITEMS.map((v) => {
+                const active = requestType === v.key;
                 return (
                   <Pressable
-                    key={v}
-                    onPress={() => setRequestType(v)}
+                    key={v.key}
+                    onPress={() => setRequestType(v.key)}
                     style={[
                       styles.pill,
                       { borderColor: active ? colors.emerald : tc.line },
@@ -200,14 +237,16 @@ export default function MobileNewRequestScreen() {
                     ]}
                   >
                     <Text style={[styles.pillText, { color: active ? '#FFFFFF' : tc.textSecondary }]}>
-                      {v}
+                      {isEn ? v.en : v.fr}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            <Text style={[styles.label, { color: tc.textSecondary }]}>{isEn ? '2. City (Guangdong)' : '2. Ville (Guangdong)'}</Text>
+            <Text style={[styles.label, { color: tc.textSecondary }]}>
+              {isEn ? '2. City (Guangdong)' : '2. Ville (Guangdong)'}
+            </Text>
             <View style={styles.wrapRow}>
               {GUANGDONG_CITIES.map((c) => {
                 const active = city === c.code;
@@ -229,8 +268,74 @@ export default function MobileNewRequestScreen() {
               })}
             </View>
 
+            {requestType === 'freight' ? (
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.label, { color: tc.textSecondary }]}>
+                  {isEn ? 'Destination country (Africa / China)' : 'Pays de destination (Afrique / Chine)'}
+                </Text>
+                <Pressable
+                  onPress={() => setCountryModalOpen(true)}
+                  style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
+                >
+                  <Text style={{ color: tc.ink, fontWeight: '700', fontSize: 13 }}>
+                    {formatCountryName(destinationCountryCode, locale)} ({destinationCountryCode})
+                  </Text>
+                  <Ionicons name="chevron-down" size={16} color={tc.textMuted} />
+                </Pressable>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <TextInput
+                    value={destinationCity}
+                    onChangeText={setDestinationCity}
+                    placeholder={isEn ? 'Dest. city' : 'Ville dest.'}
+                    placeholderTextColor={tc.placeholder}
+                    style={[styles.input, { flex: 1.3, backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
+                  <TextInput
+                    value={volumeCbm}
+                    onChangeText={setVolumeCbm}
+                    keyboardType="decimal-pad"
+                    placeholder="CBM"
+                    placeholderTextColor={tc.placeholder}
+                    style={[styles.input, { flex: 0.7, backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
+                  <TextInput
+                    value={weightKg}
+                    onChangeText={setWeightKg}
+                    keyboardType="numeric"
+                    placeholder="kg"
+                    placeholderTextColor={tc.placeholder}
+                    style={[styles.input, { flex: 0.7, backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
+                </View>
+              </View>
+            ) : null}
+
             <Text style={[styles.label, { color: tc.textSecondary }]}>
-              {isEn ? '3. Describe your need (min 20 chars)' : '3. Description du besoin (20 car. min)'}
+              {isEn ? '3. Preferred contact channel' : '3. Canal préféré'}
+            </Text>
+            <View style={styles.wrapRow}>
+              {CHANNELS.map((ch) => {
+                const active = channel === ch;
+                return (
+                  <Pressable
+                    key={ch}
+                    onPress={() => setChannel(ch)}
+                    style={[
+                      styles.pill,
+                      { borderColor: active ? colors.emerald : tc.line },
+                      active && { backgroundColor: colors.emerald }
+                    ]}
+                  >
+                    <Text style={[styles.pillText, { color: active ? '#FFFFFF' : tc.textSecondary }]}>
+                      {ch.toUpperCase()}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={[styles.label, { color: tc.textSecondary }]}>
+              {isEn ? '4. Describe your need (min 15 chars)' : '4. Description du besoin (15 car. min)'}
             </Text>
             <TextInput
               multiline
@@ -257,7 +362,7 @@ export default function MobileNewRequestScreen() {
         {step === 2 ? (
           <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
             <Text style={[styles.ref, { color: tc.emerald }]}>Réf : {referenceCode}</Text>
-            <Text style={[styles.label, { color: tc.textSecondary }]}>Contact WhatsApp</Text>
+            <Text style={[styles.label, { color: tc.textSecondary }]}>Contact ({channel})</Text>
             <TextInput
               value={contactValue}
               onChangeText={setContactValue}
@@ -311,8 +416,8 @@ export default function MobileNewRequestScreen() {
             <Text style={[styles.ref, { color: tc.emerald }]}>{referenceCode}</Text>
             <Text style={[styles.notice, { backgroundColor: tc.emeraldSoft, color: tc.emerald }]}>
               {isEn
-                ? `Request verified & consented (max ${maxRecipients} partners). Your contact remains masked until acceptance.`
-                : `Demande vérifiée et consentie (max ${maxRecipients} partenaires). Contact masqué jusqu’à acceptation.`}
+                ? `Quote verified & consented (max ${maxRecipients} partners). Your contact remains masked until acceptance.`
+                : `Devis vérifié et consenti (max ${maxRecipients} partenaires). Contact masqué jusqu’à acceptation.`}
             </Text>
             {requestId ? (
               <Pressable
@@ -320,13 +425,70 @@ export default function MobileNewRequestScreen() {
                 style={[styles.primaryBtn, { backgroundColor: colors.emerald }]}
               >
                 <Text style={styles.primaryText}>
-                  {isEn ? 'Track my request →' : 'Suivre ma demande →'}
+                  {isEn ? 'Track my quote →' : 'Suivre mon devis →'}
                 </Text>
               </Pressable>
             ) : null}
           </View>
         ) : null}
       </ScrollView>
+
+      {/* Country Picker Modal */}
+      <Modal
+        visible={countryModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCountryModalOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setCountryModalOpen(false)}>
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[styles.modalSheet, { backgroundColor: tc.white, paddingBottom: insets.bottom + 16 }]}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={[styles.topTitle, { color: tc.ink }]}>
+                {isEn ? 'Select country' : 'Choisir un pays'}
+              </Text>
+              <Pressable onPress={() => setCountryModalOpen(false)} hitSlop={10}>
+                <Ionicons name="close" size={22} color={tc.ink} />
+              </Pressable>
+            </View>
+            <TextInput
+              value={countrySearch}
+              onChangeText={setCountrySearch}
+              placeholder={isEn ? 'Search country…' : 'Rechercher un pays…'}
+              placeholderTextColor={tc.placeholder}
+              style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+            />
+            <ScrollView style={{ maxHeight: 340 }}>
+              {filteredCountries.map((c) => {
+                const active = destinationCountryCode === c.code;
+                return (
+                  <Pressable
+                    key={c.code}
+                    onPress={() => {
+                      setDestinationCountryCode(c.code);
+                      setCountryModalOpen(false);
+                    }}
+                    style={[
+                      styles.countryItem,
+                      { borderBottomColor: tc.line },
+                      active && { backgroundColor: tc.emeraldSoft }
+                    ]}
+                  >
+                    <Text style={{ color: tc.ink, fontWeight: active ? '800' : '600', fontSize: 13 }}>
+                      {isEn ? c.nameEn : c.nameFr}
+                    </Text>
+                    <Text style={{ color: tc.textMuted, fontSize: 12, fontWeight: '700' }}>
+                      {c.code} · {c.dialCode}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -357,5 +519,15 @@ const styles = StyleSheet.create({
   errorBox: { borderWidth: 1, padding: 10, borderRadius: 10, gap: 4 },
   errorText: { fontSize: 12, fontWeight: '700' },
   link: { fontSize: 12, fontWeight: '800', textDecorationLine: 'underline' },
-  ref: { fontSize: 17, fontWeight: '900' }
+  ref: { fontSize: 17, fontWeight: '900' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,31,23,0.6)', justifyContent: 'flex-end' },
+  modalSheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16, gap: 10 },
+  countryItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 11,
+    paddingHorizontal: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth
+  }
 });

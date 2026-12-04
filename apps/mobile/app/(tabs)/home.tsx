@@ -206,33 +206,61 @@ export default function HomeScreen() {
       >
         <MobileOfflineBanner visible={isOffline} locale={locale} />
 
-        {/* Big photo tiles */}
-        <View style={styles.bigTiles}>
-          {BIG_TILES.map((tile) => (
-            <Pressable key={tile.key} onPress={() => openCategory(tile.key)} style={({ pressed }) => [styles.bigTile, pressed && styles.pressed]}>
-              <ImageBackground source={{ uri: getListingMedia(tile.key).imageUrl }} style={styles.bigTileImage} imageStyle={{ borderRadius: radius.lg }}>
-                <View style={styles.bigTileShade} />
-                <Ionicons name={tile.icon} size={22} color={colors.white} />
-                <Text style={styles.bigTileText} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {/* Dianping-Style King Kong (金刚区) 5×2 Squircle Category Panel */}
+        <View style={[styles.dianpingCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+          <View style={styles.dianpingRow}>
+            {BIG_TILES.map((tile, idx) => {
+              const bg =
+                idx === 0
+                  ? colors.emerald
+                  : idx === 1
+                    ? colors.gold
+                    : idx === 2
+                      ? colors.ink
+                      : idx === 3
+                        ? colors.emerald
+                        : colors.gold;
+              const iconColor =
+                idx === 1 || idx === 4 ? colors.ink : idx === 0 || idx === 2 ? colors.gold : '#FFFFFF';
+              const badge = tile.key === 'markets' ? '159' : tile.key === 'freight' ? 'KYB' : null;
+              return (
+                <Pressable
+                  key={tile.key}
+                  onPress={() => openCategory(tile.key)}
+                  style={({ pressed }) => [styles.dianpingCell, pressed && styles.pressed]}
+                >
+                  <View style={[styles.dianpingSquircle, { backgroundColor: bg }]}>
+                    <Ionicons name={tile.icon} size={22} color={iconColor} />
+                    {badge ? (
+                      <View style={styles.dianpingBadge}>
+                        <Text style={styles.dianpingBadgeText}>{badge}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text style={[styles.dianpingLabel, { color: tc.ink }]} numberOfLines={1}>
+                    {t.tiles[tile.key]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View style={[styles.dianpingRow, { marginTop: 12 }]}>
+            {SMALL_TILES.map((tile) => (
+              <Pressable
+                key={tile.key}
+                onPress={() => openCategory(tile.key)}
+                style={({ pressed }) => [styles.dianpingCell, pressed && styles.pressed]}
+              >
+                <View style={[styles.dianpingSubSquircle, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                  <Ionicons name={tile.icon} size={20} color={tc.emerald} />
+                </View>
+                <Text style={[styles.dianpingLabel, { color: tc.textSecondary }]} numberOfLines={1}>
                   {t.tiles[tile.key]}
                 </Text>
-              </ImageBackground>
-            </Pressable>
-          ))}
-        </View>
-
-        {/* Icon shortcuts */}
-        <View style={styles.smallTiles}>
-          {SMALL_TILES.map((tile) => (
-            <Pressable key={tile.key} onPress={() => openCategory(tile.key)} style={({ pressed }) => [styles.smallTile, pressed && styles.pressed]}>
-              <View style={[styles.smallIcon, { backgroundColor: tc.white, borderColor: tc.line }]}>
-                <Ionicons name={tile.icon} size={22} color={tc.emerald} />
-              </View>
-              <Text style={[styles.smallText, { color: tc.ink }]} numberOfLines={1}>
-                {t.tiles[tile.key]}
-              </Text>
-            </Pressable>
-          ))}
+              </Pressable>
+            ))}
+          </View>
         </View>
 
         {/* Search */}
@@ -462,6 +490,14 @@ function ListingCard({
         <Text style={[styles.cardTitle, { color: tc.ink }]} numberOfLines={2}>
           {listing.commonName ?? listing.title}
         </Text>
+        {typeof listing.averageScore === 'number' && (listing.reviewCount ?? 0) > 0 ? (
+          <View style={styles.cardScoreRow}>
+            <Ionicons name="star" size={11} color={colors.gold} />
+            <Text style={styles.cardScoreText}>
+              {listing.averageScore.toFixed(1)} / 5 ({listing.reviewCount})
+            </Text>
+          </View>
+        ) : null}
         <Pressable
           onPress={(e) => {
             e.stopPropagation();
@@ -524,24 +560,45 @@ const styles = StyleSheet.create({
   cityText: { color: colors.white, fontWeight: '800', fontSize: 13 },
   sheet: { flex: 1, backgroundColor: colors.sand, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
-  bigTiles: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 14 },
-  bigTile: { flex: 1, height: 84, borderRadius: radius.lg, ...shadow.card },
-  bigTileImage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, overflow: 'hidden', borderRadius: radius.lg },
-  bigTileShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(6,78,59,0.62)', borderRadius: radius.lg },
-  bigTileText: { color: colors.white, fontSize: 12, fontWeight: '800', paddingHorizontal: 4 },
-  smallTiles: { flexDirection: 'row', paddingHorizontal: 8, paddingTop: 14 },
-  smallTile: { flex: 1, alignItems: 'center', gap: 6 },
-  smallIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 16,
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
+  dianpingCard: {
+    marginHorizontal: 12,
+    marginTop: 14,
+    paddingHorizontal: 8,
+    paddingVertical: 14,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: colors.line
+    ...shadow.card
   },
-  smallText: { fontSize: 12, fontWeight: '600', color: colors.ink },
+  dianpingRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  dianpingCell: { flex: 1, alignItems: 'center', gap: 6 },
+  dianpingSquircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  dianpingSubSquircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  dianpingBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -6,
+    backgroundColor: colors.gold,
+    borderRadius: 999,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF'
+  },
+  dianpingBadgeText: { fontSize: 9, fontWeight: '900', color: colors.ink },
+  dianpingLabel: { fontSize: 11, fontWeight: '700', textAlign: 'center', paddingHorizontal: 2 },
   searchCard: {
     marginHorizontal: 12,
     marginTop: 16,
@@ -610,6 +667,17 @@ const styles = StyleSheet.create({
   cardBody: { padding: 10, gap: 6 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   cardTitle: { fontSize: 14, fontWeight: '800', color: colors.ink, lineHeight: 19 },
+  cardScoreRow: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.pill
+  },
+  cardScoreText: { fontSize: 11, fontWeight: '800', color: '#92400E' },
   cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   cardMetaText: { flex: 1, fontSize: 12, color: colors.textMuted },
   guideImage: { height: 230, justifyContent: 'flex-end', padding: 12 },

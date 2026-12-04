@@ -22,15 +22,22 @@ export default async function ExploreCorridorPage({
   const rawQuery = await searchParams;
   const locale = resolvePublicLocale(rawLocale);
 
+  const verifiedParam = rawQuery.verified === '1' || rawQuery.verified === 'true';
   const parsedFilter = catalogSearchQuerySchema.safeParse({
     q: typeof rawQuery.q === 'string' ? rawQuery.q : undefined,
     city: typeof rawQuery.city === 'string' ? rawQuery.city : undefined,
     district: typeof rawQuery.district === 'string' ? rawQuery.district : undefined,
     category: typeof rawQuery.category === 'string' ? rawQuery.category : undefined,
     languages: typeof rawQuery.languages === 'string' ? rawQuery.languages : undefined,
-    trustLevels: typeof rawQuery.trustLevels === 'string' ? rawQuery.trustLevels : undefined,
+    trustLevels:
+      typeof rawQuery.trustLevels === 'string'
+        ? rawQuery.trustLevels
+        : verifiedParam
+          ? 'identity_checked,location_checked,performance_observed'
+          : undefined,
     openNow: typeof rawQuery.openNow === 'string' ? rawQuery.openNow : undefined,
     maxPriceBand: typeof rawQuery.maxPriceBand === 'string' ? rawQuery.maxPriceBand : undefined,
+    minRating: typeof rawQuery.minRating === 'string' ? rawQuery.minRating : undefined,
     sortBy: typeof rawQuery.sortBy === 'string' ? rawQuery.sortBy : undefined
   });
 
@@ -54,6 +61,9 @@ export default async function ExploreCorridorPage({
       initialQuery={typeof rawQuery.q === 'string' ? rawQuery.q : ''}
       initialCity={typeof rawQuery.city === 'string' ? rawQuery.city : ''}
       initialCategory={typeof rawQuery.category === 'string' ? rawQuery.category : ''}
+      initialSortBy={parsedFilter.success ? parsedFilter.data.sortBy : 'relevance'}
+      initialVerifiedOnly={verifiedParam}
+      initialMinRating={parsedFilter.success ? (parsedFilter.data.minRating ?? null) : null}
       supabaseProjectRef={supabase.projectRef}
       isAuthenticated={hasSessionCookie}
     />

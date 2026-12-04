@@ -18,12 +18,22 @@ export function firstFieldErrors(data: ApiError): Record<string, string> {
 /** Loads /me into the store; returns false when not signed in. */
 export async function loadProfile(): Promise<boolean> {
   try {
-    const res = await mobileApiRequest<{ email?: string; displayName?: string; phoneE164?: string | null }>('/me');
+    const res = await mobileApiRequest<{
+      email?: string;
+      displayName?: string;
+      phoneE164?: string | null;
+      countryCode?: string | null;
+      avatarUrl?: string | null;
+      preferredChannel?: 'whatsapp' | 'wechat' | 'phone' | 'email';
+    }>('/me');
     if (!res.ok || !res.data.email) return false;
     useMobileUiStore.getState().setProfile({
       email: res.data.email,
       displayName: res.data.displayName ?? res.data.email,
-      phoneE164: res.data.phoneE164 ?? null
+      phoneE164: res.data.phoneE164 ?? null,
+      countryCode: res.data.countryCode ?? null,
+      avatarUrl: res.data.avatarUrl ?? null,
+      preferredChannel: res.data.preferredChannel ?? 'whatsapp'
     });
     return true;
   } catch {

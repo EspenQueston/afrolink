@@ -22,7 +22,7 @@ import { useUserLocation } from '@/components/user-location-provider';
 import { getStoredPreferredMapApp, setStoredPreferredMapApp } from '@/lib/map-preference';
 
 type ListingItem = ListingPublicSummary & { isOpenNow?: boolean };
-type SortKey = 'relevance' | 'recently_checked' | 'proximity' | 'popular_useful';
+type SortKey = 'relevance' | 'recently_checked' | 'proximity' | 'popular_useful' | 'highest_rated';
 
 interface AutocompleteSuggestion {
   label: string;
@@ -88,6 +88,9 @@ export function ExploreInteractiveHub({
   initialQuery = '',
   initialCity = '',
   initialCategory = '',
+  initialSortBy = 'relevance',
+  initialVerifiedOnly = false,
+  initialMinRating = null,
   isAuthenticated = false
 }: {
   locale: SupportedLocale;
@@ -99,6 +102,9 @@ export function ExploreInteractiveHub({
   initialQuery?: string;
   initialCity?: string;
   initialCategory?: string;
+  initialSortBy?: SortKey;
+  initialVerifiedOnly?: boolean;
+  initialMinRating?: number | null;
   supabaseProjectRef?: string | null;
   isAuthenticated?: boolean;
 }) {
@@ -110,11 +116,13 @@ export function ExploreInteractiveHub({
   const [city, setCity] = useState(initialCity);
   const [category, setCategory] = useState(initialCategory);
   const [language, setLanguage] = useState<string>('');
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [verifiedOnly, setVerifiedOnly] = useState(initialVerifiedOnly);
   const [openNow, setOpenNow] = useState(false);
-  const [sortBy, setSortBy] = useState<SortKey>('relevance');
+  const [minRating, setMinRating] = useState<number | null>(initialMinRating);
+  const [sortBy, setSortBy] = useState<SortKey>(initialSortBy);
   const [nearPoint, setNearPoint] = useState<{ label: string; lat: number; lng: number } | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const fetchAbortRef = useRef<AbortController | null>(null);
 
   // Preferred external Maps app (persisted in localStorage)
   const [preferredMapApp, setPreferredMapApp] = useState<PreferredMapApp | null>(null);
@@ -156,6 +164,7 @@ export function ExploreInteractiveHub({
       language?: string;
       verifiedOnly?: boolean;
       openNow?: boolean;
+      minRating?: number | null;
       sortBy?: SortKey;
       nearPoint?: typeof nearPoint;
     }) => {
@@ -165,6 +174,7 @@ export function ExploreInteractiveHub({
       const langVal = overrides?.language ?? language;
       const verVal = overrides?.verifiedOnly ?? verifiedOnly;
       const openVal = overrides?.openNow ?? openNow;
+      const ratingVal = overrides && 'minRating' in overrides ? overrides.minRating : minRating;
       const sortVal = overrides?.sortBy ?? sortBy;
       const nearVal = overrides && 'nearPoint' in overrides ? overrides.nearPoint : nearPoint;
 
@@ -176,6 +186,7 @@ export function ExploreInteractiveHub({
       if (langVal) params.set('languages', langVal);
       if (verVal) params.set('trustLevels', 'identity_checked,location_checked,performance_observed');
       if (openVal) params.set('openNow', 'true');
+      if (ratingVal !== null && ratingVal !== undefined) params.set('minRating', String(ratingVal));
       if (nearVal) {
         params.set('lat', String(nearVal.lat));
         params.set('lng', String(nearVal.lng));
@@ -185,10 +196,15 @@ export function ExploreInteractiveHub({
         params.set('sortBy', sortVal);
       }
 
+      fetchAbortRef.current?.abort();
+      const controller = new AbortController();
+      fetchAbortRef.current = controller;
+
       setLoading(true);
       try {
         const res = await fetch(`/api/v1/catalog/listings?${params.toString()}`, {
-          cache: 'no-store'
+          cache: 'no-store',
+          signal: controller.signal
         });
         if (!res.ok) return;
         const data = (await res.json()) as {
@@ -201,11 +217,15 @@ export function ExploreInteractiveHub({
         setNextCursor(data.nextCursor ?? null);
         setReformulations(data.reformulations ?? []);
         setTotalCount(data.totalCount ?? data.items?.length ?? 0);
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
       } finally {
-        setLoading(false);
+        if (fetchAbortRef.current === controller) {
+          setLoading(false);
+        }
       }
     },
-    [query, city, category, language, verifiedOnly, openNow, sortBy, nearPoint, locale]
+    [query, city, category, language, verifiedOnly, openNow, minRating, sortBy, nearPoint, locale]
   );
 
   const handleLoadMore = async () => {
@@ -221,6 +241,7 @@ export function ExploreInteractiveHub({
       if (language) params.set('languages', language);
       if (verifiedOnly) params.set('trustLevels', 'identity_checked,location_checked,performance_observed');
       if (openNow) params.set('openNow', 'true');
+      if (minRating !== null) params.set('minRating', String(minRating));
       if (nearPoint) {
         params.set('lat', String(nearPoint.lat));
         params.set('lng', String(nearPoint.lng));
@@ -251,7 +272,7 @@ export function ExploreInteractiveHub({
       void fetchListings();
     }, 140);
     return () => clearTimeout(timer);
-  }, [city, category, language, verifiedOnly, openNow, sortBy, nearPoint, fetchListings]);
+  }, [city, category, language, verifiedOnly, openNow, minRating, sortBy, nearPoint, fetchListings]);
 
   useEffect(() => {
     if (query.trim().length < 2) {
@@ -355,6 +376,7 @@ export function ExploreInteractiveHub({
     setLanguage('');
     setVerifiedOnly(false);
     setOpenNow(false);
+    setMinRating(null);
     setNearPoint(null);
     setSortBy('relevance');
     void fetchListings({
@@ -364,6 +386,7 @@ export function ExploreInteractiveHub({
       language: '',
       verifiedOnly: false,
       openNow: false,
+      minRating: null,
       nearPoint: null,
       sortBy: 'relevance'
     });
@@ -372,6 +395,7 @@ export function ExploreInteractiveHub({
   const activeAdvancedCount =
     (verifiedOnly ? 1 : 0) +
     (openNow ? 1 : 0) +
+    (minRating !== null ? 1 : 0) +
     (nearPoint ? 1 : 0) +
     (language ? 1 : 0) +
     (sortBy !== 'relevance' && !nearPoint ? 1 : 0);
@@ -666,6 +690,9 @@ export function ExploreInteractiveHub({
                 className="w-full rounded-lg border border-[#E2E7DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#F3F6F1]"
               >
                 <option value="relevance">{isEn ? 'Relevance' : 'Pertinence'}</option>
+                <option value="highest_rated">
+                  {isEn ? 'Highest rated ★' : 'Mieux notés ★'}
+                </option>
                 <option value="recently_checked">
                   {isEn ? 'Recently verified' : 'Vérifiés récemment'}
                 </option>
@@ -711,6 +738,61 @@ export function ExploreInteractiveHub({
             </div>
           </div>
         ) : null}
+
+        {/* Dianping-Style Quick Sort & Rating Filter Strip */}
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+          <button
+            type="button"
+            onClick={() => {
+              const next = sortBy === 'highest_rated' ? 'relevance' : 'highest_rated';
+              setNearPoint(null);
+              setSortBy(next);
+            }}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 font-bold transition ${
+              sortBy === 'highest_rated'
+                ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E] dark:bg-amber-950/60 dark:text-[#F59E0B]'
+                : 'border-[#E2E7DC] bg-white text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+            }`}
+          >
+            <span aria-hidden="true" className="text-[#F59E0B]">★</span>
+            <span>{isEn ? 'Top rated' : 'Mieux notés'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMinRating((v) => (v === 4 ? null : 4))}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 font-bold transition ${
+              minRating === 4
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E2E7DC] bg-white text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+            }`}
+          >
+            <span>4★+</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setVerifiedOnly((v) => !v)}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 font-bold transition ${
+              verifiedOnly
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E2E7DC] bg-white text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+            }`}
+          >
+            <Icon name="check" className="h-3 w-3" />
+            <span>{isEn ? 'Verified KYB' : 'Vérifiés KYB'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpenNow((v) => !v)}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 font-bold transition ${
+              openNow
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E2E7DC] bg-white text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+            }`}
+          >
+            <Icon name="clock" className="h-3 w-3" />
+            <span>{dict.common.openNow}</span>
+          </button>
+        </div>
 
         {/* Row 3: Compact Status, Active Filter Chips & Preferred Maps Shortcut */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F3F5EE] pt-2.5 text-xs dark:border-[#223D32]">

@@ -12,6 +12,9 @@ export interface MobileProfile {
   email: string;
   displayName: string;
   phoneE164: string | null;
+  countryCode?: string | null;
+  avatarUrl?: string | null;
+  preferredChannel?: 'whatsapp' | 'wechat' | 'phone' | 'email';
 }
 
 interface MobileUiState {
@@ -21,6 +24,9 @@ interface MobileUiState {
   userEmail: string | null;
   displayName: string | null;
   phoneE164: string | null;
+  countryCode: string | null;
+  avatarUrl: string | null;
+  preferredChannel: 'whatsapp' | 'wechat' | 'phone' | 'email';
   sessionChecked: boolean;
   userLocation: MobileUserLocation | null;
   setLocale: (locale: PublicLocale) => void;
@@ -41,6 +47,9 @@ export const useMobileUiStore = create<MobileUiState>((set) => ({
   userEmail: null,
   displayName: null,
   phoneE164: null,
+  countryCode: null,
+  avatarUrl: null,
+  preferredChannel: 'whatsapp',
   sessionChecked: false,
   userLocation: null,
   setLocale: (locale) => set({ locale }),
@@ -61,8 +70,24 @@ export const useMobileUiStore = create<MobileUiState>((set) => ({
   },
   setOfflineSimulated: (offline) => set({ isOfflineSimulated: offline }),
   setSession: (userEmail, displayName, phoneE164 = null) => set({ userEmail, displayName, phoneE164 }),
-  setProfile: (p) => set({ userEmail: p.email, displayName: p.displayName, phoneE164: p.phoneE164 }),
+  setProfile: (p) =>
+    set((prev) => ({
+      userEmail: p.email,
+      displayName: p.displayName,
+      phoneE164: p.phoneE164,
+      countryCode: p.countryCode !== undefined ? p.countryCode : prev.countryCode,
+      avatarUrl: p.avatarUrl !== undefined ? p.avatarUrl : prev.avatarUrl,
+      preferredChannel: p.preferredChannel ?? prev.preferredChannel
+    })),
   setSessionChecked: (sessionChecked) => set({ sessionChecked }),
   setUserLocation: (userLocation) => set({ userLocation }),
-  clearSession: () => set({ userEmail: null, displayName: null, phoneE164: null })
+  clearSession: () =>
+    set({
+      userEmail: null,
+      displayName: null,
+      phoneE164: null,
+      countryCode: null,
+      avatarUrl: null,
+      preferredChannel: 'whatsapp'
+    })
 }));
