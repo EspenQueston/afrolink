@@ -35,10 +35,10 @@ export function LiquidMetalButton({
 
   const surfaceStyles =
     variant === 'gold'
-      ? 'bg-gradient-to-b from-[#FBBF24] to-[#F59E0B] text-[#0B1F17]'
+      ? 'bg-[#F59E0B] text-[#0B1F17]'
       : variant === 'surface'
-        ? 'bg-gradient-to-b from-[#FFFFFF] to-[#F3F5EE] text-[#064E3B] dark:from-[#12271F] dark:to-[#0B1F17] dark:text-[#F3F6F1]'
-        : 'bg-gradient-to-b from-[#047857] to-[#064E3B] text-white';
+        ? 'bg-[#FFFFFF] text-[#064E3B] dark:bg-[#12271F] dark:text-[#F3F6F1]'
+        : 'bg-[#064E3B] text-white';
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (disabled) return;
@@ -63,6 +63,7 @@ export function LiquidMetalButton({
       type={type}
       disabled={disabled}
       data-no-liquid="true"
+      data-variant={variant}
       data-lm-surge={isSurging ? 'true' : undefined}
       onClick={handleClick}
       onMouseDown={() => setIsPressed(true)}

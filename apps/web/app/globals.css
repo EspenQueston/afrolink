@@ -134,11 +134,14 @@ html.dark .afl-card-interactive:hover {
 }
 
 /* ============================================================================
-   AfroLink Liquid-Metal Global Button Physics & Specular Rim
-   Honors AfroLink's 5 brand colors (#064E3B, #F59E0B, #0B1F17, #FFFFFF, #F3F5EE):
-   - Animated rotating emerald-gold liquid metallic rim (accelerates on hover, surges 300ms on click)
-   - Pointer-tracking specular sheen (--lm-x / --lm-y)
-   - Spring lift + multi-layer ambient shadow + pressed inset depth + click-origin radial ripple
+   AfroLink Mono-Color Liquid-Metal Global Button Physics
+   Strictly honors AfroLink's 5 brand colors (#064E3B, #F59E0B, #0B1F17, #FFFFFF, #F3F5EE):
+   - Pure MONO-COLOR rotating metallic rim & pointer sheen chosen per button type for peak contrast:
+     • Light/surface buttons  -> Deep Emerald (#064E3B) mono-color sweep (Dark mode: #34D399)
+     • Emerald/dark buttons   -> Golden Amber (#F59E0B) mono-color sweep
+     • Gold CTA buttons       -> Forest Ink (#0B1F17) rim + Pure White (#FFFFFF) sheen
+     • Translucent glass btns -> Pure White (#FFFFFF) mono-color sweep
+   - Spring lift + multi-layer shadow + pressed inset depth + 300ms click speed-surge + click-origin ripple
    ============================================================================ */
 @property --afl-lm-angle {
   syntax: "<angle>";
@@ -155,7 +158,7 @@ html.dark .afl-card-interactive:hover {
 @keyframes afl-lm-ripple-expand {
   0% {
     transform: translate(-50%, -50%) scale(0);
-    opacity: 0.65;
+    opacity: 0.6;
   }
   100% {
     transform: translate(-50%, -50%) scale(4.2);
@@ -181,6 +184,11 @@ html.dark .afl-card-interactive:hover {
   --lm-x: 50%;
   --lm-y: 50%;
   --afl-lm-angle: 45deg;
+  /* Default mono-color (light/white/alabaster buttons): Deep Emerald #064E3B */
+  --lm-rim-rgb: 6, 78, 59;
+  --lm-glow-rgb: 6, 78, 59;
+  --lm-glow-alpha: 0.14;
+  --lm-ripple-alpha: 0.28;
   transition:
     transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow 220ms cubic-bezier(0.4, 0, 0.2, 1),
@@ -189,7 +197,61 @@ html.dark .afl-card-interactive:hover {
     color 180ms ease;
 }
 
-/* Liquid-metal iridescent emerald-gold rim */
+/* Dark-mode light/surface buttons: crisp Emerald Mint mono-color */
+html.dark :where(
+  button:not(:disabled):not([data-no-liquid]),
+  [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
+  a[class*="rounded-xl"][class*="border"]:not([data-no-liquid]),
+  a[class*="rounded-lg"][class*="border"]:not([data-no-liquid]),
+  a[class*="rounded-full"][class*="border"]:not([data-no-liquid]),
+  a[data-afl-btn]:not([data-no-liquid])
+) {
+  --lm-rim-rgb: 52, 211, 153;
+  --lm-glow-rgb: 52, 211, 153;
+  --lm-glow-alpha: 0.16;
+  --lm-ripple-alpha: 0.3;
+}
+
+/* Emerald & Dark Forest primary buttons -> Pure Gold (#F59E0B) mono-color */
+:where(
+  button[class*="bg-[#064E3B]"]:not(:disabled):not([data-no-liquid]),
+  button[class*="bg-emerald-"]:not(:disabled):not([data-no-liquid]),
+  button[class*="bg-[#0B1F17]"]:not(:disabled):not([data-no-liquid]),
+  a[class*="bg-[#064E3B]"]:not([data-no-liquid]),
+  a[class*="bg-emerald-"]:not([data-no-liquid]),
+  a[class*="bg-[#0B1F17]"]:not([data-no-liquid])
+) {
+  --lm-rim-rgb: 245, 158, 11;
+  --lm-glow-rgb: 245, 158, 11;
+  --lm-glow-alpha: 0.24;
+  --lm-ripple-alpha: 0.42;
+}
+
+/* Gold CTA buttons (#F59E0B) -> Pure Forest Ink (#0B1F17) rim + crisp Pure White sheen */
+:where(
+  button[class*="bg-[#F59E0B]"]:not(:disabled):not([data-no-liquid]),
+  button[class*="bg-amber-"]:not(:disabled):not([data-no-liquid]),
+  a[class*="bg-[#F59E0B]"]:not([data-no-liquid]),
+  a[class*="bg-amber-"]:not([data-no-liquid])
+) {
+  --lm-rim-rgb: 11, 31, 23;
+  --lm-glow-rgb: 255, 255, 255;
+  --lm-glow-alpha: 0.34;
+  --lm-ripple-alpha: 0.48;
+}
+
+/* Translucent hero glass buttons -> Pure White (#FFFFFF) mono-color */
+:where(
+  button[class*="backdrop-blur"]:not(:disabled):not([data-no-liquid]),
+  a[class*="backdrop-blur"]:not([data-no-liquid])
+) {
+  --lm-rim-rgb: 255, 255, 255;
+  --lm-glow-rgb: 255, 255, 255;
+  --lm-glow-alpha: 0.24;
+  --lm-ripple-alpha: 0.4;
+}
+
+/* Pure mono-color liquid-metal rotating rim (single hue, opacity-only metallic specular sweep) */
 :where(
   button:not(:disabled):not([data-no-liquid]),
   [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
@@ -211,13 +273,12 @@ html.dark .afl-card-interactive:hover {
   z-index: 1;
   background: conic-gradient(
     from var(--afl-lm-angle),
-    rgba(6, 78, 59, 0.15) 0deg,
-    rgba(245, 158, 11, 0.85) 55deg,
-    rgba(255, 255, 255, 0.9) 95deg,
-    rgba(16, 185, 129, 0.8) 155deg,
-    rgba(6, 78, 59, 0.2) 220deg,
-    rgba(245, 158, 11, 0.75) 295deg,
-    rgba(6, 78, 59, 0.15) 360deg
+    rgba(var(--lm-rim-rgb), 0.08) 0deg,
+    rgba(var(--lm-rim-rgb), 0.95) 68deg,
+    rgba(var(--lm-rim-rgb), 0.14) 136deg,
+    rgba(var(--lm-rim-rgb), 0.06) 205deg,
+    rgba(var(--lm-rim-rgb), 0.82) 278deg,
+    rgba(var(--lm-rim-rgb), 0.08) 360deg
   );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
@@ -228,7 +289,7 @@ html.dark .afl-card-interactive:hover {
   transition: opacity 260ms ease;
 }
 
-/* Primary emerald & gold buttons always display a subtle ambient liquid-metal rim */
+/* Primary emerald & gold buttons display subtle ambient mono-color rim at rest */
 :where(
   button[class*="bg-[#064E3B]"]:not(:disabled):not([data-no-liquid]),
   button[class*="bg-[#F59E0B]"]:not(:disabled):not([data-no-liquid]),
@@ -240,7 +301,7 @@ html.dark .afl-card-interactive:hover {
   opacity: 0.55;
 }
 
-/* Pointer-tracking liquid specular highlight */
+/* Mono-color pointer-tracking liquid specular highlight */
 :where(
   button:not(:disabled):not([data-no-liquid]),
   [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
@@ -262,14 +323,13 @@ html.dark .afl-card-interactive:hover {
   opacity: 0;
   background: radial-gradient(
     circle 72px at var(--lm-x) var(--lm-y),
-    rgba(245, 158, 11, 0.24) 0%,
-    rgba(255, 255, 255, 0.18) 38%,
-    rgba(6, 78, 59, 0) 72%
+    rgba(var(--lm-glow-rgb), var(--lm-glow-alpha)) 0%,
+    rgba(var(--lm-glow-rgb), 0) 72%
   );
   transition: opacity 220ms ease;
 }
 
-/* Hover state: faster liquid rim (mirrors setSpeed(1)), luminous glint & multi-layer elevation */
+/* Hover state: faster mono-color liquid rim + crisp elevation */
 :where(
   button:not(:disabled):not([data-no-liquid]),
   [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
@@ -320,7 +380,7 @@ html.dark .afl-card-interactive:hover {
   opacity: 1;
 }
 
-/* Pressed state: physical press-down + inset shadow (mirrors isPressed transform) */
+/* Pressed state: physical press-down + inset shadow */
 :where(
   button:not(:disabled):not([data-no-liquid]),
   [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
@@ -340,28 +400,33 @@ html.dark .afl-card-interactive:hover {
     0 1px 2px rgba(11, 31, 23, 0.2);
 }
 
-/* 300ms click speed surge (mirrors shaderMount.setSpeed(2.4)) */
+/* 300ms click speed surge */
 [data-lm-surge="true"]::before {
   opacity: 1 !important;
   animation-duration: 0.9s !important;
 }
 
-/* Standalone LiquidMetalButton hero rim */
+/* Standalone LiquidMetalButton mono-color rim (inherits --lm-rim-rgb per variant) */
 .afl-lm-hero-btn {
+  --lm-rim-rgb: 245, 158, 11;
   background: conic-gradient(
     from var(--afl-lm-angle),
-    #064e3b 0deg,
-    #f59e0b 65deg,
-    #ffffff 110deg,
-    #10b981 175deg,
-    #064e3b 245deg,
-    #f59e0b 315deg,
-    #064e3b 360deg
+    rgba(var(--lm-rim-rgb), 0.16) 0deg,
+    rgba(var(--lm-rim-rgb), 0.96) 70deg,
+    rgba(var(--lm-rim-rgb), 0.2) 150deg,
+    rgba(var(--lm-rim-rgb), 0.9) 270deg,
+    rgba(var(--lm-rim-rgb), 0.16) 360deg
   );
   animation: afl-lm-spin 5.5s linear infinite;
   box-shadow:
     0 14px 24px -10px rgba(6, 78, 59, 0.35),
     0 4px 10px -2px rgba(11, 31, 23, 0.2);
+}
+.afl-lm-hero-btn[data-variant="gold"] {
+  --lm-rim-rgb: 11, 31, 23;
+}
+.afl-lm-hero-btn[data-variant="surface"] {
+  --lm-rim-rgb: 6, 78, 59;
 }
 .afl-lm-hero-btn:hover {
   animation-duration: 2.2s;
@@ -370,7 +435,7 @@ html.dark .afl-card-interactive:hover {
   animation-duration: 0.85s;
 }
 
-/* Click-origin radial liquid ripple */
+/* Mono-color click-origin radial liquid ripple */
 .afl-lm-ripple {
   position: absolute;
   border-radius: 9999px;
@@ -378,9 +443,8 @@ html.dark .afl-card-interactive:hover {
   z-index: 20;
   background: radial-gradient(
     circle,
-    rgba(245, 158, 11, 0.5) 0%,
-    rgba(255, 255, 255, 0.42) 38%,
-    rgba(255, 255, 255, 0) 72%
+    rgba(var(--lm-glow-rgb, 245, 158, 11), var(--lm-ripple-alpha, 0.4)) 0%,
+    rgba(var(--lm-glow-rgb, 245, 158, 11), 0) 72%
   );
   animation: afl-lm-ripple-expand 600ms ease-out forwards;
 }

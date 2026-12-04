@@ -121,7 +121,6 @@ export default async function PlaceDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <h1 className="sr-only">{listing.title}</h1>
 
       {/* Clean Breadcrumb Bar */}
       <nav
@@ -160,7 +159,11 @@ export default async function PlaceDetailPage({
             />
 
             <div className="mt-4 space-y-3">
-              {/* Trust, Score, Open/Closed & Last Checked Row (no redundant bold/grey titles or EN-FR-ZH chip) */}
+              <h1 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl">
+                {listing.commonName ?? listing.title}
+              </h1>
+
+              {/* Trust, Score, Open/Closed & Last Checked Row (no grey subtitle or EN-FR-ZH chip) */}
               <div className="flex flex-wrap items-center gap-2">
                 <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
                 {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}

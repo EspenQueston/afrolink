@@ -2,7 +2,13 @@ import React from 'react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { CORRIDOR_MEDIA, getListingMedia } from '@afrolink/config/media';
-import { formatCityLabel, GUANGDONG_CITIES } from '@afrolink/config/guangdong';
+import {
+  formatCityLabel,
+  GUANGDONG_CITIES,
+  GUANGDONG_MARKETS,
+  GUANGDONG_SOURCING_ROUTES,
+  type GuangdongCityKey
+} from '@afrolink/config/guangdong';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import type { InitialCategoryKey, TrustLevel } from '@afrolink/schemas';
@@ -26,9 +32,9 @@ const SHORT_CATEGORY: Record<'fr' | 'en', Record<InitialCategoryKey, string>> = 
     freight: 'Fret & Cargo',
     sourcing: 'Sourcing',
     interpreters: 'Interprètes',
-    hotels: 'Hôtels',
+    hotels: 'Hôtels & Appartements',
     offices: 'Bureaux',
-    restaurants: 'Tables',
+    restaurants: 'Restaurants',
     business_services: 'Conseil B2B'
   },
   en: {
@@ -36,11 +42,20 @@ const SHORT_CATEGORY: Record<'fr' | 'en', Record<InitialCategoryKey, string>> = 
     freight: 'Freight',
     sourcing: 'Sourcing',
     interpreters: 'Interpreters',
-    hotels: 'Hotels',
+    hotels: 'Hotels & Apartments',
     offices: 'Offices',
-    restaurants: 'Dining',
+    restaurants: 'Restaurants',
     business_services: 'Advisory'
   }
+};
+
+const CITY_CARD_MEDIA: Record<GuangdongCityKey, string> = {
+  guangzhou: CORRIDOR_MEDIA.guangzhou.imageUrl,
+  foshan: CORRIDOR_MEDIA.foshan.imageUrl,
+  shenzhen: getListingMedia('offices').imageUrl,
+  dongguan: getListingMedia('markets').imageUrl,
+  zhongshan: getListingMedia('sourcing').imageUrl,
+  zhaoqing: getListingMedia('hotels').imageUrl
 };
 
 const TRUST_STRIP: TrustLevel[] = [
@@ -274,6 +289,96 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 </Link>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* 2b. Mobile Engagement Block #1: Guangdong 6-City Live Hub Carousel */}
+      <section className="bg-[#F3F5EE] dark:bg-[#0A1A14] md:hidden">
+        <div className="mx-auto max-w-6xl px-4 py-7">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">
+              {isEn ? 'Guangdong hubs' : 'Villes du Guangdong'}
+            </h2>
+            <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
+              6 {isEn ? 'cities' : 'villes'}
+            </span>
+          </div>
+          <div className="no-scrollbar mt-3.5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
+            {GUANGDONG_CITIES.map((city) => {
+              const count = GUANGDONG_MARKETS.filter((m) => m.cityCode === city.code).length;
+              return (
+                <Link
+                  key={city.code}
+                  href={`${appHomePath(locale)}?city=${city.code}`}
+                  className="afl-card-interactive group relative w-[210px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#E2E7DC] bg-[#0B1F17] dark:border-[#223D32]"
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={CITY_CARD_MEDIA[city.code]}
+                      alt={city.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1F17] via-[#0B1F17]/35 to-transparent" />
+                  <span className="absolute right-2.5 top-2.5 rounded-full bg-[#064E3B]/90 px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B] backdrop-blur-sm">
+                    {count} {isEn ? 'markets' : 'marchés'}
+                  </span>
+                  <div className="absolute inset-x-3 bottom-2.5 text-white">
+                    <p className="text-sm font-black tracking-tight">
+                      {city.name}{' '}
+                      <span className="text-xs font-semibold text-[#F59E0B]">{city.zhName}</span>
+                    </p>
+                    <p className="mt-0.5 line-clamp-1 text-[11px] text-white/80">
+                      {isEn ? city.specialtyEn : city.specialtyFr}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 2c. Mobile Engagement Block #2: 1-Day Express Sourcing Routes */}
+      <section className="bg-white dark:bg-[#07140F] md:hidden">
+        <div className="mx-auto max-w-6xl px-4 py-7">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">
+              {isEn ? '1-day sourcing routes' : 'Itinéraires Express · 1 Jour'}
+            </h2>
+            <Link
+              href={`/${locale}/categories/markets`}
+              className="text-xs font-extrabold text-[#064E3B] dark:text-[#34D399]"
+            >
+              {isEn ? 'All 11 →' : 'Voir 11 →'}
+            </Link>
+          </div>
+          <div className="no-scrollbar mt-3.5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
+            {GUANGDONG_SOURCING_ROUTES.slice(0, 6).map((route) => (
+              <Link
+                key={route.id}
+                href={`/${locale}/categories/markets`}
+                className="afl-card-interactive flex w-[235px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#F59E0B] bg-[#F3F5EE]/70 p-3.5 dark:border-[#223D32] dark:bg-[#12271F]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                    {route.cityCode ? formatCityLabel(route.cityCode) : 'Guangdong'}
+                  </span>
+                  <span className="text-[10px] font-bold text-[#92400E] dark:text-[#F59E0B]">
+                    {route.marketNumbers.length} {isEn ? 'stops' : 'arrêts'}
+                  </span>
+                </div>
+                <p className="mt-2.5 line-clamp-1 text-sm font-black text-[#0B1F17] dark:text-white">
+                  {isEn ? route.goalEn : route.goalFr}
+                </p>
+                <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[#4B5B53] dark:text-[#C2D1C9]">
+                  {isEn ? route.routeEn : route.routeFr}
+                </p>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

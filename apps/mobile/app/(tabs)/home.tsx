@@ -13,8 +13,14 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { formatCityLabel, GUANGDONG_CITIES, type GuangdongCityKey } from '@afrolink/config/guangdong';
-import { getGuideMedia, getListingMedia } from '@afrolink/config/media';
+import {
+  formatCityLabel,
+  GUANGDONG_CITIES,
+  GUANGDONG_MARKETS,
+  GUANGDONG_SOURCING_ROUTES,
+  type GuangdongCityKey
+} from '@afrolink/config/guangdong';
+import { CORRIDOR_MEDIA, getGuideMedia, getListingMedia } from '@afrolink/config/media';
 import type { InitialCategoryKey, ListingPublicSummary } from '@afrolink/schemas';
 import { MobileOfflineBanner, MobileSponsoredPill, MobileTrustBadge } from '@afrolink/ui-mobile';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
@@ -137,7 +143,9 @@ export default function HomeScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
         <View style={styles.brandRow}>
           <Image source={LOGO} style={styles.logo} />
-          <Text style={styles.brand}>AfroLink</Text>
+          <Text style={styles.brand}>
+            Afro<Text style={{ color: colors.gold }}>Link</Text>
+          </Text>
         </View>
         <Pressable
           onPress={cycleCity}
@@ -165,7 +173,7 @@ export default function HomeScreen() {
               <ImageBackground source={{ uri: getListingMedia(tile.key).imageUrl }} style={styles.bigTileImage} imageStyle={{ borderRadius: radius.lg }}>
                 <View style={styles.bigTileShade} />
                 <Ionicons name={tile.icon} size={22} color={colors.white} />
-                <Text style={styles.bigTileText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                <Text style={styles.bigTileText} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
                   {t.tiles[tile.key]}
                 </Text>
               </ImageBackground>
@@ -229,6 +237,104 @@ export default function HomeScreen() {
             </Pressable>
           ))}
         </View>
+
+        {/* Mobile Engagement Block #1: Guangdong 6-City Live Hub Carousel */}
+        <View style={styles.feedHeader}>
+          <Text style={[styles.feedTitle, { color: tc.ink }]}>
+            {locale === 'en' ? 'Guangdong hubs' : 'Villes du Guangdong'}
+          </Text>
+          <Text style={[styles.more, { color: colors.gold }]}>6 {locale === 'en' ? 'cities' : 'villes'}</Text>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.horizontalDeck}
+        >
+          {GUANGDONG_CITIES.map((c) => {
+            const count = GUANGDONG_MARKETS.filter((m) => m.cityCode === c.code).length;
+            const img =
+              c.code === 'guangzhou'
+                ? CORRIDOR_MEDIA.guangzhou.imageUrl
+                : c.code === 'foshan'
+                  ? CORRIDOR_MEDIA.foshan.imageUrl
+                  : c.code === 'shenzhen'
+                    ? getListingMedia('offices').imageUrl
+                    : getListingMedia('markets').imageUrl;
+            return (
+              <Pressable
+                key={c.code}
+                onPress={() => router.push({ pathname: '/(tabs)/explore', params: { city: c.code } })}
+                style={({ pressed }) => [styles.cityCard, pressed && styles.pressed]}
+              >
+                <ImageBackground source={{ uri: img }} style={styles.cityCardBg} imageStyle={{ borderRadius: radius.lg }}>
+                  <View style={styles.cityCardShade} />
+                  <View style={styles.cityCountPill}>
+                    <Text style={styles.cityCountText}>
+                      {count} {locale === 'en' ? 'markets' : 'marchés'}
+                    </Text>
+                  </View>
+                  <View>
+                    <Text style={styles.cityCardName}>
+                      {c.name} <Text style={{ color: colors.gold }}>{c.zhName}</Text>
+                    </Text>
+                    <Text style={styles.cityCardSpec} numberOfLines={1}>
+                      {locale === 'en' ? c.specialtyEn : c.specialtyFr}
+                    </Text>
+                  </View>
+                </ImageBackground>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Mobile Engagement Block #2: 1-Day Express Sourcing Routes */}
+        <View style={styles.feedHeader}>
+          <Text style={[styles.feedTitle, { color: tc.ink }]}>
+            {locale === 'en' ? '1-day sourcing routes' : 'Itinéraires Express · 1 Jour'}
+          </Text>
+          <Pressable onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'markets' } })}>
+            <Text style={[styles.more, { color: tc.emerald }]}>{locale === 'en' ? 'All 11' : 'Voir 11'}</Text>
+          </Pressable>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.horizontalDeck}
+        >
+          {GUANGDONG_SOURCING_ROUTES.slice(0, 6).map((r) => (
+            <Pressable
+              key={r.id}
+              onPress={() =>
+                router.push({
+                  pathname: '/(tabs)/explore',
+                  params: { category: 'markets', ...(r.cityCode ? { city: r.cityCode } : {}) }
+                })
+              }
+              style={({ pressed }) => [
+                styles.routeCard,
+                { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: colors.gold },
+                pressed && styles.pressed
+              ]}
+            >
+              <View style={styles.routeTop}>
+                <View style={styles.routeCityBadge}>
+                  <Text style={styles.routeCityText}>
+                    {r.cityCode ? formatCityLabel(r.cityCode) : 'Guangdong'}
+                  </Text>
+                </View>
+                <Text style={styles.routeStopsText}>
+                  {r.marketNumbers.length} {locale === 'en' ? 'stops' : 'arrêts'}
+                </Text>
+              </View>
+              <Text style={[styles.routeTitle, { color: tc.ink }]} numberOfLines={1}>
+                {locale === 'en' ? r.goalEn : r.goalFr}
+              </Text>
+              <Text style={[styles.routeTip, { color: tc.textSecondary }]} numberOfLines={2}>
+                {locale === 'en' ? r.routeEn : r.routeFr}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
 
         {/* Feed */}
         <View style={styles.feedHeader}>
@@ -439,5 +545,39 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill
   },
   guideTagText: { fontSize: 11, fontWeight: '800', color: colors.ink },
-  guideTitle: { fontSize: 16, fontWeight: '900', color: colors.white, lineHeight: 21 }
+  guideTitle: { fontSize: 16, fontWeight: '900', color: colors.white, lineHeight: 21 },
+  horizontalDeck: { paddingHorizontal: 14, gap: 10, paddingBottom: 4 },
+  cityCard: { width: 196, height: 120, borderRadius: radius.lg, overflow: 'hidden', ...shadow.card },
+  cityCardBg: { flex: 1, justifyContent: 'space-between', padding: 10 },
+  cityCardShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(11,31,23,0.48)' },
+  cityCountPill: {
+    alignSelf: 'flex-end',
+    backgroundColor: 'rgba(6,78,59,0.9)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill
+  },
+  cityCountText: { fontSize: 10, fontWeight: '800', color: colors.gold },
+  cityCardName: { fontSize: 14, fontWeight: '900', color: colors.white },
+  cityCardSpec: { fontSize: 11, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  routeCard: {
+    width: 224,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderTopWidth: 3,
+    padding: 12,
+    gap: 6,
+    ...shadow.card
+  },
+  routeTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  routeCityBadge: {
+    backgroundColor: colors.emerald,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill
+  },
+  routeCityText: { fontSize: 10, fontWeight: '800', color: colors.white },
+  routeStopsText: { fontSize: 10, fontWeight: '800', color: '#92400E' },
+  routeTitle: { fontSize: 13, fontWeight: '900' },
+  routeTip: { fontSize: 11, lineHeight: 16 }
 });

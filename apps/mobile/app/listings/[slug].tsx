@@ -364,8 +364,11 @@ export default function MobileListingDetailScreen() {
           </View>
         ) : null}
 
-        {/* 2. Compact Info Card (no redundant bold/grey titles or EN-FR-ZH language chip) */}
+        {/* 2. Compact Info Card (bold place name only — no grey subtitle or EN-FR-ZH chip) */}
         <View style={[styles.infoCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
+          <Text style={[styles.placeTitle, { color: tc.ink }]}>
+            {listing.commonName ?? listing.title}
+          </Text>
           <View style={styles.badgeRow}>
             <MobileTrustBadge trustLevel={listing.trustLevel} locale={locale} />
             {listing.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
@@ -788,6 +791,7 @@ const styles = StyleSheet.create({
   toastBox: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
   toastText: { color: '#F59E0B', fontSize: 12, fontWeight: '700' },
   infoCard: { borderRadius: 18, borderWidth: 1, borderTopWidth: 3, padding: 14, gap: 10 },
+  placeTitle: { fontSize: 19, fontWeight: '900', letterSpacing: -0.3 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
   scoreBadge: { backgroundColor: '#FEF3C7', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
   scoreBadgeText: { color: '#92400E', fontSize: 11, fontWeight: '800' },

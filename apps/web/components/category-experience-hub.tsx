@@ -36,9 +36,9 @@ const SHORT_CAT: Record<'fr' | 'en', Record<InitialCategoryKey, string>> = {
     freight: 'Fret',
     sourcing: 'Sourcing',
     interpreters: 'Interprètes',
-    hotels: 'Hôtels',
+    hotels: 'Hôtels & Appartements',
     offices: 'Bureaux',
-    restaurants: 'Tables',
+    restaurants: 'Restaurants',
     business_services: 'Conseil'
   },
   en: {
@@ -46,9 +46,9 @@ const SHORT_CAT: Record<'fr' | 'en', Record<InitialCategoryKey, string>> = {
     freight: 'Freight',
     sourcing: 'Sourcing',
     interpreters: 'Interpreters',
-    hotels: 'Hotels',
+    hotels: 'Hotels & Apartments',
     offices: 'Offices',
-    restaurants: 'Dining',
+    restaurants: 'Restaurants',
     business_services: 'Advisory'
   }
 };
