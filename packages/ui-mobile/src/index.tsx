@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { designTokens } from '@afrolink/config';
 import { getDictionary, type SupportedLocale } from '@afrolink/i18n';
 import type { TrustLevel } from '@afrolink/schemas';
@@ -116,19 +116,74 @@ export function MobileDriverAddressBox({
 
 export function MobilePrimaryButton({
   label,
-  onPress
+  onPress,
+  variant = 'emerald'
 }: {
   label: string;
   onPress: () => void;
+  variant?: 'emerald' | 'gold';
 }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const sheen = useRef(new Animated.Value(0)).current;
+
+  const animateIn = () => {
+    Animated.parallel([
+      Animated.spring(scale, {
+        toValue: 0.965,
+        useNativeDriver: true,
+        speed: 35,
+        bounciness: 6
+      }),
+      Animated.timing(sheen, {
+        toValue: 1,
+        duration: 180,
+        useNativeDriver: true
+      })
+    ]).start();
+  };
+
+  const animateOut = () => {
+    Animated.parallel([
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: true,
+        speed: 22,
+        bounciness: 10
+      }),
+      Animated.timing(sheen, {
+        toValue: 0,
+        duration: 320,
+        useNativeDriver: true
+      })
+    ]).start();
+  };
+
+  const isGold = variant === 'gold';
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={styles.primaryButton}
-    >
-      <Text style={styles.primaryButtonLabel}>{label}</Text>
-    </Pressable>
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        onPressIn={animateIn}
+        onPressOut={animateOut}
+        style={[
+          styles.primaryButton,
+          isGold ? styles.primaryButtonGold : styles.primaryButtonEmerald
+        ]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.liquidSheenOverlay,
+            { opacity: sheen.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.34] }) }
+          ]}
+        />
+        <Text style={[styles.primaryButtonLabel, isGold ? styles.primaryButtonGoldLabel : null]}>
+          {label}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -215,16 +270,41 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     minHeight: designTokens.touchTargetMinPx,
-    backgroundColor: designTokens.colors.brand.primary,
     borderRadius: designTokens.radii.md,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
-    paddingVertical: 12
+    paddingVertical: 12,
+    overflow: 'hidden',
+    shadowColor: '#0B1F17',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    elevation: 4
+  },
+  primaryButtonEmerald: {
+    backgroundColor: designTokens.colors.brand.primary,
+    borderColor: '#F59E0B'
+  },
+  primaryButtonGold: {
+    backgroundColor: '#F59E0B',
+    borderColor: '#064E3B'
+  },
+  liquidSheenOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '52%',
+    backgroundColor: '#FFFFFF'
   },
   primaryButtonLabel: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '700'
+    fontWeight: '800'
+  },
+  primaryButtonGoldLabel: {
+    color: '#0B1F17'
   }
 });

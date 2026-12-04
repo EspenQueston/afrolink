@@ -5,6 +5,7 @@ import { hydrateActor, SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@a
 import { parseThemePreference, THEME_COOKIE_NAME, THEME_INIT_SCRIPT } from '@afrolink/config';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, PUBLIC_LOCALES, resolvePublicLocale } from '@afrolink/i18n';
+import { LiquidMetalEnhancer } from '@/components/liquid-metal-enhancer';
 import type { ShellViewer } from '@/components/site-header';
 import { SiteShell } from '@/components/site-shell';
 import { SwRegistrar } from '@/components/sw-registrar';
@@ -121,6 +122,7 @@ export default async function LocaleLayout({
         data-view="unified"
       >
         <ThemeProvider initialPreference={themePref}>
+          <LiquidMetalEnhancer />
           <SwRegistrar />
           <SiteShell
             locale={locale}

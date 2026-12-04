@@ -361,6 +361,7 @@ export function PlaceAlbumHero({
                     <button
                       key={photo.id}
                       type="button"
+                      data-no-liquid="true"
                       onClick={() => setLightboxIndex(idx)}
                       className={`group relative overflow-hidden rounded-2xl bg-[#0B1F17] text-left focus:outline-none focus:ring-2 focus:ring-[#064E3B] ${
                         isWide ? 'col-span-2 aspect-[16/10] sm:aspect-[16/9]' : 'col-span-1 aspect-[4/3]'
