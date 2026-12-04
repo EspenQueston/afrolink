@@ -162,7 +162,7 @@ export function AccountSecurityPanel({
       <Section title={t.security.mfaTitle} aside={badge}>
         {enroll ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-start">
-            <div className="mx-auto flex h-[180px] w-[180px] items-center justify-center rounded-2xl border border-[#E2E7DC] bg-white p-2">
+            <div className="afl-keep-light mx-auto flex h-[180px] w-[180px] items-center justify-center rounded-2xl border border-[#E2E7DC] bg-white p-2">
               {enroll.qrCode ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={enroll.qrCode} alt="QR code" className="h-full w-full" />

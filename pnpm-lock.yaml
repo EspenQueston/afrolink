@@ -123,6 +123,9 @@ importers:
       expo-build-properties:
         specifier: ~0.14.8
         version: 0.14.8(expo@53.0.27(@babel/core@7.29.13)(@expo/metro-runtime@5.0.5(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0)))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0))
+      expo-constants:
+        specifier: ~17.1.8
+        version: 17.1.8(expo@53.0.27(@babel/core@7.29.13)(@expo/metro-runtime@5.0.5(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0)))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))
       expo-linking:
         specifier: ~7.1.0
         version: 7.1.7(expo@53.0.27(@babel/core@7.29.13)(@expo/metro-runtime@5.0.5(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0)))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0)
@@ -135,6 +138,9 @@ importers:
       expo-status-bar:
         specifier: ~2.2.0
         version: 2.2.3(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0)
+      expo-system-ui:
+        specifier: ~5.0.11
+        version: 5.0.11(expo@53.0.27(@babel/core@7.29.13)(@expo/metro-runtime@5.0.5(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0)))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0))(react-native-web@0.20.0(react-dom@19.0.0(react@19.0.0))(react@19.0.0))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))
       expo-updates:
         specifier: ~0.28.18
         version: 0.28.18(expo@53.0.27(@babel/core@7.29.13)(@expo/metro-runtime@5.0.5(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0)))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0))(react@19.0.0)
@@ -3002,6 +3008,16 @@ packages:
 
   expo-structured-headers@4.1.0:
     resolution: {integrity: sha512-2X+aUNzC/qaw7/WyUhrVHNDB0uQ5rE12XA2H/rJXaAiYQSuOeU90ladaN0IJYV9I2XlhYrjXLktLXWbO7zgbag==}
+
+  expo-system-ui@5.0.11:
+    resolution: {integrity: sha512-PG5VdaG5cwBe1Rj02mJdnsihKl9Iw/w/a6+qh2mH3f2K/IvQ+Hf7aG2kavSADtkGNCNj7CEIg7Rn4DQz/SE5rQ==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
+      react-native-web: '*'
+    peerDependenciesMeta:
+      react-native-web:
+        optional: true
 
   expo-updates-interface@1.1.0:
     resolution: {integrity: sha512-DeB+fRe0hUDPZhpJ4X4bFMAItatFBUPjw/TVSbJsaf3Exeami+2qbbJhWkcTMoYHOB73nOIcaYcWXYJnCJXO0w==}
@@ -7446,6 +7462,17 @@ snapshots:
       react-native-is-edge-to-edge: 1.3.1(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0)
 
   expo-structured-headers@4.1.0: {}
+
+  expo-system-ui@5.0.11(expo@53.0.27(@babel/core@7.29.13)(@expo/metro-runtime@5.0.5(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0)))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0))(react-native-web@0.20.0(react-dom@19.0.0(react@19.0.0))(react@19.0.0))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0)):
+    dependencies:
+      '@react-native/normalize-colors': 0.79.6
+      debug: 4.4.3
+      expo: 53.0.27(@babel/core@7.29.13)(@expo/metro-runtime@5.0.5(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0)))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0)
+      react-native: 0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0)
+    optionalDependencies:
+      react-native-web: 0.20.0(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+    transitivePeerDependencies:
+      - supports-color
 
   expo-updates-interface@1.1.0(expo@53.0.27(@babel/core@7.29.13)(@expo/metro-runtime@5.0.5(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0)))(react-native@0.79.6(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.0.0))(react@19.0.0)):
     dependencies:

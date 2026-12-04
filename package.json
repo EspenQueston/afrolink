@@ -20,6 +20,7 @@
     "db:backup": "node scripts/db-backup.mjs",
     "db:restore": "node scripts/db-restore.mjs",
     "db:rollback": "node scripts/db-rollback.mjs",
+    "db:verify-postgres": "node scripts/verify-postgres-mode.mjs",
     "admin:bootstrap": "node scripts/bootstrap-admin.mjs",
     "auth:push-emails": "node scripts/push-supabase-auth-config.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,md,json}\""

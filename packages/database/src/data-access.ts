@@ -6,6 +6,7 @@ import {
   type RepositoryContext
 } from './repositories';
 import { withRlsSession, type SqlTransaction } from './postgres/client';
+import { buildPostgresRepositories } from './postgres/repositories-pg';
 import { loadCatalogSnapshot, loadGuidesSnapshot } from './postgres/snapshot';
 
 type Repositories = ReturnType<typeof createRepositories>;
@@ -24,8 +25,8 @@ export type DataAccess = {
 } & { idempotency: Repositories['idempotency'] };
 
 /**
- * Methods served from Postgres today. Every other method throws NOT_IMPLEMENTED (501)
- * in postgres mode instead of silently falling back to in-memory data.
+ * Methods served from Postgres under RLS today. Every remaining method fails closed
+ * with NOT_IMPLEMENTED (501) in postgres mode instead of silently falling back to memory.
  */
 export const POSTGRES_PORTED_METHODS = [
   'auth.requireStaffPermission',
@@ -34,7 +35,33 @@ export const POSTGRES_PORTED_METHODS = [
   'catalog.getBySlug',
   'trust.listListingReviews',
   'content.listPublishedGuides',
-  'content.getPublishedGuideBySlug'
+  'content.getPublishedGuideBySlug',
+  'account.ensureProfile',
+  'account.getProfile',
+  'account.updatePhone',
+  'account.updateProfile',
+  'account.deleteAccountAndAnonymize',
+  'account.listConsents',
+  'account.recordConsent',
+  'account.listFavorites',
+  'account.upsertFavorite',
+  'account.removeFavorite',
+  'account.listTrips',
+  'account.createTrip',
+  'account.getTrip',
+  'account.updateTrip',
+  'account.deleteTrip',
+  'account.addTripItem',
+  'account.reorderTripItems',
+  'account.getSharedTripByToken',
+  'account.getOfflineTripBundle',
+  'notifications.listMyNotifications',
+  'notifications.markRead',
+  'audit.listAuditLogs',
+  'audit.listStaffRoles',
+  'audit.adminManageRole',
+  'analytics.recordEvent',
+  'idempotency.executeIdempotent'
 ] as const;
 
 function asyncifyGroup(group: Record<string, unknown>): Record<string, unknown> {
@@ -115,6 +142,16 @@ function createPostgresDataAccess(ctx: RepositoryContext): DataAccess {
   // Staff checks use the roles carried by the verified session (actor), not stored data.
   (out.auth as Record<string, unknown>).requireStaffPermission = async (permission: string) =>
     template.auth.requireStaffPermission(permission);
+
+  // Real Postgres RLS repositories for account, engagement, notifications, audit/RBAC, analytics & idempotency.
+  const pgRepos = buildPostgresRepositories(ctx, (permission) =>
+    template.auth.requireStaffPermission(permission)
+  );
+  Object.assign(out.account as Record<string, unknown>, pgRepos.account);
+  Object.assign(out.notifications as Record<string, unknown>, pgRepos.notifications);
+  Object.assign(out.audit as Record<string, unknown>, pgRepos.audit);
+  Object.assign(out.analytics as Record<string, unknown>, pgRepos.analytics);
+  Object.assign(out.idempotency as Record<string, unknown>, pgRepos.idempotency);
 
   return out as unknown as DataAccess;
 }

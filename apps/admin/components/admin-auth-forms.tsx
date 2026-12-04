@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-const WEB_URL = (process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+const WEB_URL = (process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3100').replace(/\/+$/, '');
 
 const ERRORS: Record<string, string> = {
   INVALID_CREDENTIALS: 'E-mail ou mot de passe incorrect.',
@@ -248,7 +248,7 @@ export function AdminMfaForm({ setup = false }: { setup?: boolean }) {
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-4">
           {enrollment.qrCode ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={enrollment.qrCode} alt="QR code" className="h-44 w-44 rounded-xl bg-white p-2" />
+            <img src={enrollment.qrCode} alt="QR code" className="afl-keep-light h-44 w-44 rounded-xl bg-white p-2" />
           ) : null}
           <code className="max-w-full truncate rounded-lg bg-white px-2.5 py-1 font-mono text-xs text-[#0B1F17]">{enrollment.secret}</code>
         </div>

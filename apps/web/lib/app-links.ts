@@ -8,7 +8,7 @@ import type { PublicLocale } from '@afrolink/i18n';
  */
 export const ANDROID_APK_URL =
   process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() ||
-  'https://expo.dev/accounts/afrolink7s-team/projects/afrolink/builds';
+  'https://expo.dev/artifacts/eas/dbHFxDCABnUe3e_2cSdZMdGba-Q5alB4s3qIPaS-dIM.apk';
 
 export const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL?.trim() || null;
 export const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL?.trim() || null;
