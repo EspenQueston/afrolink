@@ -6,6 +6,8 @@ describe('@afrolink/i18n', () => {
     expect(resolvePublicLocale('en')).toBe('en');
     expect(resolvePublicLocale('unknown')).toBe('fr');
     expect(getDictionary('fr').common.sponsoredLabel).toBe('Sponsorisé');
+    expect(getDictionary('pt').common.sponsoredLabel).toBe('Patrocinado');
+    expect(getDictionary('zh-CN').common.sponsoredLabel).toBe('推广');
 
     const fallback = pickLocalizedContent(
       [{ locale: 'en' as const, title: 'Canaan Export Clothes Market' }],

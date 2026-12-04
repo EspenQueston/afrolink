@@ -6,6 +6,7 @@ import { hydrateActor, SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@a
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { resolvePublicLocale } from '@afrolink/i18n';
 import { PlaceReviewsSection } from '@/components/place-reviews-section';
+import { QrCheckinVerifier } from '@/components/qr-checkin-verifier';
 
 async function resolveViewer() {
   try {
@@ -30,12 +31,15 @@ async function resolveViewer() {
 }
 
 export default async function PlaceReviewPage({
-  params
+  params,
+  searchParams
 }: {
   params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { locale: rawLocale, slug } = await params;
+  const [{ locale: rawLocale, slug }, rawQuery] = await Promise.all([params, searchParams]);
   const locale = resolvePublicLocale(rawLocale);
+  const qrToken = typeof rawQuery.qr === 'string' && rawQuery.qr.trim() ? rawQuery.qr.trim() : null;
   const isEn = locale === 'en';
 
   const [repos, viewer] = [
@@ -81,15 +85,20 @@ export default async function PlaceReviewPage({
           </Link>
         </div>
       ) : (
-        <PlaceReviewsSection
-          locale={locale}
-          listingId={listing.id}
-          slug={listing.slug}
-          initialReviews={listing.reviews}
-          initialSummary={ratingSummary}
-          isAuthenticated
-          viewerName={viewer.displayName}
-        />
+        <>
+          {qrToken ? (
+            <QrCheckinVerifier locale={locale} slug={listing.slug} qrToken={qrToken} />
+          ) : null}
+          <PlaceReviewsSection
+            locale={locale}
+            listingId={listing.id}
+            slug={listing.slug}
+            initialReviews={listing.reviews}
+            initialSummary={ratingSummary}
+            isAuthenticated
+            viewerName={viewer.displayName}
+          />
+        </>
       )}
     </section>
   );

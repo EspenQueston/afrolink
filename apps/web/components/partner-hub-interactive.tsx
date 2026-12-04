@@ -39,6 +39,14 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   const [assignments, setAssignments] = useState<PartnerAssignment[]>([]);
   const [metrics, setMetrics] = useState<PartnerMetrics | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
+  const [qrSlug, setQrSlug] = useState('sahel-pearl-logistics-baiyun');
+  const [qrData, setQrData] = useState<{
+    title: string;
+    checkInUrl: string;
+    expiresAt: string;
+    qrSvg: string;
+  } | null>(null);
+  const [qrBusy, setQrBusy] = useState(false);
   const [unauth, setUnauth] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -70,6 +78,31 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const generatePartnerQr = async () => {
+    setQrBusy(true);
+    setToast(null);
+    try {
+      const res = await fetch(
+        `/api/v1/partner/qr/${encodeURIComponent(qrSlug.trim())}?locale=${locale === 'en' ? 'en' : 'fr'}`,
+        { cache: 'no-store' }
+      );
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { message?: string };
+        setToast(err.message ?? 'Impossible de générer le QR Partenaire.');
+        return;
+      }
+      const data = (await res.json()) as {
+        title: string;
+        checkInUrl: string;
+        expiresAt: string;
+        qrSvg: string;
+      };
+      setQrData(data);
+    } finally {
+      setQrBusy(false);
+    }
+  };
 
   const act = async (
     assignmentId: string,
@@ -288,6 +321,57 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
             ))}
           </div>
         )}
+      </div>
+
+      {/* Printable On-Site Partner QR Code (§5.8 Verified Reviews) */}
+      <div className="space-y-3 rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#F59E0B] bg-[#F3F5EE]/50 p-4 dark:border-[#223D32] dark:bg-[#091812]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
+              {locale === 'en' ? 'On-site Partner QR Check-In' : 'QR Code Vérifié sur site'}
+            </h3>
+            <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+              {locale === 'en'
+                ? 'Display at your counter so visiting African buyers unlock Verified Interaction reviews.'
+                : 'À afficher au comptoir pour que vos visiteurs africains débloquent le badge Interaction vérifiée.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={qrSlug}
+              onChange={(e) => setQrSlug(e.target.value)}
+              aria-label="Listing slug"
+              className="w-52 rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 font-mono text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+            />
+            <button
+              type="button"
+              disabled={qrBusy || !qrSlug.trim()}
+              onClick={() => void generatePartnerQr()}
+              className="rounded-lg bg-[#064E3B] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
+            >
+              {qrBusy ? '…' : locale === 'en' ? 'Generate QR' : 'Générer QR'}
+            </button>
+          </div>
+        </div>
+
+        {qrData ? (
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#E2E7DC] bg-white p-3.5 dark:border-[#223D32] dark:bg-[#0D2119]">
+            <div
+              className="afl-keep-light h-28 w-28 shrink-0 overflow-hidden rounded-xl border border-[#E2E7DC] bg-white p-1.5"
+              dangerouslySetInnerHTML={{ __html: qrData.qrSvg }}
+            />
+            <div className="min-w-0 flex-1 space-y-1 text-xs">
+              <p className="font-extrabold text-[#0B1F17] dark:text-white">{qrData.title}</p>
+              <p className="truncate font-mono text-[11px] text-[#064E3B] dark:text-[#34D399]">
+                {qrData.checkInUrl}
+              </p>
+              <p className="text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
+                {locale === 'en' ? 'Valid until:' : 'Valide jusqu’au :'} {qrData.expiresAt.slice(0, 10)}
+              </p>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );
