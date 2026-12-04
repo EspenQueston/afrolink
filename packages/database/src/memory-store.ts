@@ -196,6 +196,7 @@ export interface StoredVerificationDocument {
 export interface StoredReview {
   id: string;
   authorUserId: string;
+  authorLabel?: string;
   listingId: string;
   listingSlug: string;
   traceableInteractionType: string;
@@ -412,6 +413,199 @@ function createFreshMemoryState(): MemoryDatabaseState {
     ]
   ]);
 
+  const seededReviews = new Map<string, StoredReview>([
+    [
+      '66666666-6666-4666-8666-666666666601',
+      {
+        id: '66666666-6666-4666-8666-666666666601',
+        authorUserId: '00000000-0000-4000-8000-000000000101',
+        authorLabel: 'Moussa D. · Dakar',
+        listingId: '33333333-3333-4333-8333-333333333302',
+        listingSlug: 'canaan-export-apparel-market-yuexiu',
+        traceableInteractionType: 'logged_contact_event',
+        traceableInteractionId: 'seed-evt-canaan-1',
+        overallRating: 5,
+        criteriaRatings: { responsiveness: 5, transparency: 5, accuracy: 5 },
+        comment: 'Très bon choix de lots denim et prêt-à-porter export. Plusieurs boutiques parlent français et livrent directement chez notre transitaire à Baiyun.',
+        partnerReply: null,
+        partnerRepliedAt: null,
+        status: 'published',
+        createdAt: '2026-10-28T10:15:00.000Z'
+      }
+    ],
+    [
+      '66666666-6666-4666-8666-666666666602',
+      {
+        id: '66666666-6666-4666-8666-666666666602',
+        authorUserId: '00000000-0000-4000-8000-000000000102',
+        authorLabel: 'Amina K. · Abidjan',
+        listingId: '33333333-3333-4333-8333-333333333302',
+        listingSlug: 'canaan-export-apparel-market-yuexiu',
+        traceableInteractionType: 'logged_contact_event',
+        traceableInteractionId: 'seed-evt-canaan-2',
+        overallRating: 5,
+        criteriaRatings: { responsiveness: 5, transparency: 4, accuracy: 5 },
+        comment: 'Accès facile depuis le métro Sanyuanli. Les prix en gros sont compétitifs dès 30 pièces par modèle et la carte chauffeur en chinois nous a fait gagner beaucoup de temps.',
+        partnerReply: null,
+        partnerRepliedAt: null,
+        status: 'published',
+        createdAt: '2026-11-04T14:30:00.000Z'
+      }
+    ],
+    [
+      '66666666-6666-4666-8666-666666666603',
+      {
+        id: '66666666-6666-4666-8666-666666666603',
+        authorUserId: '00000000-0000-4000-8000-000000000103',
+        authorLabel: 'Jean-Paul M. · Douala',
+        listingId: '33333333-3333-4333-8333-333333333302',
+        listingSlug: 'canaan-export-apparel-market-yuexiu',
+        traceableInteractionType: 'logged_contact_event',
+        traceableInteractionId: 'seed-evt-canaan-3',
+        overallRating: 4,
+        criteriaRatings: { responsiveness: 4, transparency: 4, accuracy: 5 },
+        comment: 'Marché très dynamique, il faut venir le matin avant 11h pour négocier sereinement les meilleures séries de chaussures et t-shirts.',
+        partnerReply: null,
+        partnerRepliedAt: null,
+        status: 'published',
+        createdAt: '2026-11-12T08:45:00.000Z'
+      }
+    ],
+    [
+      '66666666-6666-4666-8666-666666666604',
+      {
+        id: '66666666-6666-4666-8666-666666666604',
+        authorUserId: '00000000-0000-4000-8000-000000000104',
+        authorLabel: 'Ibrahima S. · Dakar',
+        listingId: '33333333-3333-4333-8333-333333333301',
+        listingSlug: 'sahel-pearl-logistics-baiyun',
+        traceableInteractionType: 'logged_contact_event',
+        traceableInteractionId: 'seed-evt-sahel-1',
+        overallRating: 5,
+        criteriaRatings: { responsiveness: 5, transparency: 5, accuracy: 5 },
+        comment: 'Pesée contradictoire envoyée en photo sur WhatsApp le jour même. Notre groupage LCL vers Dakar est arrivé complet et sans surcoût caché.',
+        partnerReply: 'Merci Ibrahima pour votre confiance ! Toute l’équipe de Baiyun reste mobilisée pour vos prochains chargements.',
+        partnerRepliedAt: '2026-11-02T11:00:00.000Z',
+        status: 'published',
+        createdAt: '2026-11-01T16:20:00.000Z'
+      }
+    ],
+    [
+      '66666666-6666-4666-8666-666666666605',
+      {
+        id: '66666666-6666-4666-8666-666666666605',
+        authorUserId: '00000000-0000-4000-8000-000000000105',
+        authorLabel: 'Chantal N. · Lomé',
+        listingId: '33333333-3333-4333-8333-333333333301',
+        listingSlug: 'sahel-pearl-logistics-baiyun',
+        traceableInteractionType: 'logged_contact_event',
+        traceableInteractionId: 'seed-evt-sahel-2',
+        overallRating: 5,
+        criteriaRatings: { responsiveness: 5, transparency: 5, accuracy: 4 },
+        comment: 'Équipe francophone très réactive, suivi CBM clair et réception rapide des cartons venant de Yuexiu et Foshan.',
+        partnerReply: null,
+        partnerRepliedAt: null,
+        status: 'published',
+        createdAt: '2026-11-10T09:10:00.000Z'
+      }
+    ],
+    [
+      '66666666-6666-4666-8666-666666666606',
+      {
+        id: '66666666-6666-4666-8666-666666666606',
+        authorUserId: '00000000-0000-4000-8000-000000000106',
+        authorLabel: 'Koffi A. · Abidjan',
+        listingId: '33333333-3333-4333-8333-333333333303',
+        listingSlug: 'lecong-louvre-furniture-sourcing-desk',
+        traceableInteractionType: 'logged_contact_event',
+        traceableInteractionId: 'seed-evt-kora-1',
+        overallRating: 5,
+        criteriaRatings: { responsiveness: 5, transparency: 5, accuracy: 4 },
+        comment: 'Contrôle qualité sérieux avant fermeture du conteneur 40HQ à Lecong. Rapport photo détaillé et emballage renforcé pour le mobilier hôtelier.',
+        partnerReply: null,
+        partnerRepliedAt: null,
+        status: 'published',
+        createdAt: '2026-11-06T13:40:00.000Z'
+      }
+    ],
+    [
+      '66666666-6666-4666-8666-666666666607',
+      {
+        id: '66666666-6666-4666-8666-666666666607',
+        authorUserId: '00000000-0000-4000-8000-000000000107',
+        authorLabel: 'Nadia B. · Casablanca',
+        listingId: '33333333-3333-4333-8333-333333333303',
+        listingSlug: 'lecong-louvre-furniture-sourcing-desk',
+        traceableInteractionType: 'logged_contact_event',
+        traceableInteractionId: 'seed-evt-kora-2',
+        overallRating: 4,
+        criteriaRatings: { responsiveness: 4, transparency: 5, accuracy: 5 },
+        comment: 'Très bon accompagnement dans les showrooms de Foshan et négociation directe avec deux usines de céramique.',
+        partnerReply: null,
+        partnerRepliedAt: null,
+        status: 'published',
+        createdAt: '2026-11-15T11:05:00.000Z'
+      }
+    ],
+    [
+      '66666666-6666-4666-8666-666666666608',
+      {
+        id: '66666666-6666-4666-8666-666666666608',
+        authorUserId: '00000000-0000-4000-8000-000000000108',
+        authorLabel: 'Samuel O. · Lagos',
+        listingId: '33333333-3333-4333-8333-333333333305',
+        listingSlug: 'xiaobei-horizon-business-hotel',
+        traceableInteractionType: 'logged_contact_event',
+        traceableInteractionId: 'seed-evt-hotel-1',
+        overallRating: 5,
+        criteriaRatings: { responsiveness: 5, transparency: 4, accuracy: 5 },
+        comment: 'Two minutes from Xiaobei Metro, fast Wi-Fi for supplier calls, and secure luggage room for sample cartons.',
+        partnerReply: null,
+        partnerRepliedAt: null,
+        status: 'published',
+        createdAt: '2026-11-08T19:00:00.000Z'
+      }
+    ],
+    [
+      '66666666-6666-4666-8666-666666666609',
+      {
+        id: '66666666-6666-4666-8666-666666666609',
+        authorUserId: '00000000-0000-4000-8000-000000000109',
+        authorLabel: 'Fatou T. · Bamako',
+        listingId: '55555555-5555-4555-8555-000000000001',
+        listingSlug: 'gd-001-baima-clothing-market-guangzhou',
+        traceableInteractionType: 'logged_contact_event',
+        traceableInteractionId: 'seed-evt-baima-1',
+        overallRating: 5,
+        criteriaRatings: { responsiveness: 5, transparency: 4, accuracy: 5 },
+        comment: 'Référence incontournable à Yuexiu pour les collections femme moyen et haut de gamme. Finitions propres et étages bien organisés.',
+        partnerReply: null,
+        partnerRepliedAt: null,
+        status: 'published',
+        createdAt: '2026-11-11T15:00:00.000Z'
+      }
+    ],
+    [
+      '66666666-6666-4666-8666-666666666610',
+      {
+        id: '66666666-6666-4666-8666-666666666610',
+        authorUserId: '00000000-0000-4000-8000-000000000110',
+        authorLabel: 'David E. · Accra',
+        listingId: '55555555-5555-4555-8555-000000000113',
+        listingSlug: 'gd-113-seg-electronics-market-shenzhen',
+        traceableInteractionType: 'logged_contact_event',
+        traceableInteractionId: 'seed-evt-seg-1',
+        overallRating: 5,
+        criteriaRatings: { responsiveness: 5, transparency: 5, accuracy: 4 },
+        comment: 'Best electronics hub in Huaqiangbei for components, power accessories, and mobile parts. Bring your Chinese address card for smooth delivery.',
+        partnerReply: null,
+        partnerRepliedAt: null,
+        status: 'published',
+        createdAt: '2026-11-14T12:15:00.000Z'
+      }
+    ]
+  ]);
+
   return {
     profiles: new Map(),
     deletedUserIds: new Set(),
@@ -433,7 +627,7 @@ function createFreshMemoryState(): MemoryDatabaseState {
     claims: new Map(),
     verificationCases,
     verificationDocuments,
-    reviews: new Map(),
+    reviews: seededReviews,
     reports: new Map(),
     guides,
     notifications: [],

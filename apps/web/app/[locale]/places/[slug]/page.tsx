@@ -1,21 +1,51 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { hydrateActor, SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@afrolink/auth';
 import { formatCityLabel } from '@afrolink/config/guangdong';
+import { getListingAlbum } from '@afrolink/config/media';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { buildLocalBusinessJsonLd } from '@afrolink/domain';
 import { formatLocalizedDate, getDictionary, resolvePublicLocale } from '@afrolink/i18n';
-import {
-  DriverAddressCard,
-  getListingMedia,
-  Icon,
-  MediaPreviewBanner,
-  SponsoredBadge,
-  TrustBadge
-} from '@afrolink/ui-web';
+import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
+import { PlaceAlbumHero } from '@/components/place-album-hero';
 import { PlaceInteractiveActions } from '@/components/place-interactive-actions';
+import { PlaceReviewsSection } from '@/components/place-reviews-section';
+
+async function resolveOptionalViewer(): Promise<{
+  isAuthenticated: boolean;
+  displayName: string | null;
+  email: string | null;
+}> {
+  try {
+    const cookieStore = await cookies();
+    const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!rawToken) return { isAuthenticated: false, displayName: null, email: null };
+    const verified = await verifySignedSessionCookie(rawToken);
+    if (!verified || verified.isBlocked || verified.recoveryOnly) {
+      return { isAuthenticated: false, displayName: null, email: null };
+    }
+    const hydrated = await hydrateActor(verified);
+    if (!hydrated || hydrated.isBlocked || hydrated.recoveryOnly) {
+      return { isAuthenticated: false, displayName: null, email: null };
+    }
+    const email = hydrated.email ?? null;
+    let displayName = email ? email.split('@')[0] ?? null : null;
+    try {
+      const repos = createDataAccess({ mode: resolveExecutionMode(), actor: hydrated });
+      const profile = await repos.account.getProfile();
+      if (profile.displayName?.trim()) displayName = profile.displayName.trim();
+    } catch {
+      // Keep email prefix fallback
+    }
+    return { isAuthenticated: true, displayName, email };
+  } catch {
+    return { isAuthenticated: false, displayName: null, email: null };
+  }
+}
 
 export async function generateMetadata({
   params
@@ -55,7 +85,10 @@ export default async function PlaceDetailPage({
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
 
-  const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
+  const [repos, viewer] = [
+    createDataAccess({ mode: resolveExecutionMode(), actor: null }),
+    await resolveOptionalViewer()
+  ];
   const listing = await repos.catalog.getBySlug(slug, locale);
   if (!listing) {
     notFound();
@@ -67,16 +100,20 @@ export default async function PlaceDetailPage({
   const sampleTrackingRef = generateTrackingReference('AFL');
   const primaryWhatsApp =
     listing.contacts.find((c) => c.channel === 'whatsapp')?.displayValue ?? '+8613800138000';
-  const wechatHandle =
-    listing.contacts.find((c) => c.channel === 'wechat')?.displayValue ?? null;
   const whatsappUrl = buildTrackedWhatsAppUrl(
     primaryWhatsApp,
     sampleTrackingRef,
     `Bonjour, je vous contacte depuis AfroLink concernant "${listing.title}"`
   );
 
-  const media = getListingMedia(listing.categoryKey);
+  const album = getListingAlbum(listing.categoryKey, listing.slug);
   const cityLabel = formatCityLabel(listing.cityCode);
+  const ratingSummary = listing.ratingSummary ?? {
+    averageScore: null,
+    reviewCount: 0,
+    distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+    criteriaAverages: null
+  };
 
   return (
     <article className="afl-animate-in space-y-5">
@@ -84,9 +121,13 @@ export default async function PlaceDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <h1 className="sr-only">{listing.title}</h1>
 
       {/* Clean Breadcrumb Bar */}
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex flex-wrap items-center gap-2 text-xs text-[#5F6E66] dark:text-[#8FA49A]"
+      >
         <Link href={`/${locale}`} className="font-semibold hover:text-[#064E3B] dark:hover:text-[#34D399]">
           {isEn ? 'Home' : 'Accueil'}
         </Link>
@@ -98,26 +139,40 @@ export default async function PlaceDetailPage({
           {dict.categories[listing.categoryKey]}
         </Link>
         <span>/</span>
-        <span className="truncate font-bold text-[#0B1F17] dark:text-[#F3F6F1]">{listing.title}</span>
+        <span className="truncate font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
+          {listing.commonName ?? listing.title}
+        </span>
       </nav>
 
       {/* Modern 2-Column Bento Architecture */}
       <div className="grid gap-5 lg:grid-cols-[1.45fr_0.95fr] lg:items-start">
-        {/* Left: Live Media Hero + Specs + Clickable Chinese Driver Address + Reviews */}
+        {/* Left: Interactive Album Hero + Compact Meta + Clickable Chinese Driver Address + Score & Reviews */}
         <div className="space-y-5">
-          <div className="overflow-hidden rounded-3xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#12271F] sm:p-5">
-            <MediaPreviewBanner
-              imageUrl={media.imageUrl}
-              videoUrl={media.videoUrl}
-              alt={isEn ? media.altEn : media.altFr}
-              badge={`${cityLabel} · ${listing.districtName}`}
-              heightClass="h-52 sm:h-72"
+          <div className="overflow-hidden rounded-3xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#12271F] sm:p-5">
+            <PlaceAlbumHero
+              locale={locale}
+              listingId={listing.id}
+              slug={listing.slug}
+              placeName={listing.commonName ?? listing.title}
+              locationBadge={`${cityLabel} · ${listing.districtName}`}
+              album={album}
+              isAuthenticated={viewer.isAuthenticated}
             />
 
-            <div className="mt-5 space-y-3">
+            <div className="mt-4 space-y-3">
+              {/* Trust, Score, Open/Closed & Last Checked Row (no redundant bold/grey titles or EN-FR-ZH chip) */}
               <div className="flex flex-wrap items-center gap-2">
                 <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
                 {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
+                {ratingSummary.averageScore !== null ? (
+                  <a
+                    href="#place-reviews"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-black text-[#92400E] transition hover:bg-[#FDE68A] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]"
+                  >
+                    <span>★ {ratingSummary.averageScore.toFixed(1)} / 5</span>
+                    <span className="font-semibold opacity-80">({ratingSummary.reviewCount})</span>
+                  </a>
+                ) : null}
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                     listing.isOpenNow
@@ -140,31 +195,21 @@ export default async function PlaceDetailPage({
                 ) : null}
               </div>
 
-              <h1 className="text-2xl font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-3xl">
-                {listing.title}
-              </h1>
+              {/* Service / Specialty Tags */}
+              {listing.servicesTags.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {listing.servicesTags.slice(0, 5).map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-lg border border-[#E2E7DC] bg-[#F3F5EE]/70 px-2.5 py-1 text-[11px] font-semibold text-[#4B5B53] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
 
-              <p className="text-xs font-semibold text-[#5F6E66] dark:text-[#8FA49A] sm:text-sm">
-                {listing.officialName} · {cityLabel} ({listing.districtName})
-              </p>
-
-              {/* Quick Spec Chips */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="inline-flex items-center gap-1 rounded-lg bg-[#F3F5EE] px-2.5 py-1 text-[11px] font-bold text-[#0B1F17] dark:bg-[#091812] dark:text-[#F3F6F1]">
-                  <Icon name="interpreters" className="h-3.5 w-3.5 text-[#064E3B] dark:text-[#34D399]" />
-                  {listing.spokenLanguages.join(' · ').toUpperCase()}
-                </span>
-                {listing.servicesTags.slice(0, 4).map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4B5B53] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#C2D1C9]"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              <p className="pt-1 text-sm leading-relaxed text-[#4B5B53] dark:text-[#C2D1C9]">
+              <p className="text-sm leading-relaxed text-[#4B5B53] dark:text-[#C2D1C9]">
                 {listing.description}
               </p>
             </div>
@@ -179,44 +224,47 @@ export default async function PlaceDetailPage({
             mapAppLabel="Amap"
           />
 
-          {listing.reviews.length > 0 ? (
-            <section className="space-y-3 rounded-2xl border border-[#E2E7DC] bg-white p-4 dark:border-[#223D32] dark:bg-[#12271F] sm:p-5">
-              <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
-                {isEn ? `Verified reviews (${listing.reviews.length})` : `Avis vérifiés (${listing.reviews.length})`}
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {listing.reviews.map((r) => (
-                  <div
-                    key={r.id}
-                    className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3 text-xs dark:border-[#223D32] dark:bg-[#091812]"
-                  >
-                    <p className="font-extrabold text-[#B45309] dark:text-[#F59E0B]">
-                      {r.overallRating ?? 5} ★ · {isEn ? 'Verified interaction' : 'Interaction vérifiée'}
-                    </p>
-                    <p className="mt-1.5 text-[#4B5B53] dark:text-[#C2D1C9]">{r.comment}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
+          <PlaceReviewsSection
+            locale={locale}
+            listingId={listing.id}
+            slug={listing.slug}
+            initialReviews={listing.reviews}
+            initialSummary={ratingSummary}
+            isAuthenticated={viewer.isAuthenticated}
+            viewerName={viewer.displayName}
+          />
         </div>
 
-        {/* Right: Sticky Action & Conversion Bento Panel */}
+        {/* Right: Sticky Optimized Contact & Action Hub */}
         <aside className="rounded-3xl border border-[#E2E7DC] border-t-[3px] border-t-[#F59E0B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#12271F] sm:p-5 lg:sticky lg:top-20">
-          <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#064E3B] dark:text-[#34D399]">
-            {isEn ? 'Direct Contact & Navigation' : 'Contact & Itinéraire'}
-          </p>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#064E3B] dark:text-[#34D399]">
+              {isEn ? 'Contact & Navigation' : 'Contact & Itinéraire'}
+            </p>
+            {ratingSummary.averageScore !== null ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-black text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]">
+                ★ {ratingSummary.averageScore.toFixed(1)}
+              </span>
+            ) : null}
+          </div>
           <PlaceInteractiveActions
             locale={locale}
             listingId={listing.id}
             slug={listing.slug}
-            title={listing.title}
+            title={listing.commonName ?? listing.title}
+            cityCode={listing.cityCode}
+            categoryKey={listing.categoryKey}
             addressZh={listing.addressZh}
             addressTranslated={listing.addressTranslated}
             whatsappUrl={whatsappUrl}
-            wechatHandle={wechatHandle}
+            contacts={listing.contacts}
+            hours={listing.hours}
+            isOpenNow={listing.isOpenNow}
             trackingRef={sampleTrackingRef}
             mapLinks={listing.externalMapLinks}
+            isAuthenticated={viewer.isAuthenticated}
+            viewerName={viewer.displayName}
+            viewerEmail={viewer.email}
           />
         </aside>
       </div>

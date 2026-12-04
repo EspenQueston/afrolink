@@ -1,0 +1,167 @@
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { mobileApiRequest } from '../../src/services/api';
+import { useMobileUiStore } from '../../src/store/ui-store';
+import { colors, useAppTheme } from '../../src/theme';
+
+export default function MobileClaimListingScreen() {
+  const { listingId, title } = useLocalSearchParams<{
+    slug: string;
+    listingId?: string;
+    title?: string;
+  }>();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const locale = useMobileUiStore((s) => s.locale);
+  const { colors: tc } = useAppTheme();
+  const isEn = locale === 'en';
+
+  const [legalName, setLegalName] = useState('');
+  const [displayName, setDisplayName] = useState(title ?? '');
+  const [representativeRole, setRepresentativeRole] = useState(isEn ? 'Managing Director' : 'Directeur Général');
+  const [registrationNumber, setRegistrationNumber] = useState('');
+  const [corporatePhone, setCorporatePhone] = useState('+8613800138999');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [doneRef, setDoneRef] = useState<string | null>(null);
+
+  const handleSubmit = async () => {
+    if (!listingId) {
+      setError(isEn ? 'Missing listing ID.' : 'Identifiant de fiche manquant.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await mobileApiRequest<{ id?: string; verificationCaseId?: string; message?: string }>(
+        '/claims',
+        {
+          method: 'POST',
+          idempotencyPrefix: 'mob-claim',
+          body: {
+            listingId,
+            legalName: legalName.trim(),
+            displayName: displayName.trim(),
+            representativeRole: representativeRole.trim(),
+            businessRegistrationNumber: registrationNumber.trim(),
+            corporatePhoneE164: corporatePhone.trim()
+          }
+        }
+      );
+      if (res.status === 401) {
+        setError(isEn ? 'Please sign in first in Account.' : 'Connexion requise dans Compte.');
+        return;
+      }
+      if (!res.ok) {
+        setError(res.data.message ?? (isEn ? 'Check all fields (license min 6 chars).' : 'Vérifiez tous les champs.'));
+        return;
+      }
+      setDoneRef(res.data.verificationCaseId?.slice(0, 8) ?? res.data.id?.slice(0, 8) ?? 'KYB');
+    } catch {
+      setError(isEn ? 'Network unavailable.' : 'Connexion réseau requise.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={[styles.root, { backgroundColor: tc.sand }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.container,
+          { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }
+        ]}
+      >
+        <Pressable onPress={() => router.back()} style={styles.backRow}>
+          <Ionicons name="chevron-back" size={20} color={tc.emerald} />
+          <Text style={[styles.backText, { color: tc.emerald }]}>{isEn ? 'Back' : 'Retour'}</Text>
+        </Pressable>
+
+        <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: colors.gold }]}>
+          <Text style={styles.kicker}>KYB · AFROLINK</Text>
+          <Text style={[styles.heading, { color: tc.ink }]}>
+            {isEn ? 'Claim this listing' : 'Revendiquer cette fiche'}
+          </Text>
+          {title ? <Text style={[styles.sub, { color: tc.emerald }]}>{title}</Text> : null}
+
+          {doneRef ? (
+            <View style={[styles.successBox, { backgroundColor: tc.emeraldSoft }]}>
+              <Text style={[styles.successTitle, { color: tc.emerald }]}>
+                {isEn ? 'KYB claim submitted' : 'Dossier KYB soumis'} ({doneRef})
+              </Text>
+              <Pressable onPress={() => router.back()} style={styles.submitBtn}>
+                <Text style={styles.submitText}>{isEn ? 'Done' : 'Terminer'}</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+              <TextInput
+                value={legalName}
+                onChangeText={setLegalName}
+                placeholder={isEn ? 'Legal company name' : 'Raison sociale légale'}
+                placeholderTextColor={tc.textMuted}
+                style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+              />
+              <TextInput
+                value={displayName}
+                onChangeText={setDisplayName}
+                placeholder={isEn ? 'Commercial name' : 'Nom commercial'}
+                placeholderTextColor={tc.textMuted}
+                style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+              />
+              <TextInput
+                value={representativeRole}
+                onChangeText={setRepresentativeRole}
+                placeholder={isEn ? 'Role / Title' : 'Fonction du représentant'}
+                placeholderTextColor={tc.textMuted}
+                style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+              />
+              <TextInput
+                value={registrationNumber}
+                onChangeText={setRegistrationNumber}
+                placeholder={isEn ? 'Business license / USCC (encrypted)' : 'N° licence / USCC (chiffré)'}
+                placeholderTextColor={tc.textMuted}
+                style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+              />
+              <TextInput
+                value={corporatePhone}
+                onChangeText={setCorporatePhone}
+                placeholder="+8613800138999"
+                placeholderTextColor={tc.textMuted}
+                style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+              />
+
+              <Pressable onPress={() => void handleSubmit()} disabled={busy} style={styles.submitBtn}>
+                <Text style={styles.submitText}>
+                  {busy ? '…' : isEn ? 'Submit encrypted KYB claim' : 'Soumettre le dossier KYB'}
+                </Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  container: { paddingHorizontal: 14, gap: 12 },
+  backRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  backText: { fontSize: 13, fontWeight: '700' },
+  card: { borderRadius: 20, borderWidth: 1, borderTopWidth: 3, padding: 16, gap: 10 },
+  kicker: { fontSize: 10, fontWeight: '900', letterSpacing: 1.2, color: '#92400E' },
+  heading: { fontSize: 20, fontWeight: '900' },
+  sub: { fontSize: 13, fontWeight: '700' },
+  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 13 },
+  submitBtn: { backgroundColor: '#064E3B', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
+  submitText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '700' },
+  successBox: { borderRadius: 12, padding: 14, gap: 10 },
+  successTitle: { fontSize: 14, fontWeight: '800' }
+});

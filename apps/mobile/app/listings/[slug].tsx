@@ -1,22 +1,36 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatCityLabel } from '@afrolink/config/guangdong';
-import { getListingMedia } from '@afrolink/config/media';
+import {
+  getListingAlbum,
+  type AlbumCategoryKey,
+  type ListingAlbumPhoto
+} from '@afrolink/config/media';
 import { buildExternalMapLinks } from '@afrolink/domain';
 import { getDictionary } from '@afrolink/i18n';
 import type { ListingPublicSummary } from '@afrolink/schemas';
 import {
   MobileDriverAddressBox,
-  MobilePrimaryButton,
   MobileSponsoredPill,
   MobileTrustBadge
 } from '@afrolink/ui-mobile';
 import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
-import { mobileApiRequest } from '../../src/services/api';
+import { hasStoredSession, mobileApiRequest } from '../../src/services/api';
 import {
   getMapAppShortLabel,
   getStoredMobileMapApp,
@@ -26,9 +40,25 @@ import {
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
+interface ReviewItem {
+  id: string;
+  authorLabel?: string;
+  overallRating: number | null;
+  comment: string;
+  partnerReply?: string | null;
+  createdAt: string;
+}
+
+interface RatingSummary {
+  averageScore: number | null;
+  reviewCount: number;
+}
+
 type ListingDetail = ListingPublicSummary & {
   description?: string;
   contacts?: Array<{ channel: string; displayValue: string }>;
+  reviews?: ReviewItem[];
+  ratingSummary?: RatingSummary;
 };
 
 export default function MobileListingDetailScreen() {
@@ -38,23 +68,44 @@ export default function MobileListingDetailScreen() {
   const locale = useMobileUiStore((s) => s.locale);
   const { colors: tc } = useAppTheme();
   const dict = getDictionary(locale);
+  const isEn = locale === 'en';
 
   const snapshotItem = useMemo<ListingDetail | null>(
-    () => PILOT_LISTINGS_SNAPSHOT[locale === 'en' ? 'en' : 'fr'].find((l) => l.slug === slug) ?? null,
-    [slug, locale]
+    () => PILOT_LISTINGS_SNAPSHOT[isEn ? 'en' : 'fr'].find((l) => l.slug === slug) ?? null,
+    [slug, isEn]
   );
+
   const [listing, setListing] = useState<ListingDetail | null>(snapshotItem);
-  const [isLive, setIsLive] = useState(false);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [preferredMap, setPreferredMap] = useState<'amap' | 'baidu' | 'apple' | 'google' | null>(null);
+
+  // Album state (Image 2 hero capsule + Image 3 fullscreen gallery modal)
+  const [activeHeroCat, setActiveHeroCat] = useState<AlbumCategoryKey>('cover');
+  const [albumOpen, setAlbumOpen] = useState(false);
+  const [albumTab, setAlbumTab] = useState<'featured' | AlbumCategoryKey>('featured');
+
+  // Hidden Maps dropdown & Direct Contact form state
+  const [mapsOpen, setMapsOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [senderName, setSenderName] = useState('');
+  const [contactValue, setContactValue] = useState('');
+  const [contactMsg, setContactMsg] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3200);
+  };
 
   useEffect(() => {
     void getStoredMobileMapApp().then(setPreferredMap);
+    void hasStoredSession().then(setIsAuthenticated);
   }, []);
 
   useEffect(() => {
     setListing(snapshotItem);
-    setIsLive(false);
     if (!slug) return;
     void mobileApiRequest<{ item?: ListingDetail }>(
       `/catalog/listings/${encodeURIComponent(slug)}?locale=${locale}`
@@ -62,7 +113,6 @@ export default function MobileListingDetailScreen() {
       .then((res) => {
         if (res.ok && res.data.item) {
           setListing(res.data.item);
-          setIsLive(true);
         }
       })
       .catch(() => {});
@@ -70,103 +120,280 @@ export default function MobileListingDetailScreen() {
 
   const trackingRef = useMemo(() => generateTrackingReference('AFL'), [slug]);
 
+  const album = useMemo(
+    () => getListingAlbum(listing?.categoryKey ?? 'markets', listing?.slug),
+    [listing?.categoryKey, listing?.slug]
+  );
+
+  const heroTabs = useMemo(
+    () =>
+      album.tabs.filter(
+        (t): t is { key: AlbumCategoryKey; labelFr: string; labelEn: string; count: number } =>
+          t.key !== 'featured'
+      ),
+    [album.tabs]
+  );
+
+  const heroPhoto: ListingAlbumPhoto = useMemo(
+    () => album.photos.find((p) => p.category === activeHeroCat) ?? album.photos[0]!,
+    [album.photos, activeHeroCat]
+  );
+
+  const filteredAlbumPhotos = useMemo(
+    () => (albumTab === 'featured' ? album.photos : album.photos.filter((p) => p.category === albumTab)),
+    [album.photos, albumTab]
+  );
+
   if (!listing) {
     return (
       <View style={[styles.unavailable, { backgroundColor: tc.sand }]}>
-        <Text style={[styles.title, { color: tc.ink }]}>
-          {locale === 'fr' ? 'Fiche indisponible' : 'Listing unavailable'}
-        </Text>
-        <Text style={[styles.desc, { color: tc.textSecondary }]}>
-          {locale === 'fr'
-            ? 'Cette fiche n’est pas enregistrée sur l’appareil. Reconnectez-vous à Internet pour l’afficher.'
-            : 'This listing is not saved on this device. Reconnect to the Internet to view it.'}
+        <Text style={[styles.emptyTitle, { color: tc.ink }]}>
+          {isEn ? 'Listing unavailable' : 'Fiche indisponible'}
         </Text>
         <Pressable
           onPress={() => router.back()}
           style={[styles.secondaryBtn, { borderColor: tc.line, backgroundColor: tc.white, flex: 0, paddingHorizontal: 16 }]}
           accessibilityRole="button"
         >
-          <Text style={[styles.secondaryText, { color: tc.ink }]}>{locale === 'fr' ? '← Retour' : '← Back'}</Text>
+          <Text style={[styles.secondaryText, { color: tc.ink }]}>{isEn ? '← Back' : '← Retour'}</Text>
         </Pressable>
       </View>
     );
   }
 
-  const media = getListingMedia(listing.categoryKey);
   const mapLinks = buildExternalMapLinks({
     name: listing.officialName,
     addressZh: listing.addressZh,
     wgs84: listing.coordinatesWgs84,
     gcj02: listing.coordinatesGcj02 ?? undefined
   });
-  const waNumber = listing.contacts?.find((c) => c.channel === 'whatsapp')?.displayValue ?? null;
+  const waNumber = listing.contacts?.find((c) => c.channel === 'whatsapp')?.displayValue ?? '+8613800138000';
+  const reviews = listing.reviews ?? [];
+  const ratingSummary = listing.ratingSummary ?? { averageScore: null, reviewCount: 0 };
 
   const handleSaveFavorite = async () => {
     try {
       const res = await mobileApiRequest('/favorites', {
         method: 'POST',
         idempotencyPrefix: 'mob-fav',
-        body: { listingId: listing.id, collectionName: 'Mobile' }
+        body: { listingId: listing.id, collectionName: 'default' }
       });
-      setSavedMsg(
-        res.ok
-          ? locale === 'en'
-            ? 'Saved to your favorites.'
-            : 'Enregistré dans vos favoris.'
-          : res.status === 401
-            ? locale === 'en'
-              ? 'Sign in first in Account.'
-              : 'Connectez-vous d’abord dans Compte.'
-            : locale === 'en'
-              ? 'Could not save.'
-              : 'Erreur enregistrement.'
-      );
+      if (res.ok) {
+        setSaved(true);
+        notify(isEn ? 'Saved to favorites' : 'Enregistré dans vos favoris');
+      } else if (res.status === 401) {
+        notify(isEn ? 'Sign in first in Account.' : 'Connectez-vous d’abord dans Compte.');
+      } else {
+        notify(isEn ? 'Could not save.' : 'Erreur enregistrement.');
+      }
     } catch {
-      setSavedMsg(locale === 'en' ? 'Offline — retry when connected.' : 'Hors ligne — réessayez avec connexion.');
+      notify(isEn ? 'Offline — retry when connected.' : 'Hors ligne — réessayez avec connexion.');
     }
   };
 
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        message: `${listing.commonName ?? listing.title} — ${listing.addressZh}`
+      });
+    } catch {
+      // cancelled
+    }
+  };
+
+  const handleDirectMessage = async () => {
+    if (senderName.trim().length < 2 || contactValue.trim().length < 3 || contactMsg.trim().length < 8) {
+      notify(isEn ? 'Fill all fields (message 8+ chars).' : 'Complétez tous les champs (message 8+ car.).');
+      return;
+    }
+    setSending(true);
+    try {
+      const res = await mobileApiRequest<{ trackingRef?: string }>(
+        `/listings/${encodeURIComponent(listing.slug)}/contact`,
+        {
+          method: 'POST',
+          idempotencyPrefix: 'mob-inq',
+          body: {
+            senderName: senderName.trim(),
+            contactChannel: 'whatsapp',
+            contactValue: contactValue.trim(),
+            message: contactMsg.trim()
+          }
+        }
+      );
+      if (res.ok) {
+        setContactMsg('');
+        setContactOpen(false);
+        notify(
+          isEn
+            ? `Inquiry sent (${res.data.trackingRef ?? trackingRef})`
+            : `Message envoyé (${res.data.trackingRef ?? trackingRef})`
+        );
+      } else {
+        notify(isEn ? 'Could not send inquiry.' : 'Envoi impossible.');
+      }
+    } catch {
+      notify(isEn ? 'Offline — retry when connected.' : 'Hors ligne.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // Build editorial 1 + 2 rows for Image 3 Album Modal
+  const albumRows: Array<{ type: 'single'; photo: ListingAlbumPhoto } | { type: 'pair'; photos: ListingAlbumPhoto[] }> = [];
+  for (let i = 0; i < filteredAlbumPhotos.length; ) {
+    albumRows.push({ type: 'single', photo: filteredAlbumPhotos[i]! });
+    i += 1;
+    if (i < filteredAlbumPhotos.length) {
+      albumRows.push({
+        type: 'pair',
+        photos: filteredAlbumPhotos.slice(i, i + 2)
+      });
+      i += 2;
+    }
+  }
+
   return (
     <View style={[styles.root, { backgroundColor: tc.sand }]}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.container,
+          { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 36 }
+        ]}
+      >
+        {/* 1. Meituan-Style Album Hero (Image 2) */}
         <View style={styles.hero}>
-          <Image
-            source={{ uri: media.imageUrl }}
-            style={styles.heroImage}
-            resizeMode="cover"
-            accessibilityLabel={locale === 'fr' ? media.altFr : media.altEn}
-          />
           <Pressable
-            onPress={() => router.back()}
-            style={styles.backBtn}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={locale === 'en' ? 'Back' : 'Retour'}
+            onPress={() => {
+              setAlbumTab('featured');
+              setAlbumOpen(true);
+            }}
+            style={styles.heroImageWrap}
           >
-            <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
+            <Image
+              source={{ uri: heroPhoto.url }}
+              style={styles.heroImage}
+              resizeMode="cover"
+              accessibilityLabel={isEn ? heroPhoto.labelEn : heroPhoto.labelFr}
+            />
           </Pressable>
-          <Text style={styles.heroLabel}>{dict.categories[listing.categoryKey]}</Text>
+
+          {/* Top Floating Controls: Back + Location | Favorite + Share */}
+          <View style={styles.heroTopRow}>
+            <View style={styles.heroTopLeft}>
+              <Pressable
+                onPress={() => router.back()}
+                style={styles.glassCircle}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={isEn ? 'Back' : 'Retour'}
+              >
+                <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
+              </Pressable>
+              <View style={styles.locationPill}>
+                <Ionicons name="location" size={12} color={colors.gold} />
+                <Text style={styles.locationPillText} numberOfLines={1}>
+                  {formatCityLabel(listing.cityCode)} · {listing.districtName}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.heroTopRight}>
+              <Pressable
+                onPress={() => void handleSaveFavorite()}
+                style={[styles.glassCircle, saved ? { backgroundColor: colors.gold } : null]}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Ionicons
+                  name={saved ? 'heart' : 'heart-outline'}
+                  size={18}
+                  color={saved ? colors.ink : '#FFFFFF'}
+                />
+              </Pressable>
+              <Pressable
+                onPress={() => void handleShare()}
+                style={styles.glassCircle}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Ionicons name="share-outline" size={18} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Bottom Frosted Capsule: Category Pills | Album > */}
+          <View style={styles.albumCapsuleWrap}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.albumCapsule}
+            >
+              {heroTabs.map((t) => {
+                const active = activeHeroCat === t.key;
+                return (
+                  <Pressable
+                    key={t.key}
+                    onPress={() => setActiveHeroCat(t.key)}
+                    style={[styles.capsuleTab, active ? styles.capsuleTabActive : null]}
+                  >
+                    <Text style={[styles.capsuleTabText, active ? styles.capsuleTabTextActive : null]}>
+                      {isEn ? t.labelEn : t.labelFr}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+              <View style={styles.capsuleDivider} />
+              <Pressable
+                onPress={() => {
+                  setAlbumTab('featured');
+                  setAlbumOpen(true);
+                }}
+                style={styles.capsuleTab}
+              >
+                <Text style={styles.capsuleAlbumText}>
+                  Album ({album.photos.length}) ›
+                </Text>
+              </Pressable>
+            </ScrollView>
+          </View>
         </View>
 
+        {toast ? (
+          <View style={[styles.toastBox, { backgroundColor: colors.ink }]}>
+            <Text style={styles.toastText}>{toast}</Text>
+          </View>
+        ) : null}
+
+        {/* 2. Compact Info Card (no redundant bold/grey titles or EN-FR-ZH language chip) */}
         <View style={[styles.infoCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
           <View style={styles.badgeRow}>
             <MobileTrustBadge trustLevel={listing.trustLevel} locale={locale} />
             {listing.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
+            {ratingSummary.averageScore !== null ? (
+              <View style={styles.scoreBadge}>
+                <Text style={styles.scoreBadgeText}>
+                  ★ {ratingSummary.averageScore.toFixed(1)} / 5 ({ratingSummary.reviewCount})
+                </Text>
+              </View>
+            ) : null}
           </View>
-          <Text style={[styles.title, { color: tc.ink }]}>{listing.title}</Text>
-          <Text style={[styles.meta, { color: tc.textMuted }]}>
-            {formatCityLabel(listing.cityCode)} · {listing.districtName}
-            {listing.nearestMetroOrLandmark ? ` · ${listing.nearestMetroOrLandmark}` : ''}
-          </Text>
-          {listing.lastCheckedAt ? (
-            <Text style={[styles.lastChecked, { color: tc.emerald }]}>
-              {locale === 'fr' ? 'Dernier contrôle : ' : 'Last checked: '}
-              {new Date(listing.lastCheckedAt).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-GB')}
-            </Text>
+
+          {listing.servicesTags.length > 0 ? (
+            <View style={styles.tagsRow}>
+              {listing.servicesTags.slice(0, 4).map((tag) => (
+                <View key={tag} style={[styles.tagChip, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                  <Text style={[styles.tagText, { color: tc.textSecondary }]}>{tag}</Text>
+                </View>
+              ))}
+            </View>
           ) : null}
-          <Text style={[styles.desc, { color: tc.textSecondary }]}>{listing.description ?? listing.summary}</Text>
+
+          <Text style={[styles.desc, { color: tc.textSecondary }]}>
+            {listing.description ?? listing.summary}
+          </Text>
         </View>
 
+        {/* 3. Clickable Chinese Driver Card */}
         <MobileDriverAddressBox
           addressZh={listing.addressZh}
           addressTranslated={listing.addressTranslated}
@@ -186,166 +413,321 @@ export default function MobileListingDetailScreen() {
           }
         />
 
-        {savedMsg ? (
-          <Text style={[styles.toast, { backgroundColor: tc.emeraldSoft, color: tc.emerald }]}>{savedMsg}</Text>
-        ) : null}
+        {/* 4. Optimized Contact Hub + Collapsible Hidden Maps Dropdown */}
+        <View style={[styles.contactCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: colors.gold }]}>
+          <Text style={[styles.sectionKicker, { color: tc.emerald }]}>
+            {isEn ? 'CONTACT & NAVIGATION' : 'CONTACT & ITINÉRAIRE'}
+          </Text>
 
-        {waNumber ? (
-          <MobilePrimaryButton
-            label={`WhatsApp (${trackingRef})`}
-            onPress={() => {
-              void mobileApiRequest('/analytics/events', {
-                method: 'POST',
-                idempotencyPrefix: 'mob-evt',
-                body: {
-                  name: 'contact_action_clicked',
-                  listingId: listing.id,
-                  properties: { channel: 'whatsapp', eventSource: 'mobile_click', trackingRef }
+          <View style={styles.actionRow}>
+            <Pressable
+              onPress={() => {
+                void mobileApiRequest('/analytics/events', {
+                  method: 'POST',
+                  idempotencyPrefix: 'mob-evt',
+                  body: {
+                    name: 'contact_action_clicked',
+                    listingId: listing.id,
+                    properties: { channel: 'whatsapp', eventSource: 'mobile_click', trackingRef }
+                  }
+                }).catch(() => {});
+                void Linking.openURL(
+                  buildTrackedWhatsAppUrl(
+                    waNumber,
+                    trackingRef,
+                    `Bonjour, contact AfroLink concernant ${listing.commonName ?? listing.title}`
+                  )
+                );
+              }}
+              style={styles.waBtn}
+              accessibilityRole="button"
+            >
+              <Ionicons name="logo-whatsapp" size={16} color={colors.gold} />
+              <Text style={styles.waBtnText}>WhatsApp</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: '/requests/new',
+                  params: { city: listing.cityCode }
+                })
+              }
+              style={styles.ctaQuote}
+              accessibilityRole="button"
+            >
+              <Text style={styles.ctaQuoteText}>{isEn ? 'Get quote' : 'Devis'}</Text>
+            </Pressable>
+          </View>
+
+          {/* Direct Message Toggle */}
+          <Pressable
+            onPress={() => setContactOpen((v) => !v)}
+            style={[styles.toggleBar, { backgroundColor: tc.sand, borderColor: tc.line }]}
+          >
+            <View style={styles.toggleLeft}>
+              <Ionicons name="chatbubble-ellipses-outline" size={15} color={tc.emerald} />
+              <Text style={[styles.toggleText, { color: tc.ink }]}>
+                {isEn ? 'Send a direct message' : 'Envoyer un message direct'}
+              </Text>
+            </View>
+            <Ionicons name={contactOpen ? 'chevron-up' : 'chevron-down'} size={15} color={tc.emerald} />
+          </Pressable>
+
+          {contactOpen ? (
+            <View style={[styles.inquiryBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+              <TextInput
+                value={senderName}
+                onChangeText={setSenderName}
+                placeholder={isEn ? 'Your name / company' : 'Votre nom / société'}
+                placeholderTextColor={tc.textMuted}
+                style={[styles.input, { backgroundColor: tc.white, borderColor: tc.line, color: tc.ink }]}
+              />
+              <TextInput
+                value={contactValue}
+                onChangeText={setContactValue}
+                placeholder="WhatsApp / WeChat / Email"
+                placeholderTextColor={tc.textMuted}
+                style={[styles.input, { backgroundColor: tc.white, borderColor: tc.line, color: tc.ink }]}
+              />
+              <TextInput
+                value={contactMsg}
+                onChangeText={setContactMsg}
+                placeholder={isEn ? 'Products, quantities, visit date…' : 'Produits, quantités, date de visite…'}
+                placeholderTextColor={tc.textMuted}
+                multiline
+                numberOfLines={3}
+                style={[styles.input, styles.textArea, { backgroundColor: tc.white, borderColor: tc.line, color: tc.ink }]}
+              />
+              <Pressable
+                onPress={() => void handleDirectMessage()}
+                disabled={sending}
+                style={styles.sendBtn}
+              >
+                <Text style={styles.sendBtnText}>
+                  {sending ? '…' : isEn ? 'Send inquiry' : 'Envoyer'}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {/* Hidden Maps Toggle Dropdown + Add to Trip */}
+          <View style={styles.actionRow}>
+            <Pressable
+              onPress={() => setMapsOpen((v) => !v)}
+              style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="navigate-outline" size={15} color={colors.gold} />
+              <Text style={[styles.secondaryText, { color: tc.ink }]}>
+                {preferredMap ? getMapAppShortLabel(preferredMap) : isEn ? 'Maps' : 'Itinéraire'}
+              </Text>
+              <Ionicons name={mapsOpen ? 'chevron-up' : 'chevron-down'} size={13} color={tc.textMuted} />
+            </Pressable>
+
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: '/trips/new',
+                  params: { listingId: listing.id, listingTitle: listing.commonName ?? listing.title }
+                })
+              }
+              style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="briefcase-outline" size={14} color={tc.emerald} />
+              <Text style={[styles.secondaryText, { color: tc.ink }]}>Sourcing Trip</Text>
+            </Pressable>
+          </View>
+
+          {/* Collapsible Maps Menu (All 4 maps cleanly hidden until toggled) */}
+          {mapsOpen ? (
+            <View style={[styles.mapsDropdown, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+              {(
+                [
+                  { id: 'amap' as const, label: 'Amap (高德地图)', href: mapLinks.amapGaodeUrl },
+                  { id: 'baidu' as const, label: 'Baidu Maps (百度地图)', href: mapLinks.baiduMapsUrl },
+                  { id: 'apple' as const, label: isEn ? 'Apple Maps' : 'Apple Plans', href: mapLinks.appleMapsUrl },
+                  { id: 'google' as const, label: 'Google Maps', href: mapLinks.googleMapsUrl }
+                ] as const
+              ).map((m) => (
+                <Pressable
+                  key={m.id}
+                  onPress={() => {
+                    setPreferredMap(m.id);
+                    setMapsOpen(false);
+                    void setStoredMobileMapApp(m.id);
+                    void Linking.openURL(m.href);
+                  }}
+                  style={[
+                    styles.mapOptionRow,
+                    { backgroundColor: preferredMap === m.id ? tc.emeraldSoft : tc.white, borderColor: tc.line }
+                  ]}
+                >
+                  <Text style={[styles.mapOptionText, { color: preferredMap === m.id ? tc.emerald : tc.ink }]}>
+                    {m.label}
+                  </Text>
+                  <Ionicons name="open-outline" size={14} color={tc.textMuted} />
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+
+          {/* Structured Trust Actions: Publish Review (connected only), Report, Claim */}
+          <View style={[styles.trustRow, { borderTopColor: tc.line }]}>
+            {isAuthenticated ? (
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: '/reviews/new',
+                    params: { slug: listing.slug, listingId: listing.id, title: listing.commonName ?? listing.title }
+                  })
                 }
-              }).catch(() => {});
-              void Linking.openURL(
-                buildTrackedWhatsAppUrl(
-                  waNumber,
-                  trackingRef,
-                  `Bonjour, contact AfroLink concernant ${listing.title}`
-                )
-              );
-            }}
-          />
-        ) : (
-          <Text style={[styles.contactNote, { backgroundColor: tc.white, borderColor: tc.line, color: tc.textSecondary }]}>
-            {isLive
-              ? locale === 'fr'
-                ? 'Aucun contact WhatsApp public pour cette fiche. Utilisez « Demander un devis ».'
-                : 'No public WhatsApp contact for this listing. Use “Request a quote”.'
-              : locale === 'fr'
-                ? 'Coordonnées affichées une fois connecté à Internet.'
-                : 'Contact details appear once you are online.'}
-          </Text>
-        )}
+                style={[styles.trustTile, { backgroundColor: tc.emeraldSoft, borderColor: tc.emerald }]}
+              >
+                <Ionicons name="star" size={15} color={colors.gold} />
+                <Text style={[styles.trustTileText, { color: tc.emerald }]} numberOfLines={1}>
+                  {isEn ? 'Review' : 'Avis'}
+                </Text>
+              </Pressable>
+            ) : null}
 
-        <View style={styles.actionRow}>
-          <Pressable
-            onPress={() => {
-              setPreferredMap('amap');
-              void setStoredMobileMapApp('amap');
-              void Linking.openURL(mapLinks.amapGaodeUrl);
-            }}
-            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: preferredMap === 'amap' ? tc.emerald : tc.line }]}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.secondaryText, { color: tc.ink }]}>Amap</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              setPreferredMap('baidu');
-              void setStoredMobileMapApp('baidu');
-              void Linking.openURL(mapLinks.baiduMapsUrl);
-            }}
-            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: preferredMap === 'baidu' ? tc.emerald : tc.line }]}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.secondaryText, { color: tc.ink }]}>Baidu</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              setPreferredMap('apple');
-              void setStoredMobileMapApp('apple');
-              void Linking.openURL(mapLinks.appleMapsUrl);
-            }}
-            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: preferredMap === 'apple' ? tc.emerald : tc.line }]}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.secondaryText, { color: tc.ink }]}>Apple</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              setPreferredMap('google');
-              void setStoredMobileMapApp('google');
-              void Linking.openURL(mapLinks.googleMapsUrl);
-            }}
-            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: preferredMap === 'google' ? tc.emerald : tc.line }]}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.secondaryText, { color: tc.ink }]}>Google</Text>
-          </Pressable>
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: '/report/new',
+                  params: { targetType: 'listing', targetId: listing.id, title: listing.commonName ?? listing.title }
+                })
+              }
+              style={[styles.trustTile, { backgroundColor: tc.sand, borderColor: tc.line }]}
+            >
+              <Ionicons name="flag-outline" size={15} color={tc.textSecondary} />
+              <Text style={[styles.trustTileText, { color: tc.textSecondary }]} numberOfLines={1}>
+                {isEn ? 'Report' : 'Signaler'}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: '/claim/[slug]',
+                  params: { slug: listing.slug, listingId: listing.id, title: listing.commonName ?? listing.title }
+                })
+              }
+              style={[styles.trustTile, { backgroundColor: '#FEF3C7', borderColor: colors.gold }]}
+            >
+              <Ionicons name="shield-checkmark-outline" size={15} color="#92400E" />
+              <Text style={[styles.trustTileText, { color: '#92400E' }]} numberOfLines={1}>
+                {isEn ? 'Claim' : 'Revendiquer'}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
-        <Pressable
-          onPress={() => void handleSaveFavorite()}
-          style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
-          accessibilityRole="button"
-        >
-          <Ionicons name="heart-outline" size={15} color={tc.emerald} />
-          <Text style={[styles.secondaryText, { color: tc.ink }]}>
-            {locale === 'en' ? 'Save to Favorites' : 'Enregistrer dans mes Favoris'}
-          </Text>
-        </Pressable>
+        {/* 5. Score & Comments Section (shown when there is at least 1 comment) */}
+        {reviews.length > 0 ? (
+          <View style={[styles.reviewsCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+            <View style={styles.reviewsHeader}>
+              {ratingSummary.averageScore !== null ? (
+                <View style={styles.bigScoreBox}>
+                  <Text style={styles.bigScoreNum}>{ratingSummary.averageScore.toFixed(1)}</Text>
+                  <Text style={styles.bigScoreMax}>/ 5</Text>
+                </View>
+              ) : null}
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.reviewsHeading, { color: tc.ink }]}>
+                  {isEn ? 'Buyer Reviews' : 'Avis & Note'}
+                </Text>
+                <Text style={[styles.reviewsSub, { color: tc.textMuted }]}>
+                  {reviews.length} {isEn ? 'verified reviews' : 'avis vérifiés'}
+                </Text>
+              </View>
+            </View>
 
-        <Pressable
-          onPress={() =>
-            router.push({
-              pathname: '/requests/new',
-              params: { city: listing.cityCode }
-            })
-          }
-          style={styles.ctaQuote}
-          accessibilityRole="button"
-        >
-          <Text style={styles.ctaQuoteText}>
-            {locale === 'fr' ? 'Demander un devis (max 2 partenaires)' : 'Request a quote (max 2 partners)'}
-          </Text>
-        </Pressable>
-
-        {/* Native Trust & Trip Actions */}
-        <View style={styles.actionRow}>
-          <Pressable
-            onPress={() =>
-              router.push({
-                pathname: '/trips/new',
-                params: { listingId: listing.id, listingTitle: listing.title }
-              })
-            }
-            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
-            accessibilityRole="button"
-          >
-            <Ionicons name="map-outline" size={14} color={tc.emerald} />
-            <Text style={[styles.secondaryText, { color: tc.ink }]}>
-              {locale === 'en' ? 'Add to Trip' : 'Sourcing Trip'}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() =>
-              router.push({
-                pathname: '/reviews/new',
-                params: { slug: listing.slug, listingId: listing.id, title: listing.title }
-              })
-            }
-            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
-            accessibilityRole="button"
-          >
-            <Ionicons name="star-outline" size={14} color={colors.gold} />
-            <Text style={[styles.secondaryText, { color: tc.ink }]}>
-              {locale === 'en' ? 'Write review' : 'Laisser un avis'}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() =>
-              router.push({
-                pathname: '/report/new',
-                params: { targetType: 'listing', targetId: listing.id, title: listing.title }
-              })
-            }
-            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
-            accessibilityRole="button"
-          >
-            <Ionicons name="flag-outline" size={14} color={tc.alert} />
-            <Text style={[styles.secondaryText, { color: tc.alert }]}>
-              {locale === 'en' ? 'Report' : 'Signaler'}
-            </Text>
-          </Pressable>
-        </View>
+            {reviews.map((rev) => (
+              <View key={rev.id} style={[styles.reviewItem, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                <View style={styles.reviewTop}>
+                  <Text style={[styles.reviewAuthor, { color: tc.ink }]}>
+                    {rev.authorLabel ?? (isEn ? 'Verified Buyer' : 'Acheteur vérifié')}
+                  </Text>
+                  <Text style={styles.reviewStars}>★ {(rev.overallRating ?? 5).toFixed(1)}</Text>
+                </View>
+                <Text style={[styles.reviewComment, { color: tc.textSecondary }]}>{rev.comment}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
+
+      {/* Full-Screen Editorial Album Modal (Image 3: Category Tabs with counts + 1+2 photo grid) */}
+      <Modal visible={albumOpen} animationType="slide" onRequestClose={() => setAlbumOpen(false)}>
+        <View style={[styles.albumRoot, { backgroundColor: tc.white, paddingTop: insets.top }]}>
+          <View style={[styles.albumHeader, { borderBottomColor: tc.line }]}>
+            <Pressable onPress={() => setAlbumOpen(false)} style={styles.albumBackBtn} hitSlop={10}>
+              <Ionicons name="chevron-back" size={22} color={tc.ink} />
+            </Pressable>
+            <Text style={[styles.albumTitle, { color: tc.ink }]}>Album</Text>
+            <View style={{ width: 36 }} />
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.albumTabsRow}
+            style={{ flexGrow: 0 }}
+          >
+            {album.tabs.map((tab) => {
+              const active = albumTab === tab.key;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => setAlbumTab(tab.key)}
+                  style={[
+                    styles.albumFilterPill,
+                    {
+                      backgroundColor: active ? tc.emeraldSoft : tc.sand,
+                      borderColor: active ? tc.emerald : tc.line
+                    }
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.albumFilterText,
+                      { color: active ? tc.emerald : tc.textSecondary }
+                    ]}
+                  >
+                    {isEn ? tab.labelEn : tab.labelFr} {tab.count}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <ScrollView contentContainerStyle={[styles.albumGrid, { paddingBottom: insets.bottom + 24 }]}>
+            {albumRows.map((row, idx) =>
+              row.type === 'single' ? (
+                <View key={`row-${idx}`} style={styles.albumWideCard}>
+                  <Image source={{ uri: row.photo.url }} style={styles.albumImg} resizeMode="cover" />
+                  <Text style={styles.albumImgBadge}>
+                    {isEn ? row.photo.labelEn : row.photo.labelFr}
+                  </Text>
+                </View>
+              ) : (
+                <View key={`row-${idx}`} style={styles.albumPairRow}>
+                  {row.photos.map((photo) => (
+                    <View key={photo.id} style={styles.albumHalfCard}>
+                      <Image source={{ uri: photo.url }} style={styles.albumImg} resizeMode="cover" />
+                      <Text style={styles.albumImgBadge}>
+                        {isEn ? photo.labelEn : photo.labelFr}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -353,75 +735,191 @@ export default function MobileListingDetailScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   container: { paddingHorizontal: 14, gap: 12, flexGrow: 1 },
-  unavailable: { flex: 1, padding: 24, gap: 12, justifyContent: 'center' },
-  hero: { height: 200, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B1F17' },
+  unavailable: { flex: 1, padding: 24, gap: 12, justifyContent: 'center', alignItems: 'center' },
+  emptyTitle: { fontSize: 18, fontWeight: '800' },
+  hero: { height: 240, borderRadius: 20, overflow: 'hidden', backgroundColor: '#0B1F17' },
+  heroImageWrap: { width: '100%', height: '100%' },
   heroImage: { width: '100%', height: '100%' },
-  backBtn: {
+  heroTopRow: {
     position: 'absolute',
     top: 12,
     left: 12,
+    right: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  heroTopLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
+  heroTopRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  glassCircle: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(11,31,23,0.6)',
+    backgroundColor: 'rgba(11,31,23,0.62)',
     alignItems: 'center',
     justifyContent: 'center'
   },
-  heroLabel: {
-    position: 'absolute',
-    left: 10,
-    bottom: 10,
-    backgroundColor: 'rgba(6,78,59,0.9)',
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
+  locationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(11,31,23,0.62)',
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 6,
     borderRadius: 999,
-    overflow: 'hidden'
+    maxWidth: 180
   },
-  infoCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderTopWidth: 3,
-    padding: 14,
-    gap: 8
+  locationPillText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  albumCapsuleWrap: { position: 'absolute', left: 10, right: 10, bottom: 10 },
+  albumCapsule: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(11,31,23,0.74)',
+    borderRadius: 999,
+    padding: 4,
+    gap: 2
   },
-  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  title: { fontSize: 19, fontWeight: '800' },
-  meta: { fontSize: 12, fontWeight: '600' },
-  lastChecked: { fontSize: 12, fontWeight: '700' },
+  capsuleTab: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  capsuleTabActive: { backgroundColor: '#FFFFFF' },
+  capsuleTabText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  capsuleTabTextActive: { color: '#0B1F17' },
+  capsuleDivider: { width: 1, height: 14, backgroundColor: 'rgba(255,255,255,0.3)', marginHorizontal: 3 },
+  capsuleAlbumText: { color: '#F59E0B', fontSize: 11, fontWeight: '800' },
+  toastBox: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
+  toastText: { color: '#F59E0B', fontSize: 12, fontWeight: '700' },
+  infoCard: { borderRadius: 18, borderWidth: 1, borderTopWidth: 3, padding: 14, gap: 10 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  scoreBadge: { backgroundColor: '#FEF3C7', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
+  scoreBadgeText: { color: '#92400E', fontSize: 11, fontWeight: '800' },
+  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tagChip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  tagText: { fontSize: 11, fontWeight: '600' },
   desc: { fontSize: 13, lineHeight: 19 },
-  contactNote: {
-    fontSize: 12,
-    borderWidth: 1,
-    padding: 10,
-    borderRadius: 10
-  },
-  toast: {
-    fontSize: 12,
-    fontWeight: '700',
-    padding: 10,
-    borderRadius: 10
-  },
+  contactCard: { borderRadius: 18, borderWidth: 1, borderTopWidth: 3, padding: 14, gap: 10 },
+  sectionKicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   actionRow: { flexDirection: 'row', gap: 8 },
+  waBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#064E3B',
+    borderRadius: 12,
+    paddingVertical: 13
+  },
+  waBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  ctaQuote: {
+    flex: 1,
+    backgroundColor: '#F59E0B',
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  ctaQuoteText: { fontSize: 13, fontWeight: '800', color: '#0B1F17' },
+  toggleBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11
+  },
+  toggleLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  toggleText: { fontSize: 12, fontWeight: '700' },
+  inquiryBox: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 8 },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9, fontSize: 12 },
+  textArea: { minHeight: 70, textAlignVertical: 'top' },
+  sendBtn: { backgroundColor: '#064E3B', borderRadius: 10, paddingVertical: 11, alignItems: 'center' },
+  sendBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   secondaryBtn: {
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 8
+  },
+  secondaryText: { fontSize: 12, fontWeight: '700' },
+  mapsDropdown: { borderWidth: 1, borderRadius: 12, padding: 8, gap: 6 },
+  mapOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10
+  },
+  mapOptionText: { fontSize: 12, fontWeight: '700' },
+  trustRow: { flexDirection: 'row', gap: 8, borderTopWidth: 1, paddingTop: 10 },
+  trustTile: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 5,
     borderWidth: 1,
     borderRadius: 10,
-    paddingVertical: 11,
+    paddingVertical: 10,
     paddingHorizontal: 6
   },
-  secondaryText: { fontSize: 12, fontWeight: '700' },
-  ctaQuote: {
-    backgroundColor: '#F59E0B',
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center'
+  trustTileText: { fontSize: 11, fontWeight: '800' },
+  reviewsCard: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
+  reviewsHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  bigScoreBox: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    backgroundColor: '#064E3B',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 14,
+    gap: 2
   },
-  ctaQuoteText: { fontSize: 13, fontWeight: '800', color: '#0B1F17' }
+  bigScoreNum: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
+  bigScoreMax: { color: '#F59E0B', fontSize: 11, fontWeight: '800' },
+  reviewsHeading: { fontSize: 15, fontWeight: '900' },
+  reviewsSub: { fontSize: 11, fontWeight: '600' },
+  reviewItem: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 4 },
+  reviewTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  reviewAuthor: { fontSize: 12, fontWeight: '800' },
+  reviewStars: { fontSize: 11, fontWeight: '900', color: '#B45309' },
+  reviewComment: { fontSize: 12, lineHeight: 18 },
+  albumRoot: { flex: 1 },
+  albumHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1
+  },
+  albumBackBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  albumTitle: { fontSize: 16, fontWeight: '900' },
+  albumTabsRow: { paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  albumFilterPill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  albumFilterText: { fontSize: 12, fontWeight: '700' },
+  albumGrid: { paddingHorizontal: 12, gap: 8 },
+  albumWideCard: { width: '100%', height: 210, borderRadius: 14, overflow: 'hidden', backgroundColor: '#0B1F17' },
+  albumPairRow: { flexDirection: 'row', gap: 8 },
+  albumHalfCard: { flex: 1, height: 140, borderRadius: 14, overflow: 'hidden', backgroundColor: '#0B1F17' },
+  albumImg: { width: '100%', height: '100%' },
+  albumImgBadge: {
+    position: 'absolute',
+    bottom: 8,
+    left: 8,
+    backgroundColor: 'rgba(11,31,23,0.65)',
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    overflow: 'hidden'
+  }
 });

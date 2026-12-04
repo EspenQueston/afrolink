@@ -7,6 +7,19 @@ import type { SupportedLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
 import { getStoredPreferredMapApp, setStoredPreferredMapApp } from '@/lib/map-preference';
 
+export interface PlacePublicContact {
+  channel: string;
+  displayValue: string;
+  isVerified?: boolean;
+}
+
+export interface PlaceHourRow {
+  dayOfWeek: number;
+  opensAt: string | null;
+  closesAt: string | null;
+  isClosed: boolean;
+}
+
 function idempKey(prefix: string): string {
   const rand =
     typeof globalThis.crypto?.randomUUID === 'function'
@@ -15,61 +28,85 @@ function idempKey(prefix: string): string {
   return `${prefix}-${rand}`;
 }
 
+const DAY_LABELS_FR = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const DAY_LABELS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
 export function PlaceInteractiveActions({
   locale,
   listingId,
   slug,
   title,
+  cityCode,
+  categoryKey,
   addressZh,
   addressTranslated,
   whatsappUrl,
-  wechatHandle,
+  contacts,
+  hours,
+  isOpenNow,
   trackingRef,
-  mapLinks
+  mapLinks,
+  isAuthenticated,
+  viewerName,
+  viewerEmail
 }: {
   locale: SupportedLocale;
   listingId: string;
   slug: string;
   title: string;
+  cityCode: string;
+  categoryKey: string;
   addressZh: string;
   addressTranslated: string;
   whatsappUrl: string;
-  wechatHandle?: string | null;
+  contacts: PlacePublicContact[];
+  hours?: PlaceHourRow[];
+  isOpenNow?: boolean;
   trackingRef: string;
   mapLinks: ExternalMapLinks;
+  isAuthenticated: boolean;
+  viewerName?: string | null;
+  viewerEmail?: string | null;
 }) {
+  const isEn = locale === 'en';
   const [driverModalOpen, setDriverModalOpen] = useState(false);
+  const [mapsOpen, setMapsOpen] = useState(false);
+  const [hoursOpen, setHoursOpen] = useState(false);
+  const [contactFormOpen, setContactFormOpen] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
   const [preferredMap, setPreferredMap] = useState<PreferredMapApp | null>(null);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [contactEventId, setContactEventId] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [listName, setListName] = useState('default');
   const [toast, setToast] = useState<string | null>(null);
 
+  // Direct inquiry form state
+  const [senderName, setSenderName] = useState(viewerName ?? '');
+  const [contactChannel, setContactChannel] = useState<'whatsapp' | 'wechat' | 'email' | 'phone'>('whatsapp');
+  const [contactValue, setContactValue] = useState(viewerEmail ?? '');
+  const [message, setMessage] = useState('');
+  const [inquirySuccessRef, setInquirySuccessRef] = useState<string | null>(null);
+
+  // Report modal state
   const [reportCategory, setReportCategory] = useState('wrong_contact_or_hours');
   const [reportDesc, setReportDesc] = useState('');
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setPreferredMap(getStoredPreferredMapApp());
   }, []);
 
-  const chooseMap = (app: PreferredMapApp) => {
-    setPreferredMap(app);
-    setStoredPreferredMapApp(app);
-  };
-
   const notify = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast((c) => (c === msg ? null : c)), 3500);
   };
 
+  const chooseMap = (app: PreferredMapApp) => {
+    setPreferredMap(app);
+    setStoredPreferredMapApp(app);
+    setMapsOpen(false);
+  };
+
   const logContactClick = async (channel: string) => {
     try {
-      const res = await fetch('/api/v1/analytics/events', {
+      await fetch('/api/v1/analytics/events', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -81,12 +118,6 @@ export function PlaceInteractiveActions({
           properties: { channel, trackingRef, eventSource: 'web_click' }
         })
       });
-      if (res.ok) {
-        const data = (await res.json()) as { contactEventId?: string; id?: string };
-        if (data.contactEventId || data.id) {
-          setContactEventId(data.contactEventId ?? data.id ?? null);
-        }
-      }
     } catch {
       // Non-blocking telemetry
     }
@@ -101,29 +132,39 @@ export function PlaceInteractiveActions({
     }
   };
 
-  const handleSaveFavorite = async () => {
+  const handleDirectInquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
     setBusy(true);
     try {
-      const res = await fetch('/api/v1/favorites', {
+      const res = await fetch(`/api/v1/listings/${slug}/contact`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Idempotency-Key': idempKey('fav-place')
+          'Idempotency-Key': idempKey('inquiry')
         },
-        body: JSON.stringify({ listingId, collectionName: listName.trim() || 'default' })
+        body: JSON.stringify({
+          senderName: senderName.trim(),
+          contactChannel,
+          contactValue: contactValue.trim(),
+          message: message.trim()
+        })
       });
-      if (res.status === 401) {
+      const data = (await res.json()) as { trackingRef?: string; message?: string };
+      if (!res.ok) {
         notify(
-          locale === 'en'
-            ? 'Please sign in first to save favorites.'
-            : 'Connectez-vous pour enregistrer ce lieu dans vos favoris.'
+          data.message ??
+            (isEn ? 'Please fill in all fields (min 8 chars message).' : 'Complétez tous les champs (message 8 car. min.).')
         );
         return;
       }
-      if (res.ok) {
-        setSaved(true);
-        notify(locale === 'en' ? 'Saved to favorites ♥' : 'Enregistré dans vos favoris ♥');
-      }
+      setInquirySuccessRef(data.trackingRef ?? trackingRef);
+      setMessage('');
+      setContactFormOpen(false);
+      notify(
+        isEn
+          ? `Inquiry sent (${data.trackingRef ?? trackingRef})`
+          : `Message envoyé (${data.trackingRef ?? trackingRef})`
+      );
     } finally {
       setBusy(false);
     }
@@ -146,303 +187,412 @@ export function PlaceInteractiveActions({
           description: reportDesc
         })
       });
-      if (res.status === 401) {
-        notify(locale === 'en' ? 'Sign in required to submit a report.' : 'Connexion requise pour signaler.');
-        return;
-      }
       if (res.ok) {
-        setReportOpen(false);
+        setReportModalOpen(false);
         setReportDesc('');
         notify(
-          locale === 'en'
+          isEn
             ? 'Report submitted to AfroLink moderation.'
             : 'Signalement transmis à la modération AfroLink.'
         );
       } else {
         const err = (await res.json()) as { message?: string };
-        notify(err.message ?? 'Validation error (min 10 chars)');
+        notify(err.message ?? (isEn ? 'Min 10 characters required.' : 'Minimum 10 caractères requis.'));
       }
     } finally {
       setBusy(false);
     }
   };
 
-  const handleReviewSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!contactEventId) {
-      notify(
-        locale === 'en'
-          ? 'Click a tracked contact channel first to generate an eligible interaction.'
-          : 'Utilisez d’abord un canal de contact tracké pour générer une interaction éligible.'
-      );
-      return;
-    }
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/v1/listings/${slug}/reviews`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Idempotency-Key': idempKey('review')
-        },
-        body: JSON.stringify({
-          listingId,
-          traceableInteractionType: 'logged_contact_event',
-          traceableInteractionId: contactEventId,
-          overallRating: reviewRating,
-          criteriaRatings: {
-            responsiveness: reviewRating,
-            transparency: reviewRating,
-            accuracy: reviewRating
-          },
-          comment: reviewComment
-        })
-      });
-      if (res.ok) {
-        setReviewOpen(false);
-        setReviewComment('');
-        notify(
-          locale === 'en'
-            ? 'Verified review submitted for moderation!'
-            : 'Avis vérifié transmis à la modération !'
-        );
-      } else {
-        const err = (await res.json()) as { message?: string };
-        notify(err.message ?? 'Sign in & ensure comment has 20+ chars.');
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
+  const wechatHandle = contacts.find((c) => c.channel === 'wechat')?.displayValue ?? null;
+  const phoneValue = contacts.find((c) => c.channel === 'phone')?.displayValue ?? null;
+  const emailValue = contacts.find((c) => c.channel === 'email')?.displayValue ?? null;
+
+  const mapOptions = [
+    { id: 'amap' as const, label: 'Amap (高德地图)', tag: 'Chine', href: mapLinks.amapGaodeUrl },
+    { id: 'baidu' as const, label: 'Baidu Maps (百度地图)', tag: 'Chine', href: mapLinks.baiduMapsUrl },
+    { id: 'apple' as const, label: isEn ? 'Apple Maps' : 'Apple Plans', tag: 'iOS', href: mapLinks.appleMapsUrl },
+    { id: 'google' as const, label: 'Google Maps', tag: 'Global', href: mapLinks.googleMapsUrl }
+  ];
+  const preferredMapLabel =
+    preferredMap === 'amap'
+      ? 'Amap'
+      : preferredMap === 'baidu'
+        ? 'Baidu'
+        : preferredMap === 'apple'
+          ? 'Apple'
+          : preferredMap === 'google'
+            ? 'Google'
+            : isEn
+              ? 'Maps'
+              : 'Cartes';
 
   return (
     <div className="space-y-4">
       {toast ? (
-        <div className="rounded-xl bg-[#0B1F17] px-3.5 py-2 text-xs font-semibold text-[#F59E0B]">
+        <div
+          role="status"
+          className="rounded-xl bg-[#0B1F17] px-3.5 py-2.5 text-xs font-bold text-[#F59E0B] shadow-sm"
+        >
           {toast}
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
+      {inquirySuccessRef ? (
+        <div className="rounded-2xl border border-[#064E3B]/25 bg-[#ECFDF5] p-3 text-xs dark:border-emerald-800 dark:bg-emerald-950/40">
+          <p className="font-extrabold text-[#064E3B] dark:text-[#34D399]">
+            {isEn ? 'Direct message sent' : 'Demande transmise'} · {inquirySuccessRef}
+          </p>
+        </div>
+      ) : null}
+
+      {/* 1. Primary Conversion Contact Actions */}
+      <div className="grid grid-cols-2 gap-2.5">
         <a
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => void logContactClick('whatsapp')}
-          className="inline-flex items-center justify-center rounded-xl bg-[#064E3B] px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-[#047857] sm:px-5 sm:text-sm"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-3.5 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#053F30] sm:text-sm"
         >
-          WhatsApp
+          <Icon name="phone" className="h-4 w-4 text-[#F59E0B]" />
+          <span>WhatsApp</span>
         </a>
 
         <Link
-          href={`/${locale}/request`}
-          className="inline-flex items-center justify-center rounded-xl bg-[#F59E0B] px-3 py-2.5 text-center text-xs font-bold text-[#0B1F17] transition hover:bg-[#D97706] sm:px-5 sm:text-sm"
+          href={`/${locale}/request?city=${encodeURIComponent(cityCode)}&category=${encodeURIComponent(categoryKey)}`}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F59E0B] px-3.5 py-3 text-xs font-extrabold text-[#0B1F17] shadow-sm transition hover:bg-[#D97706] sm:text-sm"
         >
-          {locale === 'en' ? 'Request quote' : 'Devis'}
-        </Link>
-
-        {wechatHandle ? (
-          <button
-            type="button"
-            onClick={() => {
-              void logContactClick('wechat');
-              void handleCopy(
-                `${wechatHandle} [Ref: ${trackingRef}]`,
-                `WeChat : ${wechatHandle}`
-              );
-            }}
-            className="inline-flex items-center justify-center rounded-xl border border-[#064E3B] bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#064E3B] hover:bg-[#064E3B] hover:text-white sm:px-4 sm:text-sm"
-          >
-            WeChat · {wechatHandle}
-          </button>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={() => setDriverModalOpen(true)}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] hover:border-[#064E3B] sm:px-4 sm:text-sm"
-        >
-          <Icon name="car" className="h-3.5 w-3.5 text-[#064E3B]" />
-          <span>{locale === 'en' ? 'Taxi Card' : 'Carte Taxi'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            void handleCopy(
-              addressZh,
-              locale === 'en' ? 'Chinese address copied' : 'Adresse copiée'
-            )
-          }
-          className="inline-flex items-center justify-center rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#064E3B] sm:px-4 sm:text-sm"
-        >
-          {locale === 'en' ? 'Copy CN' : 'Copier CN'}
-        </button>
-
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void handleSaveFavorite()}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${
-            saved
-              ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]'
-              : 'border-[#E2E7DC] bg-white text-[#0B1F17] hover:border-[#064E3B]'
-          }`}
-        >
-          <Icon name={saved ? 'heartFilled' : 'heart'} className="h-3.5 w-3.5" />
-          <span>{saved ? 'Sauvé' : 'Favori'}</span>
-        </button>
-      </div>
-
-      {/* External Navigation Links (Amap, Baidu Maps, Apple Maps, Google Maps) */}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        {(
-          [
-            { id: 'amap' as const, label: 'Amap (高德地图)', href: mapLinks.amapGaodeUrl },
-            { id: 'baidu' as const, label: 'Baidu Maps (百度地图)', href: mapLinks.baiduMapsUrl },
-            { id: 'apple' as const, label: locale === 'en' ? 'Apple Maps' : 'Apple Plans', href: mapLinks.appleMapsUrl },
-            { id: 'google' as const, label: 'Google Maps', href: mapLinks.googleMapsUrl }
-          ] as const
-        ).map((item) => {
-          const isFav = preferredMap === item.id;
-          return (
-            <a
-              key={item.id}
-              href={item.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => chooseMap(item.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                isFav
-                  ? 'border-[#064E3B] bg-[#ECFDF5] text-[#064E3B] dark:border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-200'
-                  : 'border-[#E2E7DC] bg-[#F3F5EE]/70 text-slate-700 hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-slate-200'
-              }`}
-            >
-              <Icon name="pin" className="h-3 w-3 text-[#B45309] dark:text-[#F59E0B]" />
-              <span>{item.label}</span>
-              <Icon name="external" className="h-3 w-3 opacity-70" />
-            </a>
-          );
-        })}
-        <input
-          type="text"
-          value={listName}
-          onChange={(e) => setListName(e.target.value)}
-          placeholder={locale === 'en' ? 'Favorite list (e.g. Canton)' : 'Liste favoris (ex: Canton)'}
-          className="w-40 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 dark:border-[#223D32] dark:bg-[#091812] dark:text-slate-200"
-        />
-      </div>
-
-      {/* Review & Report Triggers */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => setReviewOpen((v) => !v)}
-            className="font-semibold text-emerald-800 hover:underline"
-          >
-            ★ {locale === 'en' ? 'Leave a verified review' : 'Publier un avis vérifié'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setReportOpen((v) => !v)}
-            className="font-medium text-slate-500 hover:text-[#0B1F17] hover:underline"
-          >
-            {locale === 'en' ? 'Report issue' : 'Signaler'}
-          </button>
-        </div>
-        <Link
-          href={`/${locale}/claim/${slug}`}
-          className="font-semibold text-emerald-800 hover:underline"
-        >
-          {locale === 'fr' ? 'Revendiquer cette fiche' : 'Claim this listing'}
+          <Icon name="plus" className="h-4 w-4" />
+          <span>{isEn ? 'Get a quote' : 'Demander un devis'}</span>
         </Link>
       </div>
 
-      {reviewOpen ? (
+      {/* Direct In-App Contact Form Toggle */}
+      <button
+        type="button"
+        onClick={() => setContactFormOpen((v) => !v)}
+        aria-expanded={contactFormOpen}
+        className="flex w-full items-center justify-between rounded-xl border border-[#064E3B]/25 bg-[#F3F5EE] px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] transition hover:border-[#064E3B] hover:bg-[#ECFDF5] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F3F6F1] dark:hover:border-[#34D399]"
+      >
+        <span className="inline-flex items-center gap-2">
+          <Icon name="briefcase" className="h-4 w-4 text-[#064E3B] dark:text-[#34D399]" />
+          <span>{isEn ? 'Send a direct message' : 'Envoyer un message direct'}</span>
+        </span>
+        <span className="text-[11px] font-black text-[#064E3B] dark:text-[#F59E0B]">
+          {contactFormOpen ? '▴' : '▾'}
+        </span>
+      </button>
+
+      {contactFormOpen ? (
         <form
-          onSubmit={handleReviewSubmit}
-          className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-xs"
+          onSubmit={handleDirectInquiry}
+          className="space-y-2.5 rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/80 p-3.5 text-xs dark:border-[#223D32] dark:bg-[#091812]"
         >
-          <p className="font-bold text-slate-900">
-            {locale === 'en'
-              ? 'Verified Interaction Review (moderated before publication)'
-              : 'Avis vérifié après interaction (modéré avant publication)'}
-          </p>
-          <div className="flex items-center gap-2">
-            <label className="font-semibold text-slate-700">Note :</label>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setReviewRating(n)}
-                className={`rounded-lg px-2.5 py-1 font-bold ${
-                  reviewRating >= n ? 'bg-amber-400 text-slate-950' : 'bg-white text-slate-400'
-                }`}
-              >
-                {n}★
-              </button>
-            ))}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input
+              type="text"
+              required
+              minLength={2}
+              value={senderName}
+              onChange={(e) => setSenderName(e.target.value)}
+              placeholder={isEn ? 'Your name / company' : 'Votre nom / société'}
+              className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-xs text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+            />
+            <select
+              value={contactChannel}
+              onChange={(e) => setContactChannel(e.target.value as 'whatsapp' | 'wechat' | 'email' | 'phone')}
+              className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+            >
+              <option value="whatsapp">WhatsApp</option>
+              <option value="wechat">WeChat</option>
+              <option value="phone">{isEn ? 'Phone' : 'Téléphone'}</option>
+              <option value="email">Email</option>
+            </select>
           </div>
+          <input
+            type="text"
+            required
+            minLength={3}
+            value={contactValue}
+            onChange={(e) => setContactValue(e.target.value)}
+            placeholder={
+              contactChannel === 'email'
+                ? 'vous@entreprise.com'
+                : contactChannel === 'wechat'
+                  ? 'WeChat ID'
+                  : '+221 / +225 / +86…'
+            }
+            className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-xs text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+          />
           <textarea
             required
-            minLength={20}
-            value={reviewComment}
-            onChange={(e) => setReviewComment(e.target.value)}
+            minLength={8}
             rows={3}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
             placeholder={
-              locale === 'en'
-                ? 'Describe responsiveness, pricing transparency and accuracy (min 20 chars)…'
-                : 'Décrivez la réactivité, la transparence des prix et la fiabilité (20 caractères min.)…'
+              isEn
+                ? 'Products, quantities, or visit date…'
+                : 'Produits recherchés, quantités ou date de visite…'
             }
-            className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs"
+            className="w-full rounded-xl border border-[#E2E7DC] bg-white p-2.5 text-xs text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
           />
           <button
             type="submit"
             disabled={busy}
-            className="rounded-xl bg-emerald-900 px-4 py-2 font-bold text-white hover:bg-emerald-800"
+            className="w-full rounded-xl bg-[#064E3B] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
           >
-            {locale === 'en' ? 'Submit verified review' : 'Envoyer l’avis vérifié'}
+            {busy ? (isEn ? 'Sending…' : 'Envoi…') : isEn ? 'Send inquiry' : 'Envoyer la demande'}
           </button>
         </form>
       ) : null}
 
-      {reportOpen ? (
-        <form
-          onSubmit={handleReportSubmit}
-          className="space-y-3 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 text-xs"
-        >
-          <p className="font-bold text-[#0B1F17]">
-            {locale === 'en' ? 'Report listing' : 'Signaler cette fiche'}
-          </p>
-          <select
-            value={reportCategory}
-            onChange={(e) => setReportCategory(e.target.value)}
-            className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2"
-          >
-            <option value="wrong_contact_or_hours">Contact ou horaires inexacts</option>
-            <option value="closed_or_moved">Lieu fermé ou déménagé</option>
-            <option value="scam_or_hidden_fees">Frais cachés / comportement suspect</option>
-            <option value="impersonation">Usurpation d’identité</option>
-            <option value="inappropriate_content">Contenu inapproprié</option>
-          </select>
-          <textarea
-            required
-            minLength={10}
-            value={reportDesc}
-            onChange={(e) => setReportDesc(e.target.value)}
-            rows={2}
-            placeholder="Détaillez le problème (10 car. min.)…"
-            className="w-full rounded-xl border border-[#E2E7DC] bg-white p-2.5"
-          />
+      {/* Direct verified channels (only rendered when available on this place) */}
+      {wechatHandle || phoneValue || emailValue ? (
+        <div className="space-y-1.5 rounded-2xl border border-[#E2E7DC] bg-white p-3 dark:border-[#223D32] dark:bg-[#091812]">
+          {wechatHandle ? (
+            <button
+              type="button"
+              onClick={() => {
+                void logContactClick('wechat');
+                void handleCopy(wechatHandle, `WeChat copié : ${wechatHandle}`);
+              }}
+              className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs transition hover:bg-[#F3F5EE] dark:hover:bg-[#12271F]"
+            >
+              <span className="font-bold text-[#064E3B] dark:text-[#34D399]">WeChat</span>
+              <span className="truncate font-mono text-[11px] font-semibold text-[#0B1F17] dark:text-white">
+                {wechatHandle}
+              </span>
+            </button>
+          ) : null}
+          {phoneValue ? (
+            <a
+              href={`tel:${phoneValue}`}
+              onClick={() => void logContactClick('phone')}
+              className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs transition hover:bg-[#F3F5EE] dark:hover:bg-[#12271F]"
+            >
+              <span className="font-bold text-[#064E3B] dark:text-[#34D399]">
+                {isEn ? 'Phone' : 'Téléphone'}
+              </span>
+              <span className="font-mono text-[11px] font-semibold text-[#0B1F17] dark:text-white">
+                {phoneValue}
+              </span>
+            </a>
+          ) : null}
+          {emailValue ? (
+            <a
+              href={`mailto:${emailValue}`}
+              onClick={() => void logContactClick('email')}
+              className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs transition hover:bg-[#F3F5EE] dark:hover:bg-[#12271F]"
+            >
+              <span className="font-bold text-[#064E3B] dark:text-[#34D399]">Email</span>
+              <span className="truncate text-[11px] font-semibold text-[#0B1F17] dark:text-white">
+                {emailValue}
+              </span>
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* 2. Collapsible Maps Dropdown + Taxi Card (All 4 maps cleanly hidden inside toggle!) */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="relative">
           <button
-            type="submit"
-            disabled={busy}
-            className="rounded-xl bg-[#0B1F17] px-4 py-2 font-semibold text-white hover:bg-[#064E3B]"
+            type="button"
+            onClick={() => setMapsOpen((v) => !v)}
+            aria-expanded={mapsOpen}
+            className="flex w-full items-center justify-between gap-1.5 rounded-xl border border-[#E2E7DC] bg-white px-3 py-2.5 text-xs font-bold text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F3F6F1]"
           >
-            Envoyer
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <Icon name="pin" className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+              <span className="truncate">{preferredMapLabel}</span>
+            </span>
+            <span className="text-[10px] opacity-70">{mapsOpen ? '▴' : '▾'}</span>
           </button>
-        </form>
+
+          <div
+            hidden={!mapsOpen}
+            className={`${
+              mapsOpen ? 'block' : 'hidden'
+            } absolute left-0 top-12 z-30 w-56 overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white p-1.5 shadow-xl dark:border-[#223D32] dark:bg-[#0D2119]`}
+          >
+            {mapOptions.map((item) => {
+              const isFav = preferredMap === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => chooseMap(item.id)}
+                  className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition ${
+                    isFav
+                      ? 'bg-[#ECFDF5] text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#34D399]'
+                      : 'text-[#0B1F17] hover:bg-[#F3F5EE] dark:text-[#F3F6F1] dark:hover:bg-[#12271F]'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <span className="text-[10px] font-semibold opacity-65">{item.tag} ↗</span>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setDriverModalOpen(true)}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E7DC] bg-white px-3 py-2.5 text-xs font-bold text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F3F6F1]"
+        >
+          <Icon name="car" className="h-3.5 w-3.5 text-[#064E3B] dark:text-[#34D399]" />
+          <span>{isEn ? 'Taxi Card' : 'Carte Taxi'}</span>
+        </button>
+      </div>
+
+      {/* Collapsible Opening Hours */}
+      {hours && hours.length > 0 ? (
+        <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/60 dark:border-[#223D32] dark:bg-[#091812]">
+          <button
+            type="button"
+            onClick={() => setHoursOpen((v) => !v)}
+            aria-expanded={hoursOpen}
+            className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] dark:text-[#F3F6F1]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Icon name="clock" className="h-3.5 w-3.5 text-[#064E3B] dark:text-[#34D399]" />
+              <span>{isEn ? 'Opening hours' : 'Horaires'}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                  isOpenNow
+                    ? 'bg-[#ECFDF5] text-[#064E3B] dark:bg-emerald-950/60 dark:text-[#34D399]'
+                    : 'bg-white text-[#5F6E66] dark:bg-[#12271F] dark:text-[#8FA49A]'
+                }`}
+              >
+                {isOpenNow ? (isEn ? 'Open' : 'Ouvert') : isEn ? 'Closed' : 'Fermé'}
+              </span>
+            </span>
+            <span className="text-[10px] opacity-70">{hoursOpen ? '▴' : '▾'}</span>
+          </button>
+          {hoursOpen ? (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-[#E2E7DC] px-3.5 py-2.5 text-[11px] dark:border-[#223D32]">
+              {hours.map((h) => (
+                <div key={h.dayOfWeek} className="flex items-center justify-between">
+                  <span className="font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+                    {(isEn ? DAY_LABELS_EN : DAY_LABELS_FR)[h.dayOfWeek]}
+                  </span>
+                  <span className="font-semibold text-[#0B1F17] dark:text-white">
+                    {h.isClosed ? (isEn ? 'Closed' : 'Fermé') : `${h.opensAt ?? '09:00'}–${h.closesAt ?? '18:30'}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* 3. Structured Trust & Listing Management Bar (Review [connected only], Report, Claim) */}
+      <div className="space-y-2 border-t border-[#E2E7DC] pt-3.5 dark:border-[#223D32]">
+        <div className={`grid gap-2 ${isAuthenticated ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {isAuthenticated ? (
+            <Link
+              href={`/${locale}/places/${slug}/review`}
+              className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#064E3B]/25 bg-[#ECFDF5]/70 px-2 py-2.5 text-center text-[11px] font-bold text-[#064E3B] transition hover:border-[#064E3B] hover:bg-[#ECFDF5] dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-[#34D399]"
+            >
+              <span className="text-sm leading-none text-[#F59E0B]">★</span>
+              <span className="leading-tight">{isEn ? 'Write review' : 'Publier un avis'}</span>
+            </Link>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => setReportModalOpen(true)}
+            className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/80 px-2 py-2.5 text-center text-[11px] font-bold text-[#4B5B53] transition hover:border-[#0B1F17] hover:text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]"
+          >
+            <Icon name="sliders" className="h-3.5 w-3.5" />
+            <span className="leading-tight">{isEn ? 'Report' : 'Signaler'}</span>
+          </button>
+
+          <Link
+            href={`/${locale}/claim/${slug}`}
+            className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#F59E0B]/40 bg-[#FEF3C7]/60 px-2 py-2.5 text-center text-[11px] font-bold text-[#92400E] transition hover:border-[#F59E0B] hover:bg-[#FEF3C7] dark:border-[#F59E0B]/35 dark:bg-[#F59E0B]/10 dark:text-[#F59E0B]"
+          >
+            <Icon name="check" className="h-3.5 w-3.5" />
+            <span className="leading-tight">{isEn ? 'Claim place' : 'Revendiquer'}</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Report Modal */}
+      {reportModalOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F17]/75 p-4 backdrop-blur-sm"
+        >
+          <form
+            onSubmit={handleReportSubmit}
+            className="w-full max-w-md space-y-3.5 rounded-3xl border border-[#E2E7DC] bg-white p-5 shadow-2xl dark:border-[#223D32] dark:bg-[#0D2119]"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
+                {isEn ? 'Report an issue' : 'Signaler cette fiche'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(false)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#12271F] dark:text-white"
+              >
+                <Icon name="x" className="h-4 w-4" />
+              </button>
+            </div>
+            <select
+              value={reportCategory}
+              onChange={(e) => setReportCategory(e.target.value)}
+              className="w-full rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2.5 text-xs font-semibold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            >
+              <option value="wrong_contact_or_hours">
+                {isEn ? 'Incorrect contact or hours' : 'Contact ou horaires inexacts'}
+              </option>
+              <option value="closed_or_moved">
+                {isEn ? 'Closed or relocated' : 'Lieu fermé ou déménagé'}
+              </option>
+              <option value="scam_or_hidden_fees">
+                {isEn ? 'Hidden fees / suspicious behavior' : 'Frais cachés / comportement suspect'}
+              </option>
+              <option value="impersonation">
+                {isEn ? 'Impersonation' : 'Usurpation d’identité'}
+              </option>
+              <option value="inappropriate_content">
+                {isEn ? 'Inappropriate content' : 'Contenu inapproprié'}
+              </option>
+            </select>
+            <textarea
+              required
+              minLength={10}
+              rows={3}
+              value={reportDesc}
+              onChange={(e) => setReportDesc(e.target.value)}
+              placeholder={isEn ? 'Describe the issue (min 10 chars)…' : 'Détaillez le problème (10 car. min.)…'}
+              className="w-full rounded-xl border border-[#E2E7DC] bg-white p-3 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <Link
+                href={`/${locale}/places/${slug}/report`}
+                className="text-[11px] font-semibold text-[#5F6E66] underline dark:text-[#8FA49A]"
+              >
+                {isEn ? 'Full page form' : 'Ouvrir en pleine page'}
+              </Link>
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
+              >
+                {busy ? '…' : isEn ? 'Submit report' : 'Envoyer'}
+              </button>
+            </div>
+          </form>
+        </div>
       ) : null}
 
       {/* Fullscreen Taxi / Didi Driver Modal */}
@@ -450,31 +600,31 @@ export function PlaceInteractiveActions({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F17]/85 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-              请带我去这个地址 · Montrer au chauffeur
+          <div className="w-full max-w-lg rounded-3xl border border-[#E2E7DC] bg-white p-6 shadow-2xl dark:border-[#223D32] dark:bg-[#0D2119]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
+              请带我去这个地址 · {isEn ? 'Show to taxi / Didi driver' : 'Montrer au chauffeur'}
             </p>
-            <p lang="zh-CN" className="mt-3 text-3xl font-black leading-snug text-slate-950">
+            <p lang="zh-CN" className="mt-3 text-3xl font-black leading-snug text-[#0B1F17] dark:text-white">
               {addressZh}
             </p>
-            <p className="mt-3 text-sm font-medium text-slate-600">{title}</p>
-            <p className="mt-1 text-xs text-slate-500">{addressTranslated}</p>
+            <p className="mt-3 text-sm font-semibold text-[#4B5B53] dark:text-[#C2D1C9]">{title}</p>
+            <p className="mt-1 text-xs text-[#5F6E66] dark:text-[#8FA49A]">{addressTranslated}</p>
             <div className="mt-6 flex gap-2">
               <button
                 type="button"
-                onClick={() => void handleCopy(addressZh, 'Adresse copiée !')}
-                className="flex-1 rounded-xl bg-emerald-900 py-3 text-xs font-bold text-white"
+                onClick={() => void handleCopy(addressZh, isEn ? 'Chinese address copied' : 'Adresse copiée')}
+                className="flex-1 rounded-xl bg-[#064E3B] py-3 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
               >
-                Copier l’adresse
+                {isEn ? 'Copy Chinese address' : 'Copier l’adresse 中文'}
               </button>
               <button
                 type="button"
                 onClick={() => setDriverModalOpen(false)}
-                className="rounded-xl border border-slate-300 px-5 py-3 text-xs font-bold text-slate-700"
+                className="rounded-xl border border-[#E2E7DC] px-5 py-3 text-xs font-bold text-[#0B1F17] dark:border-[#223D32] dark:text-white"
               >
-                Fermer
+                {isEn ? 'Close' : 'Fermer'}
               </button>
             </div>
           </div>

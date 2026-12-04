@@ -73,6 +73,68 @@ import {
   type StoredListing
 } from './seed-data';
 
+export interface RatingSummary {
+  averageScore: number | null;
+  reviewCount: number;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+  criteriaAverages: {
+    responsiveness: number;
+    transparency: number;
+    accuracy: number;
+  } | null;
+}
+
+export function computeRatingSummary(
+  reviews: ReadonlyArray<{
+    overallRating?: number | null;
+    criteriaRatings?: { responsiveness: number; transparency: number; accuracy: number };
+  }>
+): RatingSummary {
+  const distribution: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  if (reviews.length === 0) {
+    return { averageScore: null, reviewCount: 0, distribution, criteriaAverages: null };
+  }
+
+  let totalScore = 0;
+  let respSum = 0;
+  let transSum = 0;
+  let accSum = 0;
+  let criteriaCount = 0;
+
+  for (const r of reviews) {
+    const score =
+      typeof r.overallRating === 'number'
+        ? r.overallRating
+        : r.criteriaRatings
+          ? (r.criteriaRatings.responsiveness + r.criteriaRatings.transparency + r.criteriaRatings.accuracy) / 3
+          : 5;
+    totalScore += score;
+    const bucket = Math.min(5, Math.max(1, Math.round(score))) as 1 | 2 | 3 | 4 | 5;
+    distribution[bucket] += 1;
+    if (r.criteriaRatings) {
+      respSum += r.criteriaRatings.responsiveness;
+      transSum += r.criteriaRatings.transparency;
+      accSum += r.criteriaRatings.accuracy;
+      criteriaCount += 1;
+    }
+  }
+
+  const round1 = (n: number) => Math.round(n * 10) / 10;
+  return {
+    averageScore: round1(totalScore / reviews.length),
+    reviewCount: reviews.length,
+    distribution,
+    criteriaAverages:
+      criteriaCount > 0
+        ? {
+            responsiveness: round1(respSum / criteriaCount),
+            transparency: round1(transSum / criteriaCount),
+            accuracy: round1(accSum / criteriaCount)
+          }
+        : null
+  };
+}
+
 export type DatabaseExecutionMode = 'postgres' | 'memory';
 
 export interface RepositoryActor {
@@ -568,8 +630,10 @@ export function createRepositories(ctx: RepositoryContext) {
       }
       const publishedReviews = Array.from(store.reviews.values())
         .filter((r) => r.listingId === stored.id && r.status === 'published')
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
         .map((r) => ({
           id: r.id,
+          authorLabel: r.authorLabel ?? 'Acheteur vérifié AfroLink',
           overallRating: r.overallRating,
           criteriaRatings: r.criteriaRatings,
           comment: r.comment,
@@ -579,6 +643,7 @@ export function createRepositories(ctx: RepositoryContext) {
           status: r.status,
           createdAt: r.createdAt
         }));
+      const ratingSummary = computeRatingSummary(publishedReviews);
 
       return {
         ...summary,
@@ -597,7 +662,8 @@ export function createRepositories(ctx: RepositoryContext) {
           wgs84: stored.coordinatesWgs84,
           gcj02: stored.coordinatesGcj02
         }),
-        reviews: publishedReviews
+        reviews: publishedReviews,
+        ratingSummary
       };
     },
 
@@ -2427,18 +2493,26 @@ export function createRepositories(ctx: RepositoryContext) {
               (actor && r.authorUserId === actor.userId) ||
               Boolean(isMod))
         )
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
         .map((r) => ({
           id: r.id,
           listingId: r.listingId,
+          authorLabel: r.authorLabel ?? 'Acheteur vérifié AfroLink',
           overallRating: r.overallRating,
           criteriaRatings: r.criteriaRatings,
           comment: r.comment,
           partnerReply: r.partnerReply,
+          partnerRepliedAt: r.partnerRepliedAt,
           status: r.status,
           verifiedInteraction: true,
           createdAt: r.createdAt
         }));
-      return { items, reviews: items };
+      const publishedOnly = items.filter((r) => r.status === 'published');
+      return {
+        items,
+        reviews: items,
+        ratingSummary: computeRatingSummary(publishedOnly)
+      };
     },
 
     submitReview(
@@ -2509,9 +2583,16 @@ export function createRepositories(ctx: RepositoryContext) {
         throw new DomainError('FORBIDDEN', 403, (err as Error).message);
       }
 
+      const authorProfile = store.profiles.get(actor.userId);
+      const authorLabel =
+        authorProfile?.displayName?.trim() ||
+        (actor.email ? actor.email.split('@')[0] : null) ||
+        'Acheteur vérifié AfroLink';
+
       const review = {
         id: crypto.randomUUID(),
         authorUserId: actor.userId,
+        authorLabel,
         listingId: listing.id,
         listingSlug: listing.slug,
         traceableInteractionType: input.traceableInteractionType,
