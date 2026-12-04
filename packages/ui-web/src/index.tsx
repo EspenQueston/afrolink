@@ -657,7 +657,7 @@ export function ListingSummaryCard({
   const priceLabel = listing.priceBand ? '$'.repeat(listing.priceBand) : null;
 
   return (
-    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white transition hover:border-[#064E3B] hover:shadow-md">
+    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white transition hover:border-[#064E3B] hover:shadow-md">
       <div>
         {/* Real Free HD Photography Header with Clean Dark Scrim */}
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B1F17]">

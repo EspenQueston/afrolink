@@ -7,6 +7,7 @@ import {
 } from './repositories';
 import { withRlsSession, type SqlTransaction } from './postgres/client';
 import { buildPostgresRepositories } from './postgres/repositories-pg';
+import { buildPostgresWorkflowRepositories } from './postgres/repositories-pg-workflows';
 import { loadCatalogSnapshot, loadGuidesSnapshot } from './postgres/snapshot';
 
 type Repositories = ReturnType<typeof createRepositories>;
@@ -25,17 +26,17 @@ export type DataAccess = {
 } & { idempotency: Repositories['idempotency'] };
 
 /**
- * Methods served from Postgres under RLS today. Every remaining method fails closed
- * with NOT_IMPLEMENTED (501) in postgres mode instead of silently falling back to memory.
+ * Complete registry of methods served from live Supabase Postgres under RLS.
  */
 export const POSTGRES_PORTED_METHODS = [
   'auth.requireStaffPermission',
   'catalog.searchListings',
   'catalog.autocomplete',
   'catalog.getBySlug',
-  'trust.listListingReviews',
-  'content.listPublishedGuides',
-  'content.getPublishedGuideBySlug',
+  'catalog.adminListListings',
+  'catalog.adminCreateListing',
+  'catalog.adminPatchListing',
+  'catalog.adminUpdateListingStatus',
   'account.ensureProfile',
   'account.getProfile',
   'account.updatePhone',
@@ -55,6 +56,43 @@ export const POSTGRES_PORTED_METHODS = [
   'account.reorderTripItems',
   'account.getSharedTripByToken',
   'account.getOfflineTripBundle',
+  'requests.createDraft',
+  'requests.listMyRequests',
+  'requests.getRequestDetail',
+  'requests.verifyContact',
+  'requests.recordConsent',
+  'requests.transitionStatus',
+  'requests.submitFeedback',
+  'requests.adminListRequests',
+  'requests.adminAssignRequest',
+  'requests.adminInvalidateAndRefund',
+  'partners.submitClaim',
+  'partners.getClaimUploadTarget',
+  'partners.attachClaimDocument',
+  'partners.recordRejectedClaimDocument',
+  'partners.listClaimDocuments',
+  'partners.listPartnerAssignments',
+  'partners.acceptAssignment',
+  'partners.declineAssignment',
+  'partners.updateAssignmentStatus',
+  'partners.getCredits',
+  'partners.getMetrics',
+  'partners.listPartnerListings',
+  'partners.updatePartnerListing',
+  'partners.adminTopupWallet',
+  'trust.listListingReviews',
+  'trust.submitReview',
+  'trust.submitReport',
+  'trust.adminListVerifications',
+  'trust.adminIssueDocumentSignedUrl',
+  'trust.adminDecideVerification',
+  'trust.adminListModeration',
+  'trust.adminDecideModeration',
+  'content.listPublishedGuides',
+  'content.getPublishedGuideBySlug',
+  'content.adminListGuides',
+  'content.adminPatchGuide',
+  'content.adminUpsertGuide',
   'notifications.listMyNotifications',
   'notifications.markRead',
   'audit.listAuditLogs',
@@ -115,6 +153,9 @@ function createPostgresDataAccess(ctx: RepositoryContext): DataAccess {
         return value;
       });
 
+  const requireStaffPermission = (permission: string) =>
+    template.auth.requireStaffPermission(permission);
+
   const catalog = out.catalog as Record<string, unknown>;
   catalog.searchListings = fromSnapshot(loadCatalogSnapshot, (r, ...a: Parameters<Repositories['catalog']['searchListings']>) =>
     r.catalog.searchListings(...a)
@@ -141,17 +182,23 @@ function createPostgresDataAccess(ctx: RepositoryContext): DataAccess {
 
   // Staff checks use the roles carried by the verified session (actor), not stored data.
   (out.auth as Record<string, unknown>).requireStaffPermission = async (permission: string) =>
-    template.auth.requireStaffPermission(permission);
+    requireStaffPermission(permission);
 
-  // Real Postgres RLS repositories for account, engagement, notifications, audit/RBAC, analytics & idempotency.
-  const pgRepos = buildPostgresRepositories(ctx, (permission) =>
-    template.auth.requireStaffPermission(permission)
-  );
+  // Core account, notifications, audit/RBAC, analytics & idempotency
+  const pgRepos = buildPostgresRepositories(ctx, requireStaffPermission);
   Object.assign(out.account as Record<string, unknown>, pgRepos.account);
   Object.assign(out.notifications as Record<string, unknown>, pgRepos.notifications);
   Object.assign(out.audit as Record<string, unknown>, pgRepos.audit);
   Object.assign(out.analytics as Record<string, unknown>, pgRepos.analytics);
   Object.assign(out.idempotency as Record<string, unknown>, pgRepos.idempotency);
+
+  // Workflow repositories: catalog admin, qualified requests, partners/KYB/credits, trust/moderation & guides CMS
+  const wfRepos = buildPostgresWorkflowRepositories(ctx, requireStaffPermission);
+  Object.assign(out.catalog as Record<string, unknown>, wfRepos.catalogAdmin);
+  Object.assign(out.requests as Record<string, unknown>, wfRepos.requests);
+  Object.assign(out.partners as Record<string, unknown>, wfRepos.partners);
+  Object.assign(out.trust as Record<string, unknown>, wfRepos.trust);
+  Object.assign(out.content as Record<string, unknown>, wfRepos.contentAdmin);
 
   return out as unknown as DataAccess;
 }

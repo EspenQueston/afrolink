@@ -1,14 +1,28 @@
 import type { MetadataRoute } from 'next';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { PUBLIC_LOCALES } from '@afrolink/i18n';
+import { SEO_CATEGORY_KEYS } from '@/lib/seo-directory';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
+  const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3100';
   const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
   const listings = (await repos.catalog.searchListings({ limit: 50 }, 'fr')).items;
   const guides = (await repos.content.listPublishedGuides('fr')).items;
 
-  const staticPaths = ['', '/app', '/download', '/request', '/guides', '/legal/privacy', '/legal/mentions', '/legal/terms', '/consent'];
+  const staticPaths = [
+    '',
+    '/app',
+    '/guangzhou',
+    '/foshan',
+    '/download',
+    '/request',
+    '/partner',
+    '/guides',
+    '/legal/privacy',
+    '/legal/mentions',
+    '/legal/terms',
+    '/consent'
+  ];
   const staticRoutes = PUBLIC_LOCALES.flatMap((locale) =>
     staticPaths.map((suffix) => ({
       url: `${baseUrl}/${locale}${suffix}`,
@@ -17,6 +31,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         languages: {
           fr: `${baseUrl}/fr${suffix}`,
           en: `${baseUrl}/en${suffix}`
+        }
+      }
+    }))
+  );
+
+  const categoryRoutes = PUBLIC_LOCALES.flatMap((locale) =>
+    SEO_CATEGORY_KEYS.map((slug) => ({
+      url: `${baseUrl}/${locale}/categories/${slug}`,
+      lastModified: new Date(),
+      alternates: {
+        languages: {
+          fr: `${baseUrl}/fr/categories/${slug}`,
+          en: `${baseUrl}/en/categories/${slug}`
         }
       }
     }))
@@ -48,5 +75,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   );
 
-  return [...staticRoutes, ...listingRoutes, ...guideRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...listingRoutes, ...guideRoutes];
 }

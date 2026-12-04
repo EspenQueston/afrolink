@@ -61,6 +61,16 @@ export function SiteShell({
                 </Link>
               </li>
               <li>
+                <Link href={`/${locale}/guangzhou`} className="hover:text-white">
+                  Guangzhou
+                </Link>
+              </li>
+              <li>
+                <Link href={`/${locale}/foshan`} className="hover:text-white">
+                  Foshan
+                </Link>
+              </li>
+              <li>
                 <Link href={`/${locale}/guides`} className="hover:text-white">
                   {m.nav.guides}
                 </Link>

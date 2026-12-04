@@ -208,7 +208,7 @@ export default async function InformationHomePage({ params }: { params: Promise<
               return (
                 <Link
                   key={key}
-                  href={`${appHomePath(locale)}?category=${key}`}
+                  href={`/${locale}/categories/${key}`}
                   className="group overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white transition hover:shadow-md"
                 >
                   <div

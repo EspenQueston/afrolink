@@ -5,29 +5,38 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>AfroLink · Confirmez votre e-mail</title>
 </head>
-<body style="margin:0;padding:0;background-color:#F3F5EE;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;color:#0B1F17">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F3F5EE;padding:28px 12px">
+<body style="margin:0;padding:0;background-color:#F7F2E3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;color:#0B1F17">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7F2E3;padding:28px 12px">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:460px;background-color:#FFFFFF;border-radius:16px;border:1px solid #E2E7DC;overflow:hidden">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:460px;background-color:#FFFFFF;border-radius:16px;border:1px solid #E8E0C9;border-top:4px solid #064E3B;overflow:hidden">
           <tr>
-            <td style="background-color:#064E3B;padding:20px 24px;border-bottom:3px solid #F59E0B">
-              <span style="display:inline-block;background-color:#F59E0B;color:#0B1F17;font-weight:900;font-size:12px;padding:4px 8px;border-radius:7px;vertical-align:middle;margin-right:8px">AL</span>
-              <span style="font-size:18px;font-weight:800;color:#FFFFFF;vertical-align:middle">AfroLink</span>
+            <td style="padding:22px 24px 12px">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="vertical-align:middle">
+                    <img src="https://ydrdrbovovvhigbbxwqt.supabase.co/storage/v1/object/public/listing-media-public/brand/afrolink-app-icon.png" alt="AfroLink" width="34" height="34" style="display:inline-block;border-radius:8px;vertical-align:middle;margin-right:10px" />
+                    <span style="font-size:19px;font-weight:800;letter-spacing:-0.02em;color:#064E3B;vertical-align:middle">AfroLink</span>
+                  </td>
+                  <td align="right" style="vertical-align:middle;font-size:11px;font-weight:700;color:#4B5B53">
+                    Guangzhou &middot; Foshan
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>
-            <td style="padding:26px 24px 22px">
+            <td style="padding:10px 24px 24px">
               <h1 style="margin:0 0 8px;font-size:20px;line-height:1.3;font-weight:800;color:#0B1F17">Confirmez votre e-mail</h1>
-              <p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#5F6E66">Activez votre compte AfroLink. Lien valable 1 heure.</p>
+              <p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#4B5B53">Activez votre compte AfroLink. Lien valable 1 heure.</p>
               <a href="{{ if .RedirectTo }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/fr/auth/confirm{{ end }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;background-color:#064E3B;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:10px">Confirmer mon e-mail</a>
-              <p style="margin:18px 0 0;font-size:12px;color:#5F6E66">
+              <p style="margin:18px 0 0;font-size:12px;color:#4B5B53">
                 EN: <a href="{{ if .RedirectTo }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/en/auth/confirm{{ end }}?token_hash={{ .TokenHash }}&amp;type=email" style="color:#064E3B;font-weight:700;text-decoration:underline">Confirm your email &rarr;</a>
               </p>
             </td>
           </tr>
           <tr>
-            <td style="background-color:#F3F5EE;padding:12px 24px;border-top:1px solid #E2E7DC;font-size:11px;color:#5F6E66">
+            <td style="background-color:#F7F2E3;padding:12px 24px;border-top:1px solid #E8E0C9;font-size:11px;color:#4B5B53">
               Pas &agrave; l&rsquo;origine de cette demande ? Ignorez cet e-mail. &middot; AfroLink
             </td>
           </tr>

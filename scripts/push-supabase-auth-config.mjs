@@ -30,6 +30,43 @@ function readTemplate(filename) {
   return fs.readFileSync(path.join(templatesDir, filename), 'utf8');
 }
 
+async function uploadBrandIcon(projectRef, accessToken) {
+  const iconPath = path.join(repoRoot, 'apps', 'web', 'public', 'brand', 'afrolink-app-icon.png');
+  if (!fs.existsSync(iconPath)) return { uploaded: false, reason: 'icon_missing' };
+
+  const keysRes = await fetch(`https://api.supabase.com/v1/projects/${projectRef}/api-keys`, {
+    headers: { Authorization: `Bearer ${accessToken}` }
+  });
+  if (!keysRes.ok) return { uploaded: false, reason: `api_keys_http_${keysRes.status}` };
+  const keys = await keysRes.json();
+  const serviceKey = Array.isArray(keys)
+    ? keys.find((k) => k?.name === 'service_role' && typeof k?.api_key === 'string')?.api_key
+    : null;
+  if (!serviceKey) return { uploaded: false, reason: 'no_service_role_key' };
+
+  const bytes = fs.readFileSync(iconPath);
+  const uploadRes = await fetch(
+    `https://${projectRef}.supabase.co/storage/v1/object/listing-media-public/brand/afrolink-app-icon.png`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${serviceKey}`,
+        apikey: serviceKey,
+        'Content-Type': 'image/png',
+        'x-upsert': 'true'
+      },
+      body: bytes
+    }
+  );
+  if (!uploadRes.ok) {
+    return { uploaded: false, reason: `storage_http_${uploadRes.status}` };
+  }
+  return {
+    uploaded: true,
+    publicUrl: `https://${projectRef}.supabase.co/storage/v1/object/public/listing-media-public/brand/afrolink-app-icon.png`
+  };
+}
+
 async function main() {
   const args = new Set(process.argv.slice(2));
   const urlsOnly = args.has('--urls-only');
@@ -94,6 +131,8 @@ async function main() {
     });
   }
 
+  const brandIcon = urlsOnly ? { uploaded: false, reason: 'skipped_urls_only' } : await uploadBrandIcon(projectRef, token);
+
   const res = await fetch(`https://api.supabase.com/v1/projects/${projectRef}/config/auth`, {
     method: 'PATCH',
     headers: {
@@ -128,6 +167,7 @@ async function main() {
         ok: true,
         projectRef,
         siteUrl,
+        brandIcon,
         smtpConfigured: Boolean(smtpHost && smtpUser && smtpPass && smtpSenderEmail),
         templatesUpdated: urlsOnly ? [] : ['confirmation', 'recovery', 'email_change', 'magic_link', 'invite']
       },

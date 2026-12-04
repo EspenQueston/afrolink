@@ -1,4 +1,4 @@
-export { ZodError } from 'zod';
+export { z, ZodError } from 'zod';
 export * from './common';
 export * from './catalog';
 export * from './requests';
