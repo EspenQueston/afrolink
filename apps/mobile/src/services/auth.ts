@@ -7,7 +7,7 @@ export interface ApiError {
   issues?: { fieldErrors?: Record<string, string[]> };
 }
 
-export const WEB_BASE_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? (process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000/api/v1').replace(/\/api\/v1\/?$/, '')).replace(/\/+$/, '');
+export const WEB_BASE_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? (process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3100/api/v1').replace(/\/api\/v1\/?$/, '')).replace(/\/+$/, '');
 
 export function firstFieldErrors(data: ApiError): Record<string, string> {
   const out: Record<string, string> = {};

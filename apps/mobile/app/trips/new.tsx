@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { formatCityLabel } from '@afrolink/config/guangdong';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
@@ -43,7 +44,7 @@ export default function MobileNewTripScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void mobileApiRequest<{ items?: Array<{ listingId: string; title?: string; slug?: string }> }>(
+    void mobileApiRequest<{ items?: Array<{ listingId: string; title?: string; slug?: string; cityCode?: string }> }>(
       `/favorites?locale=${locale}`
     )
       .then((res) => {
@@ -51,7 +52,7 @@ export default function MobileNewTripScreen() {
         const favStops: CandidateStop[] = res.data.items.map((f) => ({
           id: f.listingId,
           title: f.title ?? f.slug ?? f.listingId,
-          cityCode: 'guangzhou'
+          cityCode: f.cityCode ?? 'guangzhou'
         }));
         setCandidates((prev) => {
           const seen = new Set(favStops.map((s) => s.id));
@@ -132,7 +133,7 @@ export default function MobileNewTripScreen() {
           <TextInput
             value={title}
             onChangeText={setTitle}
-            placeholder={isEn ? 'e.g. Canton Fair & Lecong Dec.' : 'ex: Canton Fair & Lecong Déc.'}
+            placeholder={isEn ? 'e.g. Canton Fair, Lecong & Shenzhen' : 'ex: Canton Fair, Lecong & Shenzhen'}
             placeholderTextColor={tc.placeholder}
             style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
           />
@@ -189,7 +190,7 @@ export default function MobileNewTripScreen() {
                     {stop.title}
                   </Text>
                   <Text style={[styles.stopCity, { color: tc.textMuted }]}>
-                    {stop.cityCode === 'foshan' ? 'Foshan' : 'Guangzhou'}
+                    {formatCityLabel(stop.cityCode)}
                   </Text>
                 </View>
               </Pressable>

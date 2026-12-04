@@ -1,7 +1,7 @@
 import { expoSecureSessionStorage } from './secure-storage';
 
 export const MOBILE_API_BASE_URL = (
-  process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000/api/v1'
+  process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3100/api/v1'
 ).replace(/\/+$/, '');
 
 // All mobile traffic goes through the AfroLink API (/api/v1) only.

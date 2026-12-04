@@ -12,6 +12,7 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { formatCityLabel } from '@afrolink/config/guangdong';
 import { mobileApiRequest } from '../../src/services/api';
 import { WEB_BASE_URL } from '../../src/services/auth';
 import { useMobileUiStore } from '../../src/store/ui-store';
@@ -161,8 +162,8 @@ export default function MobilePartnerDashboardScreen() {
             </Text>
             <Text style={[styles.body, { color: tc.textSecondary }]}>
               {isEn
-                ? 'Claim your listing in Guangzhou or Foshan to unlock verified badges, qualified B2B leads, and credit wallet.'
-                : 'Revendiquez votre fiche à Guangzhou ou Foshan pour obtenir vos badges vérifiés et recevoir des leads B2B qualifiés.'}
+                ? 'Claim your listing across Guangdong Province (6 cities) to unlock verified badges, qualified B2B leads, and credit wallet.'
+                : 'Revendiquez votre fiche dans la province du Guangdong (6 villes) pour obtenir vos badges vérifiés et recevoir des leads B2B qualifiés.'}
             </Text>
             <Pressable
               onPress={() => router.push('/partner/onboarding')}
@@ -221,7 +222,7 @@ export default function MobilePartnerDashboardScreen() {
                     </View>
                   </View>
                   <Text style={[styles.meta, { color: tc.textMuted }]}>
-                    {(a.requestType ?? 'B2B').toUpperCase()} · {(a.city ?? 'GZ').toUpperCase()}
+                    {(a.requestType ?? 'B2B').toUpperCase()} · {formatCityLabel(a.city ?? 'guangzhou')}
                     {a.creditCost ? ` · ${a.creditCost} crédits` : ''}
                   </Text>
                   {a.summaryNeed ? <Text style={[styles.body, { color: tc.ink }]}>{a.summaryNeed}</Text> : null}

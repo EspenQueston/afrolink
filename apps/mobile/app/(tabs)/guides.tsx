@@ -3,6 +3,7 @@ import { ImageBackground, Pressable, RefreshControl, ScrollView, StyleSheet, Tex
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { formatCityLabel, GUANGDONG_CITIES, type GuangdongCityKey } from '@afrolink/config/guangdong';
 import { getGuideMedia } from '@afrolink/config/media';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
@@ -19,7 +20,7 @@ interface GuideItem {
   isSponsored?: boolean;
 }
 
-type CityFilter = '' | 'guangzhou' | 'foshan';
+type CityFilter = '' | GuangdongCityKey;
 
 export default function GuidesScreen() {
   const router = useRouter();
@@ -53,8 +54,7 @@ export default function GuidesScreen() {
 
   const filters: Array<{ key: CityFilter; label: string }> = [
     { key: '', label: t.guides.all },
-    { key: 'guangzhou', label: 'Guangzhou' },
-    { key: 'foshan', label: 'Foshan' }
+    ...GUANGDONG_CITIES.map((c) => ({ key: c.code as CityFilter, label: c.name }))
   ];
 
   return (
@@ -71,7 +71,12 @@ export default function GuidesScreen() {
         </ImageBackground>
 
         <View style={[styles.tabsWrap, { backgroundColor: tc.sand }]}>
-          <View style={[styles.tabs, { backgroundColor: tc.white }]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={[styles.tabsScroll, { backgroundColor: tc.white }]}
+            contentContainerStyle={styles.tabs}
+          >
             {filters.map((f) => {
               const active = city === f.key;
               return (
@@ -81,7 +86,7 @@ export default function GuidesScreen() {
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
         </View>
 
         <View style={[styles.list, { backgroundColor: tc.sand }]}>
@@ -99,7 +104,7 @@ export default function GuidesScreen() {
               <ImageBackground source={{ uri: getGuideMedia(g.cityCode).imageUrl }} style={[styles.cardImage, { backgroundColor: tc.line }]}>
                 <View style={styles.cityTag}>
                   <Ionicons name="location" size={11} color={colors.gold} />
-                  <Text style={styles.cityTagText}>{g.cityCode === 'foshan' ? 'Foshan' : 'Guangzhou'}</Text>
+                  <Text style={styles.cityTagText}>{formatCityLabel(g.cityCode)}</Text>
                 </View>
               </ImageBackground>
               <View style={styles.cardBody}>
@@ -136,15 +141,17 @@ const styles = StyleSheet.create({
   bannerTitle: { fontSize: 28, fontWeight: '900', color: colors.white, letterSpacing: -0.5 },
   bannerSub: { marginTop: 2, fontSize: 14, fontWeight: '700', color: colors.gold },
   tabsWrap: { backgroundColor: colors.sand, paddingTop: 0 },
-  tabs: {
-    flexDirection: 'row',
-    gap: 22,
-    paddingHorizontal: 20,
-    paddingTop: 14,
+  tabsScroll: {
     backgroundColor: colors.white,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     marginTop: -18
+  },
+  tabs: {
+    flexDirection: 'row',
+    gap: 20,
+    paddingHorizontal: 20,
+    paddingTop: 14
   },
   tab: { alignItems: 'center', paddingBottom: 8 },
   tabText: { fontSize: 16, fontWeight: '700', color: colors.textMuted },

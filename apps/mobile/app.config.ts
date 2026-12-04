@@ -4,7 +4,7 @@ const EAS_PROJECT_ID = '17e4157c-9174-4b4b-90da-0bb9b8cbc381';
 
 // Plain http:// API calls are blocked in Android release builds by default.
 // Only test profiles (development/preview in eas.json) set this flag, so a laptop
-// dev server such as http://172.20.10.2:3000 can be reached. Staging/production
+// dev server such as http://172.20.10.2:3100 can be reached. Staging/production
 // builds keep cleartext traffic disabled and must use an HTTPS API.
 const ALLOW_CLEARTEXT_HTTP = process.env.EXPO_PUBLIC_ALLOW_CLEARTEXT_HTTP === '1';
 
@@ -13,7 +13,7 @@ const config: ExpoConfig = {
   slug: 'afrolink',
   owner: 'afrolink7s-team',
   scheme: 'afrolink',
-  version: '0.2.0',
+  version: '0.3.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   icon: './assets/icon.png',
@@ -32,7 +32,7 @@ const config: ExpoConfig = {
     eas: {
       projectId: EAS_PROJECT_ID
     },
-    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000/api/v1',
+    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3100/api/v1',
     mapProvider: process.env.EXPO_PUBLIC_MAP_PROVIDER ?? 'osm_dev'
   },
   ios: {
@@ -40,7 +40,9 @@ const config: ExpoConfig = {
     bundleIdentifier: 'com.afrolink.app',
     infoPlist: {
       NSLocationWhenInUseUsageDescription:
-        'AfroLink utilise ponctuellement votre position uniquement pour calculer la distance vers les marchés, hôtels et prestataires dans le Guangdong (aucun suivi continu).'
+        'AfroLink utilise ponctuellement votre position uniquement pour calculer la distance vers les marchés, hôtels et prestataires dans le Guangdong (aucun suivi continu).',
+      NSPhotoLibraryUsageDescription:
+        'AfroLink accède à votre galerie photo uniquement lorsque vous choisissez une photo de profil ou une pièce justificative.'
     }
   },
   android: {
@@ -54,6 +56,20 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'AfroLink utilise ponctuellement votre position pour calculer la distance vers les marchés, hôtels et partenaires du Guangdong.'
+      }
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'AfroLink accède à vos photos uniquement lorsque vous sélectionnez votre photo de profil.'
+      }
+    ],
     [
       'expo-notifications',
       {

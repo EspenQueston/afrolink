@@ -156,7 +156,7 @@ export default function MobileSavedTripsScreen() {
             >
               <Ionicons name="map-outline" size={24} color={tc.emerald} />
               <Text style={[styles.favTitle, { color: tc.ink }]}>
-                {isEn ? 'Plan your Guangzhou–Foshan Sourcing Trip' : 'Planifiez votre Sourcing Trip Guangzhou–Foshan'}
+                {isEn ? 'Plan your Guangdong Sourcing Trip' : 'Planifiez votre Sourcing Trip Guangdong'}
               </Text>
               <Text style={[styles.body, { color: tc.textMuted }]}>
                 {isEn

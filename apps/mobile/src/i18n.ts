@@ -5,7 +5,7 @@ const fr = {
   home: {
     search: 'Marché, transitaire, hôtel…',
     searchCta: 'Chercher',
-    popular: ['Canaan', 'Fret Dakar', 'Meubles Lecong', 'Interprète FR'],
+    popular: ['Canaan', 'Huaqiangbei', 'Meubles Lecong', 'Fret Dakar'],
     quick: { verified: 'Vérifiés', open: 'Ouverts', quote: 'Devis 24 h', map: 'Carte' },
     more: 'Tout voir',
     forYou: 'Pour vous',
@@ -17,14 +17,14 @@ const fr = {
     freight: 'Fret',
     sourcing: 'Sourcing',
     interpreters: 'Interprètes',
-    hotels: 'Hôtels & Appartements',
+    hotels: 'Hôtels & App.',
     offices: 'Bureaux',
     restaurants: 'Restaurants',
     business_services: 'Services',
     guides: 'Guides',
     trips: 'Voyages'
   },
-  guides: { title: 'Guides pratiques', subtitle: 'Guangzhou & Foshan', all: 'Tout', read: 'Lire', empty: 'Aucun guide pour le moment.' },
+  guides: { title: 'Guides pratiques', subtitle: 'Province du Guangdong · 6 villes', all: 'Guangdong', read: 'Lire', empty: 'Aucun guide pour le moment.' },
   me: {
     guest: 'Bienvenue',
     guestHint: 'Connectez-vous pour vos devis et favoris',
@@ -50,7 +50,7 @@ const en: AppDictionary = {
   home: {
     search: 'Market, freight forwarder, hotel…',
     searchCta: 'Search',
-    popular: ['Canaan', 'Freight Dakar', 'Lecong furniture', 'French interpreter'],
+    popular: ['Canaan', 'Huaqiangbei', 'Lecong furniture', 'Freight Dakar'],
     quick: { verified: 'Verified', open: 'Open now', quote: 'Quote 24 h', map: 'Map' },
     more: 'See all',
     forYou: 'For you',
@@ -62,14 +62,14 @@ const en: AppDictionary = {
     freight: 'Freight',
     sourcing: 'Sourcing',
     interpreters: 'Interpreters',
-    hotels: 'Hotels & Apartments',
+    hotels: 'Hotels & Apts',
     offices: 'Offices',
     restaurants: 'Restaurants',
     business_services: 'Services',
     guides: 'Guides',
     trips: 'Trips'
   },
-  guides: { title: 'Practical guides', subtitle: 'Guangzhou & Foshan', all: 'All', read: 'Read', empty: 'No guides yet.' },
+  guides: { title: 'Practical guides', subtitle: 'Guangdong Province · 6 cities', all: 'Guangdong', read: 'Read', empty: 'No guides yet.' },
   me: {
     guest: 'Welcome',
     guestHint: 'Sign in for your quotes and favourites',
