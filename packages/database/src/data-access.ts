@@ -42,6 +42,7 @@ export const POSTGRES_PORTED_METHODS = [
   'account.updatePhone',
   'account.updateProfile',
   'account.deleteAccountAndAnonymize',
+  'account.exportMyData',
   'account.listConsents',
   'account.recordConsent',
   'account.listFavorites',
@@ -99,6 +100,7 @@ export const POSTGRES_PORTED_METHODS = [
   'audit.listStaffRoles',
   'audit.adminManageRole',
   'analytics.recordEvent',
+  'maintenance.runScheduledJobs',
   'idempotency.executeIdempotent'
 ] as const;
 
@@ -199,6 +201,7 @@ function createPostgresDataAccess(ctx: RepositoryContext): DataAccess {
   Object.assign(out.partners as Record<string, unknown>, wfRepos.partners);
   Object.assign(out.trust as Record<string, unknown>, wfRepos.trust);
   Object.assign(out.content as Record<string, unknown>, wfRepos.contentAdmin);
+  Object.assign(out.maintenance as Record<string, unknown>, wfRepos.maintenance);
 
   return out as unknown as DataAccess;
 }

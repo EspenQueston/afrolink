@@ -1043,6 +1043,109 @@ export function createRepositories(ctx: RepositoryContext) {
       return { deleted: true, deletedAt: nowIso };
     },
 
+    exportMyData() {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const profile = ensureProfileRecord(actor);
+      const exportedAt = new Date().toISOString();
+
+      const consents = store.userConsents.get(actor.userId) ?? [];
+      const favorites = Array.from(store.favorites.values())
+        .filter((f) => f.userId === actor.userId)
+        .map((f) => ({
+          listingId: f.listingId,
+          collectionName: f.collectionName,
+          createdAt: f.createdAt
+        }));
+      const trips = Array.from(store.trips.values())
+        .filter((t) => t.userId === actor.userId)
+        .map((t) => ({
+          id: t.id,
+          title: t.title,
+          startDate: t.startDate,
+          endDate: t.endDate,
+          isPublicReadonly: t.isPublicReadonly,
+          items: t.items.map((it) => ({
+            listingId: it.listingId,
+            sortOrder: it.sortOrder,
+            privateNote: it.privateNote
+          }))
+        }));
+      const myRequests = Array.from(store.serviceRequests.values())
+        .filter((r) => r.requesterId === actor.userId)
+        .map((r) => ({
+          id: r.id,
+          referenceCode: r.referenceCode,
+          requestType: r.requestType,
+          city: r.city,
+          targetDateStart: r.targetDateStart,
+          preferredChannel: r.preferredChannel,
+          summaryNeed: r.summaryNeed,
+          status: r.status,
+          createdAt: r.createdAt
+        }));
+      const reviews = Array.from(store.reviews.values())
+        .filter((rv) => rv.authorUserId === actor.userId)
+        .map((rv) => ({
+          id: rv.id,
+          listingId: rv.listingId,
+          overallRating: rv.overallRating,
+          criteriaRatings: rv.criteriaRatings,
+          comment: rv.comment,
+          status: rv.status,
+          createdAt: rv.createdAt
+        }));
+      const notifications = store.notifications
+        .filter((n) => n.recipientUserId === actor.userId)
+        .map((n) => ({
+          id: n.id,
+          notificationType: n.notificationType,
+          readAt: n.readAt,
+          createdAt: n.createdAt
+        }));
+
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: 'user',
+        action: 'account.data_exported',
+        resourceType: 'profile',
+        resourceId: actor.userId,
+        after: {
+          exportedAt,
+          counts: {
+            consents: consents.length,
+            favorites: favorites.length,
+            trips: trips.length,
+            requests: myRequests.length,
+            reviews: reviews.length
+          }
+        }
+      });
+
+      return {
+        schemaVersion: '2026.12',
+        exportedAt,
+        profile: {
+          id: profile.id,
+          email: profile.email,
+          displayName: profile.displayName,
+          preferredLocale: profile.preferredLocale,
+          countryCode: profile.countryCode,
+          phoneE164: profile.phoneE164 ?? null,
+          preferredChannel: profile.preferredChannel,
+          notificationPreferences: profile.notificationPreferences,
+          hasAvatar: Boolean(profile.avatarUrl),
+          createdAt: profile.createdAt,
+          updatedAt: profile.updatedAt
+        },
+        consents,
+        favorites,
+        trips,
+        requests: myRequests,
+        reviews,
+        notifications
+      };
+    },
+
     listConsents() {
       const actor = ensureActiveActor(store, ctx.actor);
       return store.userConsents.get(actor.userId) ?? [];
@@ -3313,6 +3416,97 @@ export function createRepositories(ctx: RepositoryContext) {
     }
   };
 
+  const maintenance = {
+    runScheduledJobs(nowIso?: string) {
+      const nowMs = nowIso ? Date.parse(nowIso) : Date.now();
+      const effectiveIso = Number.isFinite(nowMs)
+        ? new Date(nowMs).toISOString()
+        : new Date().toISOString();
+      const effectiveMs = Date.parse(effectiveIso);
+
+      let expiredAssignments = 0;
+      let expiredRequests = 0;
+      let expiredVerifications = 0;
+      const touchedRequestIds = new Set<string>();
+
+      // 1. Expire unanswered partner lead assignments past their TTL
+      for (const assignment of store.requestAssignments.values()) {
+        if (assignment.status !== 'offered') continue;
+        const expMs = Date.parse(assignment.expiresAt);
+        if (Number.isFinite(expMs) && expMs <= effectiveMs) {
+          assignment.status = 'expired';
+          assignment.updatedAt = effectiveIso;
+          expiredAssignments += 1;
+          touchedRequestIds.add(assignment.requestId);
+        }
+      }
+
+      // Transition matched requests whose offers all expired (none accepted)
+      for (const reqId of touchedRequestIds) {
+        const req = store.serviceRequests.get(reqId);
+        if (!req || req.status !== 'matched') continue;
+        const allForReq = Array.from(store.requestAssignments.values()).filter(
+          (a) => a.requestId === reqId
+        );
+        const hasOpenOrAccepted = allForReq.some((a) =>
+          ['offered', 'accepted', 'contacted', 'quoted', 'won'].includes(a.status)
+        );
+        if (!hasOpenOrAccepted && allForReq.length > 0) {
+          const prevStatus = req.status;
+          req.status = 'expired';
+          req.updatedAt = effectiveIso;
+          expiredRequests += 1;
+          store.requestEvents.push({
+            id: crypto.randomUUID(),
+            requestId: req.id,
+            actorId: ctx.actor?.userId ?? null,
+            fromStatus: prevStatus,
+            toStatus: 'expired',
+            note: 'Automated expiration after all partner lead offers timed out',
+            createdAt: effectiveIso
+          });
+          enqueueNotification(req.requesterId, 'request_expired', {
+            requestId: req.id,
+            referenceCode: req.referenceCode
+          });
+        }
+      }
+
+      // 2. Expire overdue KYB verifications on published listings
+      for (const listing of store.listings.values()) {
+        if (
+          !listing.verificationExpiresAt ||
+          !['identity_checked', 'location_checked', 'performance_observed'].includes(
+            listing.trustStatus
+          )
+        ) {
+          continue;
+        }
+        const expMs = Date.parse(listing.verificationExpiresAt);
+        if (Number.isFinite(expMs) && expMs <= effectiveMs) {
+          listing.trustStatus = 'expired';
+          expiredVerifications += 1;
+        }
+      }
+
+      recordAuditEntry({
+        actorId: ctx.actor?.userId ?? null,
+        actorRole: ctx.actor ? 'admin' : 'system_cron',
+        action: 'maintenance.scheduled_jobs_ran',
+        resourceType: 'system',
+        resourceId: effectiveIso,
+        after: { expiredAssignments, expiredRequests, expiredVerifications }
+      });
+
+      return {
+        ranAt: effectiveIso,
+        expiredAssignments,
+        expiredRequests,
+        expiredVerifications
+      };
+    }
+  };
+
   const auth = {
     requireStaffPermission(permission: string) {
       return requireStaff(store, ctx.actor, permission);
@@ -3330,6 +3524,7 @@ export function createRepositories(ctx: RepositoryContext) {
     notifications,
     audit,
     analytics,
+    maintenance,
     idempotency
   };
 }

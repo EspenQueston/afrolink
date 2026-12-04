@@ -49,7 +49,12 @@ export default async function AccountPage({
           preferredLocale: profile.preferredLocale,
           preferredChannel: profile.preferredChannel,
           countryCode: profile.countryCode,
-          avatarUrl: profile.avatarUrl ?? null
+          avatarUrl: profile.avatarUrl ?? null,
+          notificationPreferences: {
+            transactional: Boolean(profile.notificationPreferences?.transactional ?? true),
+            request_updates: Boolean(profile.notificationPreferences?.request_updates ?? true),
+            sponsored_campaigns: Boolean(profile.notificationPreferences?.sponsored_campaigns ?? false)
+          }
         }}
       />
 

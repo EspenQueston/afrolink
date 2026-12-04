@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ThemePreference } from '@afrolink/config';
 import { formatCountryName, getSortedCountries } from '@afrolink/config/countries';
@@ -93,6 +94,30 @@ export default function MeScreen() {
         c.dialCode.includes(q)
     );
   }, [countries, countrySearch]);
+
+  const pickAvatarFromGallery = async () => {
+    setProfileMsg(null);
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      setProfileMsg(
+        isEn
+          ? 'Photo library permission is required to pick an avatar.'
+          : 'Autorisez l’accès à la galerie pour choisir une photo.'
+      );
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.45,
+      base64: true
+    });
+    if (result.canceled || !result.assets?.[0]?.base64) return;
+    const asset = result.assets[0];
+    const mime = asset.mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+    setDraftAvatar(`data:${mime};base64,${asset.base64}`);
+  };
 
   const saveProfileEdits = async () => {
     if (!email) return;
@@ -182,7 +207,7 @@ export default function MeScreen() {
     { key: 'security', icon: 'shield-checkmark-outline', onPress: () => router.push('/account/security') },
     { key: 'language', icon: 'language-outline', onPress: () => setLocale(locale === 'fr' ? 'en' : 'fr') },
     { key: 'partner', icon: 'storefront-outline', onPress: () => router.push('/partner/dashboard') },
-    { key: 'legal', icon: 'lock-closed-outline', onPress: () => void Linking.openURL(`${WEB_BASE_URL}/${locale}/legal/privacy`) }
+    { key: 'legal', icon: 'lock-closed-outline', onPress: () => router.push('/settings/privacy') }
   ];
 
   const themeOptions: Array<{ id: ThemePreference; label: string; icon: IconName }> = [
@@ -318,37 +343,19 @@ export default function MeScreen() {
           <View style={[styles.card, { backgroundColor: themeColors.white }]}>
             <View style={styles.cardHead}>
               <Text style={[styles.cardTitle, { color: themeColors.ink }]}>
-                {isEn ? 'Push alerts' : 'Alertes push'}
+                {isEn ? 'Notifications & Alerts' : 'Notifications & Alertes'}
               </Text>
-              <Pressable
-                onPress={() => {
-                  void registerForPushNotificationsAsync().then((res) => {
-                    setPushStatus(
-                      res.status === 'registered'
-                        ? isEn
-                          ? 'Device registered'
-                          : 'Appareil enregistré'
-                        : res.status === 'denied'
-                          ? isEn
-                            ? 'Permission denied'
-                            : 'Permission refusée'
-                          : isEn
-                            ? 'Available on physical device'
-                            : 'Disponible sur appareil physique'
-                    );
-                  });
-                }}
-              >
+              <Pressable onPress={() => router.push('/settings/notifications')}>
                 <Text style={[styles.cardLink, { color: themeColors.emerald, fontWeight: '800' }]}>
-                  {isEn ? 'Sync device' : 'Synchroniser'}
+                  {isEn ? 'Manage →' : 'Gérer →'}
                 </Text>
               </Pressable>
             </View>
             <Text style={[styles.statLabel, { color: themeColors.textMuted }]}>
               {pushStatus ??
                 (isEn
-                  ? 'Receive instant updates on B2B quotes and partner responses.'
-                  : 'Recevez vos alertes devis B2B et réponses partenaires en temps réel.')}
+                  ? 'Manage quote alerts, security notices, and device push sync.'
+                  : 'Gérez vos alertes devis, sécurité et synchronisation push.')}
             </Text>
           </View>
         ) : null}
@@ -443,24 +450,34 @@ export default function MeScreen() {
             />
 
             <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
-              {isEn ? 'Profile picture URL (HTTPS)' : 'Photo de profil (URL HTTPS)'}
+              {isEn ? 'Profile picture' : 'Photo de profil'}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={[styles.avatar, { width: 44, height: 44, borderRadius: 22 }]}>
+              <View style={[styles.avatar, { width: 48, height: 48, borderRadius: 24 }]}>
                 {draftAvatar.trim() ? (
-                  <Image source={{ uri: draftAvatar.trim() }} style={{ width: 44, height: 44, borderRadius: 22 }} />
+                  <Image source={{ uri: draftAvatar.trim() }} style={{ width: 48, height: 48, borderRadius: 24 }} />
                 ) : (
                   <Text style={[styles.avatarText, { fontSize: 16 }]}>{initials}</Text>
                 )}
               </View>
-              <TextInput
-                value={draftAvatar}
-                onChangeText={setDraftAvatar}
-                placeholder="https://..."
-                placeholderTextColor={themeColors.placeholder}
-                autoCapitalize="none"
-                style={[styles.modalInput, { flex: 1, backgroundColor: themeColors.sand, borderColor: themeColors.line, color: themeColors.ink }]}
-              />
+              <Pressable
+                onPress={() => void pickAvatarFromGallery()}
+                style={[styles.channelChip, { backgroundColor: colors.emerald, borderColor: colors.emerald }]}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
+                  {isEn ? 'Pick from gallery' : 'Choisir une photo'}
+                </Text>
+              </Pressable>
+              {draftAvatar.trim() ? (
+                <Pressable
+                  onPress={() => setDraftAvatar('')}
+                  style={[styles.channelChip, { borderColor: themeColors.line }]}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: themeColors.textSecondary }}>
+                    {isEn ? 'Remove' : 'Retirer'}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
 
             <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>

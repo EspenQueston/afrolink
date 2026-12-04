@@ -1947,5 +1947,71 @@ export function buildPostgresWorkflowRepositories(
     }
   };
 
-  return { catalogAdmin, requests, partners, trust, contentAdmin };
+  const maintenance = {
+    async runScheduledJobs(nowIso?: string) {
+      const effectiveIso = nowIso && Number.isFinite(Date.parse(nowIso))
+        ? new Date(Date.parse(nowIso)).toISOString()
+        : new Date().toISOString();
+      const actor = ctx.actor ?? {
+        userId: '00000000-0000-4000-8000-000000000000',
+        aal: 'aal2' as const,
+        isBlocked: false,
+        staffRoles: ['admin' as const],
+        orgMemberships: []
+      };
+      return withRlsSession(actor, async (tx) => {
+        const expAssignments = await tx<Array<{ id: string; request_id: string }>>`
+          update public.request_assignments
+          set status = 'expired'::public.assignment_status, updated_at = ${effectiveIso}::timestamptz
+          where status = 'offered'::public.assignment_status
+            and expires_at <= ${effectiveIso}::timestamptz
+          returning id, request_id
+        `;
+
+        let expiredRequests = 0;
+        const reqIds = Array.from(new Set(expAssignments.map((r) => r.request_id)));
+        for (const reqId of reqIds) {
+          const openRows = await tx<Array<{ cnt: string }>>`
+            select count(*)::text as cnt
+            from public.request_assignments
+            where request_id = ${reqId}::uuid
+              and status in ('offered', 'accepted', 'contacted', 'quoted', 'won')
+          `;
+          if (Number(openRows[0]?.cnt ?? 0) === 0) {
+            const updatedReq = await tx<Array<{ id: string; requester_id: string; reference_code: string }>>`
+              update public.service_requests
+              set status = 'expired'::public.request_status, updated_at = ${effectiveIso}::timestamptz
+              where id = ${reqId}::uuid and status = 'matched'::public.request_status
+              returning id, requester_id, reference_code
+            `;
+            if (updatedReq[0]) {
+              expiredRequests += 1;
+              await tx`
+                insert into public.request_events (request_id, actor_id, from_status, to_status, note)
+                values (${reqId}::uuid, null, 'matched'::public.request_status, 'expired'::public.request_status, 'Automated offer expiration')
+              `;
+            }
+          }
+        }
+
+        const expVerifs = await tx<Array<{ id: string }>>`
+          update public.listings
+          set trust_level = 'expired'::public.trust_level, updated_at = ${effectiveIso}::timestamptz
+          where verification_expires_at is not null
+            and verification_expires_at <= ${effectiveIso}::timestamptz
+            and trust_level in ('identity_checked', 'location_checked', 'performance_observed')
+          returning id
+        `;
+
+        return {
+          ranAt: effectiveIso,
+          expiredAssignments: expAssignments.length,
+          expiredRequests,
+          expiredVerifications: expVerifs.length
+        };
+      });
+    }
+  };
+
+  return { catalogAdmin, requests, partners, trust, contentAdmin, maintenance };
 }

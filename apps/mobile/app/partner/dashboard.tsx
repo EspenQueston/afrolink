@@ -165,7 +165,7 @@ export default function MobilePartnerDashboardScreen() {
                 : 'Revendiquez votre fiche à Guangzhou ou Foshan pour obtenir vos badges vérifiés et recevoir des leads B2B qualifiés.'}
             </Text>
             <Pressable
-              onPress={() => void Linking.openURL(`${WEB_BASE_URL}/${locale}/partner`)}
+              onPress={() => router.push('/partner/onboarding')}
               style={[styles.primaryBtn, { backgroundColor: colors.emerald }]}
             >
               <Text style={styles.primaryText}>
@@ -207,8 +207,9 @@ export default function MobilePartnerDashboardScreen() {
               </View>
             ) : (
               assignments.map((a) => (
-                <View
+                <Pressable
                   key={a.id}
+                  onPress={() => router.push(`/partner/requests/${a.id}`)}
                   style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}
                 >
                   <View style={styles.rowBetween}>
@@ -229,7 +230,7 @@ export default function MobilePartnerDashboardScreen() {
                       Contact: {a.requesterContact}
                     </Text>
                   ) : null}
-                  {a.status === 'proposed' ? (
+                  {a.status === 'proposed' || a.status === 'offered' ? (
                     <View style={styles.btnRow}>
                       <Pressable
                         onPress={() => void actOnAssignment(a.id, 'accept')}
@@ -249,7 +250,7 @@ export default function MobilePartnerDashboardScreen() {
                       </Pressable>
                     </View>
                   ) : null}
-                </View>
+                </Pressable>
               ))
             )}
           </>

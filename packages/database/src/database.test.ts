@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getPilotListingBySlug, queryPilotCatalog } from './catalog-repository';
+import { resetMemoryStore } from './memory-store';
+import { createRepositories } from './repositories';
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 
@@ -179,5 +181,67 @@ describe('@afrolink/database & SQL RLS invariants', () => {
     const detailEn = getPilotListingBySlug('sahel-pearl-logistics-baiyun', 'en');
     expect(detailEn?.title).toContain('West & Central Africa');
     expect(detailEn?.coordinatesGcj02).not.toBeNull();
+  });
+
+  it('exports scoped personal data (PIPL) and executes automated lead & KYB expiration jobs', () => {
+    const store = resetMemoryStore();
+    const userActor = {
+      userId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      email: 'buyer@afrolink.test',
+      aal: 'aal1' as const,
+      isBlocked: false,
+      staffRoles: [] as const,
+      orgMemberships: []
+    };
+    const repos = createRepositories({ mode: 'memory', actor: userActor, store });
+    repos.account.updateProfile({
+      displayName: 'Aminata Diallo',
+      countryCode: 'SN',
+      notificationPreferences: { transactional: true, request_updates: true, sponsored_campaigns: false }
+    });
+    repos.account.upsertFavorite({
+      listingId: '33333333-3333-4333-8333-333333333302',
+      collectionName: 'guangzhou-trip'
+    });
+
+    const exported = repos.account.exportMyData();
+    expect(exported.profile.displayName).toBe('Aminata Diallo');
+    expect(exported.profile.countryCode).toBe('SN');
+    expect(exported.favorites).toHaveLength(1);
+    expect(exported.schemaVersion).toBe('2026.12');
+
+    // Seed an overdue partner assignment and overdue KYB verification
+    const req = repos.requests.createDraft({
+      requestType: 'accommodation',
+      city: 'guangzhou',
+      targetDateStart: '2026-12-20',
+      preferredLanguage: 'fr',
+      preferredChannel: 'whatsapp',
+      urgencyDays: 5,
+      summaryNeed: 'Business stay near Xiaobei metro for Canton Fair sourcing trip.',
+      details: { guestsCount: 1, nightsCount: 4, preferredDistrict: 'Yuexiu' }
+    });
+    const storedReq = store.serviceRequests.get(req.id)!;
+    storedReq.status = 'matched';
+    store.requestAssignments.set('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', {
+      id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      requestId: req.id,
+      organizationId: '11111111-1111-4111-8111-111111111101',
+      creditCost: 2,
+      status: 'offered',
+      expiresAt: '2026-01-01T00:00:00.000Z',
+      acceptedAt: null,
+      createdAt: '2025-12-30T00:00:00.000Z',
+      updatedAt: '2025-12-30T00:00:00.000Z'
+    });
+    const listing = store.listings.get('33333333-3333-4333-8333-333333333302')!;
+    listing.verificationExpiresAt = '2026-01-01T00:00:00.000Z';
+
+    const summary = repos.maintenance.runScheduledJobs('2026-12-04T12:00:00.000Z');
+    expect(summary.expiredAssignments).toBe(1);
+    expect(summary.expiredRequests).toBe(1);
+    expect(summary.expiredVerifications).toBeGreaterThanOrEqual(1);
+    expect(store.serviceRequests.get(req.id)?.status).toBe('expired');
+    expect(listing.trustStatus).toBe('expired');
   });
 });

@@ -69,6 +69,11 @@ export function AccountInteractivePanel({
     preferredChannel: string;
     countryCode: string | null;
     avatarUrl: string | null;
+    notificationPreferences?: {
+      transactional?: boolean;
+      request_updates?: boolean;
+      sponsored_campaigns?: boolean;
+    };
   };
 }) {
   const router = useRouter();
@@ -88,7 +93,13 @@ export function AccountInteractivePanel({
   const [preferredLocale, setPreferredLocale] = useState(initialProfile.preferredLocale);
   const [countryCode, setCountryCode] = useState(initialProfile.countryCode ?? '');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(initialProfile.avatarUrl);
+  const [notifPrefs, setNotifPrefs] = useState({
+    transactional: initialProfile.notificationPreferences?.transactional ?? true,
+    request_updates: initialProfile.notificationPreferences?.request_updates ?? true,
+    sponsored_campaigns: initialProfile.notificationPreferences?.sponsored_campaigns ?? false
+  });
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -160,7 +171,8 @@ export function AccountInteractivePanel({
           preferredChannel,
           preferredLocale,
           countryCode: countryCode ? countryCode.toUpperCase().slice(0, 2) : null,
-          avatarUrl
+          avatarUrl,
+          notificationPreferences: notifPrefs
         })
       });
       if (res.ok) {
@@ -174,17 +186,46 @@ export function AccountInteractivePanel({
     }
   };
 
-  const handleSignOut = async () => {
+  const handleSignOut = async (everywhere = false) => {
     setBusy(true);
     try {
       await fetch('/api/v1/auth/session', {
         method: 'DELETE',
-        headers: { 'Idempotency-Key': idem('signout') }
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idem(everywhere ? 'signout-all' : 'signout')
+        },
+        body: JSON.stringify({ everywhere })
       });
       router.push(`/${locale}`);
       router.refresh();
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleExportData = async () => {
+    setExporting(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const res = await fetch('/api/v1/me/export', { cache: 'no-store' });
+      if (!res.ok) {
+        setErrorMsg(isEn ? 'Could not export your data.' : 'Impossible d’exporter vos données.');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `afrolink-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setStatusMsg(isEn ? 'Personal data exported (JSON) ✓' : 'Données personnelles exportées (JSON) ✓');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -382,6 +423,37 @@ export function AccountInteractivePanel({
           </div>
         </div>
 
+        {/* Notification Preferences (§5.1) */}
+        <div className="space-y-2.5 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/60 p-3.5 dark:border-[#223D32] dark:bg-[#091812]">
+          <p className="text-xs font-extrabold text-[#0B1F17] dark:text-white">
+            {isEn ? 'Notifications' : 'Préférences de notifications'}
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {(
+              [
+                ['transactional', isEn ? 'Account & Security' : 'Compte & Sécurité'],
+                ['request_updates', isEn ? 'Quote updates' : 'Suivi des devis'],
+                ['sponsored_campaigns', isEn ? 'Partner offers' : 'Offres partenaires']
+              ] as const
+            ).map(([key, label]) => (
+              <label
+                key={key}
+                className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#E2E7DC] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#F3F6F1]"
+              >
+                <input
+                  type="checkbox"
+                  checked={notifPrefs[key]}
+                  onChange={(e) =>
+                    setNotifPrefs((prev) => ({ ...prev, [key]: e.target.checked }))
+                  }
+                  className="h-4 w-4 accent-[#064E3B]"
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
         <div className="flex flex-wrap gap-2 pt-1">
           <button
             type="submit"
@@ -399,45 +471,77 @@ export function AccountInteractivePanel({
           <button
             type="button"
             disabled={busy}
-            onClick={() => void handleSignOut()}
+            onClick={() => void handleSignOut(false)}
             className="rounded-xl border border-[#E2E7DC] bg-white px-4 py-2.5 text-xs font-bold text-[#0B1F17] hover:bg-[#F3F5EE] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F3F6F1]"
           >
             {isEn ? 'Sign out' : 'Se déconnecter'}
           </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleSignOut(true)}
+            className="rounded-xl border border-[#E2E7DC] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#5F6E66] hover:border-[#0B1F17] hover:text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]"
+          >
+            {isEn ? 'Sign out all devices' : 'Déconnecter tous les appareils'}
+          </button>
         </div>
       </form>
 
-      <div className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 text-xs dark:border-[#223D32] dark:bg-[#091812]">
-        <p className="font-bold text-[#0B1F17] dark:text-white">
-          {isEn ? 'Account deletion' : 'Suppression du compte'}
-        </p>
-        {!confirmDelete ? (
+      {/* PIPL / GDPR Data Export & Account Deletion */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 text-xs dark:border-[#223D32] dark:bg-[#091812]">
+          <p className="font-bold text-[#0B1F17] dark:text-white">
+            {isEn ? 'Personal data export (PIPL)' : 'Export de mes données (PIPL)'}
+          </p>
           <button
             type="button"
-            onClick={() => setConfirmDelete(true)}
-            className="mt-2.5 rounded-lg border border-[#E2E7DC] bg-white px-3 py-1.5 font-semibold text-[#0B1F17] hover:border-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#F3F6F1]"
+            disabled={exporting}
+            onClick={() => void handleExportData()}
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-[#064E3B] bg-white px-3 py-1.5 font-bold text-[#064E3B] hover:bg-[#ECFDF5] disabled:opacity-50 dark:border-[#10B981] dark:bg-[#0D2119] dark:text-[#34D399]"
           >
-            {isEn ? 'Delete my account' : 'Supprimer mon compte'}
+            <Icon name="download" className="h-3.5 w-3.5" />
+            <span>
+              {exporting
+                ? '…'
+                : isEn
+                  ? 'Download JSON export'
+                  : 'Télécharger l’export JSON'}
+            </span>
           </button>
-        ) : (
-          <div className="mt-2.5 flex gap-2">
+        </div>
+
+        <div className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 text-xs dark:border-[#223D32] dark:bg-[#091812]">
+          <p className="font-bold text-[#0B1F17] dark:text-white">
+            {isEn ? 'Account deletion' : 'Suppression du compte'}
+          </p>
+          {!confirmDelete ? (
             <button
               type="button"
-              disabled={busy}
-              onClick={() => void handleDeleteAccount()}
-              className="rounded-lg bg-[#0B1F17] px-3.5 py-1.5 font-bold text-[#F59E0B]"
+              onClick={() => setConfirmDelete(true)}
+              className="mt-2.5 rounded-lg border border-[#E2E7DC] bg-white px-3 py-1.5 font-semibold text-[#0B1F17] hover:border-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#F3F6F1]"
             >
-              {isEn ? 'Confirm' : 'Confirmer'}
+              {isEn ? 'Delete my account' : 'Supprimer mon compte'}
             </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(false)}
-              className="rounded-lg border border-[#E2E7DC] bg-white px-3 py-1.5 font-semibold text-slate-700"
-            >
-              {isEn ? 'Cancel' : 'Annuler'}
-            </button>
-          </div>
-        )}
+          ) : (
+            <div className="mt-2.5 flex gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleDeleteAccount()}
+                className="rounded-lg bg-[#0B1F17] px-3.5 py-1.5 font-bold text-[#F59E0B]"
+              >
+                {isEn ? 'Confirm' : 'Confirmer'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="rounded-lg border border-[#E2E7DC] bg-white px-3 py-1.5 font-semibold text-slate-700"
+              >
+                {isEn ? 'Cancel' : 'Annuler'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

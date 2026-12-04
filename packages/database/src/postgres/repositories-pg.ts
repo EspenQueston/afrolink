@@ -318,6 +318,160 @@ export function buildPostgresRepositories(
       return { deleted: true, deletedAt: nowIso };
     },
 
+    async exportMyData() {
+      const actor = requireActor(ctx.actor);
+      return withRlsSession(actor, async (tx) => {
+        const profile = await fetchOrCreateProfile(tx, actor);
+        const exportedAt = new Date().toISOString();
+
+        const [consents, favorites, trips, myRequests, reviews, notifications] = await Promise.all([
+          tx<
+            Array<{
+              id: string;
+              consent_type: string;
+              policy_version: string;
+              granted_at: Date;
+              revoked_at: Date | null;
+            }>
+          >`
+            select id, consent_type, policy_version, granted_at, revoked_at
+            from public.user_consents
+            where user_id = ${actor.userId}::uuid
+            order by granted_at desc
+          `,
+          tx<Array<{ listing_id: string; collection_name: string; created_at: Date }>>`
+            select listing_id, collection_name, created_at
+            from public.favorites
+            where user_id = ${actor.userId}::uuid
+            order by created_at desc
+          `,
+          tx<
+            Array<{
+              id: string;
+              title: string;
+              start_date: Date | string | null;
+              end_date: Date | string | null;
+              is_public_readonly: boolean;
+            }>
+          >`
+            select id, title, start_date, end_date, is_public_readonly
+            from public.trips
+            where user_id = ${actor.userId}::uuid
+            order by created_at desc
+          `,
+          tx<
+            Array<{
+              id: string;
+              reference_code: string;
+              request_type: string;
+              city_code: string;
+              target_date_start: Date | string;
+              preferred_channel: string;
+              summary_need: string;
+              status: string;
+              created_at: Date;
+            }>
+          >`
+            select id, reference_code, request_type::text as request_type, city_code,
+                   target_date_start, preferred_channel::text as preferred_channel,
+                   summary_need, status::text as status, created_at
+            from public.service_requests
+            where requester_id = ${actor.userId}::uuid
+            order by created_at desc
+          `,
+          tx<
+            Array<{
+              id: string;
+              listing_id: string;
+              overall_rating: number | null;
+              criteria_ratings: Record<string, number> | null;
+              comment: string;
+              status: string;
+              created_at: Date;
+            }>
+          >`
+            select id, listing_id, overall_rating, criteria_ratings, comment, status::text as status, created_at
+            from public.reviews
+            where author_id = ${actor.userId}::uuid
+            order by created_at desc
+          `,
+          tx<Array<{ id: string; notification_type: string; read_at: Date | null; created_at: Date }>>`
+            select id, notification_type, read_at, created_at
+            from public.notifications
+            where recipient_user_id = ${actor.userId}::uuid
+            order by created_at desc
+            limit 100
+          `
+        ]);
+
+        return {
+          schemaVersion: '2026.12',
+          exportedAt,
+          profile: {
+            id: profile.id,
+            email: profile.email,
+            displayName: profile.displayName,
+            preferredLocale: profile.preferredLocale,
+            countryCode: profile.countryCode,
+            phoneE164: profile.phoneE164 ?? null,
+            preferredChannel: profile.preferredChannel,
+            notificationPreferences: profile.notificationPreferences,
+            hasAvatar: Boolean(profile.avatarUrl),
+            createdAt: profile.createdAt,
+            updatedAt: profile.updatedAt
+          },
+          consents: consents.map((c) => ({
+            id: c.id,
+            userId: actor.userId,
+            consentType: c.consent_type,
+            policyVersion: c.policy_version,
+            granted: !c.revoked_at,
+            grantedAt: iso(c.granted_at) ?? exportedAt,
+            revokedAt: iso(c.revoked_at)
+          })),
+          favorites: favorites.map((f) => ({
+            listingId: f.listing_id,
+            collectionName: f.collection_name,
+            createdAt: iso(f.created_at) ?? exportedAt
+          })),
+          trips: trips.map((t) => ({
+            id: t.id,
+            title: t.title,
+            startDate: t.start_date ? String(t.start_date).slice(0, 10) : null,
+            endDate: t.end_date ? String(t.end_date).slice(0, 10) : null,
+            isPublicReadonly: t.is_public_readonly,
+            items: []
+          })),
+          requests: myRequests.map((r) => ({
+            id: r.id,
+            referenceCode: r.reference_code,
+            requestType: r.request_type,
+            city: r.city_code,
+            targetDateStart: String(r.target_date_start).slice(0, 10),
+            preferredChannel: r.preferred_channel,
+            summaryNeed: r.summary_need,
+            status: r.status,
+            createdAt: iso(r.created_at) ?? exportedAt
+          })),
+          reviews: reviews.map((rv) => ({
+            id: rv.id,
+            listingId: rv.listing_id,
+            overallRating: rv.overall_rating,
+            criteriaRatings: rv.criteria_ratings ?? undefined,
+            comment: rv.comment,
+            status: rv.status,
+            createdAt: iso(rv.created_at) ?? exportedAt
+          })),
+          notifications: notifications.map((n) => ({
+            id: n.id,
+            notificationType: n.notification_type,
+            readAt: iso(n.read_at),
+            createdAt: iso(n.created_at) ?? exportedAt
+          }))
+        };
+      });
+    },
+
     async listConsents() {
       const actor = requireActor(ctx.actor);
       return withRlsSession(actor, async (tx) => {
