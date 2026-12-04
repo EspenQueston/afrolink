@@ -335,7 +335,7 @@ export function registerFiltersSortDetailSuite(
       it('T2.1 rejects invalid enum values for city, category, languages, trustLevels, and sortBy', async () => {
         const client = createClient();
         const invalidUrls = [
-          '/api/v1/catalog/listings?city=shenzhen',
+          '/api/v1/catalog/listings?city=beijing',
           '/api/v1/catalog/listings?category=crypto',
           '/api/v1/catalog/listings?languages=xx',
           '/api/v1/catalog/listings?trustLevels=gold_vip',

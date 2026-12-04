@@ -15,6 +15,11 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import {
+  formatCityLabel,
+  GUANGDONG_CITIES,
+  type GuangdongCityKey
+} from '@afrolink/config/guangdong';
 import { getListingMedia } from '@afrolink/config/media';
 import { EXTERNAL_MAP_APPS, type PreferredMapApp } from '@afrolink/domain';
 import { getDictionary } from '@afrolink/i18n';
@@ -35,9 +40,11 @@ import {
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
-type CityFilter = '' | 'guangzhou' | 'foshan';
+type CityFilter = '' | GuangdongCityKey;
 type CategoryFilter = '' | InitialCategoryKey;
 type LanguageFilter = '' | 'fr' | 'en' | 'zh-CN' | 'pt';
+
+const VALID_CITY_CODES = new Set<string>(GUANGDONG_CITIES.map((c) => c.code));
 
 const CATEGORY_KEYS: InitialCategoryKey[] = [
   'markets',
@@ -120,7 +127,7 @@ export default function MobileExploreScreen() {
   const params = useLocalSearchParams<{ q?: string; city?: string; category?: string; verified?: string }>();
   const [query, setQuery] = useState(params.q ?? '');
   const [city, setCity] = useState<CityFilter>(
-    params.city === 'guangzhou' || params.city === 'foshan' ? params.city : ''
+    params.city && VALID_CITY_CODES.has(params.city) ? (params.city as CityFilter) : ''
   );
   const [category, setCategory] = useState<CategoryFilter>(
     CATEGORY_KEYS.includes(params.category as InitialCategoryKey) ? (params.category as CategoryFilter) : ''
@@ -138,7 +145,7 @@ export default function MobileExploreScreen() {
   useEffect(() => {
     if (params.q !== undefined) setQuery(params.q);
     if (params.city !== undefined) {
-      setCity(params.city === 'guangzhou' || params.city === 'foshan' ? params.city : '');
+      setCity(VALID_CITY_CODES.has(params.city) ? (params.city as CityFilter) : '');
     }
     if (params.category !== undefined) {
       setCategory(
@@ -153,8 +160,9 @@ export default function MobileExploreScreen() {
   const [items, setItems] = useState<ListingPublicSummary[]>(snapshot);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Clean 1-col cards on compact phones so clickable addresses & badges never squish, 2–3 cols on wider screens.
-  const columns = width >= 1024 ? 3 : width >= 620 ? 2 : 1;
+  // Exact 2-column responsive layout on mobile app (phone & tablet)
+  const columns = 2;
+  void width;
 
   const loadListings = useCallback(async () => {
     setRefreshing(true);
@@ -271,25 +279,35 @@ export default function MobileExploreScreen() {
           </Pressable>
         </View>
 
-        {/* City Segmented Switcher */}
-        <View style={styles.citySegment}>
-          {(['', 'guangzhou', 'foshan'] as const).map((c) => {
-            const active = city === c;
+        {/* Guangdong 6-City Horizontal Pill Bar */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+          <Pressable
+            onPress={() => setCity('')}
+            style={[styles.cityPill, city === '' && styles.citySegItemActive]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: city === '' }}
+          >
+            <Text style={[styles.citySegText, city === '' && styles.citySegTextActive]}>
+              Guangdong (6)
+            </Text>
+          </Pressable>
+          {GUANGDONG_CITIES.map((c) => {
+            const active = city === c.code;
             return (
               <Pressable
-                key={c || 'all'}
-                onPress={() => setCity(c)}
-                style={[styles.citySegItem, active && styles.citySegItemActive]}
+                key={c.code}
+                onPress={() => setCity(active ? '' : c.code)}
+                style={[styles.cityPill, active && styles.citySegItemActive]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
               >
                 <Text style={[styles.citySegText, active && styles.citySegTextActive]}>
-                  {c === '' ? 'GZ · FS' : c === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
+                  {c.name}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         {/* Horizontal Category Strip */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
@@ -428,7 +446,7 @@ export default function MobileExploreScreen() {
                 </Pressable>
 
                 <Text style={[styles.cardLangs, { color: tc.textMuted }]}>
-                  {item.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'} · {item.spokenLanguages.join(' · ').toUpperCase()}
+                  {formatCityLabel(item.cityCode)} · {item.spokenLanguages.join(' · ').toUpperCase()}
                 </Text>
               </View>
             </Pressable>
@@ -627,6 +645,12 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 9,
     alignItems: 'center'
+  },
+  cityPill: {
+    backgroundColor: 'rgba(0,0,0,0.22)',
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 999
   },
   citySegItemActive: { backgroundColor: '#F59E0B' },
   citySegText: { color: '#D1FAE5', fontSize: 12, fontWeight: '800' },

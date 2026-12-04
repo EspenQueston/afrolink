@@ -206,7 +206,7 @@ export function SeoDirectoryHub({
             </Link>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
             {listings.map((item) => (
               <ListingSummaryCard
                 key={item.id}

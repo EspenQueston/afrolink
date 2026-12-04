@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { GUANGDONG_CITIES, type GuangdongCityKey } from '@afrolink/config/guangdong';
 import { getDictionary } from '@afrolink/i18n';
 import type { RequestType } from '@afrolink/schemas';
 import { mobileApiRequest } from '../../src/services/api';
@@ -31,8 +32,10 @@ export default function MobileNewRequestScreen() {
   const [requestType, setRequestType] = useState<RequestType>(
     VERTICALS.includes(params.type as RequestType) ? (params.type as RequestType) : 'freight'
   );
-  const [city, setCity] = useState<'guangzhou' | 'foshan'>(
-    params.city === 'foshan' ? 'foshan' : 'guangzhou'
+  const [city, setCity] = useState<GuangdongCityKey>(
+    GUANGDONG_CITIES.some((c) => c.code === params.city)
+      ? (params.city as GuangdongCityKey)
+      : 'guangzhou'
   );
   const [summaryNeed, setSummaryNeed] = useState('');
   const [contactValue, setContactValue] = useState('+221771234567');
@@ -204,14 +207,14 @@ export default function MobileNewRequestScreen() {
               })}
             </View>
 
-            <Text style={[styles.label, { color: tc.textSecondary }]}>{isEn ? '2. City' : '2. Ville'}</Text>
+            <Text style={[styles.label, { color: tc.textSecondary }]}>{isEn ? '2. City (Guangdong)' : '2. Ville (Guangdong)'}</Text>
             <View style={styles.wrapRow}>
-              {(['guangzhou', 'foshan'] as const).map((c) => {
-                const active = city === c;
+              {GUANGDONG_CITIES.map((c) => {
+                const active = city === c.code;
                 return (
                   <Pressable
-                    key={c}
-                    onPress={() => setCity(c)}
+                    key={c.code}
+                    onPress={() => setCity(c.code)}
                     style={[
                       styles.pill,
                       { borderColor: active ? colors.emerald : tc.line },
@@ -219,7 +222,7 @@ export default function MobileNewRequestScreen() {
                     ]}
                   >
                     <Text style={[styles.pillText, { color: active ? '#FFFFFF' : tc.textSecondary }]}>
-                      {c.toUpperCase()}
+                      {c.name}
                     </Text>
                   </Pressable>
                 );

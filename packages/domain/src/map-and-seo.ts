@@ -107,6 +107,15 @@ export function buildExternalMapLinks(params: {
   };
 }
 
+const CITY_DISPLAY_NAME: Record<string, string> = {
+  guangzhou: 'Guangzhou',
+  foshan: 'Foshan',
+  shenzhen: 'Shenzhen',
+  dongguan: 'Dongguan',
+  zhongshan: 'Zhongshan',
+  zhaoqing: 'Zhaoqing'
+};
+
 /**
  * Génère le balisage Schema.org `LocalBusiness` conforme aux recommandations SEO (Section 5.2).
  */
@@ -132,7 +141,7 @@ export function buildLocalBusinessJsonLd(
     address: {
       '@type': 'PostalAddress',
       streetAddress: `${listing.addressTranslated} (${listing.addressZh})`,
-      addressLocality: listing.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan',
+      addressLocality: CITY_DISPLAY_NAME[listing.cityCode] ?? listing.cityCode,
       addressRegion: 'Guangdong',
       addressCountry: 'CN'
     },

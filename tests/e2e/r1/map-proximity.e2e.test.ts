@@ -101,7 +101,7 @@ export function registerMapProximitySuite(
           expect(item.coordinatesWgs84.lat).toBeGreaterThan(22);
           expect(item.coordinatesWgs84.lat).toBeLessThan(24);
           expect(item.coordinatesWgs84.lng).toBeGreaterThan(112);
-          expect(item.coordinatesWgs84.lng).toBeLessThan(114);
+          expect(item.coordinatesWgs84.lng).toBeLessThan(115);
 
           expect(item.coordinatesGcj02).not.toBeNull();
           if (item.coordinatesGcj02) {

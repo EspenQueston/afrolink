@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { GUANGDONG_CITIES } from '@afrolink/config/guangdong';
 import {
   buildExternalMapLinks,
   EXTERNAL_MAP_APPS,
@@ -82,6 +83,7 @@ export function ExploreInteractiveHub({
   initialItems,
   initialReformulations,
   initialTotal,
+  initialNextCursor = null,
   initialQuery = '',
   initialCity = '',
   initialCategory = '',
@@ -92,6 +94,7 @@ export function ExploreInteractiveHub({
   initialClusters?: ClusterMapNode[];
   initialReformulations: ReadonlyArray<{ label: string; query: string }>;
   initialTotal: number;
+  initialNextCursor?: string | null;
   initialQuery?: string;
   initialCity?: string;
   initialCategory?: string;
@@ -116,6 +119,8 @@ export function ExploreInteractiveHub({
   const [pickerListing, setPickerListing] = useState<ListingPublicSummary | null>(null);
 
   const [items, setItems] = useState<ListingItem[]>(initialItems);
+  const [nextCursor, setNextCursor] = useState<string | null>(initialNextCursor);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [reformulations, setReformulations] = useState(initialReformulations);
   const [totalCount, setTotalCount] = useState(initialTotal);
   const [loading, setLoading] = useState(false);
@@ -186,10 +191,12 @@ export function ExploreInteractiveHub({
         if (!res.ok) return;
         const data = (await res.json()) as {
           items: ListingItem[];
+          nextCursor?: string | null;
           reformulations?: Array<{ label: string; query: string }>;
           totalCount?: number;
         };
         setItems(data.items ?? []);
+        setNextCursor(data.nextCursor ?? null);
         setReformulations(data.reformulations ?? []);
         setTotalCount(data.totalCount ?? data.items?.length ?? 0);
       } finally {
@@ -198,6 +205,40 @@ export function ExploreInteractiveHub({
     },
     [query, city, category, language, verifiedOnly, openNow, sortBy, nearPoint, locale]
   );
+
+  const handleLoadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const params = new URLSearchParams();
+      params.set('locale', locale);
+      params.set('cursor', nextCursor);
+      if (query.trim()) params.set('q', query.trim());
+      if (city) params.set('city', city);
+      if (category) params.set('category', category);
+      if (language) params.set('languages', language);
+      if (verifiedOnly) params.set('trustLevels', 'identity_checked,location_checked,performance_observed');
+      if (openNow) params.set('openNow', 'true');
+      if (nearPoint) {
+        params.set('lat', String(nearPoint.lat));
+        params.set('lng', String(nearPoint.lng));
+        params.set('radiusMeters', '15000');
+        params.set('sortBy', 'proximity');
+      } else {
+        params.set('sortBy', sortBy);
+      }
+      const res = await fetch(`/api/v1/catalog/listings?${params.toString()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: ListingItem[]; nextCursor?: string | null };
+      setItems((prev) => {
+        const seen = new Set(prev.map((x) => x.id));
+        return [...prev, ...(data.items ?? []).filter((x) => !seen.has(x.id))];
+      });
+      setNextCursor(data.nextCursor ?? null);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     if (!didMount.current) {
@@ -435,27 +476,38 @@ export function ExploreInteractiveHub({
             </button>
           </form>
 
-          {/* City Segmented Switcher + Filters Toggle (clean 1-line row on phone AND desktop) */}
+          {/* Guangdong 6-City Switcher + Filters Toggle */}
           <div className="flex items-center justify-between gap-2 md:justify-end">
             <div
               role="group"
-              aria-label={isEn ? 'City corridor' : 'Ville'}
-              className="inline-flex rounded-xl bg-[#F3F5EE] p-1 ring-1 ring-[#E2E7DC] dark:bg-[#091812] dark:ring-[#223D32]"
+              aria-label={isEn ? 'Guangdong cities' : 'Villes du Guangdong'}
+              className="no-scrollbar inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl bg-[#F3F5EE] p-1 ring-1 ring-[#E2E7DC] dark:bg-[#091812] dark:ring-[#223D32]"
             >
-              {(['', 'guangzhou', 'foshan'] as const).map((c) => {
-                const active = city === c;
+              <button
+                type="button"
+                onClick={() => setCity('')}
+                className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                  city === ''
+                    ? 'bg-[#064E3B] text-white shadow-sm'
+                    : 'text-[#4B5B53] hover:text-[#0B1F17] dark:text-[#C2D1C9] dark:hover:text-white'
+                }`}
+              >
+                Guangdong
+              </button>
+              {GUANGDONG_CITIES.map((c) => {
+                const active = city === c.code;
                 return (
                   <button
-                    key={c || 'all'}
+                    key={c.code}
                     type="button"
-                    onClick={() => setCity(c)}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                    onClick={() => setCity(c.code)}
+                    className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
                       active
                         ? 'bg-[#064E3B] text-white shadow-sm'
-                        : 'text-slate-600 hover:text-[#0B1F17] dark:text-slate-300 dark:hover:text-white'
+                        : 'text-[#4B5B53] hover:text-[#0B1F17] dark:text-[#C2D1C9] dark:hover:text-white'
                     }`}
                   >
-                    {c === '' ? 'GZ · FS' : c === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
+                    {c.name}
                   </button>
                 );
               })}
@@ -736,37 +788,65 @@ export function ExploreInteractiveHub({
         </div>
       </section>
 
-      {/* Responsive Directory Grid (1-col crisp mobile-first, 2-col tablet, 3-col desktop) */}
+      {/* Responsive Directory Grid: 2 columns on mobile & tablet, 4 columns on desktop */}
       {items.length > 0 ? (
-        <section
-          aria-label={isEn ? 'Verified directory' : 'Catalogue vérifié'}
-          className={`grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 ${
-            loading ? 'opacity-60 transition-opacity' : ''
-          }`}
-        >
-          {items.map((listing) => {
-            const links = buildExternalMapLinks({
-              name: listing.officialName,
-              addressZh: listing.addressZh,
-              wgs84: listing.coordinatesWgs84,
-              gcj02: listing.coordinatesGcj02
-            });
-            return (
-              <ListingSummaryCard
-                key={listing.id}
-                listing={listing}
-                locale={locale}
-                href={`/${locale}/places/${listing.slug}`}
-                isOpenNow={listing.isOpenNow}
-                isSaved={savedIds.has(listing.id)}
-                onToggleSave={handleToggleSave}
-                mapHref={getPreferredMapUrl(links, activeMapApp)}
-                mapAppLabel={activeMapMeta.shortLabel}
-                onAddressClick={handleAddressClick}
-              />
-            );
-          })}
-        </section>
+        <div className="space-y-5">
+          <section
+            aria-label={isEn ? 'Verified directory' : 'Catalogue vérifié'}
+            className={`grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4 ${
+              loading ? 'opacity-60 transition-opacity' : ''
+            }`}
+          >
+            {items.map((listing, idx) => {
+              const links = buildExternalMapLinks({
+                name: listing.officialName,
+                addressZh: listing.addressZh,
+                wgs84: listing.coordinatesWgs84,
+                gcj02: listing.coordinatesGcj02
+              });
+              return (
+                <div
+                  key={listing.id}
+                  style={{ animationDelay: `${Math.min(idx % 8, 7) * 35}ms` }}
+                  className="afl-animate-in"
+                >
+                  <ListingSummaryCard
+                    listing={listing}
+                    locale={locale}
+                    href={`/${locale}/places/${listing.slug}`}
+                    isOpenNow={listing.isOpenNow}
+                    isSaved={savedIds.has(listing.id)}
+                    onToggleSave={handleToggleSave}
+                    mapHref={getPreferredMapUrl(links, activeMapApp)}
+                    mapAppLabel={activeMapMeta.shortLabel}
+                    onAddressClick={handleAddressClick}
+                  />
+                </div>
+              );
+            })}
+          </section>
+
+          {nextCursor ? (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void handleLoadMore()}
+                className="inline-flex items-center gap-2 rounded-full border border-[#064E3B] bg-white px-6 py-2.5 text-xs font-extrabold text-[#064E3B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#064E3B] hover:text-white active:scale-95 disabled:opacity-50 dark:border-[#10B981] dark:bg-[#0D2119] dark:text-[#34D399]"
+              >
+                <span>
+                  {loadingMore
+                    ? isEn
+                      ? 'Loading…'
+                      : 'Chargement…'
+                    : isEn
+                      ? `Load more (${items.length}/${totalCount})`
+                      : `Afficher plus (${items.length}/${totalCount})`}
+                </span>
+              </button>
+            </div>
+          ) : null}
+        </div>
       ) : (
         <EmptySearchState
           locale={locale}

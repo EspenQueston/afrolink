@@ -3,8 +3,17 @@ import { z } from 'zod';
 export const appLocaleSchema = z.enum(['fr', 'en', 'pt', 'zh-CN']);
 export type AppLocale = z.infer<typeof appLocaleSchema>;
 
-export const pilotCityCodeSchema = z.enum(['guangzhou', 'foshan']);
+export const pilotCityCodeSchema = z.enum([
+  'guangzhou',
+  'foshan',
+  'shenzhen',
+  'dongguan',
+  'zhongshan',
+  'zhaoqing'
+]);
 export type PilotCityCode = z.infer<typeof pilotCityCodeSchema>;
+export const guangdongCityCodeSchema = pilotCityCodeSchema;
+export type GuangdongCityCode = PilotCityCode;
 
 export const contactChannelSchema = z.enum(['whatsapp', 'wechat', 'phone', 'email']);
 export type ContactChannel = z.infer<typeof contactChannelSchema>;

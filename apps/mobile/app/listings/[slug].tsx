@@ -3,6 +3,7 @@ import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { formatCityLabel } from '@afrolink/config/guangdong';
 import { getListingMedia } from '@afrolink/config/media';
 import { buildExternalMapLinks } from '@afrolink/domain';
 import { getDictionary } from '@afrolink/i18n';
@@ -154,7 +155,7 @@ export default function MobileListingDetailScreen() {
           </View>
           <Text style={[styles.title, { color: tc.ink }]}>{listing.title}</Text>
           <Text style={[styles.meta, { color: tc.textMuted }]}>
-            {listing.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'} · {listing.districtName}
+            {formatCityLabel(listing.cityCode)} · {listing.districtName}
             {listing.nearestMetroOrLandmark ? ` · ${listing.nearestMetroOrLandmark}` : ''}
           </Text>
           {listing.lastCheckedAt ? (

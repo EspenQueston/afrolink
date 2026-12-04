@@ -50,6 +50,7 @@ export default async function ExploreCorridorPage({
       initialClusters={searchResult.clusters}
       initialReformulations={searchResult.reformulations}
       initialTotal={searchResult.totalCount}
+      initialNextCursor={searchResult.nextCursor}
       initialQuery={typeof rawQuery.q === 'string' ? rawQuery.q : ''}
       initialCity={typeof rawQuery.city === 'string' ? rawQuery.city : ''}
       initialCategory={typeof rawQuery.category === 'string' ? rawQuery.category : ''}

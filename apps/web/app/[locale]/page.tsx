@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { CORRIDOR_MEDIA, getListingMedia } from '@afrolink/config/media';
+import { formatCityLabel, GUANGDONG_CITIES } from '@afrolink/config/guangdong';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import type { InitialCategoryKey, TrustLevel } from '@afrolink/schemas';
@@ -59,7 +60,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const isEn = locale === 'en';
 
   const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
-  const featured = (await repos.catalog.searchListings({ limit: 6, sortBy: 'recently_checked' }, locale)).items;
+  const featured = (await repos.catalog.searchListings({ limit: 8, sortBy: 'recently_checked' }, locale)).items;
 
   const installUrl = `${webBaseUrl()}${downloadPath(locale)}`;
   const qrSvg = await QRCode.toString(installUrl, {
@@ -93,13 +94,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold tracking-wide text-[#F59E0B] backdrop-blur-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
-              <span>Guangzhou · Foshan</span>
+              <span>Guangdong · 6 {isEn ? 'cities' : 'villes'} · 159+ {isEn ? 'markets' : 'marchés'}</span>
             </div>
 
             <h1 className="max-w-xl text-3xl font-black leading-[1.1] tracking-tight text-white sm:text-5xl">
               {isEn
-                ? 'Verified China trade directory, built for Africa.'
-                : 'L’annuaire vérifié de Guangzhou & Foshan.'}
+                ? 'Verified Guangdong trade directory, built for Africa.'
+                : 'L’annuaire vérifié de toute la province du Guangdong.'}
             </h1>
 
             {/* Live Interactive Search directly in Hero */}
@@ -130,9 +131,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 defaultValue=""
                 className="rounded-xl bg-white/95 px-3 py-2.5 text-xs font-bold text-[#0B1F17] focus:outline-none dark:bg-[#0D2119] dark:text-white"
               >
-                <option value="">GZ · FS</option>
-                <option value="guangzhou">Guangzhou</option>
-                <option value="foshan">Foshan</option>
+                <option value="">Guangdong (6)</option>
+                {GUANGDONG_CITIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
               </select>
               <button
                 type="submit"
@@ -188,7 +192,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       />
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1F17]/85 via-transparent to-transparent" />
                       <span className="absolute bottom-2 left-2.5 text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
-                        {item.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
+                        {formatCityLabel(item.cityCode)}
                       </span>
                     </div>
                     <div className="space-y-1.5 p-3">
@@ -227,22 +231,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {/* 2. 8 Visual Verticals Strip (Zero Subtitle Bloat) */}
       <section className="bg-white dark:bg-[#07140F]">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-2xl">
               {isEn ? 'Explore by category' : 'Explorer par métier'}
             </h2>
-            <div className="flex items-center gap-3 text-xs font-bold text-[#064E3B] dark:text-[#34D399]">
-              <Link href={`/${locale}/guangzhou`} className="hover:underline">
-                Guangzhou
-              </Link>
-              <span className="text-[#E2E7DC] dark:text-[#223D32]">·</span>
-              <Link href={`/${locale}/foshan`} className="hover:underline">
-                Foshan
-              </Link>
+            <div className="no-scrollbar flex items-center gap-2.5 overflow-x-auto text-xs font-bold text-[#064E3B] dark:text-[#34D399]">
+              {GUANGDONG_CITIES.map((c) => (
+                <Link key={c.code} href={`${appHomePath(locale)}?city=${c.code}`} className="shrink-0 hover:underline">
+                  {c.name}
+                </Link>
+              ))}
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {CATEGORY_KEYS.map((key) => {
               const media = getListingMedia(key);
               return (
@@ -291,7 +293,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </Link>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
             {featured.map((item) => (
               <ListingSummaryCard
                 key={item.id}
@@ -351,7 +353,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <section className="bg-[#F3F5EE] px-4 py-10 dark:bg-[#07140F] sm:px-6 sm:py-12">
         <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl bg-[#064E3B] px-6 py-10 text-center text-white shadow-xl sm:px-10 sm:py-12">
           <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-            {isEn ? 'Ready for Guangzhou & Foshan?' : 'Prêt pour Guangzhou & Foshan ?'}
+            {isEn ? 'Ready to source across Guangdong?' : 'Prêt pour le Guangdong ?'}
           </h2>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link

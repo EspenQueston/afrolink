@@ -3,8 +3,13 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, PUBLIC_LOCALES, resolvePublicLocale } from '@afrolink/i18n';
-import { SeoDirectoryHub } from '@/components/seo-directory-hub';
-import { isSeoCategoryKey, SEO_CATEGORY_CONFIGS, SEO_CATEGORY_KEYS } from '@/lib/seo-directory';
+import { CategoryExperienceHub } from '@/components/category-experience-hub';
+import {
+  buildDirectoryJsonLd,
+  isSeoCategoryKey,
+  SEO_CATEGORY_CONFIGS,
+  SEO_CATEGORY_KEYS
+} from '@/lib/seo-directory';
 
 export function generateStaticParams() {
   return PUBLIC_LOCALES.flatMap((locale) =>
@@ -54,28 +59,33 @@ export default async function CategoryLandingPage({
   const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3100';
 
   const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
-  const [listingsRes, guidesRes] = await Promise.all([
-    repos.catalog.searchListings({ category: slug, limit: 30, sortBy: 'recently_checked' }, locale),
-    repos.content.listPublishedGuides(locale)
-  ]);
+  const listingsRes = await repos.catalog.searchListings(
+    { category: slug, limit: 50, sortBy: 'recently_checked' },
+    locale
+  );
+
+  const jsonLd = buildDirectoryJsonLd({
+    baseUrl,
+    locale,
+    pageUrl: `${baseUrl}/${locale}/categories/${slug}`,
+    pageName: config.title[locale],
+    pageDescription: config.description[locale],
+    breadcrumbName: dict.categories[slug],
+    listings: listingsRes.items
+  });
 
   return (
-    <SeoDirectoryHub
-      locale={locale}
-      baseUrl={baseUrl}
-      canonicalPath={`/${locale}/categories/${slug}`}
-      eyebrow={config.eyebrow[locale]}
-      title={config.title[locale]}
-      description={config.description[locale]}
-      breadcrumbName={dict.categories[slug]}
-      listings={listingsRes.items}
-      guides={guidesRes.items}
-      activeCategory={slug}
-      highlights={[
-        locale === 'en' ? 'Guangzhou · Foshan Corridor' : 'Corridor Guangzhou · Foshan',
-        locale === 'en' ? 'KYB & field checks' : 'Contrôles KYB & terrain'
-      ]}
-      appFilterQuery={`?category=${slug}`}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <CategoryExperienceHub
+        locale={locale}
+        categoryKey={slug}
+        title={config.title[locale]}
+        initialListings={listingsRes.items}
+      />
+    </>
   );
 }

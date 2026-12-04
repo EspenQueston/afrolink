@@ -106,6 +106,7 @@ export function SiteHeader({
         };
 
   const navItems = [
+    { href: home, label: labels.home, active: isHome },
     { href: webAppHref, label: labels.explore, active: isWebApp },
     { href: `/${locale}/guides`, label: labels.guides, active: Boolean(pathname?.startsWith(`/${locale}/guides`)) },
     { href: `/${locale}/request`, label: labels.quotes, active: Boolean(pathname?.startsWith(`/${locale}/request`)) },
@@ -345,15 +346,6 @@ export function SiteHeader({
               <ThemeSwitcher locale={locale} variant="labeled" />
             </div>
             <nav aria-label={labels.menu} className="grid grid-cols-2 gap-2">
-              <Link
-                href={home}
-                onClick={() => setMenuOpen(false)}
-                className={`rounded-xl border px-3 py-2.5 text-sm font-semibold ${
-                  isHome ? 'border-[#064E3B] bg-[#ECFDF5] text-[#064E3B]' : 'border-[#E2E7DC] text-[#0B1F17]'
-                }`}
-              >
-                {labels.home}
-              </Link>
               {navItems.map((item) => (
                 <Link
                   key={item.href}

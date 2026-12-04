@@ -401,7 +401,7 @@ export function registerSearchAutocompleteSuite(
 
         const badCityRes = await client.webRequest(
           'GET',
-          '/api/v1/catalog/autocomplete?q=Sahel&city=shenzhen&locale=fr'
+          '/api/v1/catalog/autocomplete?q=Sahel&city=beijing&locale=fr'
         );
         expect([400, 422]).toContain(badCityRes.status);
         expectApiError(badCityRes, badCityRes.status, [

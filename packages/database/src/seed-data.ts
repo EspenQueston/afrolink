@@ -1,3 +1,8 @@
+import {
+  GUANGDONG_MARKET_CATEGORIES,
+  GUANGDONG_MARKETS,
+  type MarketSubCategoryKey
+} from '@afrolink/config/guangdong';
 import type { SupportedLocale } from '@afrolink/i18n';
 import type {
   ContactChannel,
@@ -699,7 +704,76 @@ export function createInitialSeedListings(): StoredListing[] {
     }
   ];
 
-  return list.map((entry) => ({
+  const subCatMap = Object.fromEntries(
+    GUANGDONG_MARKET_CATEGORIES.map((c) => [c.key, c])
+  ) as Record<MarketSubCategoryKey, (typeof GUANGDONG_MARKET_CATEGORIES)[number]>;
+
+  const guangdongMarketListings: StoredListing[] = GUANGDONG_MARKETS.map((m) => {
+    const sub = subCatMap[m.subCategory];
+    const isCoreHigh = m.sourceList === 'Core' && m.socialVisibility === 'High';
+    const popularity = m.socialVisibility === 'High' ? 68 : m.socialVisibility === 'Medium' ? 52 : 38;
+    const marketHours = [1, 2, 3, 4, 5, 6, 0].map((dayOfWeek) => ({
+      dayOfWeek,
+      opensAt: '09:00',
+      closesAt: '18:30',
+      isClosed: false
+    }));
+
+    return {
+      id: m.id,
+      organizationId: null,
+      primaryCategoryId: '22222222-2222-4222-8222-222222222201',
+      categoryKey: 'markets',
+      slug: m.slug,
+      officialName: `${m.nameZh} (${m.nameEn})`,
+      commonName: m.nameEn,
+      status: 'published',
+      trustStatus: isCoreHigh ? 'location_checked' : 'unclaimed',
+      cityCode: m.cityCode,
+      districtId: '11111111-1111-4111-8111-111111111101',
+      districtSlug: m.districtSlug,
+      districtName: m.district,
+      addressZh: m.addressZh,
+      nearestMetroOrLandmark: `${m.district} · ${sub?.shortFr ?? m.subCategoryLabel}`,
+      coordinatesWgs84: m.coordinatesWgs84,
+      coordinatesGcj02: wgs84ToGcj02(m.coordinatesWgs84),
+      spokenLanguages: ['zh-CN', 'en'],
+      priceBand: m.socialVisibility === 'High' ? 2 : 1,
+      lastCheckedAt: isCoreHigh ? '2026-10-15T09:00:00.000Z' : null,
+      verificationExpiresAt: isCoreHigh ? '2027-10-15T00:00:00.000Z' : null,
+      isSponsoredPlacement: false,
+      popularityScore: popularity,
+      aliases: [m.nameZh, m.nameEn, m.district, m.subCategoryLabel, m.mainProducts],
+      contacts: [],
+      hours: marketHours,
+      trustSignals: [],
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: `${m.nameEn} (${m.nameZh})`,
+          summary: `${sub?.labelFr ?? m.subCategoryLabel} · ${m.mainProducts}`,
+          description: `${m.nameEn} (${m.nameZh}) — ${sub?.labelFr ?? m.subCategoryLabel} situé à ${m.district}. Produits principaux : ${m.mainProducts}. Visibilité : ${m.socialVisibility} (${m.sourceList}).`,
+          addressTranslated: m.addressEn,
+          servicesTags: [sub?.shortFr ?? m.subCategoryLabel, m.socialVisibility, m.sourceList, m.district],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: `${m.nameEn} (${m.nameZh})`,
+          summary: `${sub?.labelEn ?? m.subCategoryLabel} · ${m.mainProducts}`,
+          description: `${m.nameEn} (${m.nameZh}) — ${sub?.labelEn ?? m.subCategoryLabel} located in ${m.district}. Main products: ${m.mainProducts}. Visibility: ${m.socialVisibility} (${m.sourceList}).`,
+          addressTranslated: m.addressEn,
+          servicesTags: [sub?.shortEn ?? m.subCategoryLabel, m.socialVisibility, m.sourceList, m.district],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: '2026-10-01T09:00:00.000Z',
+      createdAt: '2026-10-01T09:00:00.000Z',
+      updatedAt: '2026-10-01T09:00:00.000Z'
+    };
+  });
+
+  return [...list, ...guangdongMarketListings].map((entry) => ({
     ...entry,
     coordinatesGcj02: wgs84ToGcj02(entry.coordinatesWgs84)
   }));

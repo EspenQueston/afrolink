@@ -69,8 +69,8 @@ export function SiteShell({
               </Link>
               <p className="text-sm leading-relaxed text-white/70">
                 {isEn
-                  ? 'Field-verified addresses and qualified B2B matching across Guangzhou & Foshan.'
-                  : 'Adresses vérifiées terrain et mise en relation B2B qualifiée à Guangzhou & Foshan.'}
+                  ? 'Field-verified addresses and qualified B2B matching across Guangdong Province.'
+                  : 'Adresses vérifiées terrain et mise en relation B2B qualifiée dans tout le Guangdong.'}
               </p>
               <p className="text-xs leading-relaxed text-white/55">
                 {isEn
@@ -159,7 +159,7 @@ export function SiteShell({
 
           {/* Hairline bottom bar */}
           <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-5 text-xs text-white/60">
-            <span>© {new Date().getFullYear()} AfroLink · Guangzhou &amp; Foshan</span>
+            <span>© {new Date().getFullYear()} AfroLink · Guangdong, China</span>
             <div className="flex items-center gap-4">
               <ThemeSwitcher locale={locale} variant="compact" tone="darkFooter" />
               <a

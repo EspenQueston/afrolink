@@ -8,6 +8,7 @@
     "./tokens": "./src/tokens.ts",
     "./env": "./src/env.ts",
     "./media": "./src/media.ts",
+    "./guangdong": "./src/guangdong-directory.ts",
     "./security": "./src/security.ts",
     "./tsconfig/base.json": "./tsconfig/base.json",
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",

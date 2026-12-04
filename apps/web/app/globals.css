@@ -71,6 +71,68 @@ html.dark .afl-footer-aurora {
   line-height: 0.82;
 }
 
+/* Signature AfroLink Motion System — crisp spring feel, accessible & GPU-accelerated */
+@keyframes aflFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.afl-animate-in {
+  animation: aflFadeUp 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.afl-card-interactive {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.afl-card-interactive:hover {
+  transform: translateY(-4px);
+  border-color: #064e3b;
+  box-shadow: 0 14px 32px -12px rgba(6, 78, 59, 0.22);
+}
+
+.afl-card-interactive:active {
+  transform: translateY(-1px) scale(0.988);
+}
+
+html.dark .afl-card-interactive:hover {
+  border-color: #10b981;
+  box-shadow: 0 16px 34px -12px rgba(0, 0, 0, 0.55);
+}
+
+.afl-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.afl-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .afl-animate-in,
+  .afl-reveal,
+  .afl-card-interactive {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 /* Automatic AfroLink Forest-Night dark-mode harmonization for pages & shared UI
    that don't override with explicit dark:* utilities. QR codes use .afl-keep-light. */
 html.dark .bg-white:not([class*="dark:bg-"]):not(.afl-keep-light) {

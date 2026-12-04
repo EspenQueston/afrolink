@@ -10,6 +10,10 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@afrolink/config/guangdong': path.resolve(__dirname, 'packages/config/src/guangdong-directory.ts'),
+      '@afrolink/config/media': path.resolve(__dirname, 'packages/config/src/media.ts'),
+      '@afrolink/config/tokens': path.resolve(__dirname, 'packages/config/src/tokens.ts'),
+      '@afrolink/config/env': path.resolve(__dirname, 'packages/config/src/env.ts'),
       '@afrolink/config': path.resolve(__dirname, 'packages/config/src'),
       '@afrolink/utils': path.resolve(__dirname, 'packages/utils/src'),
       '@afrolink/i18n': path.resolve(__dirname, 'packages/i18n/src'),

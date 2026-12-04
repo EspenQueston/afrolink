@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { formatCityLabel, GUANGDONG_CITIES, type GuangdongCityKey } from '@afrolink/config/guangdong';
 import { getGuideMedia, getListingMedia } from '@afrolink/config/media';
 import type { InitialCategoryKey, ListingPublicSummary } from '@afrolink/schemas';
 import { MobileOfflineBanner, MobileSponsoredPill, MobileTrustBadge } from '@afrolink/ui-mobile';
@@ -62,7 +63,12 @@ export default function HomeScreen() {
   const { colors: tc, isDark } = useAppTheme();
   const t = getAppDictionary(locale);
 
-  const [city, setCity] = useState<'guangzhou' | 'foshan' | ''>('');
+  const [city, setCity] = useState<'' | GuangdongCityKey>('');
+  const cycleCity = () => {
+    const order: Array<'' | GuangdongCityKey> = ['', ...GUANGDONG_CITIES.map((c) => c.code)];
+    const nextIdx = (order.indexOf(city) + 1) % order.length;
+    setCity(order[nextIdx] ?? '');
+  };
   const [query, setQuery] = useState('');
   const [listings, setListings] = useState<ListingPublicSummary[]>(PILOT_LISTINGS_SNAPSHOT[locale]);
   const [guides, setGuides] = useState<GuideItem[]>([]);
@@ -134,12 +140,12 @@ export default function HomeScreen() {
           <Text style={styles.brand}>AfroLink</Text>
         </View>
         <Pressable
-          onPress={() => setCity(city === '' ? 'guangzhou' : city === 'guangzhou' ? 'foshan' : '')}
+          onPress={cycleCity}
           style={styles.cityPill}
           accessibilityRole="button"
         >
           <Ionicons name="location" size={14} color={colors.gold} />
-          <Text style={styles.cityText}>{city === 'foshan' ? 'Foshan' : city === 'guangzhou' ? 'Guangzhou' : 'GZ · FS'}</Text>
+          <Text style={styles.cityText}>{city ? formatCityLabel(city) : 'Guangdong'}</Text>
           <Ionicons name="chevron-down" size={13} color={colors.white} />
         </Pressable>
       </View>

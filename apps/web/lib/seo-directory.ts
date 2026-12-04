@@ -83,6 +83,102 @@ export const SEO_CITY_CONFIGS: Record<PilotCityCode, SeoCityConfig> = {
     },
     districts: ['Shunde (Lecong)', 'Chancheng', 'Nanhai'],
     siblingCity: 'guangzhou'
+  },
+  shenzhen: {
+    cityCode: 'shenzhen',
+    name: 'Shenzhen',
+    zhName: '深圳',
+    eyebrow: { fr: 'GUANGDONG · SHENZHEN', en: 'GUANGDONG · SHENZHEN' },
+    title: {
+      fr: 'Électronique Huaqiangbei & joaillerie Shuibei à Shenzhen',
+      en: 'Huaqiangbei electronics & Shuibei jewellery markets in Shenzhen'
+    },
+    metaTitle: {
+      fr: 'Shenzhen : Huaqiangbei électronique & Shuibei bijouterie | AfroLink',
+      en: 'Shenzhen Huaqiangbei electronics & Shuibei jewellery directory | AfroLink'
+    },
+    description: {
+      fr: 'Marchés grossistes clés de Shenzhen (Futian Huaqiangbei, Luohu Shuibei, Longgang) : composants, smartphones, accessoires et joaillerie.',
+      en: 'Key Shenzhen wholesale hubs (Futian Huaqiangbei, Luohu Shuibei, Longgang): electronics, phones, components and fine jewellery.'
+    },
+    highlights: {
+      fr: ['Futian · Huaqiangbei SEG', 'Luohu · Shuibei Or & Bijoux', 'Longgang · Cristal & Jade'],
+      en: ['Futian · Huaqiangbei SEG', 'Luohu · Shuibei Gold & Jewellery', 'Longgang · Crystal & Jade']
+    },
+    districts: ['Futian', 'Luohu', 'Longgang'],
+    siblingCity: 'guangzhou'
+  },
+  dongguan: {
+    cityCode: 'dongguan',
+    name: 'Dongguan',
+    zhName: '东莞',
+    eyebrow: { fr: 'GUANGDONG · DONGGUAN', en: 'GUANGDONG · DONGGUAN' },
+    title: {
+      fr: 'Mode Humen, mobilier Houjie & industrie à Dongguan',
+      en: 'Humen fashion, Houjie furniture & industrial tooling in Dongguan'
+    },
+    metaTitle: {
+      fr: 'Dongguan : marchés Humen, Houjie & quincaillerie Chang’an | AfroLink',
+      en: "Dongguan Humen apparel, Houjie furniture & Chang'an tooling | AfroLink"
+    },
+    description: {
+      fr: 'Pôles grossistes et industriels de Dongguan : vêtements Humen, mobilier Houjie, moules Chang’an et plastiques Changping.',
+      en: "Dongguan wholesale and industrial hubs: Humen fashion, Houjie furniture, Chang'an moulds and Changping plastics."
+    },
+    highlights: {
+      fr: ['Humen · Mode & Prêt-à-porter', 'Houjie · Mobilier & Décor', 'Chang’an · Moules & Machines'],
+      en: ['Humen · Fashion Wholesale', 'Houjie · Furniture Expo', "Chang'an · Moulds & Machinery"]
+    },
+    districts: ['Humen', 'Houjie', "Chang'an", 'Changping', 'Zhangmutou'],
+    siblingCity: 'shenzhen'
+  },
+  zhongshan: {
+    cityCode: 'zhongshan',
+    name: 'Zhongshan',
+    zhName: '中山',
+    eyebrow: { fr: 'GUANGDONG · ZHONGSHAN', en: 'GUANGDONG · ZHONGSHAN' },
+    title: {
+      fr: 'Capitale du luminaire Guzhen, quincaillerie & tissus à Zhongshan',
+      en: 'Guzhen lighting capital, hardware & textiles in Zhongshan'
+    },
+    metaTitle: {
+      fr: 'Zhongshan : luminaires Guzhen, quincaillerie Xiaolan & textile Shaxi | AfroLink',
+      en: 'Zhongshan Guzhen lighting, Xiaolan hardware & Shaxi fabric | AfroLink'
+    },
+    description: {
+      fr: 'Marchés spécialisés de Zhongshan : lustres, LED et éclairage architectural à Guzhen, quincaillerie Xiaolan et tissus Shaxi.',
+      en: 'Specialised Zhongshan hubs: Guzhen chandeliers & LEDs, Xiaolan hardware, and Shaxi fabrics.'
+    },
+    highlights: {
+      fr: ['Guzhen · Capitale Luminaire', 'Xiaolan · Quincaillerie', 'Shaxi · Tissus & Textile'],
+      en: ['Guzhen · Lighting Capital', 'Xiaolan · Hardware', 'Shaxi · Textiles']
+    },
+    districts: ['Guzhen', 'Xiaolan', 'Shaxi'],
+    siblingCity: 'foshan'
+  },
+  zhaoqing: {
+    cityCode: 'zhaoqing',
+    name: 'Zhaoqing',
+    zhName: '肇庆',
+    eyebrow: { fr: 'GUANGDONG · ZHAOQING', en: 'GUANGDONG · ZHAOQING' },
+    title: {
+      fr: 'Marchés du jade & sculpture à Sihui (Zhaoqing)',
+      en: 'Sihui jade carving & wholesale jadeite in Zhaoqing'
+    },
+    metaTitle: {
+      fr: 'Zhaoqing Sihui : marché de gros jade et sculptures | AfroLink',
+      en: 'Zhaoqing Sihui jade wholesale directory | AfroLink'
+    },
+    description: {
+      fr: 'Accédez au pôle de sculpture et vente en gros de jadéite à Sihui, province du Guangdong.',
+      en: 'Wholesale jadeite carving and pendants hub in Sihui, Guangdong Province.'
+    },
+    highlights: {
+      fr: ['Sihui · Cité du Jade'],
+      en: ['Sihui · Jade City']
+    },
+    districts: ['Sihui'],
+    siblingCity: 'foshan'
   }
 };
 

@@ -6,9 +6,54 @@
  * so this snapshot is checked against the server seed by scripts/mobile-offline-catalog.test.ts.
  * Regenerate it from the API whenever the pilot seed changes.
  */
+import {
+  GUANGDONG_MARKET_CATEGORIES,
+  GUANGDONG_MARKETS,
+  type MarketSubCategoryKey
+} from '@afrolink/config/guangdong';
 import type { ListingPublicSummary } from '@afrolink/schemas';
+import { wgs84ToGcj02 } from '@afrolink/utils';
 
-export const PILOT_LISTINGS_SNAPSHOT: Record<'fr' | 'en', ListingPublicSummary[]> = {
+const SUB_CAT_MAP = Object.fromEntries(
+  GUANGDONG_MARKET_CATEGORIES.map((c) => [c.key, c])
+) as Record<MarketSubCategoryKey, (typeof GUANGDONG_MARKET_CATEGORIES)[number]>;
+
+function buildGuangdongOfflineMarkets(locale: 'fr' | 'en'): ListingPublicSummary[] {
+  return GUANGDONG_MARKETS.map((m) => {
+    const sub = SUB_CAT_MAP[m.subCategory];
+    const isCoreHigh = m.sourceList === 'Core' && m.socialVisibility === 'High';
+    return {
+      id: m.id,
+      slug: m.slug,
+      officialName: `${m.nameZh} (${m.nameEn})`,
+      commonName: m.nameEn,
+      categoryKey: 'markets',
+      cityCode: m.cityCode,
+      districtSlug: m.districtSlug,
+      districtName: m.district,
+      addressZh: m.addressZh,
+      addressTranslated: m.addressEn,
+      nearestMetroOrLandmark: `${m.district} · ${sub?.shortFr ?? m.subCategoryLabel}`,
+      coordinatesWgs84: m.coordinatesWgs84,
+      coordinatesGcj02: wgs84ToGcj02(m.coordinatesWgs84),
+      spokenLanguages: ['zh-CN', 'en'],
+      priceBand: m.socialVisibility === 'High' ? 2 : 1,
+      trustLevel: isCoreHigh ? 'location_checked' : 'unclaimed',
+      lastCheckedAt: isCoreHigh ? '2026-10-15T09:00:00.000Z' : null,
+      isSponsoredPlacement: false,
+      title: `${m.nameEn} (${m.nameZh})`,
+      summary: `${locale === 'fr' ? (sub?.labelFr ?? m.subCategoryLabel) : (sub?.labelEn ?? m.subCategoryLabel)} · ${m.mainProducts}`,
+      servicesTags: [
+        locale === 'fr' ? (sub?.shortFr ?? m.subCategoryLabel) : (sub?.shortEn ?? m.subCategoryLabel),
+        m.socialVisibility,
+        m.sourceList,
+        m.district
+      ]
+    };
+  });
+}
+
+const BASE_PILOT_LISTINGS: Record<'fr' | 'en', ListingPublicSummary[]> = {
   "fr": [
     {
       "id": "33333333-3333-4333-8333-333333333301",
@@ -613,4 +658,9 @@ export const PILOT_LISTINGS_SNAPSHOT: Record<'fr' | 'en', ListingPublicSummary[]
       ]
     }
   ]
+};
+
+export const PILOT_LISTINGS_SNAPSHOT: Record<'fr' | 'en', ListingPublicSummary[]> = {
+  fr: [...BASE_PILOT_LISTINGS.fr, ...buildGuangdongOfflineMarkets('fr')],
+  en: [...BASE_PILOT_LISTINGS.en, ...buildGuangdongOfflineMarkets('en')]
 };

@@ -685,6 +685,15 @@ export function MediaPreviewBanner({
   );
 }
 
+const CITY_NAMES: Record<string, string> = {
+  guangzhou: 'Guangzhou',
+  foshan: 'Foshan',
+  shenzhen: 'Shenzhen',
+  dongguan: 'Dongguan',
+  zhongshan: 'Zhongshan',
+  zhaoqing: 'Zhaoqing'
+};
+
 export function ListingSummaryCard({
   listing,
   locale = 'fr',
@@ -717,7 +726,7 @@ export function ListingSummaryCard({
     `https://uri.amap.com/marker?position=${navPoint.lng},${navPoint.lat}&name=${encodeURIComponent(`${listing.officialName} (${listing.addressZh})`)}&coordinate=gaode&callnative=1`;
 
   return (
-    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#064E3B] hover:shadow-md dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#12271F]">
+    <article className="afl-card-interactive group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#12271F]">
       <div>
         {/* Real Free HD Photography Header with Clean Dark Scrim */}
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B1F17]">
@@ -756,7 +765,7 @@ export function ListingSummaryCard({
 
           <div className="pointer-events-none absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-1">
             <span className="truncate text-[10px] font-semibold text-white">
-              {listing.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
+              {CITY_NAMES[listing.cityCode] ?? listing.cityCode}
               {listing.distanceMeters !== undefined
                 ? ` · ${(listing.distanceMeters / 1000).toFixed(1)} km`
                 : ''}
