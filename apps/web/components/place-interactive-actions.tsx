@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import type { ExternalMapLinks, PreferredMapApp } from '@afrolink/domain';
 import type { SupportedLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
+import { getStoredPreferredMapApp, setStoredPreferredMapApp } from '@/lib/map-preference';
 
 function idempKey(prefix: string): string {
   const rand =
@@ -34,13 +36,10 @@ export function PlaceInteractiveActions({
   whatsappUrl: string;
   wechatHandle?: string | null;
   trackingRef: string;
-  mapLinks: {
-    amapGaodeUrl: string;
-    appleMapsUrl: string;
-    googleMapsUrl: string;
-  };
+  mapLinks: ExternalMapLinks;
 }) {
   const [driverModalOpen, setDriverModalOpen] = useState(false);
+  const [preferredMap, setPreferredMap] = useState<PreferredMapApp | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [contactEventId, setContactEventId] = useState<string | null>(null);
@@ -53,6 +52,15 @@ export function PlaceInteractiveActions({
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setPreferredMap(getStoredPreferredMapApp());
+  }, []);
+
+  const chooseMap = (app: PreferredMapApp) => {
+    setPreferredMap(app);
+    setStoredPreferredMapApp(app);
+  };
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -286,38 +294,42 @@ export function PlaceInteractiveActions({
         </button>
       </div>
 
-      {/* External Navigation Links */}
+      {/* External Navigation Links (Amap, Baidu Maps, Apple Maps, Google Maps) */}
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        <a
-          href={mapLinks.amapGaodeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          Ouvrir dans Amap (高德地图)
-        </a>
-        <a
-          href={mapLinks.appleMapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          Apple Plans
-        </a>
-        <a
-          href={mapLinks.googleMapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          Google Maps
-        </a>
+        {(
+          [
+            { id: 'amap' as const, label: 'Amap (高德地图)', href: mapLinks.amapGaodeUrl },
+            { id: 'baidu' as const, label: 'Baidu Maps (百度地图)', href: mapLinks.baiduMapsUrl },
+            { id: 'apple' as const, label: locale === 'en' ? 'Apple Maps' : 'Apple Plans', href: mapLinks.appleMapsUrl },
+            { id: 'google' as const, label: 'Google Maps', href: mapLinks.googleMapsUrl }
+          ] as const
+        ).map((item) => {
+          const isFav = preferredMap === item.id;
+          return (
+            <a
+              key={item.id}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => chooseMap(item.id)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                isFav
+                  ? 'border-[#064E3B] bg-[#ECFDF5] text-[#064E3B] dark:border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-200'
+                  : 'border-[#E2E7DC] bg-[#F3F5EE]/70 text-slate-700 hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-slate-200'
+              }`}
+            >
+              <Icon name="pin" className="h-3 w-3 text-[#B45309] dark:text-[#F59E0B]" />
+              <span>{item.label}</span>
+              <Icon name="external" className="h-3 w-3 opacity-70" />
+            </a>
+          );
+        })}
         <input
           type="text"
           value={listName}
           onChange={(e) => setListName(e.target.value)}
-          placeholder="Liste favoris (ex: Selection Canton)"
-          className="w-40 rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-700"
+          placeholder={locale === 'en' ? 'Favorite list (e.g. Canton)' : 'Liste favoris (ex: Canton)'}
+          className="w-40 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 dark:border-[#223D32] dark:bg-[#091812] dark:text-slate-200"
         />
       </div>
 

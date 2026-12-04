@@ -125,8 +125,8 @@ export function SeoDirectoryHub({
             href={`${appHomePath(locale)}${appFilterQuery}`}
             className="inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#047857]"
           >
-            <Icon name="map" className="h-4 w-4" />
-            {isEn ? 'Open interactive map & filters' : 'Ouvrir la carte & filtres'}
+            <Icon name="sliders" className="h-4 w-4" />
+            {isEn ? 'Open directory & filters' : 'Ouvrir l’annuaire & filtres'}
           </Link>
           <Link
             href={`/${locale}/request`}

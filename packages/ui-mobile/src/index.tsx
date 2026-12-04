@@ -66,22 +66,52 @@ export function MobileOfflineBanner({
 export function MobileDriverAddressBox({
   addressZh,
   addressTranslated,
-  locale = 'fr'
+  locale = 'fr',
+  onPress,
+  mapAppLabel
 }: {
   addressZh: string;
   addressTranslated: string;
   locale?: SupportedLocale;
+  onPress?: () => void;
+  mapAppLabel?: string;
 }) {
   const dict = getDictionary(locale);
-  return (
-    <View style={styles.driverBox}>
-      <Text style={styles.driverCaption}>{dict.common.showToDriver}</Text>
+  const content = (
+    <>
+      <View style={styles.driverHeadRow}>
+        <Text style={styles.driverCaption}>{dict.common.showToDriver}</Text>
+        {onPress ? (
+          <Text style={styles.driverMapBadge}>
+            {mapAppLabel
+              ? `${locale === 'en' ? 'Open in' : 'Ouvrir dans'} ${mapAppLabel} ↗`
+              : locale === 'en'
+                ? 'Open in Maps ↗'
+                : 'Ouvrir dans Maps ↗'}
+          </Text>
+        ) : null}
+      </View>
       <Text selectable style={styles.driverZh}>
         {addressZh}
       </Text>
       <Text style={styles.driverTranslated}>{addressTranslated}</Text>
-    </View>
+    </>
   );
+
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${addressTranslated} — ${locale === 'en' ? 'Open in maps' : 'Ouvrir dans une application carte'}`}
+        style={({ pressed }) => [styles.driverBox, pressed && { opacity: 0.88 }]}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+
+  return <View style={styles.driverBox}>{content}</View>;
 }
 
 export function MobilePrimaryButton({
@@ -154,6 +184,17 @@ const styles = StyleSheet.create({
     borderColor: designTokens.colors.neutral.border,
     borderRadius: designTokens.radii.md,
     padding: 14
+  },
+  driverHeadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8
+  },
+  driverMapBadge: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: designTokens.colors.brand.primary
   },
   driverCaption: {
     fontSize: 11,

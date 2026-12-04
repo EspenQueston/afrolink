@@ -128,6 +128,8 @@ export default async function PlaceDetailPage({
           addressTranslated={listing.addressTranslated}
           nearestMetroOrLandmark={listing.nearestMetroOrLandmark}
           locale={locale}
+          mapHref={listing.externalMapLinks.amapGaodeUrl}
+          mapAppLabel="Amap"
         />
 
         <PlaceInteractiveActions

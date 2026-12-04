@@ -1,18 +1,26 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  buildExternalMapLinks,
+  EXTERNAL_MAP_APPS,
+  getPreferredMapUrl,
+  type PreferredMapApp
+} from '@afrolink/domain';
 import { getDictionary, type SupportedLocale } from '@afrolink/i18n';
 import type { ListingPublicSummary } from '@afrolink/schemas';
 import {
-  CatalogClusterMap,
   categoryToIcon,
   EmptySearchState,
   Icon,
   ListingSummaryCard,
   type ClusterMapNode
 } from '@afrolink/ui-web';
+import { MapAppPickerModal } from '@/components/map-app-picker-modal';
+import { getStoredPreferredMapApp, setStoredPreferredMapApp } from '@/lib/map-preference';
 
 type ListingItem = ListingPublicSummary & { isOpenNow?: boolean };
+type SortKey = 'relevance' | 'recently_checked' | 'proximity' | 'popular_useful';
 
 interface AutocompleteSuggestion {
   label: string;
@@ -29,6 +37,13 @@ const CATEGORY_KEYS = [
   'offices',
   'restaurants',
   'business_services'
+] as const;
+
+const LANGUAGE_OPTIONS = [
+  { code: 'fr', label: 'FR' },
+  { code: 'en', label: 'EN' },
+  { code: 'zh-CN', label: '中文' },
+  { code: 'pt', label: 'PT' }
 ] as const;
 
 const SHORT_CAT_LABELS: Record<'fr' | 'en', Record<(typeof CATEGORY_KEYS)[number], string>> = {
@@ -65,7 +80,6 @@ function makeIdempotencyKey(prefix: string): string {
 export function ExploreInteractiveHub({
   locale,
   initialItems,
-  initialClusters,
   initialReformulations,
   initialTotal,
   initialQuery = '',
@@ -74,7 +88,7 @@ export function ExploreInteractiveHub({
 }: {
   locale: SupportedLocale;
   initialItems: ListingItem[];
-  initialClusters: ClusterMapNode[];
+  initialClusters?: ClusterMapNode[];
   initialReformulations: ReadonlyArray<{ label: string; query: string }>;
   initialTotal: number;
   initialQuery?: string;
@@ -83,27 +97,42 @@ export function ExploreInteractiveHub({
   supabaseProjectRef?: string | null;
 }) {
   const dict = getDictionary(locale);
+  const isEn = locale === 'en';
+
   const [query, setQuery] = useState(initialQuery);
   const [city, setCity] = useState(initialCity);
   const [category, setCategory] = useState(initialCategory);
+  const [language, setLanguage] = useState<string>('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [openNow, setOpenNow] = useState(false);
-  const [sortBy, setSortBy] = useState<'relevance' | 'proximity' | 'recently_checked' | 'popular_useful'>('relevance');
+  const [sortBy, setSortBy] = useState<SortKey>('relevance');
   const [nearPoint, setNearPoint] = useState<{ label: string; lat: number; lng: number } | null>(null);
-  const [viewMode, setViewMode] = useState<'both' | 'grid' | 'map'>('both');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // Preferred external Maps app (persisted in localStorage)
+  const [preferredMapApp, setPreferredMapApp] = useState<PreferredMapApp | null>(null);
+  const [pickerListing, setPickerListing] = useState<ListingPublicSummary | null>(null);
 
   const [items, setItems] = useState<ListingItem[]>(initialItems);
-  const [clusters, setClusters] = useState<ClusterMapNode[]>(initialClusters);
   const [reformulations, setReformulations] = useState(initialReformulations);
   const [totalCount, setTotalCount] = useState(initialTotal);
   const [loading, setLoading] = useState(false);
-  const [activeClusterId, setActiveClusterId] = useState<string | null>(null);
 
   const [suggestions, setSuggestions] = useState<AutocompleteSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<string | null>(null);
   const didMount = useRef(false);
+
+  useEffect(() => {
+    setPreferredMapApp(getStoredPreferredMapApp());
+  }, []);
+
+  const activeMapApp: PreferredMapApp = preferredMapApp ?? 'amap';
+  const activeMapMeta = useMemo(
+    () => EXTERNAL_MAP_APPS.find((m) => m.id === activeMapApp) ?? EXTERNAL_MAP_APPS[0]!,
+    [activeMapApp]
+  );
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -115,14 +144,16 @@ export function ExploreInteractiveHub({
       q?: string;
       city?: string;
       category?: string;
+      language?: string;
       verifiedOnly?: boolean;
       openNow?: boolean;
-      sortBy?: typeof sortBy;
+      sortBy?: SortKey;
       nearPoint?: typeof nearPoint;
     }) => {
       const qVal = overrides?.q ?? query;
       const cityVal = overrides?.city ?? city;
       const catVal = overrides?.category ?? category;
+      const langVal = overrides?.language ?? language;
       const verVal = overrides?.verifiedOnly ?? verifiedOnly;
       const openVal = overrides?.openNow ?? openNow;
       const sortVal = overrides?.sortBy ?? sortBy;
@@ -133,6 +164,7 @@ export function ExploreInteractiveHub({
       if (qVal.trim()) params.set('q', qVal.trim());
       if (cityVal) params.set('city', cityVal);
       if (catVal) params.set('category', catVal);
+      if (langVal) params.set('languages', langVal);
       if (verVal) params.set('trustLevels', 'identity_checked,location_checked,performance_observed');
       if (openVal) params.set('openNow', 'true');
       if (nearVal) {
@@ -152,20 +184,17 @@ export function ExploreInteractiveHub({
         if (!res.ok) return;
         const data = (await res.json()) as {
           items: ListingItem[];
-          clusters?: ClusterMapNode[];
           reformulations?: Array<{ label: string; query: string }>;
           totalCount?: number;
         };
         setItems(data.items ?? []);
-        setClusters(data.clusters ?? []);
         setReformulations(data.reformulations ?? []);
         setTotalCount(data.totalCount ?? data.items?.length ?? 0);
-        setActiveClusterId(null);
       } finally {
         setLoading(false);
       }
     },
-    [query, city, category, verifiedOnly, openNow, sortBy, nearPoint, locale]
+    [query, city, category, language, verifiedOnly, openNow, sortBy, nearPoint, locale]
   );
 
   useEffect(() => {
@@ -175,9 +204,9 @@ export function ExploreInteractiveHub({
     }
     const timer = setTimeout(() => {
       void fetchListings();
-    }, 150);
+    }, 140);
     return () => clearTimeout(timer);
-  }, [city, category, verifiedOnly, openNow, sortBy, nearPoint, fetchListings]);
+  }, [city, category, language, verifiedOnly, openNow, sortBy, nearPoint, fetchListings]);
 
   useEffect(() => {
     if (query.trim().length < 2) {
@@ -228,7 +257,7 @@ export function ExploreInteractiveHub({
           });
 
       if (res.status === 401) {
-        showToast(locale === 'en' ? 'Sign in to save' : 'Connexion requise');
+        showToast(isEn ? 'Sign in to save' : 'Connexion requise');
         return;
       }
       if (res.ok) {
@@ -238,10 +267,10 @@ export function ExploreInteractiveHub({
           else next.add(listingId);
           return next;
         });
-        showToast(already ? (locale === 'en' ? 'Removed' : 'Retiré') : locale === 'en' ? 'Saved' : 'Enregistré');
+        showToast(already ? (isEn ? 'Removed' : 'Retiré') : isEn ? 'Saved' : 'Enregistré');
       }
     } catch {
-      showToast('Erreur réseau');
+      showToast(isEn ? 'Network error' : 'Erreur réseau');
     }
   };
 
@@ -255,7 +284,7 @@ export function ExploreInteractiveHub({
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           setNearPoint({
-            label: locale === 'en' ? 'Near me' : 'Proximité',
+            label: isEn ? 'Near me' : 'Proximité',
             lat: pos.coords.latitude,
             lng: pos.coords.longitude
           });
@@ -273,14 +302,55 @@ export function ExploreInteractiveHub({
     }
   };
 
-  const visibleItems = activeClusterId
-    ? (() => {
-        const node = clusters.find((c) => c.clusterId === activeClusterId);
-        if (!node) return items;
-        const ids = new Set(node.markers.map((m) => m.id));
-        return items.filter((item) => ids.has(item.id));
-      })()
-    : items;
+  const resetAllFilters = () => {
+    setQuery('');
+    setCity('');
+    setCategory('');
+    setLanguage('');
+    setVerifiedOnly(false);
+    setOpenNow(false);
+    setNearPoint(null);
+    setSortBy('relevance');
+    void fetchListings({
+      q: '',
+      city: '',
+      category: '',
+      language: '',
+      verifiedOnly: false,
+      openNow: false,
+      nearPoint: null,
+      sortBy: 'relevance'
+    });
+  };
+
+  const activeAdvancedCount =
+    (verifiedOnly ? 1 : 0) +
+    (openNow ? 1 : 0) +
+    (nearPoint ? 1 : 0) +
+    (language ? 1 : 0) +
+    (sortBy !== 'relevance' && !nearPoint ? 1 : 0);
+
+  const hasAnyActiveFilter = Boolean(query.trim() || city || category || activeAdvancedCount > 0);
+
+  const handleAddressClick = (
+    listing: ListingPublicSummary,
+    event: React.MouseEvent<HTMLAnchorElement>
+  ) => {
+    if (!preferredMapApp) {
+      event.preventDefault();
+      setPickerListing(listing);
+    }
+  };
+
+  const pickerLinks = useMemo(() => {
+    if (!pickerListing) return null;
+    return buildExternalMapLinks({
+      name: pickerListing.officialName,
+      addressZh: pickerListing.addressZh,
+      wgs84: pickerListing.coordinatesWgs84,
+      gcj02: pickerListing.coordinatesGcj02
+    });
+  }, [pickerListing]);
 
   return (
     <div className="space-y-4">
@@ -293,71 +363,123 @@ export function ExploreInteractiveHub({
         </div>
       ) : null}
 
-      {/* Compact App-First Search Bar (Zero Hero Text Bloat) */}
-      <section className="space-y-3">
-        <form
-          method="get"
-          action={`/${locale}/app`}
-          onSubmit={(e) => {
-            e.preventDefault();
-            setShowSuggestions(false);
-            void fetchListings({ q: query });
-          }}
-          className="relative flex items-center gap-2"
-        >
-          <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
-              <Icon name="search" className="h-4 w-4" />
-            </span>
-            <input
-              type="search"
-              name="q"
-              value={query}
-              onFocus={() => setShowSuggestions(true)}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                locale === 'fr'
-                  ? 'Marché, transitaire, hôtel, Guangzhou, Foshan…'
-                  : 'Market, freight, hotel, Guangzhou, Foshan…'
-              }
-              aria-label={dict.nav.search}
-              className="w-full rounded-xl border border-[#E2E7DC] bg-white py-2.5 pl-10 pr-3.5 text-xs text-[#0B1F17] shadow-sm placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none sm:py-3 sm:text-sm"
-            />
-
-            {showSuggestions && suggestions.length > 0 ? (
-              <ul className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#E2E7DC] bg-white shadow-lg">
-                {suggestions.map((sug, idx) => (
-                  <li key={`${sug.label}-${idx}`}>
-                    <button
-                      type="button"
-                      onMouseDown={() => {
-                        setQuery(sug.label);
-                        setShowSuggestions(false);
-                        void fetchListings({ q: sug.label });
-                      }}
-                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-[#0B1F17] hover:bg-[#F3F5EE] sm:text-sm"
-                    >
-                      <span className="font-medium">{sug.label}</span>
-                      <span className="text-[10px] font-semibold uppercase text-[#064E3B]">
-                        {sug.type ?? 'lieu'}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-
-          <button
-            type="submit"
-            className="shrink-0 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#047857] sm:px-5 sm:py-3 sm:text-sm"
+      {/* Unified Mobile-First & Desktop Filter Hub */}
+      <section
+        aria-label={isEn ? 'Search and filters' : 'Recherche et filtres'}
+        className="space-y-3 rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white p-3 shadow-sm dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#0D2119] sm:p-4"
+      >
+        {/* Row 1: Search Input + Desktop inline City & Filter triggers */}
+        <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
+          <form
+            method="get"
+            action={`/${locale}/app`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              setShowSuggestions(false);
+              void fetchListings({ q: query });
+            }}
+            className="relative flex flex-1 items-center gap-2"
           >
-            {dict.nav.search}
-          </button>
-        </form>
+            <div className="relative flex-1">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                <Icon name="search" className="h-4 w-4" />
+              </span>
+              <input
+                type="search"
+                name="q"
+                value={query}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  isEn
+                    ? 'Market, freight, hotel, Canaan, Baiyun, Lecong…'
+                    : 'Marché, fret, hôtel, Canaan, Baiyun, Lecong…'
+                }
+                aria-label={dict.nav.search}
+                className="w-full rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 py-2.5 pl-10 pr-3 text-sm text-[#0B1F17] placeholder:text-slate-400 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F3F6F1] dark:focus:border-emerald-400"
+              />
 
-        {/* Horizontal Scrollable Category Pills with Crisp SVG Icons */}
+              {showSuggestions && suggestions.length > 0 ? (
+                <ul className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#E2E7DC] bg-white shadow-lg dark:border-[#223D32] dark:bg-[#0D2119]">
+                  {suggestions.map((sug, idx) => (
+                    <li key={`${sug.label}-${idx}`}>
+                      <button
+                        type="button"
+                        onMouseDown={() => {
+                          setQuery(sug.label);
+                          setShowSuggestions(false);
+                          void fetchListings({ q: sug.label });
+                        }}
+                        className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-[#0B1F17] hover:bg-[#F3F5EE] dark:text-[#F3F6F1] dark:hover:bg-[#132C22] sm:text-sm"
+                      >
+                        <span className="font-medium">{sug.label}</span>
+                        <span className="text-[10px] font-semibold uppercase text-[#064E3B] dark:text-emerald-300">
+                          {sug.type ?? (isEn ? 'place' : 'lieu')}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+
+            <button
+              type="submit"
+              className="shrink-0 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#047857] sm:text-sm"
+            >
+              {dict.nav.search}
+            </button>
+          </form>
+
+          {/* City Segmented Switcher + Filters Toggle (clean 1-line row on phone AND desktop) */}
+          <div className="flex items-center justify-between gap-2 md:justify-end">
+            <div
+              role="group"
+              aria-label={isEn ? 'City corridor' : 'Ville'}
+              className="inline-flex rounded-xl bg-[#F3F5EE] p-1 ring-1 ring-[#E2E7DC] dark:bg-[#091812] dark:ring-[#223D32]"
+            >
+              {(['', 'guangzhou', 'foshan'] as const).map((c) => {
+                const active = city === c;
+                return (
+                  <button
+                    key={c || 'all'}
+                    type="button"
+                    onClick={() => setCity(c)}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? 'bg-[#064E3B] text-white shadow-sm'
+                        : 'text-slate-600 hover:text-[#0B1F17] dark:text-slate-300 dark:hover:text-white'
+                    }`}
+                  >
+                    {c === '' ? 'GZ · FS' : c === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                filtersOpen || activeAdvancedCount > 0
+                  ? 'border-[#064E3B] bg-[#ECFDF5] text-[#064E3B] dark:border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-200'
+                  : 'border-[#E2E7DC] bg-white text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-slate-200'
+              }`}
+            >
+              <Icon name="sliders" className="h-3.5 w-3.5" />
+              <span>{isEn ? 'Filters' : 'Filtres'}</span>
+              {activeAdvancedCount > 0 ? (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#064E3B] px-1 text-[10px] font-extrabold text-white">
+                  {activeAdvancedCount}
+                </span>
+              ) : null}
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2: Horizontal Scrollable Category Pills */}
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <button
             type="button"
@@ -365,10 +487,10 @@ export function ExploreInteractiveHub({
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
               category === ''
                 ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                : 'border-[#E2E7DC] bg-white text-[#0B1F17] hover:border-[#064E3B]'
+                : 'border-[#E2E7DC] bg-[#F3F5EE]/60 text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-slate-200'
             }`}
           >
-            <span>{locale === 'fr' ? 'Tout' : 'All'}</span>
+            <span>{isEn ? 'All' : 'Tout'}</span>
           </button>
           {CATEGORY_KEYS.map((key) => {
             const active = category === key;
@@ -380,151 +502,268 @@ export function ExploreInteractiveHub({
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   active
                     ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                    : 'border-[#E2E7DC] bg-white text-[#0B1F17] hover:border-[#064E3B]'
+                    : 'border-[#E2E7DC] bg-[#F3F5EE]/60 text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-slate-200'
                 }`}
               >
                 <Icon
                   name={categoryToIcon(key)}
-                  className={`h-3.5 w-3.5 ${active ? 'text-[#F59E0B]' : 'text-[#064E3B]'}`}
+                  className={`h-3.5 w-3.5 ${active ? 'text-[#F59E0B]' : 'text-[#064E3B] dark:text-emerald-400'}`}
                 />
-                <span>{(locale === 'en' ? SHORT_CAT_LABELS.en : SHORT_CAT_LABELS.fr)[key]}</span>
+                <span>{(isEn ? SHORT_CAT_LABELS.en : SHORT_CAT_LABELS.fr)[key]}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Single Minimal Filter & View Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
-            {(['', 'guangzhou', 'foshan'] as const).map((c) => (
-              <button
-                key={c || 'all'}
-                type="button"
-                onClick={() => setCity(c)}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                  city === c
-                    ? 'bg-[#0B1F17] text-white'
-                    : 'bg-white text-slate-600 ring-1 ring-[#E2E7DC] hover:text-[#0B1F17]'
-                }`}
-              >
-                {c === '' ? 'GZ · FS' : c === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
-              </button>
-            ))}
+        {/* Expandable Filter Panel (Quick toggles, Languages, Sort, Preferred Maps App) */}
+        {filtersOpen ? (
+          <div className="grid gap-4 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3.5 dark:border-[#223D32] dark:bg-[#091812] md:grid-cols-2 lg:grid-cols-4">
+            {/* Column 1: Quick Toggles */}
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {isEn ? 'Quick filters' : 'Filtres rapides'}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setVerifiedOnly((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                    verifiedOnly
+                      ? 'bg-[#064E3B] text-white'
+                      : 'bg-white text-slate-700 ring-1 ring-[#E2E7DC] dark:bg-[#0D2119] dark:text-slate-200 dark:ring-[#223D32]'
+                  }`}
+                >
+                  <Icon name="check" className="h-3.5 w-3.5" />
+                  <span>{isEn ? 'Verified KYB' : 'Vérifiés KYB'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpenNow((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                    openNow
+                      ? 'bg-[#064E3B] text-white'
+                      : 'bg-white text-slate-700 ring-1 ring-[#E2E7DC] dark:bg-[#0D2119] dark:text-slate-200 dark:ring-[#223D32]'
+                  }`}
+                >
+                  <Icon name="clock" className="h-3.5 w-3.5" />
+                  <span>{dict.common.openNow}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNearMe}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                    nearPoint
+                      ? 'bg-[#F59E0B] text-[#0B1F17]'
+                      : 'bg-white text-slate-700 ring-1 ring-[#E2E7DC] dark:bg-[#0D2119] dark:text-slate-200 dark:ring-[#223D32]'
+                  }`}
+                >
+                  <Icon name="pin" className="h-3.5 w-3.5" />
+                  <span>{nearPoint ? nearPoint.label : isEn ? 'Near me' : 'Proche'}</span>
+                </button>
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={handleNearMe}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                nearPoint
-                  ? 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-[#F59E0B]'
-                  : 'bg-white text-slate-600 ring-1 ring-[#E2E7DC] hover:text-[#0B1F17]'
-              }`}
-            >
-              <Icon name="pin" className="h-3 w-3" />
-              <span>{nearPoint ? nearPoint.label : locale === 'en' ? 'Nearby' : 'Proche'}</span>
-            </button>
+            {/* Column 2: Spoken Languages */}
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {isEn ? 'Spoken language' : 'Langue parlée'}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setLanguage('')}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                    language === ''
+                      ? 'bg-[#064E3B] text-white'
+                      : 'bg-white text-slate-700 ring-1 ring-[#E2E7DC] dark:bg-[#0D2119] dark:text-slate-200 dark:ring-[#223D32]'
+                  }`}
+                >
+                  {isEn ? 'Any' : 'Toutes'}
+                </button>
+                {LANGUAGE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => setLanguage(language === opt.code ? '' : opt.code)}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                      language === opt.code
+                        ? 'bg-[#064E3B] text-white'
+                        : 'bg-white text-slate-700 ring-1 ring-[#E2E7DC] dark:bg-[#0D2119] dark:text-slate-200 dark:ring-[#223D32]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setVerifiedOnly((v) => !v)}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                verifiedOnly
-                  ? 'bg-[#ECFDF5] text-[#064E3B] ring-1 ring-[#064E3B]'
-                  : 'bg-white text-slate-600 ring-1 ring-[#E2E7DC] hover:text-[#0B1F17]'
-              }`}
-            >
-              <Icon name="check" className="h-3 w-3" />
-              <span>{locale === 'en' ? 'Verified' : 'Vérifiés'}</span>
-            </button>
+            {/* Column 3: Sort */}
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {isEn ? 'Sort results' : 'Trier par'}
+              </p>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortKey)}
+                aria-label={isEn ? 'Sort results' : 'Trier par'}
+                className="w-full rounded-lg border border-[#E2E7DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#F3F6F1]"
+              >
+                <option value="relevance">{isEn ? 'Relevance' : 'Pertinence'}</option>
+                <option value="recently_checked">
+                  {isEn ? 'Recently verified' : 'Vérifiés récemment'}
+                </option>
+                <option value="popular_useful">{isEn ? 'Most useful' : 'Les plus utiles'}</option>
+                {nearPoint ? (
+                  <option value="proximity">{isEn ? 'Distance (nearest)' : 'Distance (proche)'}</option>
+                ) : null}
+              </select>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setOpenNow((v) => !v)}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                openNow
-                  ? 'bg-[#ECFDF5] text-[#064E3B] ring-1 ring-[#064E3B]'
-                  : 'bg-white text-slate-600 ring-1 ring-[#E2E7DC] hover:text-[#0B1F17]'
-              }`}
-            >
-              <Icon name="clock" className="h-3 w-3" />
-              <span>{dict.common.openNow}</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500">
-              {loading ? '…' : `${visibleItems.length}/${totalCount}`}
-            </span>
-            {activeClusterId ? (
-              <button
-                type="button"
-                onClick={() => setActiveClusterId(null)}
-                className="text-xs font-semibold text-[#064E3B] underline"
-              >
-                {locale === 'en' ? 'Reset' : 'Tout'}
-              </button>
-            ) : null}
-            <div className="inline-flex rounded-lg bg-white p-0.5 ring-1 ring-[#E2E7DC]">
-              <button
-                type="button"
-                onClick={() => setViewMode(viewMode === 'map' ? 'both' : 'grid')}
-                aria-label="Grille"
-                className={`rounded-md p-1.5 transition ${
-                  viewMode !== 'map' ? 'bg-[#064E3B] text-white' : 'text-slate-500'
-                }`}
-              >
-                <Icon name="grid" className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode(viewMode === 'map' ? 'both' : 'map')}
-                aria-label="Carte"
-                className={`rounded-md p-1.5 transition ${
-                  viewMode === 'map' ? 'bg-[#064E3B] text-white' : 'text-slate-500'
-                }`}
-              >
-                <Icon name="map" className="h-3.5 w-3.5" />
-              </button>
+            {/* Column 4: Preferred Maps App */}
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {isEn ? 'Preferred Maps app' : 'App GPS préférée'}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {EXTERNAL_MAP_APPS.map((app) => {
+                  const selected = activeMapApp === app.id;
+                  return (
+                    <button
+                      key={app.id}
+                      type="button"
+                      onClick={() => {
+                        setPreferredMapApp(app.id);
+                        setStoredPreferredMapApp(app.id);
+                        showToast(
+                          isEn
+                            ? `Addresses will open in ${app.label}`
+                            : `Adresses ouvertes avec ${app.label}`
+                        );
+                      }}
+                      className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                        selected
+                          ? 'bg-[#064E3B] text-white'
+                          : 'bg-white text-slate-700 ring-1 ring-[#E2E7DC] dark:bg-[#0D2119] dark:text-slate-200 dark:ring-[#223D32]'
+                      }`}
+                    >
+                      {app.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
+        ) : null}
+
+        {/* Row 3: Compact Status, Active Filter Chips & Preferred Maps Shortcut */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F3F5EE] pt-2.5 text-xs dark:border-[#223D32]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
+              {loading
+                ? '…'
+                : isEn
+                  ? `${items.length} of ${totalCount} places`
+                  : `${items.length} sur ${totalCount} adresses`}
+            </span>
+
+            {verifiedOnly ? (
+              <button
+                type="button"
+                onClick={() => setVerifiedOnly(false)}
+                className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#064E3B]"
+              >
+                <span>{isEn ? 'Verified' : 'Vérifiés'}</span>
+                <Icon name="x" className="h-3 w-3" />
+              </button>
+            ) : null}
+            {openNow ? (
+              <button
+                type="button"
+                onClick={() => setOpenNow(false)}
+                className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#064E3B]"
+              >
+                <span>{dict.common.openNow}</span>
+                <Icon name="x" className="h-3 w-3" />
+              </button>
+            ) : null}
+            {language ? (
+              <button
+                type="button"
+                onClick={() => setLanguage('')}
+                className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#064E3B]"
+              >
+                <span>{language.toUpperCase()}</span>
+                <Icon name="x" className="h-3 w-3" />
+              </button>
+            ) : null}
+            {nearPoint ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setNearPoint(null);
+                  setSortBy('relevance');
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#92400E]"
+              >
+                <span>{nearPoint.label}</span>
+                <Icon name="x" className="h-3 w-3" />
+              </button>
+            ) : null}
+            {hasAnyActiveFilter ? (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="ml-1 text-[11px] font-bold text-[#064E3B] underline dark:text-emerald-300"
+              >
+                {isEn ? 'Clear all' : 'Effacer'}
+              </button>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#064E3B] dark:text-slate-300 dark:hover:text-emerald-300"
+          >
+            <Icon name="pin" className="h-3.5 w-3.5 text-[#B45309] dark:text-[#F59E0B]" />
+            <span>
+              {isEn ? 'Maps:' : 'GPS :'} <strong>{activeMapMeta.shortLabel}</strong>
+            </span>
+          </button>
         </div>
       </section>
 
-      {/* Visual 2-Column Mobile Feed FIRST Above the Fold + Synchronized Map */}
+      {/* Responsive Directory Grid (1-col crisp mobile-first, 2-col tablet, 3-col desktop) */}
       {items.length > 0 ? (
-        <div className="space-y-4">
-          {viewMode !== 'map' ? (
-            <section
-              aria-label="Catalogue vérifié"
-              className={`grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 ${
-                loading ? 'opacity-60 transition-opacity' : ''
-              }`}
-            >
-              {visibleItems.map((listing) => (
-                <ListingSummaryCard
-                  key={listing.id}
-                  listing={listing}
-                  locale={locale}
-                  href={`/${locale}/places/${listing.slug}`}
-                  isOpenNow={listing.isOpenNow}
-                  isSaved={savedIds.has(listing.id)}
-                  onToggleSave={handleToggleSave}
-                />
-              ))}
-            </section>
-          ) : null}
-
-          {viewMode !== 'grid' ? (
-            <CatalogClusterMap
-              clusters={clusters}
-              locale={locale}
-              activeClusterId={activeClusterId}
-              onSelectCluster={(id) =>
-                setActiveClusterId((curr) => (curr === id ? null : id))
-              }
-            />
-          ) : null}
-        </div>
+        <section
+          aria-label={isEn ? 'Verified directory' : 'Catalogue vérifié'}
+          className={`grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 ${
+            loading ? 'opacity-60 transition-opacity' : ''
+          }`}
+        >
+          {items.map((listing) => {
+            const links = buildExternalMapLinks({
+              name: listing.officialName,
+              addressZh: listing.addressZh,
+              wgs84: listing.coordinatesWgs84,
+              gcj02: listing.coordinatesGcj02
+            });
+            return (
+              <ListingSummaryCard
+                key={listing.id}
+                listing={listing}
+                locale={locale}
+                href={`/${locale}/places/${listing.slug}`}
+                isOpenNow={listing.isOpenNow}
+                isSaved={savedIds.has(listing.id)}
+                onToggleSave={handleToggleSave}
+                mapHref={getPreferredMapUrl(links, activeMapApp)}
+                mapAppLabel={activeMapMeta.shortLabel}
+                onAddressClick={handleAddressClick}
+              />
+            );
+          })}
+        </section>
       ) : (
         <EmptySearchState
           locale={locale}
@@ -537,6 +776,27 @@ export function ExploreInteractiveHub({
           }}
         />
       )}
+
+      {/* Preferred Map App Picker Modal (triggers on first address tap if user hasn't picked a default yet) */}
+      {pickerListing && pickerLinks ? (
+        <MapAppPickerModal
+          open
+          locale={locale}
+          title={pickerListing.title}
+          addressZh={pickerListing.addressZh}
+          addressTranslated={pickerListing.addressTranslated}
+          links={pickerLinks}
+          currentPreferred={preferredMapApp}
+          onSelect={(app, remember) => {
+            if (remember) {
+              setPreferredMapApp(app);
+              setStoredPreferredMapApp(app);
+            }
+            setPickerListing(null);
+          }}
+          onClose={() => setPickerListing(null)}
+        />
+      ) : null}
     </div>
   );
 }

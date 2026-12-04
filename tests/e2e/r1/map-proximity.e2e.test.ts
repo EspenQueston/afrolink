@@ -122,40 +122,23 @@ export function registerMapProximitySuite(
         }
       });
 
-      it('T1.4 renders synchronized list/map markup and marker clustering on /[locale]/app (explore)', async () => {
+      it('T1.4 renders directory filter hub with clickable preferred-map addresses (no embedded map view) on /[locale]/app', async () => {
         const client = createClient();
 
         const page = await client.webPage('/fr/app?city=guangzhou');
         expect(page.status).toBe(200);
 
-        const lower = page.html.toLowerCase();
-        expect(page.html).toContain(PILOT_LISTINGS.sahelPearl.slug);
-        expect(page.html).toContain(PILOT_LISTINGS.canaanMarket.slug);
+        const decoded = decodeHtmlEntities(page.html);
+        expect(decoded).toContain(PILOT_LISTINGS.sahelPearl.slug);
+        expect(decoded).toContain(PILOT_LISTINGS.canaanMarket.slug);
 
-        const hasMapRegionWithLabel =
-          /role="region"[^>]*aria-label="[^"]*(?:carte|map|cluster|guangzhou|foshan)[^"]*"/i.test(
-            page.html
-          ) ||
-          /aria-label="[^"]*(?:carte|map|cluster|guangzhou|foshan)[^"]*"[^>]*role="region"/i.test(
-            page.html
-          );
-        const hasMapContainer =
-          lower.includes('data-testid="catalog-map"') ||
-          lower.includes('catalog-map') ||
-          lower.includes('map-cluster') ||
-          lower.includes('data-map-') ||
-          hasMapRegionWithLabel;
-        expect(hasMapContainer).toBe(true);
-
-        const hasMarkerOrCluster =
-          lower.includes('cluster') ||
-          lower.includes('data-cluster') ||
-          lower.includes('data-marker') ||
-          lower.includes('marker');
-        expect(hasMarkerOrCluster).toBe(true);
+        // Embedded map view removed in favor of clickable external Maps redirect on every address
+        expect(decoded).not.toContain('data-testid="catalog-map"');
+        expect(decoded).toContain('data-address-map-link="true"');
+        expect(decoded).toContain('https://uri.amap.com/marker?position=');
       });
 
-      it('T1.5 renders Amap, Apple Maps, and Google Maps external deep links on listing detail page', async () => {
+      it('T1.5 renders Amap, Baidu Maps, Apple Maps, and Google Maps external deep links on listing detail page', async () => {
         const client = createClient();
 
         const frPage = await client.webPage(
@@ -165,6 +148,7 @@ export function registerMapProximitySuite(
         const frDecodedHtml = decodeHtmlEntities(frPage.html);
         expect(frDecodedHtml).toContain('https://uri.amap.com/marker?position=');
         expect(frDecodedHtml).toContain('coordinate=gaode');
+        expect(frDecodedHtml).toContain('https://api.map.baidu.com/marker?location=');
         expect(frDecodedHtml).toContain('https://maps.apple.com/?ll=');
         expect(frDecodedHtml).toContain('https://www.google.com/maps/search/?api=1&query=');
 
@@ -174,6 +158,7 @@ export function registerMapProximitySuite(
         expect(enPage.status).toBe(200);
         const enDecodedHtml = decodeHtmlEntities(enPage.html);
         expect(enDecodedHtml).toContain('https://uri.amap.com/marker?position=');
+        expect(enDecodedHtml).toContain('https://api.map.baidu.com/marker?location=');
         expect(enDecodedHtml).toContain('https://maps.apple.com/?ll=');
         expect(enDecodedHtml).toContain('https://www.google.com/maps/search/?api=1&query=');
       });

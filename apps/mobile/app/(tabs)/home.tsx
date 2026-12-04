@@ -19,6 +19,7 @@ import { MobileOfflineBanner, MobileSponsoredPill, MobileTrustBadge } from '@afr
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
+import { openAddressInPreferredMap } from '../../src/services/maps';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, radius, shadow, useAppTheme, type ThemeColors } from '../../src/theme';
 
@@ -280,12 +281,28 @@ function ListingCard({
         <Text style={[styles.cardTitle, { color: tc.ink }]} numberOfLines={2}>
           {listing.commonName ?? listing.title}
         </Text>
-        <View style={styles.cardMeta}>
-          <Ionicons name="location-outline" size={12} color={tc.textMuted} />
-          <Text style={[styles.cardMetaText, { color: tc.textMuted }]} numberOfLines={1}>
+        <Pressable
+          onPress={(e) => {
+            e.stopPropagation();
+            void openAddressInPreferredMap(
+              {
+                name: listing.officialName,
+                addressZh: listing.addressZh,
+                wgs84: listing.coordinatesWgs84,
+                gcj02: listing.coordinatesGcj02
+              },
+              locale
+            );
+          }}
+          style={styles.cardMeta}
+          accessibilityRole="button"
+        >
+          <Ionicons name="location-outline" size={12} color={colors.goldText} />
+          <Text style={[styles.cardMetaText, { color: tc.emerald, fontWeight: '700' }]} numberOfLines={1}>
             {listing.districtName}
           </Text>
-        </View>
+          <Ionicons name="open-outline" size={11} color={tc.emerald} />
+        </Pressable>
       </View>
     </Pressable>
   );

@@ -23,6 +23,70 @@ export function resolveMapDisplayCoordinates(
   return { point: wgs84, datum: 'WGS84' };
 }
 
+export type PreferredMapApp = 'amap' | 'baidu' | 'apple' | 'google';
+
+export interface ExternalMapLinks {
+  amapGaodeUrl: string;
+  baiduMapsUrl: string;
+  appleMapsUrl: string;
+  googleMapsUrl: string;
+}
+
+export const EXTERNAL_MAP_APPS: ReadonlyArray<{
+  id: PreferredMapApp;
+  label: string;
+  shortLabel: string;
+  regionHintFr: string;
+  regionHintEn: string;
+}> = [
+  {
+    id: 'amap',
+    label: 'Amap (高德地图)',
+    shortLabel: 'Amap',
+    regionHintFr: 'Recommandé en Chine (GCJ-02)',
+    regionHintEn: 'Best in China (GCJ-02)'
+  },
+  {
+    id: 'baidu',
+    label: 'Baidu Maps (百度地图)',
+    shortLabel: 'Baidu',
+    regionHintFr: 'Chine continentale',
+    regionHintEn: 'Mainland China'
+  },
+  {
+    id: 'apple',
+    label: 'Apple Maps',
+    shortLabel: 'Apple',
+    regionHintFr: 'iOS · Chine & International',
+    regionHintEn: 'iOS · China & Global'
+  },
+  {
+    id: 'google',
+    label: 'Google Maps',
+    shortLabel: 'Google',
+    regionHintFr: 'International (WGS-84)',
+    regionHintEn: 'International (WGS-84)'
+  }
+];
+
+export function isPreferredMapApp(value: unknown): value is PreferredMapApp {
+  return value === 'amap' || value === 'baidu' || value === 'apple' || value === 'google';
+}
+
+export function getPreferredMapUrl(links: ExternalMapLinks, preferred: PreferredMapApp = 'amap'): string {
+  switch (preferred) {
+    case 'baidu':
+      return links.baiduMapsUrl;
+    case 'apple':
+      return links.appleMapsUrl;
+    case 'google':
+      return links.googleMapsUrl;
+    case 'amap':
+    default:
+      return links.amapGaodeUrl;
+  }
+}
+
 /**
  * Génère les liens profonds vers des applications cartographiques externes (Chine + International).
  */
@@ -31,12 +95,13 @@ export function buildExternalMapLinks(params: {
   addressZh: string;
   wgs84: GeoPoint;
   gcj02?: GeoPoint | null;
-}) {
+}): ExternalMapLinks {
   const gcj = params.gcj02 ?? wgs84ToGcj02(params.wgs84);
   const label = encodeURIComponent(`${params.name} (${params.addressZh})`);
 
   return {
     amapGaodeUrl: `https://uri.amap.com/marker?position=${gcj.lng},${gcj.lat}&name=${label}&coordinate=gaode&callnative=1`,
+    baiduMapsUrl: `https://api.map.baidu.com/marker?location=${gcj.lat},${gcj.lng}&title=${encodeURIComponent(params.name)}&content=${encodeURIComponent(params.addressZh)}&output=html&coord_type=gcj02&src=webapp.afrolink.directory`,
     appleMapsUrl: `https://maps.apple.com/?ll=${gcj.lat},${gcj.lng}&q=${label}`,
     googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${params.wgs84.lat},${params.wgs84.lng}`
   };

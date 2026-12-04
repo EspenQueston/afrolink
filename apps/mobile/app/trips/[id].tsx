@@ -15,6 +15,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { MobileDriverAddressBox } from '@afrolink/ui-mobile';
 import { mobileApiRequest } from '../../src/services/api';
 import { WEB_BASE_URL } from '../../src/services/auth';
+import { openAddressInPreferredMap } from '../../src/services/maps';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
@@ -225,6 +226,15 @@ export default function MobileTripDetailScreen() {
                     addressZh={stop.addressZh}
                     addressTranslated={stop.addressTranslated ?? stop.addressZh}
                     locale={locale}
+                    onPress={() =>
+                      void openAddressInPreferredMap(
+                        {
+                          name: stop.listingTitle ?? stop.addressTranslated ?? 'AfroLink',
+                          addressZh: stop.addressZh!
+                        },
+                        locale
+                      )
+                    }
                   />
                 ) : null}
               </View>

@@ -16,6 +16,12 @@ import {
 import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { mobileApiRequest } from '../../src/services/api';
+import {
+  getMapAppShortLabel,
+  getStoredMobileMapApp,
+  openAddressInPreferredMap,
+  setStoredMobileMapApp
+} from '../../src/services/maps';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
@@ -39,6 +45,11 @@ export default function MobileListingDetailScreen() {
   const [listing, setListing] = useState<ListingDetail | null>(snapshotItem);
   const [isLive, setIsLive] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [preferredMap, setPreferredMap] = useState<'amap' | 'baidu' | 'apple' | 'google' | null>(null);
+
+  useEffect(() => {
+    void getStoredMobileMapApp().then(setPreferredMap);
+  }, []);
 
   useEffect(() => {
     setListing(snapshotItem);
@@ -159,6 +170,19 @@ export default function MobileListingDetailScreen() {
           addressZh={listing.addressZh}
           addressTranslated={listing.addressTranslated}
           locale={locale}
+          mapAppLabel={getMapAppShortLabel(preferredMap)}
+          onPress={() =>
+            void openAddressInPreferredMap(
+              {
+                name: listing.officialName,
+                addressZh: listing.addressZh,
+                wgs84: listing.coordinatesWgs84,
+                gcj02: listing.coordinatesGcj02
+              },
+              locale,
+              { onPreferredChange: setPreferredMap }
+            )
+          }
         />
 
         {savedMsg ? (
@@ -201,27 +225,61 @@ export default function MobileListingDetailScreen() {
 
         <View style={styles.actionRow}>
           <Pressable
-            onPress={() => void Linking.openURL(mapLinks.amapGaodeUrl)}
-            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+            onPress={() => {
+              setPreferredMap('amap');
+              void setStoredMobileMapApp('amap');
+              void Linking.openURL(mapLinks.amapGaodeUrl);
+            }}
+            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: preferredMap === 'amap' ? tc.emerald : tc.line }]}
             accessibilityRole="button"
           >
-            <Text style={[styles.secondaryText, { color: tc.ink }]}>Amap (高德)</Text>
+            <Text style={[styles.secondaryText, { color: tc.ink }]}>Amap</Text>
           </Pressable>
           <Pressable
-            onPress={() => void Linking.openURL(mapLinks.googleMapsUrl)}
-            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+            onPress={() => {
+              setPreferredMap('baidu');
+              void setStoredMobileMapApp('baidu');
+              void Linking.openURL(mapLinks.baiduMapsUrl);
+            }}
+            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: preferredMap === 'baidu' ? tc.emerald : tc.line }]}
             accessibilityRole="button"
           >
-            <Text style={[styles.secondaryText, { color: tc.ink }]}>Google Maps</Text>
+            <Text style={[styles.secondaryText, { color: tc.ink }]}>Baidu</Text>
           </Pressable>
           <Pressable
-            onPress={() => void handleSaveFavorite()}
-            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+            onPress={() => {
+              setPreferredMap('apple');
+              void setStoredMobileMapApp('apple');
+              void Linking.openURL(mapLinks.appleMapsUrl);
+            }}
+            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: preferredMap === 'apple' ? tc.emerald : tc.line }]}
             accessibilityRole="button"
           >
-            <Text style={[styles.secondaryText, { color: tc.ink }]}>{locale === 'en' ? 'Save' : 'Favori'}</Text>
+            <Text style={[styles.secondaryText, { color: tc.ink }]}>Apple</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setPreferredMap('google');
+              void setStoredMobileMapApp('google');
+              void Linking.openURL(mapLinks.googleMapsUrl);
+            }}
+            style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: preferredMap === 'google' ? tc.emerald : tc.line }]}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.secondaryText, { color: tc.ink }]}>Google</Text>
           </Pressable>
         </View>
+
+        <Pressable
+          onPress={() => void handleSaveFavorite()}
+          style={[styles.secondaryBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="heart-outline" size={15} color={tc.emerald} />
+          <Text style={[styles.secondaryText, { color: tc.ink }]}>
+            {locale === 'en' ? 'Save to Favorites' : 'Enregistrer dans mes Favoris'}
+          </Text>
+        </Pressable>
 
         <Pressable
           onPress={() =>

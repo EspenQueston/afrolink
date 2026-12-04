@@ -36,6 +36,7 @@ export type IconName =
   | 'external'
   | 'download'
   | 'share'
+  | 'sliders'
   | 'x';
 
 export function Icon({
@@ -273,6 +274,15 @@ export function Icon({
           <path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" />
         </svg>
       );
+    case 'sliders':
+      return (
+        <svg {...base}>
+          <path d="M4 6h16M4 12h16M4 18h16" />
+          <circle cx="9" cy="6" r="2" fill="currentColor" />
+          <circle cx="15" cy="12" r="2" fill="currentColor" />
+          <circle cx="10" cy="18" r="2" fill="currentColor" />
+        </svg>
+      );
     case 'x':
       return (
         <svg {...base}>
@@ -384,33 +394,73 @@ export function DriverAddressCard({
   addressZh,
   addressTranslated,
   nearestMetroOrLandmark,
-  locale = 'fr'
+  locale = 'fr',
+  mapHref,
+  mapAppLabel
 }: {
   addressZh: string;
   addressTranslated: string;
   nearestMetroOrLandmark?: string | null;
   locale?: SupportedLocale;
+  mapHref?: string;
+  mapAppLabel?: string;
 }) {
   const dict = getDictionary(locale);
-  return (
-    <section
-      aria-label={dict.common.showToDriver}
-      className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 sm:p-5"
-    >
-      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#064E3B]">
-        <Icon name="car" className="h-3.5 w-3.5" />
-        <span>{dict.common.showToDriver}</span>
+  const body = (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
+          <Icon name="car" className="h-3.5 w-3.5" />
+          <span>{dict.common.showToDriver}</span>
+        </div>
+        {mapHref ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-bold text-white">
+            <Icon name="pin" className="h-3 w-3 text-[#F59E0B]" />
+            <span>
+              {mapAppLabel
+                ? `${locale === 'en' ? 'Open in' : 'Ouvrir dans'} ${mapAppLabel}`
+                : locale === 'en'
+                  ? 'Open in Maps'
+                  : 'Ouvrir dans Maps'}
+            </span>
+            <Icon name="external" className="h-3 w-3" />
+          </span>
+        ) : null}
       </div>
-      <p lang="zh-CN" className="mt-2 text-lg font-extrabold tracking-wide text-[#0B1F17] sm:text-2xl">
+      <p lang="zh-CN" className="mt-2 text-lg font-extrabold tracking-wide text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl">
         {addressZh}
       </p>
-      <p className="mt-1 text-xs text-slate-600 sm:text-sm">{addressTranslated}</p>
+      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 sm:text-sm">{addressTranslated}</p>
       {nearestMetroOrLandmark ? (
-        <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B] ring-1 ring-[#E2E7DC]">
+        <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B] ring-1 ring-[#E2E7DC] dark:bg-[#0B1F17] dark:text-emerald-300 dark:ring-[#223D32]">
           <Icon name="pin" className="h-3 w-3" />
           <span>{nearestMetroOrLandmark}</span>
         </p>
       ) : null}
+    </>
+  );
+
+  if (mapHref) {
+    return (
+      <section aria-label={dict.common.showToDriver}>
+        <a
+          href={mapHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 transition hover:border-[#064E3B] hover:shadow-sm dark:border-[#223D32] dark:bg-[#0B1F17] sm:p-5"
+        >
+          {body}
+        </a>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      aria-label={dict.common.showToDriver}
+      className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 dark:border-[#223D32] dark:bg-[#0B1F17] sm:p-5"
+    >
+      {body}
     </section>
   );
 }
@@ -641,7 +691,10 @@ export function ListingSummaryCard({
   href,
   isOpenNow,
   isSaved,
-  onToggleSave
+  onToggleSave,
+  mapHref,
+  mapAppLabel,
+  onAddressClick
 }: {
   listing: ListingPublicSummary;
   locale?: SupportedLocale;
@@ -649,12 +702,19 @@ export function ListingSummaryCard({
   isOpenNow?: boolean;
   isSaved?: boolean;
   onToggleSave?: (listingId: string) => void;
+  mapHref?: string;
+  mapAppLabel?: string;
+  onAddressClick?: (listing: ListingPublicSummary, event: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const dict = getDictionary(locale);
   const meta = CATEGORY_LABELS[listing.categoryKey] ?? CATEGORY_LABELS.markets!;
   const media = getListingMedia(listing.categoryKey);
   const iconName = categoryToIcon(listing.categoryKey);
   const priceLabel = listing.priceBand ? '$'.repeat(listing.priceBand) : null;
+  const navPoint = listing.coordinatesGcj02 ?? listing.coordinatesWgs84;
+  const resolvedMapHref =
+    mapHref ??
+    `https://uri.amap.com/marker?position=${navPoint.lng},${navPoint.lat}&name=${encodeURIComponent(`${listing.officialName} (${listing.addressZh})`)}&coordinate=gaode&callnative=1`;
 
   return (
     <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white transition hover:border-[#064E3B] hover:shadow-md">
@@ -722,7 +782,25 @@ export function ListingSummaryCard({
             </a>
           </h3>
 
-          <p className="mt-0.5 truncate text-[11px] text-slate-500">{listing.districtName}</p>
+          <a
+            href={resolvedMapHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-address-map-link="true"
+            onClick={(event) => onAddressClick?.(listing, event)}
+            title={
+              locale === 'en'
+                ? `Open "${listing.addressTranslated}" in ${mapAppLabel ?? 'Maps'}`
+                : `Ouvrir « ${listing.addressTranslated} » dans ${mapAppLabel ?? 'Maps'}`
+            }
+            className="mt-1.5 flex items-center gap-1.5 rounded-lg border border-transparent bg-[#F3F5EE] px-2 py-1 text-[11px] font-medium text-[#064E3B] transition hover:border-[#064E3B] hover:bg-[#ECFDF5] dark:bg-[#091812] dark:text-emerald-300 dark:hover:border-emerald-400"
+          >
+            <Icon name="pin" className="h-3 w-3 shrink-0 text-[#B45309] dark:text-[#F59E0B]" />
+            <span className="truncate">
+              {listing.addressTranslated || listing.districtName}
+            </span>
+            <Icon name="external" className="ml-auto h-3 w-3 shrink-0 opacity-75" />
+          </a>
         </div>
       </div>
 
