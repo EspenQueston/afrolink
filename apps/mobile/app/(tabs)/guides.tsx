@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   },
   tab: { alignItems: 'center', paddingBottom: 8 },
   tabText: { fontSize: 16, fontWeight: '700', color: colors.textMuted },
-  tabTextActive: { color: colors.ink, fontWeight: '900' },
+  tabTextActive: { fontWeight: '900' },
   tabLine: { marginTop: 6, height: 3, width: 18, borderRadius: 2, backgroundColor: 'transparent' },
   tabLineActive: { backgroundColor: colors.gold },
   list: { padding: 12, gap: 12, backgroundColor: colors.sand },
