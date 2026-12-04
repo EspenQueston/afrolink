@@ -297,7 +297,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                         </span>
                       ) : null}
                     </div>
-                    <span className="line-clamp-1 w-full text-[11px] font-bold leading-tight text-[#0B1F17] dark:text-[#F3F6F1]">
+                    <span className="line-clamp-2 w-full text-[10.5px] font-bold leading-tight text-[#0B1F17] dark:text-[#F3F6F1]">
                       {key === 'hotels'
                         ? isEn
                           ? 'Hotels & Apts'

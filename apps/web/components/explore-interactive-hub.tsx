@@ -560,40 +560,85 @@ export function ExploreInteractiveHub({
           </div>
         </div>
 
-        {/* Row 2: Horizontal Scrollable Category Pills */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <button
-            type="button"
-            onClick={() => setCategory('')}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-              category === ''
-                ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                : 'border-[#E2E7DC] bg-[#F3F5EE]/60 text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-slate-200'
-            }`}
-          >
-            <span>{isEn ? 'All' : 'Tout'}</span>
-          </button>
-          {CATEGORY_KEYS.map((key) => {
-            const active = category === key;
-            return (
+        {/* Row 2: Dianping "King Kong" (金刚区) Squircle Category Grid (4×2 on Mobile, 8×1 on Desktop) */}
+        <div
+          role="group"
+          aria-label={isEn ? 'Categories' : 'Catégories'}
+          className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/55 p-3 dark:border-[#223D32] dark:bg-[#091812] sm:p-3.5"
+        >
+          <div className="grid grid-cols-4 gap-x-2 gap-y-3 md:grid-cols-8">
+            {CATEGORY_KEYS.map((key, idx) => {
+              const active = category === key;
+              const badge = key === 'markets' ? '159' : key === 'freight' ? 'KYB' : null;
+              const baseTone =
+                idx === 0
+                  ? 'bg-[#064E3B] text-[#F59E0B] shadow-sm'
+                  : idx === 1
+                    ? 'bg-[#F59E0B] text-[#0B1F17] shadow-sm'
+                    : idx === 2
+                      ? 'bg-[#0B1F17] text-[#F59E0B] shadow-sm'
+                      : idx === 3
+                        ? 'bg-[#064E3B] text-white shadow-sm'
+                        : 'border border-[#E2E7DC] bg-white text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#34D399]';
+
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  data-no-liquid="true"
+                  onClick={() => setCategory(active ? '' : key)}
+                  aria-pressed={active}
+                  className="group flex flex-col items-center gap-1.5 overflow-visible pt-1.5 text-center transition active:scale-95"
+                >
+                  <div
+                    className={`relative flex h-11 w-11 items-center justify-center rounded-[15px] transition group-hover:-translate-y-0.5 sm:h-12 sm:w-12 sm:rounded-[16px] ${baseTone} ${
+                      active
+                        ? 'ring-2 ring-[#F59E0B] ring-offset-2 ring-offset-[#F3F5EE] dark:ring-offset-[#091812] scale-[1.04]'
+                        : category
+                          ? 'opacity-65 group-hover:opacity-100'
+                          : ''
+                    }`}
+                  >
+                    <Icon name={categoryToIcon(key)} className="h-5 w-5" />
+                    {badge ? (
+                      <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#F59E0B] px-1.5 py-[1px] text-[9px] font-black leading-tight text-[#0B1F17] ring-2 ring-white dark:ring-[#091812]">
+                        {badge}
+                      </span>
+                    ) : null}
+                  </div>
+                  <span
+                    className={`line-clamp-2 w-full text-[10.5px] leading-tight sm:text-[11px] ${
+                      active
+                        ? 'font-black text-[#064E3B] dark:text-[#F59E0B]'
+                        : 'font-bold text-[#0B1F17] dark:text-[#F3F6F1]'
+                    }`}
+                  >
+                    {key === 'hotels'
+                      ? isEn
+                        ? 'Hotels & Apts'
+                        : 'Hôtels & App.'
+                      : (isEn ? SHORT_CAT_LABELS.en : SHORT_CAT_LABELS.fr)[key]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {category ? (
+            <div className="mt-2.5 flex items-center justify-between border-t border-[#E2E7DC]/80 pt-2 text-[11px] dark:border-[#223D32]">
+              <span className="font-bold text-[#064E3B] dark:text-[#34D399]">
+                {isEn ? 'Active category:' : 'Catégorie active :'}{' '}
+                {(isEn ? SHORT_CAT_LABELS.en : SHORT_CAT_LABELS.fr)[category as (typeof CATEGORY_KEYS)[number]]}
+              </span>
               <button
-                key={key}
                 type="button"
-                onClick={() => setCategory(active ? '' : key)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                  active
-                    ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                    : 'border-[#E2E7DC] bg-[#F3F5EE]/60 text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-slate-200'
-                }`}
+                onClick={() => setCategory('')}
+                className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-extrabold text-[#0B1F17] ring-1 ring-[#E2E7DC] hover:text-[#064E3B] dark:bg-[#0D2119] dark:text-white dark:ring-[#223D32]"
               >
-                <Icon
-                  name={categoryToIcon(key)}
-                  className={`h-3.5 w-3.5 ${active ? 'text-[#F59E0B]' : 'text-[#064E3B] dark:text-emerald-400'}`}
-                />
-                <span>{(isEn ? SHORT_CAT_LABELS.en : SHORT_CAT_LABELS.fr)[key]}</span>
+                <span>{isEn ? 'All categories' : 'Toutes'}</span>
+                <Icon name="x" className="h-3 w-3" />
               </button>
-            );
-          })}
+            </div>
+          ) : null}
         </div>
 
         {/* Expandable Filter Panel (Quick toggles, Languages, Sort, Preferred Maps App) */}

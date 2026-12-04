@@ -48,16 +48,26 @@ type LanguageFilter = '' | 'fr' | 'en' | 'zh-CN' | 'pt';
 
 const VALID_CITY_CODES = new Set<string>(GUANGDONG_CITIES.map((c) => c.code));
 
-const CATEGORY_KEYS: InitialCategoryKey[] = [
-  'markets',
-  'freight',
-  'sourcing',
-  'interpreters',
-  'hotels',
-  'offices',
-  'restaurants',
-  'business_services'
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+const CATEGORY_TILES: Array<{
+  key: InitialCategoryKey;
+  icon: IconName;
+  fr: string;
+  en: string;
+  badge?: string;
+}> = [
+  { key: 'markets', icon: 'storefront', fr: 'Marchés', en: 'Markets', badge: '159' },
+  { key: 'freight', icon: 'boat', fr: 'Fret & Cargo', en: 'Freight', badge: 'KYB' },
+  { key: 'sourcing', icon: 'cube', fr: 'Sourcing', en: 'Sourcing' },
+  { key: 'interpreters', icon: 'chatbubbles', fr: 'Interprètes', en: 'Interpreters' },
+  { key: 'hotels', icon: 'bed-outline', fr: 'Hôtels & App.', en: 'Hotels & Apts' },
+  { key: 'offices', icon: 'business-outline', fr: 'Bureaux', en: 'Offices' },
+  { key: 'restaurants', icon: 'restaurant-outline', fr: 'Restaurants', en: 'Restaurants' },
+  { key: 'business_services', icon: 'briefcase-outline', fr: 'Conseil B2B', en: 'Advisory' }
 ];
+
+const CATEGORY_KEYS: InitialCategoryKey[] = CATEGORY_TILES.map((t) => t.key);
 
 const LANGUAGES: Array<{ code: LanguageFilter; label: string }> = [
   { code: '', label: 'All' },
@@ -344,26 +354,6 @@ export default function MobileExploreScreen() {
             );
           })}
         </ScrollView>
-
-        {/* Horizontal Category Strip */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-          {categoryChips.map(({ key, label }) => {
-            const active = category === key;
-            return (
-              <Pressable
-                key={key || 'all-categories'}
-                onPress={() => setCategory(key)}
-                style={[styles.categoryChip, active && styles.categoryChipActive]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-              >
-                <Text style={[styles.categoryChipText, active && styles.categoryChipTextActive]}>
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
       </View>
 
       <FlatList
@@ -382,7 +372,82 @@ export default function MobileExploreScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={() => void loadListings()} tintColor={tc.emerald} />
         }
         ListHeaderComponent={
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: 10 }}>
+            {/* Dianping-Style 4×2 King Kong Squircle Category Grid */}
+            <View style={[styles.dianpingCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+              {[CATEGORY_TILES.slice(0, 4), CATEGORY_TILES.slice(4, 8)].map((row, rowIdx) => (
+                <View key={rowIdx} style={[styles.dianpingRow, rowIdx > 0 && { marginTop: 10 }]}>
+                  {row.map((tile, colIdx) => {
+                    const idx = rowIdx * 4 + colIdx;
+                    const active = category === tile.key;
+                    const bg =
+                      idx === 0
+                        ? colors.emerald
+                        : idx === 1
+                          ? colors.gold
+                          : idx === 2
+                            ? colors.ink
+                            : idx === 3
+                              ? colors.emerald
+                              : tc.sand;
+                    const iconColor =
+                      idx === 1
+                        ? colors.ink
+                        : idx === 0 || idx === 2
+                          ? colors.gold
+                          : idx === 3
+                            ? '#FFFFFF'
+                            : tc.emerald;
+                    return (
+                      <Pressable
+                        key={tile.key}
+                        onPress={() => setCategory(active ? '' : tile.key)}
+                        style={styles.dianpingCell}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                      >
+                        <View
+                          style={[
+                            styles.dianpingSquircle,
+                            { backgroundColor: bg, borderColor: idx >= 4 ? tc.line : 'transparent', borderWidth: idx >= 4 ? 1 : 0 },
+                            active && styles.dianpingSquircleActive,
+                            category !== '' && !active && { opacity: 0.6 }
+                          ]}
+                        >
+                          <Ionicons name={tile.icon} size={20} color={iconColor} />
+                          {tile.badge ? (
+                            <View style={styles.dianpingBadge}>
+                              <Text style={styles.dianpingBadgeText}>{tile.badge}</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text
+                          style={[
+                            styles.dianpingLabel,
+                            { color: active ? tc.emerald : tc.ink },
+                            active && { fontWeight: '900' }
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {isEn ? tile.en : tile.fr}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
+              {category ? (
+                <View style={[styles.activeCatBar, { borderTopColor: tc.line }]}>
+                  <Text style={[styles.activeCatText, { color: tc.emerald }]}>
+                    {isEn ? 'Category:' : 'Catégorie :'} {dict.categories[category]}
+                  </Text>
+                  <Pressable onPress={() => setCategory('')} style={[styles.clearCatBtn, { backgroundColor: tc.sand }]}>
+                    <Text style={[styles.clearCatText, { color: tc.ink }]}>{isEn ? 'All ×' : 'Tout ×'}</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               <Pressable
                 disabled={locating}
@@ -828,6 +893,51 @@ const styles = StyleSheet.create({
     paddingVertical: 4
   },
   nearToggleText: { fontSize: 11, fontWeight: '800' },
+  dianpingCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 12
+  },
+  dianpingRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  dianpingCell: { flex: 1, alignItems: 'center', gap: 5 },
+  dianpingSquircle: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  dianpingSquircleActive: {
+    borderWidth: 2.5,
+    borderColor: '#F59E0B',
+    transform: [{ scale: 1.05 }]
+  },
+  dianpingBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -6,
+    backgroundColor: '#F59E0B',
+    borderRadius: 999,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF'
+  },
+  dianpingBadgeText: { fontSize: 8.5, fontWeight: '900', color: '#0B1F17' },
+  dianpingLabel: { fontSize: 11, fontWeight: '700', textAlign: 'center', paddingHorizontal: 2 },
+  activeCatBar: {
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4
+  },
+  activeCatText: { fontSize: 11, fontWeight: '800', flex: 1 },
+  clearCatBtn: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  clearCatText: { fontSize: 11, fontWeight: '800' },
   cardDistBadge: {
     position: 'absolute',
     right: 6,
