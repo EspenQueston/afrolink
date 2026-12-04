@@ -787,7 +787,12 @@ export function ListingSummaryCard({
             target="_blank"
             rel="noopener noreferrer"
             data-address-map-link="true"
-            onClick={(event) => onAddressClick?.(listing, event)}
+            {...(onAddressClick
+              ? {
+                  onClick: (event: React.MouseEvent<HTMLAnchorElement>) =>
+                    onAddressClick(listing, event)
+                }
+              : {})}
             title={
               locale === 'en'
                 ? `Open "${listing.addressTranslated}" in ${mapAppLabel ?? 'Maps'}`
