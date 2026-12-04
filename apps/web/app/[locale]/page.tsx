@@ -13,6 +13,7 @@ import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import type { InitialCategoryKey, TrustLevel } from '@afrolink/schemas';
 import { categoryToIcon, Icon, ListingSummaryCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
+import { LiveDistanceBadge } from '@/components/live-distance-badge';
 import { appHomePath, downloadPath, webBaseUrl } from '@/lib/app-links';
 
 const CATEGORY_KEYS: InitialCategoryKey[] = [
@@ -326,6 +327,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   <span className="absolute right-2.5 top-2.5 rounded-full bg-[#064E3B]/90 px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B] backdrop-blur-sm">
                     {count} {isEn ? 'markets' : 'marchés'}
                   </span>
+                  <div className="absolute left-2.5 top-2.5">
+                    <LiveDistanceBadge coords={city.center} locale={locale} />
+                  </div>
                   <div className="absolute inset-x-3 bottom-2.5 text-white">
                     <p className="text-sm font-black tracking-tight">
                       {city.name}{' '}
@@ -400,12 +404,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
           <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
             {featured.map((item) => (
-              <ListingSummaryCard
-                key={item.id}
-                listing={item}
-                locale={locale}
-                href={`/${locale}/places/${item.slug}`}
-              />
+              <div key={item.id} className="relative">
+                <ListingSummaryCard
+                  listing={item}
+                  locale={locale}
+                  href={`/${locale}/places/${item.slug}`}
+                />
+                <div className="pointer-events-none absolute right-2 top-2 z-10">
+                  <LiveDistanceBadge coords={item.coordinatesWgs84} locale={locale} />
+                </div>
+              </div>
             ))}
           </div>
         </div>

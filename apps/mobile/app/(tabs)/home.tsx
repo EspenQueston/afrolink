@@ -23,9 +23,11 @@ import {
 import { CORRIDOR_MEDIA, getGuideMedia, getListingMedia } from '@afrolink/config/media';
 import type { InitialCategoryKey, ListingPublicSummary } from '@afrolink/schemas';
 import { MobileOfflineBanner, MobileSponsoredPill, MobileTrustBadge } from '@afrolink/ui-mobile';
+import { approximateDistanceMeters, formatDistanceLabel } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
+import { detectMobileCurrentLocation } from '../../src/services/location';
 import { openAddressInPreferredMap } from '../../src/services/maps';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, radius, shadow, useAppTheme, type ThemeColors } from '../../src/theme';
@@ -66,8 +68,23 @@ export default function HomeScreen() {
   const locale = useMobileUiStore((s) => s.locale);
   const isOffline = useMobileUiStore((s) => s.isOfflineSimulated);
   const setOffline = useMobileUiStore((s) => s.setOfflineSimulated);
+  const userLocation = useMobileUiStore((s) => s.userLocation);
+  const setUserLocation = useMobileUiStore((s) => s.setUserLocation);
   const { colors: tc, isDark } = useAppTheme();
   const t = getAppDictionary(locale);
+  const [locating, setLocating] = useState(false);
+
+  const handleLocateMe = async () => {
+    setLocating(true);
+    try {
+      const res = await detectMobileCurrentLocation(locale);
+      if (res.ok) {
+        setUserLocation(res.location);
+      }
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const [city, setCity] = useState<'' | GuangdongCityKey>('');
   const cycleCity = () => {
@@ -147,15 +164,37 @@ export default function HomeScreen() {
             Afro<Text style={{ color: colors.gold }}>Link</Text>
           </Text>
         </View>
-        <Pressable
-          onPress={cycleCity}
-          style={styles.cityPill}
-          accessibilityRole="button"
-        >
-          <Ionicons name="location" size={14} color={colors.gold} />
-          <Text style={styles.cityText}>{city ? formatCityLabel(city) : 'Guangdong'}</Text>
-          <Ionicons name="chevron-down" size={13} color={colors.white} />
-        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Pressable
+            onPress={() => void handleLocateMe()}
+            disabled={locating}
+            style={[
+              styles.cityPill,
+              userLocation ? { backgroundColor: 'rgba(245,158,11,0.22)', borderWidth: 1, borderColor: colors.gold } : null
+            ]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="navigate" size={13} color={colors.gold} />
+            <Text style={styles.cityText} numberOfLines={1}>
+              {locating
+                ? 'GPS…'
+                : userLocation
+                  ? userLocation.label.replace(/^Près de |^Near /, '')
+                  : locale === 'en'
+                    ? 'GPS'
+                    : 'Ma pos.'}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={cycleCity}
+            style={styles.cityPill}
+            accessibilityRole="button"
+          >
+            <Ionicons name="location" size={14} color={colors.gold} />
+            <Text style={styles.cityText}>{city ? formatCityLabel(city) : 'Guangdong'}</Text>
+            <Ionicons name="chevron-down" size={13} color={colors.white} />
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -268,10 +307,21 @@ export default function HomeScreen() {
               >
                 <ImageBackground source={{ uri: img }} style={styles.cityCardBg} imageStyle={{ borderRadius: radius.lg }}>
                   <View style={styles.cityCardShade} />
-                  <View style={styles.cityCountPill}>
-                    <Text style={styles.cityCountText}>
-                      {count} {locale === 'en' ? 'markets' : 'marchés'}
-                    </Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    {userLocation ? (
+                      <View style={styles.cityCountPill}>
+                        <Text style={styles.cityCountText}>
+                          {formatDistanceLabel(approximateDistanceMeters(userLocation, c.center), locale)}
+                        </Text>
+                      </View>
+                    ) : (
+                      <View />
+                    )}
+                    <View style={styles.cityCountPill}>
+                      <Text style={styles.cityCountText}>
+                        {count} {locale === 'en' ? 'markets' : 'marchés'}
+                      </Text>
+                    </View>
                   </View>
                   <View>
                     <Text style={styles.cityCardName}>
@@ -354,6 +404,14 @@ export default function HomeScreen() {
                     tall={(i + ci) % 2 === 0}
                     locale={locale}
                     tc={tc}
+                    distanceLabel={
+                      userLocation
+                        ? formatDistanceLabel(
+                            approximateDistanceMeters(userLocation, item.listing.coordinatesWgs84),
+                            locale
+                          )
+                        : null
+                    }
                     onPress={() => router.push(`/listings/${item.listing.slug}`)}
                   />
                 ) : (
@@ -374,17 +432,27 @@ function ListingCard({
   tall,
   locale,
   tc,
+  distanceLabel,
   onPress
 }: {
   listing: ListingPublicSummary;
   tall: boolean;
   locale: 'fr' | 'en';
   tc: ThemeColors;
+  distanceLabel?: string | null;
   onPress: () => void;
 }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }, pressed && styles.pressed]}>
-      <Image source={{ uri: getListingMedia(listing.categoryKey).imageUrl }} style={[styles.cardImage, { height: tall ? 190 : 140, backgroundColor: tc.line }]} />
+      <View>
+        <Image source={{ uri: getListingMedia(listing.categoryKey).imageUrl }} style={[styles.cardImage, { height: tall ? 190 : 140, backgroundColor: tc.line }]} />
+        {distanceLabel ? (
+          <View style={styles.cardDistancePill}>
+            <Ionicons name="navigate" size={10} color={colors.gold} />
+            <Text style={styles.cardDistanceText}>{distanceLabel}</Text>
+          </View>
+        ) : null}
+      </View>
       <View style={styles.cardBody}>
         <View style={styles.badgeRow}>
           <MobileTrustBadge trustLevel={listing.trustLevel} locale={locale} />
@@ -525,6 +593,19 @@ const styles = StyleSheet.create({
     ...shadow.card
   },
   cardImage: { width: '100%', backgroundColor: colors.line },
+  cardDistancePill: {
+    position: 'absolute',
+    right: 8,
+    bottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(6,78,59,0.92)',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: radius.pill
+  },
+  cardDistanceText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF' },
   cardBody: { padding: 10, gap: 6 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   cardTitle: { fontSize: 14, fontWeight: '800', color: colors.ink, lineHeight: 19 },

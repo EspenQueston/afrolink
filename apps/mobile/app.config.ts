@@ -40,7 +40,7 @@ const config: ExpoConfig = {
     bundleIdentifier: 'com.afrolink.app',
     infoPlist: {
       NSLocationWhenInUseUsageDescription:
-        'AfroLink utilise ponctuellement votre position uniquement pour afficher la distance approximative vers les marchés et prestataires à Guangzhou et Foshan (aucun suivi continu).'
+        'AfroLink utilise ponctuellement votre position uniquement pour calculer la distance vers les marchés, hôtels et prestataires dans le Guangdong (aucun suivi continu).'
     }
   },
   android: {
@@ -49,7 +49,7 @@ const config: ExpoConfig = {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#084133'
     },
-    permissions: ['ACCESS_COARSE_LOCATION']
+    permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']
   },
   plugins: [
     'expo-router',

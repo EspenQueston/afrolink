@@ -11,6 +11,7 @@ import { buildLocalBusinessJsonLd } from '@afrolink/domain';
 import { formatLocalizedDate, getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
+import { LiveDistanceBadge } from '@/components/live-distance-badge';
 import { PlaceAlbumHero } from '@/components/place-album-hero';
 import { PlaceInteractiveActions } from '@/components/place-interactive-actions';
 import { PlaceReviewsSection } from '@/components/place-reviews-section';
@@ -167,6 +168,12 @@ export default async function PlaceDetailPage({
               <div className="flex flex-wrap items-center gap-2">
                 <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
                 {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
+                <LiveDistanceBadge
+                  coords={listing.coordinatesWgs84}
+                  locale={locale}
+                  showTravelTime
+                  promptWhenUnset
+                />
                 {ratingSummary.averageScore !== null ? (
                   <a
                     href="#place-reviews"

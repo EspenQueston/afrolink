@@ -28,9 +28,16 @@ import {
   MobileSponsoredPill,
   MobileTrustBadge
 } from '@afrolink/ui-mobile';
-import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
+import {
+  approximateDistanceMeters,
+  buildTrackedWhatsAppUrl,
+  estimateTravelLabel,
+  formatDistanceLabel,
+  generateTrackingReference
+} from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { hasStoredSession, mobileApiRequest } from '../../src/services/api';
+import { detectMobileCurrentLocation } from '../../src/services/location';
 import {
   getMapAppShortLabel,
   getStoredMobileMapApp,
@@ -66,7 +73,10 @@ export default function MobileListingDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
+  const userLocation = useMobileUiStore((s) => s.userLocation);
+  const setUserLocation = useMobileUiStore((s) => s.setUserLocation);
   const { colors: tc } = useAppTheme();
+  const [locating, setLocating] = useState(false);
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
 
@@ -379,6 +389,40 @@ export default function MobileListingDetailScreen() {
                 </Text>
               </View>
             ) : null}
+            {userLocation ? (
+              (() => {
+                const meters = approximateDistanceMeters(userLocation, listing.coordinatesWgs84);
+                const travel = estimateTravelLabel(meters, locale);
+                return (
+                  <View style={styles.distBadge}>
+                    <Ionicons name="navigate" size={10} color={colors.gold} />
+                    <Text style={styles.distBadgeText}>
+                      {formatDistanceLabel(meters, locale)}
+                      {travel ? ` · ${travel}` : ''}
+                    </Text>
+                  </View>
+                );
+              })()
+            ) : (
+              <Pressable
+                disabled={locating}
+                onPress={() => {
+                  setLocating(true);
+                  void detectMobileCurrentLocation(locale)
+                    .then((res) => {
+                      if (res.ok) setUserLocation(res.location);
+                      else notify(res.message);
+                    })
+                    .finally(() => setLocating(false));
+                }}
+                style={[styles.distTriggerPill, { backgroundColor: tc.emeraldSoft, borderColor: tc.emerald }]}
+              >
+                <Ionicons name="navigate" size={10} color={colors.gold} />
+                <Text style={[styles.distTriggerText, { color: tc.emerald }]}>
+                  {locating ? 'GPS…' : isEn ? 'My distance' : 'Ma distance'}
+                </Text>
+              </Pressable>
+            )}
           </View>
 
           {listing.servicesTags.length > 0 ? (
@@ -795,6 +839,26 @@ const styles = StyleSheet.create({
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
   scoreBadge: { backgroundColor: '#FEF3C7', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
   scoreBadgeText: { color: '#92400E', fontSize: 11, fontWeight: '800' },
+  distBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#064E3B',
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
+    borderRadius: 999
+  },
+  distBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  distTriggerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999
+  },
+  distTriggerText: { fontSize: 11, fontWeight: '800' },
   tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tagChip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   tagText: { fontSize: 11, fontWeight: '600' },

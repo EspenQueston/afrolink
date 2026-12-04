@@ -29,8 +29,10 @@ import {
   MobileSponsoredPill,
   MobileTrustBadge
 } from '@afrolink/ui-mobile';
+import { approximateDistanceMeters, formatDistanceLabel } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { mobileApiRequest } from '../../src/services/api';
+import { detectMobileCurrentLocation } from '../../src/services/location';
 import {
   getMapAppShortLabel,
   getStoredMobileMapApp,
@@ -119,7 +121,11 @@ export default function MobileExploreScreen() {
   const setLocale = useMobileUiStore((s) => s.setLocale);
   const isOffline = useMobileUiStore((s) => s.isOfflineSimulated);
   const setOffline = useMobileUiStore((s) => s.setOfflineSimulated);
+  const userLocation = useMobileUiStore((s) => s.userLocation);
+  const setUserLocation = useMobileUiStore((s) => s.setUserLocation);
   const { colors: tc, isDark } = useAppTheme();
+  const [sortNearest, setSortNearest] = useState(false);
+  const [locating, setLocating] = useState(false);
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
   const snapshot = PILOT_LISTINGS_SNAPSHOT[isEn ? 'en' : 'fr'];
@@ -212,7 +218,21 @@ export default function MobileExploreScreen() {
     setVerifiedOnly(false);
     setOpenNow(false);
     setLanguage('');
+    setSortNearest(false);
   };
+
+  const displayItems = useMemo(() => {
+    const withDist = items.map((it) => {
+      if (!userLocation) return it;
+      return { ...it, distanceMeters: approximateDistanceMeters(userLocation, it.coordinatesWgs84) };
+    });
+    if (sortNearest && userLocation) {
+      return [...withDist].sort(
+        (a, b) => (a.distanceMeters ?? Number.MAX_SAFE_INTEGER) - (b.distanceMeters ?? Number.MAX_SAFE_INTEGER)
+      );
+    }
+    return withDist;
+  }, [items, userLocation, sortNearest]);
 
   return (
     <View style={[styles.container, { backgroundColor: tc.sand }]}>
@@ -332,7 +352,7 @@ export default function MobileExploreScreen() {
 
       <FlatList
         key={`grid-${columns}`}
-        data={items}
+        data={displayItems}
         keyExtractor={(item) => item.id}
         numColumns={columns}
         columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
@@ -344,20 +364,55 @@ export default function MobileExploreScreen() {
           <View style={styles.summaryStrip}>
             <Text style={[styles.resultCount, { color: tc.textMuted }]}>
               {isEn
-                ? `${items.length} place${items.length !== 1 ? 's' : ''}`
-                : `${items.length} adresse${items.length > 1 ? 's' : ''}`}
+                ? `${displayItems.length} place${displayItems.length !== 1 ? 's' : ''}`
+                : `${displayItems.length} adresse${displayItems.length > 1 ? 's' : ''}`}
             </Text>
-            <Pressable
-              onPress={() => setFiltersSheetOpen(true)}
-              style={styles.mapPrefBtn}
-              accessibilityRole="button"
-            >
-              <Ionicons name="navigate-outline" size={13} color={colors.goldText} />
-              <Text style={[styles.mapPrefText, { color: tc.emerald }]}>
-                {isEn ? 'Maps: ' : 'GPS : '}
-                {getMapAppShortLabel(preferredMap)}
-              </Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Pressable
+                disabled={locating}
+                onPress={() => {
+                  if (sortNearest) {
+                    setSortNearest(false);
+                    return;
+                  }
+                  if (userLocation) {
+                    setSortNearest(true);
+                    return;
+                  }
+                  setLocating(true);
+                  void detectMobileCurrentLocation(locale)
+                    .then((res) => {
+                      if (res.ok) {
+                        setUserLocation(res.location);
+                        setSortNearest(true);
+                      }
+                    })
+                    .finally(() => setLocating(false));
+                }}
+                style={[
+                  styles.nearTogglePill,
+                  sortNearest
+                    ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+                    : { backgroundColor: tc.white, borderColor: tc.line }
+                ]}
+                accessibilityRole="button"
+              >
+                <Ionicons name="navigate" size={11} color={colors.gold} />
+                <Text style={[styles.nearToggleText, { color: sortNearest ? '#FFFFFF' : tc.emerald }]}>
+                  {locating ? 'GPS…' : isEn ? 'Nearest' : 'Plus proches'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setFiltersSheetOpen(true)}
+                style={styles.mapPrefBtn}
+                accessibilityRole="button"
+              >
+                <Ionicons name="navigate-outline" size={13} color={colors.goldText} />
+                <Text style={[styles.mapPrefText, { color: tc.emerald }]}>
+                  {getMapAppShortLabel(preferredMap)}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         }
         ListEmptyComponent={
@@ -406,6 +461,14 @@ export default function MobileExploreScreen() {
                     {dict.categories[item.categoryKey]}
                   </Text>
                 </View>
+                {typeof item.distanceMeters === 'number' ? (
+                  <View style={styles.cardDistBadge}>
+                    <Ionicons name="navigate" size={10} color={colors.gold} />
+                    <Text style={styles.cardDistText}>
+                      {formatDistanceLabel(item.distanceMeters, locale)}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
               <View style={styles.cardBody}>
                 <View style={styles.badgeWrap}>
@@ -676,6 +739,29 @@ const styles = StyleSheet.create({
   resultCount: { fontSize: 12, fontWeight: '700' },
   mapPrefBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   mapPrefText: { fontSize: 12, fontWeight: '800' },
+  nearTogglePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4
+  },
+  nearToggleText: { fontSize: 11, fontWeight: '800' },
+  cardDistBadge: {
+    position: 'absolute',
+    right: 6,
+    bottom: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(6,78,59,0.92)',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 999
+  },
+  cardDistText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF' },
   gridContent: { padding: 12, gap: 12, flexGrow: 1 },
   gridRow: { gap: 10 },
   card: {

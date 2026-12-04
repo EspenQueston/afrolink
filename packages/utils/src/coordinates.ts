@@ -92,3 +92,50 @@ export function approximateDistanceMeters(a: GeoPoint, b: GeoPoint): number {
     sinLat * sinLat + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng;
   return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(h))));
 }
+
+/**
+ * Formats a distance in meters for crisp UI display (e.g. "350 m", "2,4 km", "18 km").
+ */
+export function formatDistanceLabel(meters: number, locale: 'fr' | 'en' = 'fr'): string {
+  if (!Number.isFinite(meters) || meters < 0) return '';
+  if (meters < 1000) {
+    const rounded = Math.max(10, Math.round(meters / 10) * 10);
+    return `${rounded} m`;
+  }
+  const km = meters / 1000;
+  if (km < 10) {
+    const fixed = km.toFixed(1);
+    return `${locale === 'fr' ? fixed.replace('.', ',') : fixed} km`;
+  }
+  if (km < 1000) {
+    return `${Math.round(km)} km`;
+  }
+  const roundedKm = Math.round(km).toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-US');
+  return `${roundedKm} km`;
+}
+
+/**
+ * Estimates practical urban/inter-city travel time within Guangdong (< 260 km).
+ * Returns null for intercontinental distances where driving time isn't meaningful.
+ */
+export function estimateTravelLabel(meters: number, locale: 'fr' | 'en' = 'fr'): string | null {
+  if (!Number.isFinite(meters) || meters < 0 || meters > 260_000) return null;
+  // ~28 km/h average urban traffic in Pearl River Delta; ~65 km/h inter-city highway
+  const avgKmh = meters < 15_000 ? 26 : 62;
+  const minutes = Math.max(2, Math.round(((meters / 1000) / avgKmh) * 60));
+  if (minutes < 60) {
+    return locale === 'fr' ? `~${minutes} min` : `~${minutes} min`;
+  }
+  const hrs = Math.floor(minutes / 60);
+  const rem = minutes % 60;
+  return rem > 0 ? `~${hrs}h ${String(rem).padStart(2, '0')}` : `~${hrs}h`;
+}
+
+/**
+ * Formats WGS-84 coordinates cleanly for display (e.g. "23.145° N, 113.278° E").
+ */
+export function formatCoordinatePair({ lat, lng }: GeoPoint): string {
+  const ns = lat >= 0 ? 'N' : 'S';
+  const ew = lng >= 0 ? 'E' : 'W';
+  return `${Math.abs(lat).toFixed(3)}° ${ns}, ${Math.abs(lng).toFixed(3)}° ${ew}`;
+}

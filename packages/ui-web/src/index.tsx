@@ -766,15 +766,26 @@ export function ListingSummaryCard({
           <div className="pointer-events-none absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-1">
             <span className="truncate text-[10px] font-semibold text-white">
               {CITY_NAMES[listing.cityCode] ?? listing.cityCode}
-              {listing.distanceMeters !== undefined
-                ? ` · ${(listing.distanceMeters / 1000).toFixed(1)} km`
-                : ''}
             </span>
-            {priceLabel ? (
-              <span className="rounded bg-[#0B1F17]/70 px-1.5 py-0.5 text-[10px] font-bold text-[#F59E0B]">
-                {priceLabel}
-              </span>
-            ) : null}
+            <div className="flex shrink-0 items-center gap-1">
+              {listing.distanceMeters !== undefined ? (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#064E3B]/90 px-2 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-sm">
+                  <Icon name="pin" className="h-2.5 w-2.5 text-[#F59E0B]" />
+                  <span>
+                    {listing.distanceMeters < 1000
+                      ? `${Math.max(10, Math.round(listing.distanceMeters / 10) * 10)} m`
+                      : listing.distanceMeters < 10000
+                        ? `${(listing.distanceMeters / 1000).toFixed(1).replace('.', locale === 'fr' ? ',' : '.')} km`
+                        : `${Math.round(listing.distanceMeters / 1000)} km`}
+                  </span>
+                </span>
+              ) : null}
+              {priceLabel ? (
+                <span className="rounded bg-[#0B1F17]/70 px-1.5 py-0.5 text-[10px] font-bold text-[#F59E0B]">
+                  {priceLabel}
+                </span>
+              ) : null}
+            </div>
           </div>
         </div>
 

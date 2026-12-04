@@ -5,6 +5,7 @@ import {
   type ThemePreference
 } from '@afrolink/config';
 import type { PublicLocale } from '@afrolink/i18n';
+import type { MobileUserLocation } from '../services/location';
 import { expoSecureSessionStorage } from '../services/secure-storage';
 
 export interface MobileProfile {
@@ -21,6 +22,7 @@ interface MobileUiState {
   displayName: string | null;
   phoneE164: string | null;
   sessionChecked: boolean;
+  userLocation: MobileUserLocation | null;
   setLocale: (locale: PublicLocale) => void;
   setThemePreference: (pref: ThemePreference) => void;
   hydrateThemePreference: () => Promise<void>;
@@ -28,6 +30,7 @@ interface MobileUiState {
   setSession: (email: string, displayName: string, phoneE164?: string | null) => void;
   setProfile: (profile: MobileProfile) => void;
   setSessionChecked: (checked: boolean) => void;
+  setUserLocation: (loc: MobileUserLocation | null) => void;
   clearSession: () => void;
 }
 
@@ -39,6 +42,7 @@ export const useMobileUiStore = create<MobileUiState>((set) => ({
   displayName: null,
   phoneE164: null,
   sessionChecked: false,
+  userLocation: null,
   setLocale: (locale) => set({ locale }),
   setThemePreference: (pref) => {
     const normalized = parseThemePreference(pref);
@@ -59,5 +63,6 @@ export const useMobileUiStore = create<MobileUiState>((set) => ({
   setSession: (userEmail, displayName, phoneE164 = null) => set({ userEmail, displayName, phoneE164 }),
   setProfile: (p) => set({ userEmail: p.email, displayName: p.displayName, phoneE164: p.phoneE164 }),
   setSessionChecked: (sessionChecked) => set({ sessionChecked }),
+  setUserLocation: (userLocation) => set({ userLocation }),
   clearSession: () => set({ userEmail: null, displayName: null, phoneE164: null })
 }));

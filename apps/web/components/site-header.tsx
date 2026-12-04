@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { getDictionary, getMarketingDictionary, type PublicLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
+import { LocationSelectorButton } from '@/components/location-selector-button';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { appHomePath, downloadPath } from '@/lib/app-links';
@@ -169,23 +170,17 @@ export function SiteHeader({
           ))}
         </nav>
 
-        {/* Right-hand controls: Auth + Theme + Web App / Download + Language (uniform across desktop & mobile) */}
+        {/* Right-hand controls: Location + Auth + Theme + Web App / Download + Language */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Current Location GPS selector (Desktop bar + compact on Mobile bar!) */}
+          <LocationSelectorButton locale={locale} compact />
+
           {/* Desktop theme switcher (Light / System / Dark) */}
           <div className="hidden lg:inline-flex">
             <ThemeSwitcher locale={locale} variant="compact" />
           </div>
 
           {/* Desktop secondary actions */}
-          {isHome ? (
-            <Link
-              href={webAppHref}
-              className="hidden whitespace-nowrap items-center rounded-lg border border-[#E2E7DC] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1] dark:hover:border-[#34D399] dark:hover:text-[#34D399] lg:inline-flex"
-            >
-              {labels.webAppShort}
-            </Link>
-          ) : null}
-
           <Link
             href={downloadPath(locale)}
             className="hidden whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs font-semibold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1] dark:hover:border-[#34D399] dark:hover:text-[#34D399] xl:inline-flex"

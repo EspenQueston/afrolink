@@ -18,6 +18,7 @@ import {
   type ClusterMapNode
 } from '@afrolink/ui-web';
 import { MapAppPickerModal } from '@/components/map-app-picker-modal';
+import { useUserLocation } from '@/components/user-location-provider';
 import { getStoredPreferredMapApp, setStoredPreferredMapApp } from '@/lib/map-preference';
 
 type ListingItem = ListingPublicSummary & { isOpenNow?: boolean };
@@ -53,9 +54,9 @@ const SHORT_CAT_LABELS: Record<'fr' | 'en', Record<(typeof CATEGORY_KEYS)[number
     freight: 'Fret',
     sourcing: 'Sourcing',
     interpreters: 'Interprètes',
-    hotels: 'Hôtels',
+    hotels: 'Hôtels & Appartements',
     offices: 'Bureaux',
-    restaurants: 'Tables',
+    restaurants: 'Restaurants',
     business_services: 'Conseil'
   },
   en: {
@@ -63,9 +64,9 @@ const SHORT_CAT_LABELS: Record<'fr' | 'en', Record<(typeof CATEGORY_KEYS)[number
     freight: 'Freight',
     sourcing: 'Sourcing',
     interpreters: 'Interpreters',
-    hotels: 'Hotels',
+    hotels: 'Hotels & Apartments',
     offices: 'Offices',
-    restaurants: 'Dining',
+    restaurants: 'Restaurants',
     business_services: 'Advisory'
   }
 };
@@ -103,6 +104,7 @@ export function ExploreInteractiveHub({
 }) {
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
+  const { location: userLocation, status: locStatus, locateMe, distanceTo } = useUserLocation();
 
   const [query, setQuery] = useState(initialQuery);
   const [city, setCity] = useState(initialCity);
@@ -775,16 +777,62 @@ export function ExploreInteractiveHub({
             ) : null}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setFiltersOpen(true)}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#064E3B] dark:text-slate-300 dark:hover:text-emerald-300"
-          >
-            <Icon name="pin" className="h-3.5 w-3.5 text-[#B45309] dark:text-[#F59E0B]" />
-            <span>
-              {isEn ? 'Maps:' : 'GPS :'} <strong>{activeMapMeta.shortLabel}</strong>
-            </span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={locStatus === 'locating'}
+              onClick={() => {
+                if (nearPoint) {
+                  setNearPoint(null);
+                  setSortBy('relevance');
+                  void fetchListings({ nearPoint: null, sortBy: 'relevance' });
+                  return;
+                }
+                if (userLocation) {
+                  const pt = { label: userLocation.label, lat: userLocation.lat, lng: userLocation.lng };
+                  setNearPoint(pt);
+                  setSortBy('proximity');
+                  void fetchListings({ nearPoint: pt, sortBy: 'proximity' });
+                  return;
+                }
+                void locateMe(locale === 'en' ? 'en' : 'fr').then((res) => {
+                  if (res) {
+                    const pt = { label: res.label, lat: res.lat, lng: res.lng };
+                    setNearPoint(pt);
+                    setSortBy('proximity');
+                    void fetchListings({ nearPoint: pt, sortBy: 'proximity' });
+                  }
+                });
+              }}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                nearPoint || sortBy === 'proximity'
+                  ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                  : 'border-[#E2E7DC] bg-white text-[#064E3B] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#34D399]'
+              }`}
+            >
+              <Icon name="compass" className="h-3 w-3 text-[#F59E0B]" />
+              <span>
+                {locStatus === 'locating'
+                  ? isEn
+                    ? 'Locating…'
+                    : 'GPS…'
+                  : isEn
+                    ? 'Nearest'
+                    : 'Plus proches'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(true)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#064E3B] dark:text-slate-300 dark:hover:text-emerald-300"
+            >
+              <Icon name="pin" className="h-3.5 w-3.5 text-[#B45309] dark:text-[#F59E0B]" />
+              <span>
+                {isEn ? 'Maps:' : 'GPS :'} <strong>{activeMapMeta.shortLabel}</strong>
+              </span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -797,7 +845,20 @@ export function ExploreInteractiveHub({
               loading ? 'opacity-60 transition-opacity' : ''
             }`}
           >
-            {items.map((listing, idx) => {
+            {[...items]
+              .map((listing) => {
+                const computedDist = distanceTo(listing.coordinatesWgs84);
+                return computedDist !== null
+                  ? { ...listing, distanceMeters: computedDist }
+                  : listing;
+              })
+              .sort((a, b) => {
+                if ((sortBy === 'proximity' || nearPoint) && a.distanceMeters !== undefined && b.distanceMeters !== undefined) {
+                  return a.distanceMeters - b.distanceMeters;
+                }
+                return 0;
+              })
+              .map((listing, idx) => {
               const links = buildExternalMapLinks({
                 name: listing.officialName,
                 addressZh: listing.addressZh,

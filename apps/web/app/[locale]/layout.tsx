@@ -10,6 +10,7 @@ import type { ShellViewer } from '@/components/site-header';
 import { SiteShell } from '@/components/site-shell';
 import { SwRegistrar } from '@/components/sw-registrar';
 import { ThemeProvider } from '@/components/theme-provider';
+import { UserLocationProvider } from '@/components/user-location-provider';
 import { isLocaleHomePath, PATH_HEADER } from '@/lib/device';
 import '../globals.css';
 
@@ -122,16 +123,18 @@ export default async function LocaleLayout({
         data-view="unified"
       >
         <ThemeProvider initialPreference={themePref}>
-          <LiquidMetalEnhancer />
-          <SwRegistrar />
-          <SiteShell
-            locale={locale}
-            viewer={viewer}
-            adminUrl={adminUrl}
-            fullBleed={isLocaleHomePath(headerStore.get(PATH_HEADER))}
-          >
-            {children}
-          </SiteShell>
+          <UserLocationProvider>
+            <LiquidMetalEnhancer />
+            <SwRegistrar />
+            <SiteShell
+              locale={locale}
+              viewer={viewer}
+              adminUrl={adminUrl}
+              fullBleed={isLocaleHomePath(headerStore.get(PATH_HEADER))}
+            >
+              {children}
+            </SiteShell>
+          </UserLocationProvider>
         </ThemeProvider>
       </body>
     </html>

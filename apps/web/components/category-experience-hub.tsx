@@ -25,8 +25,10 @@ import {
 import { getDictionary, type PublicLocale } from '@afrolink/i18n';
 import type { InitialCategoryKey, ListingPublicSummary } from '@afrolink/schemas';
 import { categoryToIcon, Icon, ListingSummaryCard } from '@afrolink/ui-web';
+import { formatDistanceLabel } from '@afrolink/utils';
 import { MapAppPickerModal } from '@/components/map-app-picker-modal';
 import { MotionReveal } from '@/components/motion-reveal';
+import { useUserLocation } from '@/components/user-location-provider';
 import { getStoredPreferredMapApp, setStoredPreferredMapApp } from '@/lib/map-preference';
 import { SEO_CATEGORY_KEYS } from '@/lib/seo-directory';
 
@@ -70,6 +72,7 @@ export function CategoryExperienceHub({
   const isEn = locale === 'en';
   const isMarkets = categoryKey === 'markets';
   const heroMedia = getListingMedia(categoryKey);
+  const { location: userLocation, status: locStatus, locateMe, distanceTo } = useUserLocation();
 
   // Dynamic Filter State
   const [search, setSearch] = useState('');
@@ -77,6 +80,7 @@ export function CategoryExperienceHub({
   const [subCat, setSubCat] = useState<'' | MarketSubCategoryKey>('');
   const [visibility, setVisibility] = useState<'' | MarketVisibility>('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [sortNearest, setSortNearest] = useState(false);
   const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
   const [marketTab, setMarketTab] = useState<'directory' | 'routes' | 'keywords'>('directory');
   const [visibleLimit, setVisibleLimit] = useState(24);
@@ -122,7 +126,7 @@ export function CategoryExperienceHub({
       ? GUANGDONG_SOURCING_ROUTES.find((r) => r.id === activeRouteId) ?? null
       : null;
 
-    return GUANGDONG_MARKETS.filter((m) => {
+    const list = GUANGDONG_MARKETS.filter((m) => {
       if (activeRoute && !activeRoute.marketNumbers.includes(m.number)) return false;
       if (city && m.cityCode !== city) return false;
       if (subCat && m.subCategory !== subCat) return false;
@@ -133,29 +137,67 @@ export function CategoryExperienceHub({
       }
       return true;
     });
-  }, [isMarkets, search, city, subCat, visibility, activeRouteId]);
+
+    if (sortNearest && userLocation) {
+      return [...list].sort(
+        (a, b) =>
+          (distanceTo(a.coordinatesWgs84) ?? Number.MAX_SAFE_INTEGER) -
+          (distanceTo(b.coordinatesWgs84) ?? Number.MAX_SAFE_INTEGER)
+      );
+    }
+    return list;
+  }, [isMarkets, search, city, subCat, visibility, activeRouteId, sortNearest, userLocation, distanceTo]);
 
   // Filtered Listings (for the other 7 verticals)
   const filteredListings = useMemo(() => {
     if (isMarkets) return [];
     const q = search.trim().toLowerCase();
-    return initialListings.filter((item) => {
-      if (city && item.cityCode !== city) return false;
-      if (
-        verifiedOnly &&
-        item.trustLevel !== 'identity_checked' &&
-        item.trustLevel !== 'location_checked' &&
-        item.trustLevel !== 'performance_observed'
-      ) {
-        return false;
+    const list = initialListings
+      .filter((item) => {
+        if (city && item.cityCode !== city) return false;
+        if (
+          verifiedOnly &&
+          item.trustLevel !== 'identity_checked' &&
+          item.trustLevel !== 'location_checked' &&
+          item.trustLevel !== 'performance_observed'
+        ) {
+          return false;
+        }
+        if (q) {
+          const hay = `${item.title} ${item.officialName} ${item.districtName} ${item.summary} ${item.addressTranslated}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .map((item) => {
+        const d = distanceTo(item.coordinatesWgs84);
+        return d !== null ? { ...item, distanceMeters: d } : item;
+      });
+
+    if (sortNearest && userLocation) {
+      return [...list].sort(
+        (a, b) => (a.distanceMeters ?? Number.MAX_SAFE_INTEGER) - (b.distanceMeters ?? Number.MAX_SAFE_INTEGER)
+      );
+    }
+    return list;
+  }, [isMarkets, initialListings, search, city, verifiedOnly, sortNearest, userLocation, distanceTo]);
+
+  const toggleNearestSort = () => {
+    if (sortNearest) {
+      setSortNearest(false);
+      return;
+    }
+    if (userLocation) {
+      setSortNearest(true);
+      return;
+    }
+    void locateMe(locale).then((res) => {
+      if (res) {
+        setSortNearest(true);
+        notify(isEn ? `Sorted by distance (${res.label})` : `Trié par distance (${res.label})`);
       }
-      if (q) {
-        const hay = `${item.title} ${item.officialName} ${item.districtName} ${item.summary} ${item.addressTranslated}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
     });
-  }, [isMarkets, initialListings, search, city, verifiedOnly]);
+  };
 
   const pickerLinks = useMemo(() => {
     if (!pickerTarget) return null;
@@ -226,11 +268,21 @@ export function CategoryExperienceHub({
               ) : null}
             </div>
 
-            <div className="pointer-events-none absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-[10px] font-bold text-white">
+            <div className="pointer-events-none absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-1 text-[10px] font-bold text-white">
               <span className="truncate">
                 {formatCityLabel(m.cityCode)} · {m.district}
               </span>
-              <span className="text-white/75">#{m.number}</span>
+              {(() => {
+                const dist = distanceTo(m.coordinatesWgs84);
+                return dist !== null ? (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#064E3B]/90 px-2 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-sm">
+                    <Icon name="pin" className="h-2.5 w-2.5 text-[#F59E0B]" />
+                    <span>{formatDistanceLabel(dist, locale)}</span>
+                  </span>
+                ) : (
+                  <span className="text-white/75">#{m.number}</span>
+                );
+              })()}
             </div>
           </div>
 
@@ -461,6 +513,26 @@ export function CategoryExperienceHub({
                   </button>
                 ))}
 
+                <button
+                  type="button"
+                  disabled={locStatus === 'locating'}
+                  onClick={toggleNearestSort}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    sortNearest
+                      ? 'bg-[#064E3B] text-white'
+                      : 'bg-[#F3F5EE] text-[#064E3B] hover:bg-[#ECFDF5] dark:bg-[#091812] dark:text-[#34D399]'
+                  }`}
+                >
+                  <Icon name="compass" className="h-3 w-3 text-[#F59E0B]" />
+                  <span>
+                    {locStatus === 'locating'
+                      ? 'GPS…'
+                      : isEn
+                        ? 'Nearest'
+                        : 'Plus proches'}
+                  </span>
+                </button>
+
                 <div className="ml-1 inline-flex items-center gap-1 rounded-lg bg-[#F3F5EE] px-2 py-1 text-[11px] font-bold text-[#064E3B] dark:bg-[#091812] dark:text-[#34D399]">
                   <Icon name="pin" className="h-3 w-3 text-[#B45309] dark:text-[#F59E0B]" />
                   <span>{activeMapMeta.shortLabel}</span>
@@ -521,6 +593,19 @@ export function CategoryExperienceHub({
               >
                 <Icon name="check" className="h-3.5 w-3.5" />
                 <span>{isEn ? 'Verified KYB' : 'Vérifiés KYB'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={locStatus === 'locating'}
+                onClick={toggleNearestSort}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
+                  sortNearest
+                    ? 'bg-[#064E3B] text-white'
+                    : 'bg-[#F3F5EE] text-[#064E3B] dark:bg-[#091812] dark:text-[#34D399]'
+                }`}
+              >
+                <Icon name="compass" className="h-3.5 w-3.5 text-[#F59E0B]" />
+                <span>{locStatus === 'locating' ? 'GPS…' : isEn ? 'Nearest' : 'Plus proches'}</span>
               </button>
               <span className="font-bold text-[#0B1F17] dark:text-white">
                 {filteredListings.length} {isEn ? 'places' : 'adresses'}

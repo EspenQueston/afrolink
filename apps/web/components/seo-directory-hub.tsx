@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getDictionary, type PublicLocale } from '@afrolink/i18n';
 import type { InitialCategoryKey, ListingPublicSummary, PilotCityCode } from '@afrolink/schemas';
 import { categoryToIcon, Icon, ListingSummaryCard } from '@afrolink/ui-web';
+import { LiveDistanceBadge } from '@/components/live-distance-badge';
 import { appHomePath } from '@/lib/app-links';
 import { buildDirectoryJsonLd, SEO_CATEGORY_KEYS, SEO_CITY_CONFIGS } from '@/lib/seo-directory';
 
@@ -208,12 +209,16 @@ export function SeoDirectoryHub({
         ) : (
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
             {listings.map((item) => (
-              <ListingSummaryCard
-                key={item.id}
-                listing={item}
-                locale={locale}
-                href={`/${locale}/places/${item.slug}`}
-              />
+              <div key={item.id} className="relative">
+                <ListingSummaryCard
+                  listing={item}
+                  locale={locale}
+                  href={`/${locale}/places/${item.slug}`}
+                />
+                <div className="pointer-events-none absolute right-2 top-2 z-10">
+                  <LiveDistanceBadge coords={item.coordinatesWgs84} locale={locale} />
+                </div>
+              </div>
             ))}
           </div>
         )}
