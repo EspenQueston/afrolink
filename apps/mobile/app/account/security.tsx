@@ -18,7 +18,7 @@ import {
 import { mobileApiRequest } from '../../src/services/api';
 import { loadProfile, signOut, type ApiError } from '../../src/services/auth';
 import { useMobileUiStore } from '../../src/store/ui-store';
-import { colors, radius } from '../../src/theme';
+import { colors, radius, useAppTheme, type ThemeColors } from '../../src/theme';
 
 function splitPhone(e164: string | null): { country: string; number: string } {
   if (!e164) return { country: 'CN', number: '' };
@@ -26,11 +26,11 @@ function splitPhone(e164: string | null): { country: string; number: string } {
   return match ? { country: match.iso, number: e164.slice(match.dial.length + 1) } : { country: 'CN', number: '' };
 }
 
-function Card({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
+function Card({ title, right, tc, children }: { title: string; right?: React.ReactNode; tc: ThemeColors; children: React.ReactNode }) {
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderWidth: 1 }]}>
       <View style={styles.cardHead}>
-        <Text style={styles.cardTitle}>{title}</Text>
+        <Text style={[styles.cardTitle, { color: tc.ink }]}>{title}</Text>
         {right}
       </View>
       {children}
@@ -44,6 +44,7 @@ export default function SecurityScreen() {
   const locale = useMobileUiStore((s) => s.locale);
   const email = useMobileUiStore((s) => s.userEmail);
   const phoneE164 = useMobileUiStore((s) => s.phoneE164);
+  const { colors: tc } = useAppTheme();
   const t = getAuthDictionary(locale);
 
   const initial = splitPhone(phoneE164);
@@ -155,33 +156,34 @@ export default function SecurityScreen() {
   };
 
   return (
-    <View style={styles.root}>
-      <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
+    <View style={[styles.root, { backgroundColor: tc.sand }]}>
+      <View style={[styles.top, { paddingTop: insets.top + 6, backgroundColor: tc.white, borderBottomColor: tc.line, borderBottomWidth: 1 }]}>
         <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Retour">
-          <Ionicons name="chevron-back" size={22} color={colors.ink} />
+          <Ionicons name="chevron-back" size={22} color={tc.ink} />
         </Pressable>
-        <Text style={styles.topTitle}>{t.security.title}</Text>
+        <Text style={[styles.topTitle, { color: tc.ink }]}>{t.security.title}</Text>
         <View style={{ width: 36 }} />
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 40, gap: 12 }} keyboardShouldPersistTaps="handled">
         <Card
           title={t.security.mfaTitle}
+          tc={tc}
           right={
             mfa ? (
-              <View style={[styles.badge, mfa.enabled ? styles.badgeOn : null]}>
-                <Text style={[styles.badgeText, mfa.enabled ? { color: colors.emerald } : null]}>{mfa.enabled ? t.security.mfaOn : t.security.mfaOff}</Text>
+              <View style={[styles.badge, { borderColor: mfa.enabled ? tc.emerald : tc.line }]}>
+                <Text style={[styles.badgeText, { color: mfa.enabled ? tc.emerald : tc.textMuted }]}>{mfa.enabled ? t.security.mfaOn : t.security.mfaOff}</Text>
               </View>
             ) : null
           }
         >
           {enroll ? (
             <View style={{ gap: 12 }}>
-              <Text style={styles.body}>{t.security.scan}</Text>
+              <Text style={[styles.body, { color: tc.textSecondary }]}>{t.security.scan}</Text>
               <PrimaryButton variant="gold" label={t.security.openApp} onPress={() => void Linking.openURL(enroll.uri)} />
-              <View style={styles.secret}>
-                <Text style={styles.secretLabel}>{t.security.manual}</Text>
-                <Text selectable style={styles.secretValue}>
+              <View style={[styles.secret, { backgroundColor: tc.sand }]}>
+                <Text style={[styles.secretLabel, { color: tc.textMuted }]}>{t.security.manual}</Text>
+                <Text selectable style={[styles.secretValue, { color: tc.ink }]}>
                   {enroll.secret}
                 </Text>
               </View>
@@ -189,7 +191,7 @@ export default function SecurityScreen() {
               <ErrorText message={mfaError} />
               <PrimaryButton label={t.security.activate} onPress={() => void confirmEnroll()} busy={mfaBusy} disabled={code.length !== 6} />
               <Pressable onPress={() => setEnroll(null)} style={{ alignItems: 'center', padding: 8 }}>
-                <Text style={styles.muted}>{t.security.cancel}</Text>
+                <Text style={[styles.muted, { color: tc.textMuted }]}>{t.security.cancel}</Text>
               </Pressable>
             </View>
           ) : (
@@ -204,14 +206,14 @@ export default function SecurityScreen() {
           )}
         </Card>
 
-        <Card title={t.security.phone}>
+        <Card title={t.security.phone} tc={tc}>
           <PhoneField locale={locale} country={country} number={number} onCountry={setCountry} onNumber={setNumber} invalid={phoneMsg?.ok === false} />
-          {phoneMsg ? <Text style={[styles.msg, { color: phoneMsg.ok ? colors.emerald : colors.alert }]}>{phoneMsg.text}</Text> : null}
+          {phoneMsg ? <Text style={[styles.msg, { color: phoneMsg.ok ? tc.emerald : tc.alert }]}>{phoneMsg.text}</Text> : null}
           <View style={{ height: 12 }} />
           <PrimaryButton label={t.security.phoneSave} onPress={() => void savePhone()} busy={phoneBusy} disabled={number.replace(/\D/g, '').length < 6} />
         </Card>
 
-        <Card title={t.security.password}>
+        <Card title={t.security.password} tc={tc}>
           <AuthField label={t.field.currentPassword}>
             <PasswordField value={current} onChangeText={setCurrent} dict={t} />
           </AuthField>
@@ -219,7 +221,7 @@ export default function SecurityScreen() {
             <PasswordField value={next} onChangeText={setNext} dict={t} newPassword />
             {next ? <PasswordRules value={next} dict={t} /> : null}
           </AuthField>
-          {pwMsg ? <Text style={[styles.msg, { color: pwMsg.ok ? colors.emerald : colors.alert, marginBottom: 10 }]}>{pwMsg.text}</Text> : null}
+          {pwMsg ? <Text style={[styles.msg, { color: pwMsg.ok ? tc.emerald : tc.alert, marginBottom: 10 }]}>{pwMsg.text}</Text> : null}
           <PrimaryButton
             label={t.security.passwordSave}
             onPress={() => void changePassword()}
@@ -234,7 +236,7 @@ export default function SecurityScreen() {
           }}
           style={{ alignItems: 'center', padding: 14 }}
         >
-          <Text style={styles.danger}>{t.security.signOutAll}</Text>
+          <Text style={[styles.danger, { color: tc.alert }]}>{t.security.signOutAll}</Text>
         </Pressable>
       </ScrollView>
     </View>

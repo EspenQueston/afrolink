@@ -7,6 +7,7 @@ import type { ThemePreference } from '@afrolink/config';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
 import { loadProfile, signOut, WEB_BASE_URL } from '../../src/services/auth';
+import { registerForPushNotificationsAsync, unregisterPushTokenAsync } from '../../src/services/push';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, radius, shadow, useAppTheme } from '../../src/theme';
 
@@ -39,6 +40,7 @@ export default function MeScreen() {
   const t = getAppDictionary(locale).me;
   const [counts, setCounts] = useState<Counts>(EMPTY);
   const [refreshing, setRefreshing] = useState(false);
+  const [pushStatus, setPushStatus] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!email) return;
@@ -85,7 +87,7 @@ export default function MeScreen() {
     { key: 'profile', icon: 'id-card-outline', onPress: () => router.push('/account/security') },
     { key: 'security', icon: 'shield-checkmark-outline', onPress: () => router.push('/account/security') },
     { key: 'language', icon: 'language-outline', onPress: () => setLocale(locale === 'fr' ? 'en' : 'fr') },
-    { key: 'partner', icon: 'storefront-outline', onPress: () => void Linking.openURL(`${WEB_BASE_URL}/${locale}/partner`) },
+    { key: 'partner', icon: 'storefront-outline', onPress: () => router.push('/partner/dashboard') },
     { key: 'legal', icon: 'lock-closed-outline', onPress: () => void Linking.openURL(`${WEB_BASE_URL}/${locale}/legal/privacy`) }
   ];
 
@@ -154,7 +156,7 @@ export default function MeScreen() {
           </Pressable>
         ) : null}
 
-        <View style={[styles.card, styles.stats]}>
+        <View style={[styles.card, styles.stats, { backgroundColor: themeColors.white }]}>
           {(
             [
               ['favorites', counts.favorites, () => router.push('/(tabs)/saved')],
@@ -164,18 +166,18 @@ export default function MeScreen() {
             ] as Array<[keyof typeof t.stats, number, () => void]>
           ).map(([k, n, go]) => (
             <Pressable key={k} onPress={go} style={styles.stat}>
-              <Text style={styles.statNumber}>{email ? n : '–'}</Text>
-              <Text style={styles.statLabel}>{t.stats[k]}</Text>
+              <Text style={[styles.statNumber, { color: themeColors.ink }]}>{email ? n : '–'}</Text>
+              <Text style={[styles.statLabel, { color: themeColors.textMuted }]}>{t.stats[k]}</Text>
             </Pressable>
           ))}
         </View>
 
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: themeColors.white }]}>
           <View style={styles.cardHead}>
-            <Text style={styles.cardTitle}>{t.requests}</Text>
+            <Text style={[styles.cardTitle, { color: themeColors.ink }]}>{t.requests}</Text>
             <Pressable onPress={() => router.push('/(tabs)/requests')} style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={styles.cardLink}>{t.all}</Text>
-              <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+              <Text style={[styles.cardLink, { color: themeColors.textMuted }]}>{t.all}</Text>
+              <Ionicons name="chevron-forward" size={14} color={themeColors.textMuted} />
             </Pressable>
           </View>
           <View style={styles.row}>
@@ -189,18 +191,57 @@ export default function MeScreen() {
             ).map(([k, icon, n]) => (
               <Pressable key={k} onPress={() => router.push('/(tabs)/requests')} style={styles.cell}>
                 <View>
-                  <Ionicons name={icon} size={26} color={colors.ink} />
+                  <Ionicons name={icon} size={26} color={themeColors.ink} />
                   {email && n > 0 && k !== 'all' ? (
                     <View style={styles.dotBadge}>
                       <Text style={styles.dotBadgeText}>{n}</Text>
                     </View>
                   ) : null}
                 </View>
-                <Text style={styles.cellText}>{t.status[k]}</Text>
+                <Text style={[styles.cellText, { color: themeColors.textSecondary }]}>{t.status[k]}</Text>
               </Pressable>
             ))}
           </View>
         </View>
+
+        {email ? (
+          <View style={[styles.card, { backgroundColor: themeColors.white }]}>
+            <View style={styles.cardHead}>
+              <Text style={[styles.cardTitle, { color: themeColors.ink }]}>
+                {locale === 'en' ? 'Push alerts' : 'Alertes push'}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  void registerForPushNotificationsAsync().then((res) => {
+                    setPushStatus(
+                      res.status === 'registered'
+                        ? locale === 'en'
+                          ? 'Device registered'
+                          : 'Appareil enregistré'
+                        : res.status === 'denied'
+                          ? locale === 'en'
+                            ? 'Permission denied'
+                            : 'Permission refusée'
+                          : locale === 'en'
+                            ? 'Available on physical device'
+                            : 'Disponible sur appareil physique'
+                    );
+                  });
+                }}
+              >
+                <Text style={[styles.cardLink, { color: themeColors.emerald, fontWeight: '800' }]}>
+                  {locale === 'en' ? 'Sync device' : 'Synchroniser'}
+                </Text>
+              </Pressable>
+            </View>
+            <Text style={[styles.statLabel, { color: themeColors.textMuted }]}>
+              {pushStatus ??
+                (locale === 'en'
+                  ? 'Receive instant updates on B2B quotes and partner responses.'
+                  : 'Recevez vos alertes devis B2B et réponses partenaires en temps réel.')}
+            </Text>
+          </View>
+        ) : null}
 
         <View style={[styles.card, { backgroundColor: themeColors.white }]}>
           <View style={styles.cardHead}>
@@ -259,7 +300,10 @@ export default function MeScreen() {
         {email ? (
           <Pressable
             onPress={() => {
-              void signOut().then(() => setCounts(EMPTY));
+              void unregisterPushTokenAsync()
+                .catch(() => {})
+                .then(() => signOut())
+                .then(() => setCounts(EMPTY));
             }}
             style={styles.signOut}
           >

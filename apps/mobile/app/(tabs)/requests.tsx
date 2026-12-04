@@ -1,296 +1,178 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { getDictionary } from '@afrolink/i18n';
-import type { RequestType } from '@afrolink/schemas';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
+import { colors, useAppTheme } from '../../src/theme';
 
-const VERTICALS: RequestType[] = [
-  'freight',
-  'sourcing',
-  'interpretation',
-  'office',
-  'accommodation',
-  'business_support'
-];
+interface RequestSummary {
+  id: string;
+  referenceCode: string;
+  requestType: string;
+  city: string;
+  status: string;
+  summaryNeed: string;
+  createdAt?: string;
+}
 
-export default function MobileRequestsScreen() {
+export default function MobileRequestsTabScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const locale = useMobileUiStore((s) => s.locale);
+  const { colors: tc } = useAppTheme();
   const dict = getDictionary(locale);
+  const isEn = locale === 'en';
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [requestType, setRequestType] = useState<RequestType>('freight');
-  const [city, setCity] = useState<'guangzhou' | 'foshan'>('guangzhou');
-  const [summaryNeed, setSummaryNeed] = useState('');
-  const [contactValue, setContactValue] = useState('+221771234567');
-  const [otpCode, setOtpCode] = useState('000000');
-  const [maxRecipients, setMaxRecipients] = useState<1 | 2>(2);
-  const [requestId, setRequestId] = useState<string | null>(null);
-  const [referenceCode, setReferenceCode] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [items, setItems] = useState<RequestSummary[]>([]);
+  const [needsAuth, setNeedsAuth] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const submitDraft = async () => {
-    setFeedback(null);
-    const details =
-      requestType === 'freight'
-        ? {
-            mode: 'sea_lcl',
-            destinationCountry: 'SN',
-            estimatedVolumeCbm: 3.5,
-            estimatedWeightKg: 400,
-            cargoDescription: summaryNeed || 'Merchandise'
-          }
-        : requestType === 'sourcing'
-          ? {
-              productCategory: 'Textiles / Furniture',
-              targetMoq: 150,
-              needsFactoryAudit: true,
-              needsPreShipmentQc: true
-            }
-          : requestType === 'interpretation'
-            ? {
-                sourceLanguage: 'fr',
-                targetLanguage: 'zh-CN',
-                durationDays: 2,
-                missionContext: 'wholesale_market'
-              }
-            : requestType === 'office'
-              ? {
-                  workspaceType: 'meeting_room',
-                  seatsRequired: 4,
-                  durationUnit: 'days',
-                  durationCount: 2
-                }
-              : requestType === 'accommodation'
-                ? { guestsCount: 1, nightsCount: 4, preferredDistrict: 'yuexiu-xiaobei' }
-                : { serviceScope: 'company_setup_orientation', companyStage: 'existing_importer' };
-
+  const load = useCallback(async () => {
+    setRefreshing(true);
     try {
-      const res = await mobileApiRequest<{ id?: string; referenceCode?: string; message?: string }>(
-        '/requests',
-        {
-          method: 'POST',
-          idempotencyPrefix: 'mob-req',
-          body: {
-            requestType,
-            city,
-            targetDateStart: '2026-12-10',
-            preferredLanguage: locale === 'en' ? 'en' : 'fr',
-            preferredChannel: 'whatsapp',
-            urgencyDays: 7,
-            summaryNeed,
-            details
-          }
-        }
-      );
+      const res = await mobileApiRequest<{ items?: RequestSummary[] }>('/requests');
       if (res.status === 401) {
-        setFeedback('Connectez-vous d’abord pour soumettre une demande.');
+        setNeedsAuth(true);
         return;
       }
-      if (!res.ok || !res.data.id) {
-        setFeedback(res.data.message ?? 'Vérifiez la description (20 car. min).');
-        return;
-      }
-      setRequestId(res.data.id);
-      setReferenceCode(res.data.referenceCode ?? null);
-      setStep(2);
+      setNeedsAuth(false);
+      setItems(res.ok && Array.isArray(res.data.items) ? res.data.items : []);
     } catch {
-      setFeedback('Erreur réseau — vérifiez votre connexion API.');
+      // Offline resilient
+    } finally {
+      setRefreshing(false);
     }
-  };
+  }, []);
 
-  const verifyAndConsent = async () => {
-    if (!requestId) return;
-    setFeedback(null);
-    const vRes = await mobileApiRequest(`/requests/${requestId}/verify-contact`, {
-      method: 'POST',
-      idempotencyPrefix: 'mob-otp',
-      body: { channel: 'whatsapp', contactValue, otpCode }
-    });
-    if (!vRes.ok) {
-      setFeedback('Code OTP invalide (utilisez 000000 en pilote).');
-      return;
-    }
-    const cRes = await mobileApiRequest(`/requests/${requestId}/consent`, {
-      method: 'POST',
-      idempotencyPrefix: 'mob-cns',
-      body: { maxRecipients, policyVersion: '2026.11', accepted: true }
-    });
-    if (!cRes.ok) {
-      setFeedback('Échec enregistrement consentement.');
-      return;
-    }
-    setStep(3);
-  };
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load])
+  );
 
   return (
-    <ScrollView style={{ backgroundColor: '#F3F5EE' }}
-      contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: 40 }]}>
-      <Text style={styles.title}>{dict.requests.ctaTitle}</Text>
-      <Text style={styles.notice}>{dict.requests.maxRecipientsNotice}</Text>
+    <ScrollView
+      style={{ backgroundColor: tc.sand }}
+      contentContainerStyle={[
+        styles.container,
+        { backgroundColor: tc.sand, paddingTop: insets.top + 12, paddingBottom: 40 }
+      ]}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={tc.emerald} />}
+    >
+      <View style={styles.headerRow}>
+        <Text style={[styles.title, { color: tc.ink }]}>{dict.requests.ctaTitle}</Text>
+        <Pressable
+          onPress={() => router.push('/requests/new')}
+          style={[styles.newBtn, { backgroundColor: colors.emerald }]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="add" size={16} color="#FFFFFF" />
+          <Text style={styles.newBtnText}>{isEn ? 'New' : 'Nouveau'}</Text>
+        </Pressable>
+      </View>
 
-      {feedback ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{feedback}</Text>
-          {feedback.includes('Connectez') ? (
-            <Pressable onPress={() => router.push('/(auth)/sign-in')}>
-              <Text style={styles.link}>Aller à la connexion →</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
+      <Text style={[styles.notice, { backgroundColor: tc.emeraldSoft, color: tc.emerald }]}>
+        {dict.requests.maxRecipientsNotice}
+      </Text>
 
-      {step === 1 ? (
-        <View style={styles.card}>
-          <Text style={styles.label}>1. Verticale métier</Text>
-          <View style={styles.wrapRow}>
-            {VERTICALS.map((v) => (
-              <Pressable
-                key={v}
-                onPress={() => setRequestType(v)}
-                style={[styles.pill, requestType === v && styles.pillActive]}
-              >
-                <Text style={[styles.pillText, requestType === v && styles.pillTextActive]}>
-                  {v}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Text style={styles.label}>Ville</Text>
-          <View style={styles.wrapRow}>
-            {(['guangzhou', 'foshan'] as const).map((c) => (
-              <Pressable
-                key={c}
-                onPress={() => setCity(c)}
-                style={[styles.pill, city === c && styles.pillActive]}
-              >
-                <Text style={[styles.pillText, city === c && styles.pillTextActive]}>
-                  {c.toUpperCase()}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Text style={styles.label}>Description du besoin (20 car. min)</Text>
-          <TextInput
-            multiline
-            numberOfLines={3}
-            value={summaryNeed}
-            onChangeText={setSummaryNeed}
-            placeholder="Décrivez votre besoin, volume, délais…"
-            style={styles.textarea}
-          />
-
-          <Pressable onPress={() => void submitDraft()} style={styles.primaryBtn}>
-            <Text style={styles.primaryText}>Continuer vers OTP & Consentement →</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {step === 2 ? (
-        <View style={styles.card}>
-          <Text style={styles.ref}>Réf : {referenceCode}</Text>
-          <Text style={styles.label}>Contact WhatsApp</Text>
-          <TextInput value={contactValue} onChangeText={setContactValue} style={styles.input} />
-          <Text style={styles.label}>Code OTP (pilote : 000000)</Text>
-          <TextInput value={otpCode} onChangeText={setOtpCode} style={styles.input} />
-          <Text style={styles.label}>Plafond partenaires vérifiés</Text>
-          <View style={styles.wrapRow}>
-            {([1, 2] as const).map((n) => (
-              <Pressable
-                key={n}
-                onPress={() => setMaxRecipients(n)}
-                style={[styles.pill, maxRecipients === n && styles.pillActive]}
-              >
-                <Text style={[styles.pillText, maxRecipients === n && styles.pillTextActive]}>
-                  Max {n} partenaire{n > 1 ? 's' : ''}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <Pressable onPress={() => void verifyAndConsent()} style={styles.primaryBtn}>
-            <Text style={styles.primaryText}>Confirmer OTP & Consentement ✓</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {step === 3 ? (
-        <View style={styles.successBox}>
-          <Text style={styles.ref}>{referenceCode}</Text>
-          <Text style={styles.notice}>
-            Demande vérifiée et consentie (max {maxRecipients} partenaires). Contact masqué jusqu’à
-            acceptation.
+      {needsAuth ? (
+        <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
+          <Text style={[styles.body, { color: tc.textSecondary }]}>
+            {isEn
+              ? 'Sign in to submit and track qualified B2B requests (freight, sourcing, interpreters, offices).'
+              : 'Connectez-vous pour déposer et suivre vos demandes qualifiées B2B (fret, sourcing, interprètes, bureaux).'}
           </Text>
           <Pressable
-            onPress={() => {
-              setStep(1);
-              setSummaryNeed('');
-            }}
-            style={styles.primaryBtn}
+            onPress={() => router.push('/(auth)/sign-in')}
+            style={[styles.primaryBtn, { backgroundColor: colors.emerald }]}
           >
-            <Text style={styles.primaryText}>Nouvelle demande</Text>
+            <Text style={styles.primaryText}>{isEn ? 'Sign in →' : 'Se connecter →'}</Text>
           </Pressable>
         </View>
-      ) : null}
+      ) : items.length === 0 ? (
+        <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopWidth: 3, borderTopColor: tc.emerald }]}>
+          <Ionicons name="flash-outline" size={26} color={colors.gold} />
+          <Text style={[styles.cardTitle, { color: tc.ink }]}>
+            {isEn ? 'No B2B requests yet' : 'Aucune demande B2B pour le moment'}
+          </Text>
+          <Text style={[styles.body, { color: tc.textSecondary }]}>
+            {isEn
+              ? 'Describe your need once. Your contact stays masked until up to 2 KYB-verified partners accept.'
+              : 'Décrivez votre besoin une seule fois. Vos coordonnées restent masquées jusqu’à acceptation (max 2 partenaires vérifiés).'}
+          </Text>
+          <Pressable
+            onPress={() => router.push('/requests/new')}
+            style={[styles.primaryBtn, { backgroundColor: colors.emerald }]}
+          >
+            <Text style={styles.primaryText}>
+              {isEn ? 'Create a qualified request →' : 'Déposer une demande qualifiée →'}
+            </Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={{ gap: 10 }}>
+          {items.map((req) => (
+            <Pressable
+              key={req.id}
+              onPress={() => router.push(`/requests/${req.id}`)}
+              style={[
+                styles.reqCard,
+                { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }
+              ]}
+            >
+              <View style={styles.reqTop}>
+                <Text style={[styles.ref, { color: tc.emerald }]}>{req.referenceCode}</Text>
+                <View style={[styles.statusBadge, { backgroundColor: tc.emeraldSoft }]}>
+                  <Text style={[styles.statusText, { color: tc.emerald }]}>{req.status}</Text>
+                </View>
+              </View>
+              <Text style={[styles.reqMeta, { color: tc.textMuted }]}>
+                {req.requestType.toUpperCase()} · {req.city.toUpperCase()}
+              </Text>
+              <Text numberOfLines={2} style={[styles.body, { color: tc.ink }]}>
+                {req.summaryNeed}
+              </Text>
+              <View style={styles.reqFoot}>
+                <Text style={[styles.linkText, { color: tc.emerald }]}>
+                  {isEn ? 'Open timeline & feedback →' : 'Suivi & retour d’expérience →'}
+                </Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 14, gap: 10, backgroundColor: '#F3F5EE', flexGrow: 1 },
-  title: { fontSize: 18, fontWeight: '800', color: '#0B1F17' },
-  notice: {
-    fontSize: 12,
-    color: '#065F46',
-    backgroundColor: '#ECFDF5',
-    padding: 10,
-    borderRadius: 10
-  },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, gap: 10 },
-  label: { fontSize: 12, fontWeight: '700', color: '#34443C' },
-  wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pill: {
-    borderWidth: 1,
-    borderColor: '#D3CDB8',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5
-  },
-  pillActive: { backgroundColor: '#065F46', borderColor: '#065F46' },
-  pillText: { fontSize: 11, fontWeight: '700', color: '#34443C' },
-  pillTextActive: { color: '#FFFFFF' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#D3CDB8',
-    borderRadius: 10,
-    paddingHorizontal: 10,
+  container: { padding: 14, gap: 12, flexGrow: 1 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  title: { fontSize: 19, fontWeight: '900', flex: 1 },
+  newBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    fontSize: 13
+    borderRadius: 999
   },
-  textarea: {
-    borderWidth: 1,
-    borderColor: '#D3CDB8',
-    borderRadius: 10,
-    padding: 10,
-    minHeight: 72,
-    fontSize: 13,
-    textAlignVertical: 'top'
-  },
-  primaryBtn: {
-    backgroundColor: '#065F46',
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center'
-  },
+  newBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  notice: { fontSize: 12, padding: 10, borderRadius: 10, fontWeight: '600' },
+  card: { borderRadius: 14, borderWidth: 1, padding: 16, gap: 10 },
+  cardTitle: { fontSize: 16, fontWeight: '800' },
+  body: { fontSize: 13, lineHeight: 19 },
+  primaryBtn: { borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
   primaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  errorBox: { backgroundColor: '#FFF1F2', padding: 10, borderRadius: 10, gap: 4 },
-  errorText: { color: '#9F1239', fontSize: 12, fontWeight: '700' },
-  link: { color: '#065F46', fontSize: 12, fontWeight: '800', textDecorationLine: 'underline' },
-  ref: { fontSize: 16, fontWeight: '900', color: '#064E3B' },
-  successBox: { backgroundColor: '#FFFFFF', padding: 16, borderRadius: 14, gap: 10 }
+  reqCard: { borderRadius: 14, borderWidth: 1, borderTopWidth: 3, padding: 14, gap: 6 },
+  reqTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  ref: { fontSize: 14, fontWeight: '900' },
+  statusBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
+  statusText: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
+  reqMeta: { fontSize: 11, fontWeight: '700' },
+  reqFoot: { marginTop: 4 },
+  linkText: { fontSize: 12, fontWeight: '800' }
 });

@@ -1,0 +1,295 @@
+import React, { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View
+} from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { mobileApiRequest } from '../../src/services/api';
+import { WEB_BASE_URL } from '../../src/services/auth';
+import { useMobileUiStore } from '../../src/store/ui-store';
+import { colors, useAppTheme } from '../../src/theme';
+
+interface PartnerAssignment {
+  id: string;
+  requestId: string;
+  referenceCode?: string;
+  requestType?: string;
+  city?: string;
+  summaryNeed?: string;
+  status: string;
+  creditCost?: number;
+  requesterContact?: string | null;
+}
+
+interface PartnerCredits {
+  balance?: number;
+  wallet?: { balanceCredits?: number };
+  transactions?: Array<{ id: string; deltaCredits: number; reason: string; createdAt: string }>;
+}
+
+interface PartnerMetrics {
+  listingViews?: number;
+  contactClicks?: number;
+  assignedLeads?: number;
+  acceptedLeads?: number;
+}
+
+export default function MobilePartnerDashboardScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const locale = useMobileUiStore((s) => s.locale);
+  const { colors: tc } = useAppTheme();
+  const isEn = locale === 'en';
+
+  const [loading, setLoading] = useState(true);
+  const [needsAuth, setNeedsAuth] = useState(false);
+  const [notPartner, setNotPartner] = useState(false);
+  const [assignments, setAssignments] = useState<PartnerAssignment[]>([]);
+  const [credits, setCredits] = useState<number>(0);
+  const [metrics, setMetrics] = useState<PartnerMetrics>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setNotice(null);
+    try {
+      const [aRes, cRes, mRes] = await Promise.all([
+        mobileApiRequest<{ items?: PartnerAssignment[] }>('/partner/assignments'),
+        mobileApiRequest<PartnerCredits>('/partner/credits'),
+        mobileApiRequest<PartnerMetrics & { metrics?: PartnerMetrics }>('/partner/metrics')
+      ]);
+      if (aRes.status === 401 || cRes.status === 401) {
+        setNeedsAuth(true);
+        return;
+      }
+      setNeedsAuth(false);
+      if (aRes.status === 403 && cRes.status === 403) {
+        setNotPartner(true);
+        return;
+      }
+      setNotPartner(false);
+      setAssignments(aRes.ok && Array.isArray(aRes.data.items) ? aRes.data.items : []);
+      setCredits(cRes.data.wallet?.balanceCredits ?? cRes.data.balance ?? 0);
+      setMetrics(mRes.ok ? (mRes.data.metrics ?? mRes.data) : {});
+    } catch {
+      setNotice(isEn ? 'Offline — pull to refresh when connected.' : 'Hors ligne — tirez pour rafraîchir.');
+    } finally {
+      setLoading(false);
+    }
+  }, [isEn]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load])
+  );
+
+  const actOnAssignment = async (id: string, action: 'accept' | 'decline') => {
+    setBusyId(id);
+    setNotice(null);
+    try {
+      const res = await mobileApiRequest<{ message?: string }>(`/partner/assignments/${id}/${action}`, {
+        method: 'POST',
+        idempotencyPrefix: `mob-partner-${action}`,
+        body: action === 'decline' ? { reason: 'capacity_full' } : {}
+      });
+      if (!res.ok) {
+        setNotice(res.data.message ?? (isEn ? 'Action failed.' : 'Échec de l’opération.'));
+      } else {
+        setNotice(
+          action === 'accept'
+            ? isEn
+              ? 'Lead accepted — requester contact unlocked.'
+              : 'Lead accepté — contact demandeur déverrouillé.'
+            : isEn
+              ? 'Lead declined.'
+              : 'Lead décliné.'
+        );
+        await load();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <View style={[styles.root, { backgroundColor: tc.sand }]}>
+      <View style={[styles.topBar, { paddingTop: insets.top + 8, backgroundColor: tc.white, borderBottomColor: tc.line }]}>
+        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backBtn} accessibilityRole="button">
+          <Ionicons name="chevron-back" size={22} color={tc.ink} />
+        </Pressable>
+        <Text style={[styles.topTitle, { color: tc.ink }]}>
+          {isEn ? 'Partner Hub' : 'Espace Partenaire'}
+        </Text>
+        <View style={{ width: 36 }} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 36 }]}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={tc.emerald} />}
+      >
+        {loading && assignments.length === 0 && !needsAuth && !notPartner ? (
+          <ActivityIndicator color={tc.emerald} style={{ marginTop: 40 }} />
+        ) : needsAuth ? (
+          <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
+            <Text style={[styles.body, { color: tc.textSecondary }]}>
+              {isEn
+                ? 'Sign in with your partner account to manage leads and credits.'
+                : 'Connectez-vous avec votre compte partenaire pour gérer vos leads et crédits.'}
+            </Text>
+            <Pressable
+              onPress={() => router.push('/(auth)/sign-in')}
+              style={[styles.primaryBtn, { backgroundColor: colors.emerald }]}
+            >
+              <Text style={styles.primaryText}>{isEn ? 'Sign in →' : 'Se connecter →'}</Text>
+            </Pressable>
+          </View>
+        ) : notPartner ? (
+          <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
+            <Ionicons name="storefront-outline" size={28} color={tc.emerald} />
+            <Text style={[styles.cardTitle, { color: tc.ink }]}>
+              {isEn ? 'Become a KYB-verified partner' : 'Devenez partenaire vérifié KYB'}
+            </Text>
+            <Text style={[styles.body, { color: tc.textSecondary }]}>
+              {isEn
+                ? 'Claim your listing in Guangzhou or Foshan to unlock verified badges, qualified B2B leads, and credit wallet.'
+                : 'Revendiquez votre fiche à Guangzhou ou Foshan pour obtenir vos badges vérifiés et recevoir des leads B2B qualifiés.'}
+            </Text>
+            <Pressable
+              onPress={() => void Linking.openURL(`${WEB_BASE_URL}/${locale}/partner`)}
+              style={[styles.primaryBtn, { backgroundColor: colors.emerald }]}
+            >
+              <Text style={styles.primaryText}>
+                {isEn ? 'Claim my business →' : 'Revendiquer mon entreprise →'}
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          <>
+            {/* KPIs & Credits */}
+            <View style={styles.kpiRow}>
+              <View style={[styles.kpiCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: colors.gold }]}>
+                <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Credits' : 'Crédits'}</Text>
+                <Text style={[styles.kpiValue, { color: tc.ink }]}>{credits}</Text>
+              </View>
+              <View style={[styles.kpiCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
+                <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Leads' : 'Leads'}</Text>
+                <Text style={[styles.kpiValue, { color: tc.ink }]}>{metrics.assignedLeads ?? assignments.length}</Text>
+              </View>
+              <View style={[styles.kpiCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
+                <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Contacts' : 'Contacts'}</Text>
+                <Text style={[styles.kpiValue, { color: tc.ink }]}>{metrics.contactClicks ?? 0}</Text>
+              </View>
+            </View>
+
+            {notice ? (
+              <Text style={[styles.notice, { backgroundColor: tc.emeraldSoft, color: tc.emerald }]}>{notice}</Text>
+            ) : null}
+
+            <Text style={[styles.sectionTitle, { color: tc.ink }]}>
+              {isEn ? `Qualified Lead Assignments (${assignments.length})` : `Demandes B2B assignées (${assignments.length})`}
+            </Text>
+
+            {assignments.length === 0 ? (
+              <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
+                <Text style={[styles.body, { color: tc.textMuted }]}>
+                  {isEn ? 'No leads assigned yet.' : 'Aucun lead assigné pour le moment.'}
+                </Text>
+              </View>
+            ) : (
+              assignments.map((a) => (
+                <View
+                  key={a.id}
+                  style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}
+                >
+                  <View style={styles.rowBetween}>
+                    <Text style={[styles.ref, { color: tc.emerald }]}>
+                      {a.referenceCode ?? a.requestId.slice(0, 8)}
+                    </Text>
+                    <View style={[styles.badge, { backgroundColor: tc.emeraldSoft }]}>
+                      <Text style={[styles.badgeText, { color: tc.emerald }]}>{a.status}</Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.meta, { color: tc.textMuted }]}>
+                    {(a.requestType ?? 'B2B').toUpperCase()} · {(a.city ?? 'GZ').toUpperCase()}
+                    {a.creditCost ? ` · ${a.creditCost} crédits` : ''}
+                  </Text>
+                  {a.summaryNeed ? <Text style={[styles.body, { color: tc.ink }]}>{a.summaryNeed}</Text> : null}
+                  {a.requesterContact ? (
+                    <Text style={[styles.contactUnlocked, { backgroundColor: tc.emeraldSoft, color: tc.emerald }]}>
+                      Contact: {a.requesterContact}
+                    </Text>
+                  ) : null}
+                  {a.status === 'proposed' ? (
+                    <View style={styles.btnRow}>
+                      <Pressable
+                        onPress={() => void actOnAssignment(a.id, 'accept')}
+                        disabled={busyId === a.id}
+                        style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.emerald }]}
+                      >
+                        <Text style={styles.primaryText}>{isEn ? 'Accept' : 'Accepter'}</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => void actOnAssignment(a.id, 'decline')}
+                        disabled={busyId === a.id}
+                        style={[styles.declineBtn, { borderColor: tc.line }]}
+                      >
+                        <Text style={[styles.declineText, { color: tc.alert }]}>
+                          {isEn ? 'Decline' : 'Décliner'}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
+              ))
+            )}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingBottom: 10,
+    borderBottomWidth: 1
+  },
+  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  topTitle: { fontSize: 16, fontWeight: '900' },
+  container: { padding: 14, gap: 12 },
+  kpiRow: { flexDirection: 'row', gap: 8 },
+  kpiCard: { flex: 1, borderRadius: 12, borderWidth: 1, borderTopWidth: 3, padding: 12, gap: 4 },
+  kpiLabel: { fontSize: 11, fontWeight: '700' },
+  kpiValue: { fontSize: 22, fontWeight: '900' },
+  sectionTitle: { fontSize: 15, fontWeight: '800', marginTop: 4 },
+  card: { borderRadius: 14, borderWidth: 1, borderTopWidth: 3, padding: 14, gap: 8 },
+  cardTitle: { fontSize: 16, fontWeight: '900' },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  ref: { fontSize: 14, fontWeight: '900' },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  badgeText: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
+  meta: { fontSize: 11, fontWeight: '700' },
+  body: { fontSize: 13, lineHeight: 19 },
+  contactUnlocked: { fontSize: 12, fontWeight: '800', padding: 8, borderRadius: 8 },
+  notice: { fontSize: 12, fontWeight: '700', padding: 10, borderRadius: 10 },
+  btnRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  primaryBtn: { borderRadius: 10, paddingVertical: 11, alignItems: 'center' },
+  primaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  declineBtn: { borderWidth: 1, borderRadius: 10, paddingVertical: 11, paddingHorizontal: 14, alignItems: 'center' },
+  declineText: { fontSize: 13, fontWeight: '800' }
+});

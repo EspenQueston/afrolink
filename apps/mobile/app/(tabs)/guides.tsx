@@ -7,7 +7,7 @@ import { getGuideMedia } from '@afrolink/config/media';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
-import { colors, radius, shadow } from '../../src/theme';
+import { colors, radius, shadow, useAppTheme } from '../../src/theme';
 
 interface GuideItem {
   id: string;
@@ -25,6 +25,7 @@ export default function GuidesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
+  const { colors: tc } = useAppTheme();
   const t = getAppDictionary(locale);
   const [city, setCity] = useState<CityFilter>('');
   const [items, setItems] = useState<GuideItem[]>([]);
@@ -57,10 +58,10 @@ export default function GuidesScreen() {
   ];
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: tc.sand }]}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={colors.emerald} />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={tc.emerald} />}
         stickyHeaderIndices={[1]}
       >
         <ImageBackground source={{ uri: getGuideMedia('guangzhou').imageUrl }} style={[styles.banner, { paddingTop: insets.top + 28 }]}>
@@ -69,13 +70,13 @@ export default function GuidesScreen() {
           <Text style={styles.bannerSub}>{t.guides.subtitle}</Text>
         </ImageBackground>
 
-        <View style={styles.tabsWrap}>
-          <View style={styles.tabs}>
+        <View style={[styles.tabsWrap, { backgroundColor: tc.sand }]}>
+          <View style={[styles.tabs, { backgroundColor: tc.white }]}>
             {filters.map((f) => {
               const active = city === f.key;
               return (
                 <Pressable key={f.key || 'all'} onPress={() => setCity(f.key)} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: active }}>
-                  <Text style={[styles.tabText, active && styles.tabTextActive]}>{f.label}</Text>
+                  <Text style={[styles.tabText, { color: active ? tc.ink : tc.textMuted }, active && styles.tabTextActive]}>{f.label}</Text>
                   <View style={[styles.tabLine, active && styles.tabLineActive]} />
                 </Pressable>
               );
@@ -83,41 +84,41 @@ export default function GuidesScreen() {
           </View>
         </View>
 
-        <View style={styles.list}>
+        <View style={[styles.list, { backgroundColor: tc.sand }]}>
           {loading && items.length === 0
-            ? [0, 1, 2].map((i) => <View key={i} style={[styles.card, styles.skeleton]} />)
+            ? [0, 1, 2].map((i) => <View key={i} style={[styles.card, styles.skeleton, { backgroundColor: tc.white }]} />)
             : null}
           {!loading && items.length === 0 ? (
             <View style={styles.empty}>
-              <Ionicons name={failed ? 'cloud-offline-outline' : 'book-outline'} size={34} color={colors.placeholder} />
-              <Text style={styles.emptyText}>{t.guides.empty}</Text>
+              <Ionicons name={failed ? 'cloud-offline-outline' : 'book-outline'} size={34} color={tc.placeholder} />
+              <Text style={[styles.emptyText, { color: tc.textMuted }]}>{t.guides.empty}</Text>
             </View>
           ) : null}
           {items.map((g) => (
-            <Pressable key={g.id} onPress={() => router.push(`/guides/${g.slug}`)} style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}>
-              <ImageBackground source={{ uri: getGuideMedia(g.cityCode).imageUrl }} style={styles.cardImage}>
+            <Pressable key={g.id} onPress={() => router.push(`/guides/${g.slug}`)} style={({ pressed }) => [styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderWidth: 1, borderTopWidth: 3, borderTopColor: tc.emerald }, pressed && { opacity: 0.9 }]}>
+              <ImageBackground source={{ uri: getGuideMedia(g.cityCode).imageUrl }} style={[styles.cardImage, { backgroundColor: tc.line }]}>
                 <View style={styles.cityTag}>
                   <Ionicons name="location" size={11} color={colors.gold} />
                   <Text style={styles.cityTagText}>{g.cityCode === 'foshan' ? 'Foshan' : 'Guangzhou'}</Text>
                 </View>
               </ImageBackground>
               <View style={styles.cardBody}>
-                <Text style={styles.cardTitle} numberOfLines={2}>
+                <Text style={[styles.cardTitle, { color: tc.ink }]} numberOfLines={2}>
                   {g.title}
                 </Text>
-                <Text style={styles.cardExcerpt} numberOfLines={2}>
+                <Text style={[styles.cardExcerpt, { color: tc.textSecondary }]} numberOfLines={2}>
                   {g.excerpt}
                 </Text>
                 <View style={styles.cardFoot}>
                   {g.lastCheckedAt ? (
                     <View style={styles.checked}>
-                      <Ionicons name="checkmark-circle" size={14} color={colors.emerald} />
-                      <Text style={styles.checkedText}>{new Date(g.lastCheckedAt).toLocaleDateString(locale === 'en' ? 'en-GB' : 'fr-FR')}</Text>
+                      <Ionicons name="checkmark-circle" size={14} color={tc.emerald} />
+                      <Text style={[styles.checkedText, { color: tc.textMuted }]}>{new Date(g.lastCheckedAt).toLocaleDateString(locale === 'en' ? 'en-GB' : 'fr-FR')}</Text>
                     </View>
                   ) : (
                     <View />
                   )}
-                  <Text style={styles.read}>{t.guides.read} →</Text>
+                  <Text style={[styles.read, { color: tc.emerald }]}>{t.guides.read} →</Text>
                 </View>
               </View>
             </Pressable>

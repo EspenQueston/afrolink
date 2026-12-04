@@ -25,6 +25,7 @@ import {
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
+import { useAppTheme } from '../../src/theme';
 
 type CityFilter = '' | 'guangzhou' | 'foshan';
 type CategoryFilter = '' | InitialCategoryKey;
@@ -80,6 +81,7 @@ export default function MobileExploreScreen() {
   const setLocale = useMobileUiStore((s) => s.setLocale);
   const isOffline = useMobileUiStore((s) => s.isOfflineSimulated);
   const setOffline = useMobileUiStore((s) => s.setOfflineSimulated);
+  const { colors: tc, isDark } = useAppTheme();
   const dict = getDictionary(locale);
   const snapshot = PILOT_LISTINGS_SNAPSHOT[locale === 'en' ? 'en' : 'fr'];
 
@@ -151,10 +153,10 @@ export default function MobileExploreScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: tc.sand }]}>
       <MobileOfflineBanner visible={isOffline} locale={locale} />
 
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: isDark ? tc.emeraldDeep : '#064E3B' }]}>
         <View style={[styles.topRow, { paddingTop: insets.top }]}>
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
@@ -163,7 +165,7 @@ export default function MobileExploreScreen() {
             accessibilityRole="button"
             accessibilityLabel={locale === 'fr' ? 'Retour' : 'Back'}
           >
-            <Ionicons name="chevron-back" size={18} color="#064E3B" />
+            <Ionicons name="chevron-back" size={18} color="#FFFFFF" />
           </Pressable>
           <Text style={styles.brand}>{dict.nav.explore}</Text>
           <View style={styles.headerActions}>
@@ -186,9 +188,9 @@ export default function MobileExploreScreen() {
               ? 'Marché, fret, hôtel, Canaan, Baiyun, Lecong…'
               : 'Market, freight, hotel, Canaan, Baiyun, Lecong…'
           }
-          placeholderTextColor="#8E9A93"
+          placeholderTextColor={tc.placeholder}
           returnKeyType="search"
-          style={styles.searchInput}
+          style={[styles.searchInput, { backgroundColor: tc.white, color: tc.ink }]}
         />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
@@ -239,7 +241,7 @@ export default function MobileExploreScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={() => void loadListings()} />
         }
         ListHeaderComponent={
-          <Text style={styles.resultCount}>
+          <Text style={[styles.resultCount, { color: tc.textMuted }]}>
             {locale === 'fr'
               ? `${items.length} adresse${items.length > 1 ? 's' : ''}`
               : `${items.length} place${items.length > 1 ? 's' : ''}`}
@@ -247,10 +249,10 @@ export default function MobileExploreScreen() {
         }
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>
+            <Text style={[styles.emptyTitle, { color: tc.ink }]}>
               {locale === 'fr' ? 'Aucune adresse ne correspond' : 'No place matches'}
             </Text>
-            <Text style={styles.emptyText}>
+            <Text style={[styles.emptyText, { color: tc.textSecondary }]}>
               {locale === 'fr'
                 ? 'Essayez un autre mot (ex. « fret », « Canaan ») ou retirez un filtre.'
                 : 'Try another word (e.g. “freight”, “Canaan”) or remove a filter.'}
@@ -267,7 +269,16 @@ export default function MobileExploreScreen() {
           return (
             <Pressable
               onPress={() => router.push(`/listings/${item.slug}`)}
-              style={[styles.card, { maxWidth: `${100 / columns}%` as `${number}%` }]}
+              style={[
+                styles.card,
+                {
+                  maxWidth: `${100 / columns}%` as `${number}%`,
+                  backgroundColor: tc.white,
+                  borderColor: tc.line,
+                  borderTopWidth: 3,
+                  borderTopColor: tc.emerald
+                }
+              ]}
               accessibilityRole="button"
               accessibilityLabel={item.title}
             >
@@ -289,16 +300,16 @@ export default function MobileExploreScreen() {
                   <MobileTrustBadge trustLevel={item.trustLevel} locale={locale} />
                   {item.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
                 </View>
-                <Text numberOfLines={2} style={styles.cardTitle}>
+                <Text numberOfLines={2} style={[styles.cardTitle, { color: tc.ink }]}>
                   {item.title}
                 </Text>
-                <Text numberOfLines={1} style={styles.cardMeta}>
+                <Text numberOfLines={1} style={[styles.cardMeta, { color: tc.textMuted }]}>
                   {item.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'} · {item.districtName}
                 </Text>
-                <Text numberOfLines={2} style={styles.cardSummary}>
+                <Text numberOfLines={2} style={[styles.cardSummary, { color: tc.textSecondary }]}>
                   {item.summary}
                 </Text>
-                <Text style={styles.cardLangs}>{item.spokenLanguages.join(' · ').toUpperCase()}</Text>
+                <Text style={[styles.cardLangs, { color: tc.emerald }]}>{item.spokenLanguages.join(' · ').toUpperCase()}</Text>
               </View>
             </Pressable>
           );

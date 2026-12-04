@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { restoreSession } from '../src/services/auth';
+import { registerForPushNotificationsAsync, resolveNotificationTargetRoute } from '../src/services/push';
 import { useMobileUiStore } from '../src/store/ui-store';
 import { useAppTheme } from '../src/theme';
 
 export default function MobileRootLayout() {
+  const router = useRouter();
   const { isDark, colors: themeColors } = useAppTheme();
   const hydrateThemePreference = useMobileUiStore((s) => s.hydrateThemePreference);
+  const userEmail = useMobileUiStore((s) => s.userEmail);
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -26,6 +30,25 @@ export default function MobileRootLayout() {
     void restoreSession();
     void hydrateThemePreference();
   }, [hydrateThemePreference]);
+
+  // Register push token automatically once signed in.
+  useEffect(() => {
+    if (!userEmail) return;
+    void registerForPushNotificationsAsync();
+  }, [userEmail]);
+
+  // Deep-link to native screen when the user taps a push notification.
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const target = resolveNotificationTargetRoute(
+        response.notification.request.content.data as Record<string, unknown> | undefined
+      );
+      if (target) {
+        router.push(target as never);
+      }
+    });
+    return () => sub.remove();
+  }, [router]);
 
   return (
     <QueryClientProvider client={queryClient}>

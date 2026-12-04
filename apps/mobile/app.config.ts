@@ -55,6 +55,13 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-secure-store',
     [
+      'expo-notifications',
+      {
+        icon: './assets/app-icon-small.png',
+        color: '#064E3B'
+      }
+    ],
+    [
       'expo-build-properties',
       {
         android: { usesCleartextTraffic: ALLOW_CLEARTEXT_HTTP }

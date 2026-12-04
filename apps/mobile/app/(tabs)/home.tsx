@@ -20,7 +20,7 @@ import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
-import { colors, radius, shadow } from '../../src/theme';
+import { colors, radius, shadow, useAppTheme, type ThemeColors } from '../../src/theme';
 
 const LOGO = require('../../assets/app-icon-small.png');
 
@@ -58,6 +58,7 @@ export default function HomeScreen() {
   const locale = useMobileUiStore((s) => s.locale);
   const isOffline = useMobileUiStore((s) => s.isOfflineSimulated);
   const setOffline = useMobileUiStore((s) => s.setOfflineSimulated);
+  const { colors: tc, isDark } = useAppTheme();
   const t = getAppDictionary(locale);
 
   const [city, setCity] = useState<'guangzhou' | 'foshan' | ''>('');
@@ -125,7 +126,7 @@ export default function HomeScreen() {
   const search = (q = query) => router.push({ pathname: '/(tabs)/explore', params: { q, city } });
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: isDark ? tc.emeraldDeep : colors.emerald }]}>
       <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
         <View style={styles.brandRow}>
           <Image source={LOGO} style={styles.logo} />
@@ -143,10 +144,10 @@ export default function HomeScreen() {
       </View>
 
       <ScrollView
-        style={styles.sheet}
+        style={[styles.sheet, { backgroundColor: tc.sand }]}
         contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={colors.emerald} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={tc.emerald} />}
       >
         <MobileOfflineBanner visible={isOffline} locale={locale} />
 
@@ -169,10 +170,10 @@ export default function HomeScreen() {
         <View style={styles.smallTiles}>
           {SMALL_TILES.map((tile) => (
             <Pressable key={tile.key} onPress={() => openCategory(tile.key)} style={({ pressed }) => [styles.smallTile, pressed && styles.pressed]}>
-              <View style={styles.smallIcon}>
-                <Ionicons name={tile.icon} size={22} color={colors.emerald} />
+              <View style={[styles.smallIcon, { backgroundColor: tc.white, borderColor: tc.line }]}>
+                <Ionicons name={tile.icon} size={22} color={tc.emerald} />
               </View>
-              <Text style={styles.smallText} numberOfLines={1}>
+              <Text style={[styles.smallText, { color: tc.ink }]} numberOfLines={1}>
                 {t.tiles[tile.key]}
               </Text>
             </Pressable>
@@ -180,26 +181,26 @@ export default function HomeScreen() {
         </View>
 
         {/* Search */}
-        <View style={styles.searchCard}>
-          <View style={styles.searchBox}>
-            <Ionicons name="search" size={18} color={colors.emerald} />
+        <View style={[styles.searchCard, { backgroundColor: tc.white, borderWidth: isDark ? 1 : 0, borderColor: tc.line }]}>
+          <View style={[styles.searchBox, { borderColor: tc.emerald, backgroundColor: isDark ? tc.sand : colors.white }]}>
+            <Ionicons name="search" size={18} color={tc.emerald} />
             <TextInput
               value={query}
               onChangeText={setQuery}
               onSubmitEditing={() => search()}
               placeholder={t.home.search}
-              placeholderTextColor={colors.placeholder}
+              placeholderTextColor={tc.placeholder}
               returnKeyType="search"
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: tc.ink }]}
             />
-            <Pressable onPress={() => search()} style={styles.searchButton} accessibilityRole="button">
+            <Pressable onPress={() => search()} style={[styles.searchButton, { backgroundColor: colors.emerald }]} accessibilityRole="button">
               <Text style={styles.searchButtonText}>{t.home.searchCta}</Text>
             </Pressable>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 10 }}>
             {t.home.popular.map((p) => (
-              <Pressable key={p} onPress={() => search(p)} style={styles.chip}>
-                <Text style={styles.chipText}>{p}</Text>
+              <Pressable key={p} onPress={() => search(p)} style={[styles.chip, { backgroundColor: tc.sand }]}>
+                <Text style={[styles.chipText, { color: tc.textSecondary }]}>{p}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -211,12 +212,12 @@ export default function HomeScreen() {
             [
               { k: 'verified', icon: 'shield-checkmark', go: () => router.push({ pathname: '/(tabs)/explore', params: { verified: '1', city } }) },
               { k: 'open', icon: 'time', go: () => router.push({ pathname: '/(tabs)/explore', params: { city } }) },
-              { k: 'quote', icon: 'flash', go: () => router.push('/(tabs)/requests') },
+              { k: 'quote', icon: 'flash', go: () => router.push('/requests/new') },
               { k: 'map', icon: 'navigate', go: () => router.push({ pathname: '/(tabs)/explore', params: { city } }) }
             ] as Array<{ k: keyof typeof t.home.quick; icon: IconName; go: () => void }>
           ).map((q) => (
-            <Pressable key={q.k} onPress={q.go} style={({ pressed }) => [styles.quickCard, pressed && styles.pressed]}>
-              <Text style={styles.quickText}>{t.home.quick[q.k]}</Text>
+            <Pressable key={q.k} onPress={q.go} style={({ pressed }) => [styles.quickCard, { backgroundColor: tc.white, borderColor: tc.line }, pressed && styles.pressed]}>
+              <Text style={[styles.quickText, { color: tc.ink }]}>{t.home.quick[q.k]}</Text>
               <Ionicons name={q.icon} size={22} color={colors.gold} />
             </Pressable>
           ))}
@@ -224,9 +225,9 @@ export default function HomeScreen() {
 
         {/* Feed */}
         <View style={styles.feedHeader}>
-          <Text style={styles.feedTitle}>{t.home.forYou}</Text>
+          <Text style={[styles.feedTitle, { color: tc.ink }]}>{t.home.forYou}</Text>
           <Pressable onPress={() => router.push({ pathname: '/(tabs)/explore', params: { city } })}>
-            <Text style={styles.more}>{t.home.more}</Text>
+            <Text style={[styles.more, { color: tc.emerald }]}>{t.home.more}</Text>
           </Pressable>
         </View>
         <View style={styles.feed}>
@@ -239,10 +240,11 @@ export default function HomeScreen() {
                     listing={item.listing}
                     tall={(i + ci) % 2 === 0}
                     locale={locale}
+                    tc={tc}
                     onPress={() => router.push(`/listings/${item.listing.slug}`)}
                   />
                 ) : (
-                  <GuideCard key={item.guide.id} guide={item.guide} label={t.home.guide} onPress={() => router.push('/(tabs)/guides')} />
+                  <GuideCard key={item.guide.id} guide={item.guide} label={t.home.guide} onPress={() => router.push(`/guides/${item.guide.slug}`)} />
                 )
               )}
             </View>
@@ -258,27 +260,29 @@ function ListingCard({
   listing,
   tall,
   locale,
+  tc,
   onPress
 }: {
   listing: ListingPublicSummary;
   tall: boolean;
   locale: 'fr' | 'en';
+  tc: ThemeColors;
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <Image source={{ uri: getListingMedia(listing.categoryKey).imageUrl }} style={[styles.cardImage, { height: tall ? 190 : 140 }]} />
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }, pressed && styles.pressed]}>
+      <Image source={{ uri: getListingMedia(listing.categoryKey).imageUrl }} style={[styles.cardImage, { height: tall ? 190 : 140, backgroundColor: tc.line }]} />
       <View style={styles.cardBody}>
         <View style={styles.badgeRow}>
           <MobileTrustBadge trustLevel={listing.trustLevel} locale={locale} />
           {listing.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
         </View>
-        <Text style={styles.cardTitle} numberOfLines={2}>
+        <Text style={[styles.cardTitle, { color: tc.ink }]} numberOfLines={2}>
           {listing.commonName ?? listing.title}
         </Text>
         <View style={styles.cardMeta}>
-          <Ionicons name="location-outline" size={12} color={colors.textMuted} />
-          <Text style={styles.cardMetaText} numberOfLines={1}>
+          <Ionicons name="location-outline" size={12} color={tc.textMuted} />
+          <Text style={[styles.cardMetaText, { color: tc.textMuted }]} numberOfLines={1}>
             {listing.districtName}
           </Text>
         </View>
@@ -381,7 +385,16 @@ const styles = StyleSheet.create({
   more: { fontSize: 13, fontWeight: '800', color: colors.emerald },
   feed: { flexDirection: 'row', gap: 8, paddingHorizontal: 12 },
   feedColumn: { flex: 1, gap: 8 },
-  card: { backgroundColor: colors.white, borderRadius: radius.lg, overflow: 'hidden', ...shadow.card },
+  card: {
+    backgroundColor: colors.white,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderTopWidth: 3,
+    borderTopColor: colors.emerald,
+    overflow: 'hidden',
+    ...shadow.card
+  },
   cardImage: { width: '100%', backgroundColor: colors.line },
   cardBody: { padding: 10, gap: 6 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
