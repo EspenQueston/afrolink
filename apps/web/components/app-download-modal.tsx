@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { SupportedLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
+import { ANDROID_APK_URL } from '@/lib/app-links';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -28,7 +29,7 @@ export function AppDownloadButton({
   const [apkAvailable, setApkAvailable] = useState<boolean | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const configuredApkUrl = process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() || '';
+  const configuredApkUrl = process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() || ANDROID_APK_URL;
   const apkUrl = configuredApkUrl || DEFAULT_LOCAL_APK;
 
   useEffect(() => {
@@ -148,7 +149,7 @@ export function AppDownloadButton({
                     <span className="text-xs font-bold text-[#0B1F17]">Android (.apk)</span>
                   </div>
                   <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#064E3B] ring-1 ring-[#E2E7DC]">
-                    {apkAvailable ? 'v0.2.0 · Prêt' : 'EAS · afrolink7s-team'}
+                    {apkAvailable ? 'v0.3.0 · Prêt' : 'EAS · afrolink7s-team'}
                   </span>
                 </div>
 

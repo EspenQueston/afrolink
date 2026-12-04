@@ -1,6 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import {
+  formatCityLabel,
+  GUANGDONG_CITIES,
+  type GuangdongCityKey
+} from '@afrolink/config/guangdong';
 import type { SupportedLocale } from '@afrolink/i18n';
 import type { ListingPublicSummary } from '@afrolink/schemas';
 import {
@@ -58,7 +63,7 @@ export function MobilePhoneStudio({
   const [tab, setTab] = useState<PhoneTab>('explore');
 
   const [query, setQuery] = useState('');
-  const [city, setCity] = useState<'' | 'guangzhou' | 'foshan'>('');
+  const [city, setCity] = useState<'' | GuangdongCityKey>('');
   const [showMap, setShowMap] = useState(false);
   const [items, setItems] = useState<ListingItem[]>(initialItems);
   const [clusters, setClusters] = useState<ClusterMapNode[]>(initialClusters);
@@ -285,7 +290,11 @@ export function MobilePhoneStudio({
                       type="search"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Rechercher à GZ / Foshan…"
+                      placeholder={
+                        locale === 'en'
+                          ? 'Search Guangdong (6 cities)…'
+                          : 'Rechercher dans le Guangdong (6 villes)…'
+                      }
                       className="flex-1 rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-[11px] text-[#0B1F17] placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none"
                     />
                     <button
@@ -297,22 +306,27 @@ export function MobilePhoneStudio({
                     </button>
                   </form>
 
-                  <div className="flex gap-1.5">
-                    {(['', 'guangzhou', 'foshan'] as const).map((c) => (
+                  <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                    {(
+                      [
+                        { code: '' as const, label: 'Guangdong' },
+                        ...GUANGDONG_CITIES.map((c) => ({ code: c.code, label: c.name }))
+                      ] as Array<{ code: '' | GuangdongCityKey; label: string }>
+                    ).map((c) => (
                       <button
-                        key={c || 'all'}
+                        key={c.code || 'all'}
                         type="button"
                         onClick={() => {
-                          setCity(c);
-                          void refreshCatalog({ city: c });
+                          setCity(c.code);
+                          void refreshCatalog({ city: c.code });
                         }}
-                        className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                          city === c
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                          city === c.code
                             ? 'bg-[#064E3B] text-white'
                             : 'border border-[#E2E7DC] bg-white text-slate-600'
                         }`}
                       >
-                        {c === '' ? 'GZ · FS' : c === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
+                        {c.label}
                       </button>
                     ))}
                   </div>
@@ -346,7 +360,7 @@ export function MobilePhoneStudio({
                                     name={categoryToIcon(item.categoryKey)}
                                     className="h-2.5 w-2.5 text-[#F59E0B]"
                                   />
-                                  <span>{item.cityCode === 'guangzhou' ? 'GZ' : 'FS'}</span>
+                                  <span>{formatCityLabel(item.cityCode)}</span>
                                 </span>
                                 <button
                                   type="button"
@@ -412,7 +426,7 @@ export function MobilePhoneStudio({
                           imageUrl={placeMedia.imageUrl}
                           videoUrl={placeMedia.videoUrl}
                           alt={selectedPlace.title}
-                          badge={selectedPlace.cityCode === 'guangzhou' ? 'Guangzhou' : 'Foshan'}
+                          badge={formatCityLabel(selectedPlace.cityCode)}
                           heightClass="h-32"
                         />
                       );
@@ -706,7 +720,7 @@ export function MobilePhoneStudio({
             {(
               [
                 { label: 'Flux 2 col.', icon: 'grid' as IconName, run: () => { setShowMap(false); setTab('explore'); } },
-                { label: 'Carte GZ↔FS', icon: 'map' as IconName, run: () => { setShowMap(true); setTab('explore'); } },
+                { label: 'Carte Guangdong', icon: 'map' as IconName, run: () => { setShowMap(true); setTab('explore'); } },
                 { label: 'Fiche & Taxi', icon: 'car' as IconName, run: () => void openPlaceDetail('sahel-pearl-logistics-baiyun') },
                 { label: 'Devis & OTP', icon: 'plus' as IconName, run: () => setTab('request') },
                 { label: 'Favoris & Trips', icon: 'heart' as IconName, run: () => setTab('saved') },

@@ -8,13 +8,13 @@ import type { PublicLocale } from '@afrolink/i18n';
  */
 export const ANDROID_APK_URL =
   process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() ||
-  'https://expo.dev/artifacts/eas/dbHFxDCABnUe3e_2cSdZMdGba-Q5alB4s3qIPaS-dIM.apk';
+  'https://expo.dev/artifacts/eas/sG2IrUVgGAhmJFHs3Vc43J_omUHxMlR5XDWvJdaDiO0.apk';
 
 export const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL?.trim() || null;
 export const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL?.trim() || null;
 
 export function webBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+  return (process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3100').replace(/\/+$/, '');
 }
 
 /** Entry point of the app experience on the web (PWA start URL). */
