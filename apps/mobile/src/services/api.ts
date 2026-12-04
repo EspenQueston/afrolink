@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { expoSecureSessionStorage } from './secure-storage';
 
 export const MOBILE_API_BASE_URL = (
@@ -35,7 +36,7 @@ async function rawRequest<T>(
   };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET') headers['Idempotency-Key'] = makeMobileIdempotencyKey(options.idempotencyPrefix ?? 'mob');
-  if (storedCookie) headers.Cookie = storedCookie;
+  if (storedCookie && Platform.OS !== 'web') headers.Cookie = storedCookie;
   // The refresh token only travels to the auth endpoints that need it.
   if (refreshToken && path.startsWith('/auth/')) headers['X-Refresh-Token'] = refreshToken;
 
@@ -48,7 +49,9 @@ async function rawRequest<T>(
     res = await fetch(`${MOBILE_API_BASE_URL}${path}`, {
       method,
       headers,
-      credentials: 'omit',
+      // On web preview (localhost:8081 -> localhost:3100), share the HttpOnly afrolink_session
+      // cookie so sign-in, profile, favorites, trips, and quotes stay synchronized with Web.
+      credentials: Platform.OS === 'web' ? 'include' : 'omit',
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: controller.signal
     });

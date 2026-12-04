@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { mobileApiRequest, refreshMobileSession, clearMobileSessionCookie, hasStoredSession } from './api';
 import { useMobileUiStore } from '../store/ui-store';
 
@@ -41,10 +42,21 @@ export async function loadProfile(): Promise<boolean> {
   }
 }
 
-/** App start: renew the session from the keystore so people stay signed in. */
+/** App start & foreground sync: renew session or pick up shared Web session cookie. */
 export async function restoreSession(): Promise<void> {
   const store = useMobileUiStore.getState();
   try {
+    if (Platform.OS === 'web') {
+      const ok = await loadProfile();
+      if (!ok) {
+        if (await hasStoredSession()) {
+          const renewed = await refreshMobileSession();
+          if (renewed && (await loadProfile())) return;
+        }
+        store.clearSession();
+      }
+      return;
+    }
     if (await hasStoredSession()) {
       const ok = await loadProfile();
       if (!ok && (await refreshMobileSession())) await loadProfile();

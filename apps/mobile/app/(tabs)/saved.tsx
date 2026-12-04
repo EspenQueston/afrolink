@@ -11,6 +11,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { getDictionary } from '@afrolink/i18n';
+import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
@@ -69,6 +70,8 @@ export default function MobileSavedTripsScreen() {
       void load();
     }, [load])
   );
+
+  useLiveForegroundSync(load);
 
   return (
     <ScrollView

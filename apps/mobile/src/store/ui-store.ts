@@ -17,6 +17,8 @@ export interface MobileProfile {
   preferredChannel?: 'whatsapp' | 'wechat' | 'phone' | 'email';
 }
 
+const LOCATION_STORAGE_KEY = 'afrolink_mobile_user_location_v1';
+
 interface MobileUiState {
   locale: PublicLocale;
   themePreference: ThemePreference;
@@ -32,6 +34,7 @@ interface MobileUiState {
   setLocale: (locale: PublicLocale) => void;
   setThemePreference: (pref: ThemePreference) => void;
   hydrateThemePreference: () => Promise<void>;
+  hydrateUserLocation: () => Promise<void>;
   setOfflineSimulated: (offline: boolean) => void;
   setSession: (email: string, displayName: string, phoneE164?: string | null) => void;
   setProfile: (profile: MobileProfile) => void;
@@ -68,6 +71,31 @@ export const useMobileUiStore = create<MobileUiState>((set) => ({
       // Fallback to system preference.
     }
   },
+  hydrateUserLocation: async () => {
+    try {
+      const raw = await expoSecureSessionStorage.getItem(LOCATION_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<MobileUserLocation>;
+      if (
+        typeof parsed.lat === 'number' &&
+        typeof parsed.lng === 'number' &&
+        typeof parsed.label === 'string'
+      ) {
+        set({
+          userLocation: {
+            lat: parsed.lat,
+            lng: parsed.lng,
+            accuracyMeters: parsed.accuracyMeters ?? null,
+            label: parsed.label,
+            source: parsed.source === 'gps' ? 'gps' : 'preset',
+            updatedAt: parsed.updatedAt ?? new Date().toISOString()
+          }
+        });
+      }
+    } catch {
+      // Ignore malformed stored location
+    }
+  },
   setOfflineSimulated: (offline) => set({ isOfflineSimulated: offline }),
   setSession: (userEmail, displayName, phoneE164 = null) => set({ userEmail, displayName, phoneE164 }),
   setProfile: (p) =>
@@ -80,7 +108,14 @@ export const useMobileUiStore = create<MobileUiState>((set) => ({
       preferredChannel: p.preferredChannel ?? prev.preferredChannel
     })),
   setSessionChecked: (sessionChecked) => set({ sessionChecked }),
-  setUserLocation: (userLocation) => set({ userLocation }),
+  setUserLocation: (userLocation) => {
+    set({ userLocation });
+    if (userLocation) {
+      void expoSecureSessionStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(userLocation));
+    } else {
+      void expoSecureSessionStorage.removeItem(LOCATION_STORAGE_KEY);
+    }
+  },
   clearSession: () =>
     set({
       userEmail: null,

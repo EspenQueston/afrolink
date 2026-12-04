@@ -26,6 +26,7 @@ function applyDevCorsHeaders(request: NextRequest, response: NextResponse): Next
   const origin = request.headers.get('origin');
   if (!origin || !DEV_EXPO_ORIGINS.has(origin)) return response;
   response.headers.set('Access-Control-Allow-Origin', origin);
+  response.headers.set('Access-Control-Allow-Credentials', 'true');
   response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
   response.headers.set(
     'Access-Control-Allow-Headers',

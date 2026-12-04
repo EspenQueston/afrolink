@@ -1,25 +1,27 @@
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
+  TextInput,
   View
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatCityLabel } from '@afrolink/config/guangdong';
+import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
 import { mobileApiRequest } from '../../src/services/api';
-import { WEB_BASE_URL } from '../../src/services/auth';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
 interface PartnerAssignment {
-  id: string;
+  id?: string;
+  assignmentId?: string;
   requestId: string;
   referenceCode?: string;
   requestType?: string;
@@ -27,7 +29,9 @@ interface PartnerAssignment {
   summaryNeed?: string;
   status: string;
   creditCost?: number;
+  contactUnlocked?: boolean;
   requesterContact?: string | null;
+  requesterContactDisplay?: string | null;
 }
 
 interface PartnerCredits {
@@ -37,10 +41,21 @@ interface PartnerCredits {
 }
 
 interface PartnerMetrics {
-  listingViews?: number;
-  contactClicks?: number;
+  leadsReceived?: number;
+  leadsAccepted?: number;
+  quotesSent?: number;
+  dealsWon?: number;
+  creditsSpent?: number;
+  currentBalance?: number;
   assignedLeads?: number;
-  acceptedLeads?: number;
+  contactClicks?: number;
+}
+
+interface PartnerQrResponse {
+  title: string;
+  checkInUrl: string;
+  expiresAt: string;
+  message?: string;
 }
 
 export default function MobilePartnerDashboardScreen() {
@@ -58,6 +73,9 @@ export default function MobilePartnerDashboardScreen() {
   const [metrics, setMetrics] = useState<PartnerMetrics>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [qrSlug, setQrSlug] = useState('sahel-pearl-logistics-baiyun');
+  const [qrData, setQrData] = useState<PartnerQrResponse | null>(null);
+  const [qrBusy, setQrBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -93,6 +111,29 @@ export default function MobilePartnerDashboardScreen() {
       void load();
     }, [load])
   );
+
+  useLiveForegroundSync(load);
+
+  const generateCounterQr = async () => {
+    if (!qrSlug.trim()) return;
+    setQrBusy(true);
+    setNotice(null);
+    try {
+      const res = await mobileApiRequest<PartnerQrResponse>(
+        `/partner/qr/${encodeURIComponent(qrSlug.trim())}?locale=${isEn ? 'en' : 'fr'}`
+      );
+      if (!res.ok || !res.data.checkInUrl) {
+        setNotice(
+          res.data.message ??
+            (isEn ? 'Could not generate counter QR.' : 'Impossible de générer le QR comptoir.')
+        );
+        return;
+      }
+      setQrData(res.data);
+    } finally {
+      setQrBusy(false);
+    }
+  };
 
   const actOnAssignment = async (id: string, action: 'accept' | 'decline') => {
     setBusyId(id);
@@ -180,16 +221,76 @@ export default function MobilePartnerDashboardScreen() {
             <View style={styles.kpiRow}>
               <View style={[styles.kpiCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: colors.gold }]}>
                 <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Credits' : 'Crédits'}</Text>
-                <Text style={[styles.kpiValue, { color: tc.ink }]}>{credits}</Text>
+                <Text style={[styles.kpiValue, { color: tc.ink }]}>{metrics.currentBalance ?? credits}</Text>
               </View>
               <View style={[styles.kpiCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
                 <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Leads' : 'Leads'}</Text>
-                <Text style={[styles.kpiValue, { color: tc.ink }]}>{metrics.assignedLeads ?? assignments.length}</Text>
+                <Text style={[styles.kpiValue, { color: tc.ink }]}>
+                  {metrics.leadsReceived ?? metrics.assignedLeads ?? assignments.length}
+                </Text>
               </View>
               <View style={[styles.kpiCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
-                <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Contacts' : 'Contacts'}</Text>
-                <Text style={[styles.kpiValue, { color: tc.ink }]}>{metrics.contactClicks ?? 0}</Text>
+                <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Accepted' : 'Acceptés'}</Text>
+                <Text style={[styles.kpiValue, { color: tc.ink }]}>
+                  {metrics.leadsAccepted ?? metrics.contactClicks ?? 0}
+                </Text>
               </View>
+            </View>
+
+            {/* Partner Counter QR Check-In (Synced with Web Partner Hub) */}
+            <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: colors.gold }]}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.cardTitle, { color: tc.ink }]}>
+                  {isEn ? 'On-site Counter QR' : 'QR Comptoir sur place'}
+                </Text>
+                <Ionicons name="qr-code-outline" size={20} color={colors.gold} />
+              </View>
+              <Text style={[styles.body, { color: tc.textSecondary }]}>
+                {isEn
+                  ? 'Generate a signed 24h check-in link so visitors can leave a verified review.'
+                  : 'Générez un lien signé (24 h) permettant à vos clients de déposer un avis vérifié.'}
+              </Text>
+              <View style={styles.btnRow}>
+                <TextInput
+                  value={qrSlug}
+                  onChangeText={setQrSlug}
+                  placeholder="sahel-pearl-logistics-baiyun"
+                  placeholderTextColor={tc.placeholder}
+                  autoCapitalize="none"
+                  style={[
+                    styles.qrInput,
+                    { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }
+                  ]}
+                />
+                <Pressable
+                  onPress={() => void generateCounterQr()}
+                  disabled={qrBusy}
+                  style={[styles.primaryBtn, { paddingHorizontal: 14, backgroundColor: colors.emerald }]}
+                >
+                  <Text style={styles.primaryText}>{qrBusy ? '…' : isEn ? 'Generate' : 'Générer'}</Text>
+                </Pressable>
+              </View>
+              {qrData ? (
+                <View style={[styles.qrBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                  <Text style={[styles.meta, { color: tc.emerald }]}>{qrData.title}</Text>
+                  <Text style={[styles.body, { color: tc.ink }]} selectable numberOfLines={2}>
+                    {qrData.checkInUrl}
+                  </Text>
+                  <Pressable
+                    onPress={() =>
+                      void Share.share({
+                        message: `${qrData.title} — ${qrData.checkInUrl}`,
+                        url: qrData.checkInUrl
+                      })
+                    }
+                    style={[styles.primaryBtn, { backgroundColor: colors.gold }]}
+                  >
+                    <Text style={[styles.primaryText, { color: colors.ink }]}>
+                      {isEn ? 'Share QR Check-In Link' : 'Partager le lien QR Check-In'}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
 
             {notice ? (
@@ -207,10 +308,13 @@ export default function MobilePartnerDashboardScreen() {
                 </Text>
               </View>
             ) : (
-              assignments.map((a) => (
+              assignments.map((a) => {
+                const aid = a.assignmentId ?? a.id ?? a.requestId;
+                const contactLabel = a.requesterContactDisplay ?? a.requesterContact;
+                return (
                 <Pressable
-                  key={a.id}
-                  onPress={() => router.push(`/partner/requests/${a.id}`)}
+                  key={aid}
+                  onPress={() => router.push(`/partner/requests/${aid}`)}
                   style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}
                 >
                   <View style={styles.rowBetween}>
@@ -226,23 +330,23 @@ export default function MobilePartnerDashboardScreen() {
                     {a.creditCost ? ` · ${a.creditCost} crédits` : ''}
                   </Text>
                   {a.summaryNeed ? <Text style={[styles.body, { color: tc.ink }]}>{a.summaryNeed}</Text> : null}
-                  {a.requesterContact ? (
+                  {contactLabel ? (
                     <Text style={[styles.contactUnlocked, { backgroundColor: tc.emeraldSoft, color: tc.emerald }]}>
-                      Contact: {a.requesterContact}
+                      Contact: {contactLabel}
                     </Text>
                   ) : null}
                   {a.status === 'proposed' || a.status === 'offered' ? (
                     <View style={styles.btnRow}>
                       <Pressable
-                        onPress={() => void actOnAssignment(a.id, 'accept')}
-                        disabled={busyId === a.id}
+                        onPress={() => void actOnAssignment(aid, 'accept')}
+                        disabled={busyId === aid}
                         style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.emerald }]}
                       >
                         <Text style={styles.primaryText}>{isEn ? 'Accept' : 'Accepter'}</Text>
                       </Pressable>
                       <Pressable
-                        onPress={() => void actOnAssignment(a.id, 'decline')}
-                        disabled={busyId === a.id}
+                        onPress={() => void actOnAssignment(aid, 'decline')}
+                        disabled={busyId === aid}
                         style={[styles.declineBtn, { borderColor: tc.line }]}
                       >
                         <Text style={[styles.declineText, { color: tc.alert }]}>
@@ -252,7 +356,8 @@ export default function MobilePartnerDashboardScreen() {
                     </View>
                   ) : null}
                 </Pressable>
-              ))
+                );
+              })
             )}
           </>
         )}
@@ -293,5 +398,7 @@ const styles = StyleSheet.create({
   primaryBtn: { borderRadius: 10, paddingVertical: 11, alignItems: 'center' },
   primaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   declineBtn: { borderWidth: 1, borderRadius: 10, paddingVertical: 11, paddingHorizontal: 14, alignItems: 'center' },
-  declineText: { fontSize: 13, fontWeight: '800' }
+  declineText: { fontSize: 13, fontWeight: '800' },
+  qrInput: { flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 12 },
+  qrBox: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 8 }
 });

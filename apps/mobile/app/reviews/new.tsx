@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,7 @@ export default function MobileNewReviewScreen() {
     title?: string;
     interactionId?: string;
     interactionType?: string;
+    qr?: string;
   }>();
   const locale = useMobileUiStore((s) => s.locale);
   const { colors: tc } = useAppTheme();
@@ -34,7 +35,51 @@ export default function MobileNewReviewScreen() {
   const [accuracy, setAccuracy] = useState(5);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
+  const [qrToken, setQrToken] = useState(params.qr ?? '');
+  const [qrVerifying, setQrVerifying] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const verifyQrToken = async (tokenValue: string) => {
+    if (!params.slug || !tokenValue.trim()) return;
+    setQrVerifying(true);
+    setFeedback(null);
+    try {
+      const res = await mobileApiRequest<{ interactionId?: string; message?: string }>(
+        `/listings/${encodeURIComponent(params.slug)}/qr-checkin`,
+        {
+          method: 'POST',
+          idempotencyPrefix: 'mob-qr-checkin',
+          body: { token: tokenValue.trim() }
+        }
+      );
+      if (!res.ok || !res.data.interactionId) {
+        setFeedback({
+          ok: false,
+          text:
+            res.data.message ??
+            (isEn ? 'Invalid or expired partner QR token.' : 'Jeton QR partenaire invalide ou expiré.')
+        });
+        return;
+      }
+      setInteractionType('partner_qr_scan');
+      setInteractionId(res.data.interactionId);
+      setFeedback({
+        ok: true,
+        text: isEn
+          ? 'On-site partner QR verified — interaction UUID filled automatically!'
+          : 'QR partenaire sur place vérifié — identifiant d’interaction rempli automatiquement !'
+      });
+    } finally {
+      setQrVerifying(false);
+    }
+  };
+
+  useEffect(() => {
+    if (params.qr && params.slug) {
+      void verifyQrToken(params.qr);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.qr, params.slug]);
 
   const handleSubmit = async () => {
     setFeedback(null);
@@ -176,6 +221,39 @@ export default function MobileNewReviewScreen() {
               );
             })}
           </View>
+
+          {interactionType === 'partner_qr_scan' ? (
+            <View style={{ gap: 6 }}>
+              <Text style={[styles.label, { color: tc.textSecondary }]}>
+                {isEn ? 'Partner Counter QR Token' : 'Jeton QR Comptoir Partenaire'}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TextInput
+                  value={qrToken}
+                  onChangeText={setQrToken}
+                  placeholder="eyJ..."
+                  placeholderTextColor={tc.placeholder}
+                  autoCapitalize="none"
+                  style={[
+                    styles.input,
+                    { flex: 1, backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }
+                  ]}
+                />
+                <Pressable
+                  onPress={() => void verifyQrToken(qrToken)}
+                  disabled={qrVerifying}
+                  style={[
+                    styles.pill,
+                    { backgroundColor: colors.gold, borderColor: colors.gold, justifyContent: 'center' }
+                  ]}
+                >
+                  <Text style={[styles.pillText, { color: colors.ink }]}>
+                    {qrVerifying ? '…' : isEn ? 'Verify QR' : 'Vérifier QR'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
 
           <Text style={[styles.label, { color: tc.textSecondary }]}>
             {isEn ? 'Interaction UUID' : 'UUID de l’interaction'}

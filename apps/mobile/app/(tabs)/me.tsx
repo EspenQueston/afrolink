@@ -17,9 +17,10 @@ import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ThemePreference } from '@afrolink/config';
 import { formatCountryName, getSortedCountries } from '@afrolink/config/countries';
+import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
-import { loadProfile, signOut, WEB_BASE_URL } from '../../src/services/auth';
+import { loadProfile, restoreSession, signOut, WEB_BASE_URL } from '../../src/services/auth';
 import { registerForPushNotificationsAsync, unregisterPushTokenAsync } from '../../src/services/push';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, radius, shadow, useAppTheme } from '../../src/theme';
@@ -113,10 +114,17 @@ export default function MeScreen() {
       quality: 0.45,
       base64: true
     });
-    if (result.canceled || !result.assets?.[0]?.base64) return;
+    if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0];
     const mime = asset.mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
-    setDraftAvatar(`data:${mime};base64,${asset.base64}`);
+    const dataUrl = asset.base64
+      ? `data:${mime};base64,${asset.base64}`
+      : asset.uri?.startsWith('data:image/')
+        ? asset.uri
+        : null;
+    if (dataUrl) {
+      setDraftAvatar(dataUrl);
+    }
   };
 
   const saveProfileEdits = async () => {
@@ -158,10 +166,14 @@ export default function MeScreen() {
   };
 
   const load = useCallback(async () => {
-    if (!email) return;
     setRefreshing(true);
     try {
-      await loadProfile();
+      await restoreSession();
+      const signedInEmail = useMobileUiStore.getState().userEmail;
+      if (!signedInEmail) {
+        setCounts(EMPTY);
+        return;
+      }
       const [fav, req, trips, mfa] = await Promise.all([
         mobileApiRequest<{ items?: unknown[] }>(`/favorites?locale=${locale}`),
         mobileApiRequest<{ items?: Array<{ status: string }> }>('/requests'),
@@ -183,13 +195,15 @@ export default function MeScreen() {
     } finally {
       setRefreshing(false);
     }
-  }, [email, locale]);
+  }, [locale]);
 
   useFocusEffect(
     useCallback(() => {
       void load();
     }, [load])
   );
+
+  useLiveForegroundSync(load);
 
   const initials = (name ?? email ?? 'A')
     .split(/[\s@.]+/)

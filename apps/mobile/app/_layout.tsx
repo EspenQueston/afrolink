@@ -5,6 +5,7 @@ import * as Notifications from 'expo-notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MobileLocationPromptModal } from '../src/components/location-prompt-modal';
 import { WebPhoneFrame } from '../src/components/web-phone-frame';
+import { useLiveForegroundSync } from '../src/hooks/use-live-sync';
 import { restoreSession } from '../src/services/auth';
 import { registerForPushNotificationsAsync, resolveNotificationTargetRoute } from '../src/services/push';
 import { useMobileUiStore } from '../src/store/ui-store';
@@ -14,6 +15,7 @@ export default function MobileRootLayout() {
   const router = useRouter();
   const { isDark, colors: themeColors } = useAppTheme();
   const hydrateThemePreference = useMobileUiStore((s) => s.hydrateThemePreference);
+  const hydrateUserLocation = useMobileUiStore((s) => s.hydrateUserLocation);
   const userEmail = useMobileUiStore((s) => s.userEmail);
   const [queryClient] = useState(
     () =>
@@ -27,11 +29,15 @@ export default function MobileRootLayout() {
       })
   );
 
-  // Keep people signed in and restore saved theme preference (Light / Dark / System) at launch.
+  // Keep people signed in and restore saved theme & location preferences at launch.
   useEffect(() => {
     void restoreSession();
     void hydrateThemePreference();
-  }, [hydrateThemePreference]);
+    void hydrateUserLocation();
+  }, [hydrateThemePreference, hydrateUserLocation]);
+
+  // Re-sync session & profile whenever returning from Web or background.
+  useLiveForegroundSync(restoreSession);
 
   // Register push token automatically once signed in.
   useEffect(() => {

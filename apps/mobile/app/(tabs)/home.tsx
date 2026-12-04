@@ -25,6 +25,7 @@ import type { InitialCategoryKey, ListingPublicSummary } from '@afrolink/schemas
 import { MobileOfflineBanner, MobileSponsoredPill, MobileTrustBadge } from '@afrolink/ui-mobile';
 import { approximateDistanceMeters, formatDistanceLabel } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
+import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
 import { getAppDictionary } from '../../src/i18n';
 import { mobileApiRequest } from '../../src/services/api';
 import { detectMobileCurrentLocation, notifyMobileScrollActivity } from '../../src/services/location';
@@ -117,6 +118,8 @@ export default function HomeScreen() {
       setRefreshing(false);
     }
   }, [city, locale, setOffline]);
+
+  useLiveForegroundSync(load);
 
   useEffect(() => {
     void load();

@@ -31,6 +31,7 @@ import {
 } from '@afrolink/ui-mobile';
 import { approximateDistanceMeters, formatDistanceLabel } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
+import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
 import { mobileApiRequest } from '../../src/services/api';
 import { detectMobileCurrentLocation, notifyMobileScrollActivity } from '../../src/services/location';
 import {
@@ -216,6 +217,8 @@ export default function MobileExploreScreen() {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locale, query, city, category, verifiedOnly, openNow, minRatingOnly, sortMode, language, params.q]);
+
+  useLiveForegroundSync(loadListings);
 
   const categoryChips = useMemo(
     () => [
