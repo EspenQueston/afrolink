@@ -644,8 +644,8 @@ export function ExploreInteractiveHub({
         {/* Expandable Filter Panel (Quick toggles, Languages, Sort, Preferred Maps App) */}
         {filtersOpen ? (
           <div className="grid gap-4 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3.5 dark:border-[#223D32] dark:bg-[#091812] md:grid-cols-2 lg:grid-cols-4">
-            {/* Column 1: Quick Toggles */}
-            <div className="space-y-2">
+            {/* Column 1: Quick Toggles (incl. Province & Cities) */}
+            <div className="space-y-2.5 md:col-span-2 lg:col-span-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {isEn ? 'Quick filters' : 'Filtres rapides'}
               </p>
@@ -676,6 +676,18 @@ export function ExploreInteractiveHub({
                 </button>
                 <button
                   type="button"
+                  onClick={() => setMinRating((v) => (v === 4 ? null : 4))}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                    minRating === 4
+                      ? 'bg-[#064E3B] text-white'
+                      : 'bg-white text-slate-700 ring-1 ring-[#E2E7DC] dark:bg-[#0D2119] dark:text-slate-200 dark:ring-[#223D32]'
+                  }`}
+                >
+                  <span aria-hidden="true" className="text-[#F59E0B]">★</span>
+                  <span>4★+</span>
+                </button>
+                <button
+                  type="button"
                   onClick={handleNearMe}
                   className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                     nearPoint
@@ -686,6 +698,42 @@ export function ExploreInteractiveHub({
                   <Icon name="pin" className="h-3.5 w-3.5" />
                   <span>{nearPoint ? nearPoint.label : isEn ? 'Near me' : 'Proche'}</span>
                 </button>
+              </div>
+
+              <div className="space-y-1.5 pt-1">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {isEn ? 'Province & Cities' : 'Province & Villes'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCity('')}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                      city === ''
+                        ? 'bg-[#064E3B] text-white'
+                        : 'bg-white text-slate-700 ring-1 ring-[#E2E7DC] dark:bg-[#0D2119] dark:text-slate-200 dark:ring-[#223D32]'
+                    }`}
+                  >
+                    {isEn ? 'Guangdong Province (All 6)' : 'Province du Guangdong (6)'}
+                  </button>
+                  {GUANGDONG_CITIES.map((c) => {
+                    const active = city === c.code;
+                    return (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => setCity(active ? '' : c.code)}
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? 'bg-[#064E3B] text-white'
+                            : 'bg-white text-slate-700 ring-1 ring-[#E2E7DC] dark:bg-[#0D2119] dark:text-slate-200 dark:ring-[#223D32]'
+                        }`}
+                      >
+                        {c.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -837,6 +885,39 @@ export function ExploreInteractiveHub({
             <Icon name="clock" className="h-3 w-3" />
             <span>{dict.common.openNow}</span>
           </button>
+
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-[#E2E7DC] dark:bg-[#223D32]" />
+
+          {/* Province + 6 Guangdong Cities directly in Quick Filter Strip */}
+          <button
+            type="button"
+            onClick={() => setCity('')}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 font-bold transition ${
+              city === ''
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E2E7DC] bg-white text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+            }`}
+          >
+            <Icon name="pin" className={`h-3 w-3 ${city === '' ? 'text-[#F59E0B]' : 'text-[#064E3B] dark:text-[#34D399]'}`} />
+            <span>{isEn ? 'Guangdong Province' : 'Province Guangdong'}</span>
+          </button>
+          {GUANGDONG_CITIES.map((c) => {
+            const active = city === c.code;
+            return (
+              <button
+                key={`qf-${c.code}`}
+                type="button"
+                onClick={() => setCity(active ? '' : c.code)}
+                className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 font-bold transition ${
+                  active
+                    ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                    : 'border-[#E2E7DC] bg-white text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+                }`}
+              >
+                {c.name}
+              </button>
+            );
+          })}
         </div>
 
         {/* Row 3: Compact Status, Active Filter Chips & Preferred Maps Shortcut */}

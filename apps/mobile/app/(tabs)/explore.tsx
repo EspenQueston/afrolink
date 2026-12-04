@@ -528,6 +528,43 @@ export default function MobileExploreScreen() {
                   {isEn ? 'Verified' : 'Vérifiés'}
                 </Text>
               </Pressable>
+
+              <Pressable
+                onPress={() => setCity('')}
+                style={[
+                  styles.nearTogglePill,
+                  city === ''
+                    ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+                    : { backgroundColor: tc.white, borderColor: tc.line }
+                ]}
+                accessibilityRole="button"
+              >
+                <Ionicons name="location" size={11} color={city === '' ? colors.gold : tc.emerald} />
+                <Text style={[styles.nearToggleText, { color: city === '' ? '#FFFFFF' : tc.ink }]}>
+                  {isEn ? 'Guangdong Province' : 'Province Guangdong'}
+                </Text>
+              </Pressable>
+
+              {GUANGDONG_CITIES.map((c) => {
+                const active = city === c.code;
+                return (
+                  <Pressable
+                    key={`qf-mob-${c.code}`}
+                    onPress={() => setCity(active ? '' : c.code)}
+                    style={[
+                      styles.nearTogglePill,
+                      active
+                        ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+                        : { backgroundColor: tc.white, borderColor: tc.line }
+                    ]}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.nearToggleText, { color: active ? '#FFFFFF' : tc.ink }]}>
+                      {c.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </ScrollView>
 
             <View style={styles.summaryStrip}>
@@ -687,6 +724,42 @@ export default function MobileExploreScreen() {
               <Pressable onPress={() => setFiltersSheetOpen(false)} hitSlop={10}>
                 <Ionicons name="close" size={22} color={tc.ink} />
               </Pressable>
+            </View>
+
+            <Text style={[styles.sheetLabel, { color: tc.textMuted }]}>
+              {isEn ? 'Province & Cities' : 'Province & Villes'}
+            </Text>
+            <View style={styles.wrapRow}>
+              <Pressable
+                onPress={() => setCity('')}
+                style={[
+                  styles.sheetChip,
+                  { borderColor: city === '' ? colors.emerald : tc.line },
+                  city === '' && { backgroundColor: colors.emerald }
+                ]}
+              >
+                <Text style={[styles.sheetChipText, { color: city === '' ? '#FFFFFF' : tc.ink }]}>
+                  {isEn ? 'Guangdong Province (6)' : 'Province du Guangdong (6)'}
+                </Text>
+              </Pressable>
+              {GUANGDONG_CITIES.map((c) => {
+                const active = city === c.code;
+                return (
+                  <Pressable
+                    key={`sheet-${c.code}`}
+                    onPress={() => setCity(active ? '' : c.code)}
+                    style={[
+                      styles.sheetChip,
+                      { borderColor: active ? colors.emerald : tc.line },
+                      active && { backgroundColor: colors.emerald }
+                    ]}
+                  >
+                    <Text style={[styles.sheetChipText, { color: active ? '#FFFFFF' : tc.ink }]}>
+                      {c.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             <Text style={[styles.sheetLabel, { color: tc.textMuted }]}>

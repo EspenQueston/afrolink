@@ -339,6 +339,22 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 <Icon name="book" className="h-3 w-3 text-[#064E3B] dark:text-[#34D399]" />
                 <span>{isEn ? 'Guides' : 'Guides'}</span>
               </Link>
+              <Link
+                href={appHomePath(locale)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#064E3B] bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white"
+              >
+                <Icon name="pin" className="h-3 w-3 text-[#F59E0B]" />
+                <span>{isEn ? 'Guangdong Province' : 'Province Guangdong'}</span>
+              </Link>
+              {GUANGDONG_CITIES.map((c) => (
+                <Link
+                  key={`home-qf-${c.code}`}
+                  href={`${appHomePath(locale)}?city=${c.code}`}
+                  className="inline-flex shrink-0 items-center rounded-full border border-[#E2E7DC] bg-white px-3 py-1.5 text-[11px] font-bold text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1]"
+                >
+                  {c.name}
+                </Link>
+              ))}
             </div>
           </div>
 
