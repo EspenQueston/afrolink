@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
 export default function MobileClaimListingScreen() {
-  const { listingId, title } = useLocalSearchParams<{
+  const { slug, listingId: paramListingId, title: paramTitle } = useLocalSearchParams<{
     slug: string;
     listingId?: string;
     title?: string;
@@ -19,8 +20,18 @@ export default function MobileClaimListingScreen() {
   const { colors: tc } = useAppTheme();
   const isEn = locale === 'en';
 
+  const snapshotMatch = PILOT_LISTINGS_SNAPSHOT[isEn ? 'en' : 'fr'].find((l) => l.slug === slug);
+  const [resolvedListingId, setResolvedListingId] = useState<string>(
+    paramListingId ?? snapshotMatch?.id ?? ''
+  );
+  const [resolvedTitle, setResolvedTitle] = useState<string>(
+    paramTitle ?? snapshotMatch?.commonName ?? snapshotMatch?.title ?? ''
+  );
+
   const [legalName, setLegalName] = useState('');
-  const [displayName, setDisplayName] = useState(title ?? '');
+  const [displayName, setDisplayName] = useState(
+    paramTitle ?? snapshotMatch?.commonName ?? snapshotMatch?.title ?? ''
+  );
   const [representativeRole, setRepresentativeRole] = useState(isEn ? 'Managing Director' : 'Directeur Général');
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [corporatePhone, setCorporatePhone] = useState('+8613800138999');
@@ -28,8 +39,26 @@ export default function MobileClaimListingScreen() {
   const [error, setError] = useState<string | null>(null);
   const [doneRef, setDoneRef] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (resolvedListingId || !slug) return;
+    void mobileApiRequest<{ item?: { id: string; title?: string; commonName?: string } }>(
+      `/catalog/listings/${encodeURIComponent(slug)}?locale=${locale}`
+    )
+      .then((res) => {
+        if (res.ok && res.data.item?.id) {
+          setResolvedListingId(res.data.item.id);
+          const name = res.data.item.commonName ?? res.data.item.title ?? '';
+          if (name) {
+            setResolvedTitle((prev) => prev || name);
+            setDisplayName((prev) => prev || name);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [resolvedListingId, slug, locale]);
+
   const handleSubmit = async () => {
-    if (!listingId) {
+    if (!resolvedListingId) {
       setError(isEn ? 'Missing listing ID.' : 'Identifiant de fiche manquant.');
       return;
     }
@@ -42,7 +71,7 @@ export default function MobileClaimListingScreen() {
           method: 'POST',
           idempotencyPrefix: 'mob-claim',
           body: {
-            listingId,
+            listingId: resolvedListingId,
             legalName: legalName.trim(),
             displayName: displayName.trim(),
             representativeRole: representativeRole.trim(),
@@ -85,7 +114,7 @@ export default function MobileClaimListingScreen() {
           <Text style={[styles.heading, { color: tc.ink }]}>
             {isEn ? 'Claim this listing' : 'Revendiquer cette fiche'}
           </Text>
-          {title ? <Text style={[styles.sub, { color: tc.emerald }]}>{title}</Text> : null}
+          {resolvedTitle ? <Text style={[styles.sub, { color: tc.emerald }]}>{resolvedTitle}</Text> : null}
 
           {doneRef ? (
             <View style={[styles.successBox, { backgroundColor: tc.emeraldSoft }]}>

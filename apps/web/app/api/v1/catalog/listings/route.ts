@@ -31,6 +31,7 @@ export async function GET(request: Request) {
             : undefined,
       openNow: url.searchParams.get('openNow') ?? undefined,
       maxPriceBand: url.searchParams.get('maxPriceBand') ?? undefined,
+      minRating: url.searchParams.get('minRating') ?? undefined,
       lat: url.searchParams.get('lat') ?? undefined,
       lng: url.searchParams.get('lng') ?? undefined,
       radiusMeters: url.searchParams.get('radiusMeters') ?? undefined,

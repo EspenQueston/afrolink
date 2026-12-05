@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   Modal,
@@ -176,16 +177,18 @@ export default function MobileExploreScreen() {
   }, [params.q, params.city, params.category, params.verified]);
 
   const [items, setItems] = useState<ListingPublicSummary[]>(snapshot);
+  const [totalCount, setTotalCount] = useState<number>(snapshot.length);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   // Exact 2-column responsive layout on mobile app (phone & tablet)
   const columns = 2;
   void width;
 
-  const loadListings = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      const qs = new URLSearchParams({ locale });
+  const buildQueryParams = useCallback(
+    (cursor?: string | null) => {
+      const qs = new URLSearchParams({ locale, limit: '40' });
       if (query.trim()) qs.set('q', query.trim());
       if (city) qs.set('city', city);
       if (category) qs.set('category', category);
@@ -194,21 +197,61 @@ export default function MobileExploreScreen() {
       if (minRatingOnly) qs.set('minRating', '4');
       if (sortMode === 'highest_rated') qs.set('sortBy', 'highest_rated');
       if (language) qs.set('languages', language);
-      const res = await mobileApiRequest<{ items?: ListingPublicSummary[] }>(
-        `/catalog/listings?${qs.toString()}`
-      );
+      if (cursor) qs.set('cursor', cursor);
+      return qs;
+    },
+    [locale, query, city, category, verifiedOnly, openNow, minRatingOnly, sortMode, language]
+  );
+
+  const loadListings = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const qs = buildQueryParams();
+      const res = await mobileApiRequest<{
+        items?: ListingPublicSummary[];
+        nextCursor?: string | null;
+        totalCount?: number;
+      }>(`/catalog/listings?${qs.toString()}`);
       if (!res.ok || !Array.isArray(res.data.items)) {
         throw new Error(`catalog request failed: ${res.status}`);
       }
       setItems(res.data.items);
+      setNextCursor(res.data.nextCursor ?? null);
+      setTotalCount(typeof res.data.totalCount === 'number' ? res.data.totalCount : res.data.items.length);
       setOffline(false);
     } catch {
       setOffline(true);
-      setItems(filterOffline(snapshot, { query, city, category, verifiedOnly, language }));
+      const offlineList = filterOffline(snapshot, { query, city, category, verifiedOnly, language });
+      setItems(offlineList);
+      setTotalCount(offlineList.length);
+      setNextCursor(null);
     } finally {
       setRefreshing(false);
     }
-  }, [locale, query, city, category, verifiedOnly, openNow, minRatingOnly, sortMode, language, snapshot, setOffline]);
+  }, [buildQueryParams, snapshot, query, city, category, verifiedOnly, language, setOffline]);
+
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || loadingMore || refreshing) return;
+    setLoadingMore(true);
+    try {
+      const qs = buildQueryParams(nextCursor);
+      const res = await mobileApiRequest<{
+        items?: ListingPublicSummary[];
+        nextCursor?: string | null;
+        totalCount?: number;
+      }>(`/catalog/listings?${qs.toString()}`);
+      if (res.ok && Array.isArray(res.data.items)) {
+        setItems((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [...prev, ...res.data.items!.filter((x) => !seen.has(x.id))];
+        });
+        setNextCursor(res.data.nextCursor ?? null);
+        if (typeof res.data.totalCount === 'number') setTotalCount(res.data.totalCount);
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [buildQueryParams, nextCursor, loadingMore, refreshing]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -572,9 +615,18 @@ export default function MobileExploreScreen() {
 
             <View style={styles.summaryStrip}>
               <Text style={[styles.resultCount, { color: tc.textMuted }]}>
-                {isEn
-                  ? `${displayItems.length} place${displayItems.length !== 1 ? 's' : ''}`
-                  : `${displayItems.length} adresse${displayItems.length > 1 ? 's' : ''}`}
+                {(() => {
+                  const shown = displayItems.length;
+                  const total = Math.max(shown, totalCount);
+                  if (isEn) {
+                    return shown < total
+                      ? `${shown} of ${total} places`
+                      : `${total} place${total !== 1 ? 's' : ''}`;
+                  }
+                  return shown < total
+                    ? `${shown} sur ${total} adresses`
+                    : `${total} adresse${total > 1 ? 's' : ''}`;
+                })()}
               </Text>
               <Pressable
                 onPress={() => setFiltersSheetOpen(true)}
@@ -588,6 +640,30 @@ export default function MobileExploreScreen() {
               </Pressable>
             </View>
           </View>
+        }
+        onEndReached={() => void loadMore()}
+        onEndReachedThreshold={0.45}
+        ListFooterComponent={
+          nextCursor ? (
+            <View style={styles.footerLoadWrap}>
+              <Pressable
+                onPress={() => void loadMore()}
+                disabled={loadingMore}
+                style={[styles.footerLoadBtn, { backgroundColor: tc.white, borderColor: tc.emerald }]}
+                accessibilityRole="button"
+              >
+                {loadingMore ? (
+                  <ActivityIndicator size="small" color={tc.emerald} />
+                ) : (
+                  <Text style={[styles.footerLoadText, { color: tc.emerald }]}>
+                    {isEn
+                      ? `Load more (${displayItems.length} / ${Math.max(displayItems.length, totalCount)})`
+                      : `Charger plus (${displayItems.length} / ${Math.max(displayItems.length, totalCount)})`}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          ) : null
         }
         ListEmptyComponent={
           <View style={styles.emptyState}>
@@ -609,8 +685,7 @@ export default function MobileExploreScreen() {
         renderItem={({ item }) => {
           const media = getListingMedia(item.categoryKey);
           return (
-            <Pressable
-              onPress={() => router.push(`/listings/${item.slug}`)}
+            <View
               style={[
                 styles.card,
                 {
@@ -620,46 +695,51 @@ export default function MobileExploreScreen() {
                   borderTopColor: tc.emerald
                 }
               ]}
-              accessibilityRole="button"
-              accessibilityLabel={item.title}
             >
-              <View style={styles.cardImageWrap}>
-                <Image
-                  source={{ uri: media.imageUrl }}
-                  style={styles.cardImage}
-                  resizeMode="cover"
-                  accessibilityLabel={isEn ? media.altEn : media.altFr}
-                />
-                <View style={styles.cardImageLabel}>
-                  <Text numberOfLines={1} style={styles.cardImageLabelText}>
-                    {dict.categories[item.categoryKey]}
-                  </Text>
-                </View>
-                {typeof item.distanceMeters === 'number' ? (
-                  <View style={styles.cardDistBadge}>
-                    <Ionicons name="navigate" size={10} color={colors.gold} />
-                    <Text style={styles.cardDistText}>
-                      {formatDistanceLabel(item.distanceMeters, locale)}
+              <Pressable
+                onPress={() => router.push(`/listings/${item.slug}`)}
+                accessibilityRole="button"
+                accessibilityLabel={item.title}
+              >
+                <View style={styles.cardImageWrap}>
+                  <Image
+                    source={{ uri: media.imageUrl }}
+                    style={styles.cardImage}
+                    resizeMode="cover"
+                    accessibilityLabel={isEn ? media.altEn : media.altFr}
+                  />
+                  <View style={styles.cardImageLabel}>
+                    <Text numberOfLines={1} style={styles.cardImageLabelText}>
+                      {dict.categories[item.categoryKey]}
                     </Text>
                   </View>
-                ) : null}
-              </View>
-              <View style={styles.cardBody}>
-                <View style={styles.badgeWrap}>
-                  <MobileTrustBadge trustLevel={item.trustLevel} locale={locale} />
-                  {item.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
+                  {typeof item.distanceMeters === 'number' ? (
+                    <View style={styles.cardDistBadge}>
+                      <Ionicons name="navigate" size={10} color={colors.gold} />
+                      <Text style={styles.cardDistText}>
+                        {formatDistanceLabel(item.distanceMeters, locale)}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
-                <Text numberOfLines={2} style={[styles.cardTitle, { color: tc.ink }]}>
-                  {item.title}
-                </Text>
-                <Text numberOfLines={2} style={[styles.cardSummary, { color: tc.textSecondary }]}>
-                  {item.summary}
-                </Text>
+                <View style={styles.cardBodyTop}>
+                  <View style={styles.badgeWrap}>
+                    <MobileTrustBadge trustLevel={item.trustLevel} locale={locale} />
+                    {item.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
+                  </View>
+                  <Text numberOfLines={2} style={[styles.cardTitle, { color: tc.ink }]}>
+                    {item.title}
+                  </Text>
+                  <Text numberOfLines={2} style={[styles.cardSummary, { color: tc.textSecondary }]}>
+                    {item.summary}
+                  </Text>
+                </View>
+              </Pressable>
 
-                {/* Clickable Address Pill -> Opens Preferred Maps App (Amap, Baidu, Apple, Google) */}
+              <View style={styles.cardBodyBottom}>
+                {/* Sibling Pressable (never nested inside card Pressable) -> Opens Preferred Maps App */}
                 <Pressable
-                  onPress={(e) => {
-                    e.stopPropagation();
+                  onPress={() =>
                     void openAddressInPreferredMap(
                       {
                         name: item.officialName,
@@ -669,8 +749,8 @@ export default function MobileExploreScreen() {
                       },
                       locale,
                       { onPreferredChange: setPreferredMap }
-                    );
-                  }}
+                    )
+                  }
                   style={[styles.addressPill, { backgroundColor: tc.sand, borderColor: tc.line }]}
                   accessibilityRole="button"
                   accessibilityLabel={`${item.addressTranslated} — ${isEn ? 'Open in Maps' : 'Ouvrir dans Maps'}`}
@@ -696,7 +776,7 @@ export default function MobileExploreScreen() {
                   ) : null}
                 </View>
               </View>
-            </Pressable>
+            </View>
           );
         }}
       />
@@ -863,7 +943,12 @@ export default function MobileExploreScreen() {
                 style={[styles.applyBtn, { backgroundColor: colors.emerald }]}
               >
                 <Text style={styles.applyText}>
-                  {isEn ? `Show ${items.length} results` : `Voir ${items.length} résultats`}
+                  {(() => {
+                    const count = Math.max(displayItems.length, totalCount);
+                    return isEn
+                      ? `Show ${count} result${count !== 1 ? 's' : ''}`
+                      : `Voir ${count} résultat${count > 1 ? 's' : ''}`;
+                  })()}
                 </Text>
               </Pressable>
             </View>
@@ -1051,6 +1136,17 @@ const styles = StyleSheet.create({
     overflow: 'hidden'
   },
   cardBody: { padding: 12, gap: 6 },
+  cardBodyTop: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 6, gap: 6 },
+  cardBodyBottom: { paddingHorizontal: 10, paddingBottom: 10, gap: 6 },
+  footerLoadWrap: { paddingVertical: 14, paddingHorizontal: 8 },
+  footerLoadBtn: {
+    borderWidth: 1.5,
+    borderRadius: 999,
+    paddingVertical: 11,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  footerLoadText: { fontSize: 13, fontWeight: '800' },
   badgeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   cardTitle: { fontSize: 15, fontWeight: '800', marginTop: 2 },
   cardSummary: { fontSize: 12, lineHeight: 17 },

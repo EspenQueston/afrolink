@@ -65,6 +65,18 @@ export default function MobileSavedTripsScreen() {
     }
   }, [locale]);
 
+  const removeFavorite = async (listingId: string) => {
+    setFavorites((prev) => prev.filter((f) => f.listingId !== listingId));
+    try {
+      await mobileApiRequest(`/favorites?listingId=${encodeURIComponent(listingId)}`, {
+        method: 'DELETE',
+        idempotencyPrefix: 'mob-saved-del'
+      });
+    } catch {
+      void load();
+    }
+  };
+
   useFocusEffect(
     useCallback(() => {
       void load();
@@ -124,19 +136,32 @@ export default function MobileSavedTripsScreen() {
           ) : (
             <View style={styles.twoCol}>
               {favorites.map((fav) => (
-                <Pressable
+                <View
                   key={fav.listingId}
-                  onPress={() => router.push(`/listings/${fav.slug ?? fav.listingId}`)}
                   style={[
                     styles.favCard,
                     { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }
                   ]}
                 >
-                  <Text style={[styles.tag, { color: tc.emerald }]}>{fav.collectionName}</Text>
-                  <Text numberOfLines={2} style={[styles.favTitle, { color: tc.ink }]}>
-                    {fav.title ?? fav.slug}
-                  </Text>
-                </Pressable>
+                  <View style={styles.favCardHead}>
+                    <Text style={[styles.tag, { color: tc.emerald }]} numberOfLines={1}>
+                      {fav.collectionName}
+                    </Text>
+                    <Pressable
+                      onPress={() => void removeFavorite(fav.listingId)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={isEn ? 'Remove favorite' : 'Retirer des favoris'}
+                    >
+                      <Ionicons name="heart" size={16} color={colors.gold} />
+                    </Pressable>
+                  </View>
+                  <Pressable onPress={() => router.push(`/listings/${fav.slug ?? fav.listingId}`)}>
+                    <Text numberOfLines={2} style={[styles.favTitle, { color: tc.ink }]}>
+                      {fav.title ?? fav.slug}
+                    </Text>
+                  </Pressable>
+                </View>
               ))}
             </View>
           )}
@@ -221,8 +246,9 @@ const styles = StyleSheet.create({
     padding: 10,
     borderWidth: 1,
     borderTopWidth: 3,
-    gap: 4
+    gap: 6
   },
+  favCardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   tag: { fontSize: 10, fontWeight: '700' },
   favTitle: { fontSize: 14, fontWeight: '800' },
   tripCard: {

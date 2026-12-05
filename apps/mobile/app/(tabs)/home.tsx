@@ -95,29 +95,67 @@ export default function HomeScreen() {
   };
   const [query, setQuery] = useState('');
   const [listings, setListings] = useState<ListingPublicSummary[]>(PILOT_LISTINGS_SNAPSHOT[locale]);
+  const [totalCount, setTotalCount] = useState<number>(PILOT_LISTINGS_SNAPSHOT[locale].length);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [guides, setGuides] = useState<GuideItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const params = new URLSearchParams({ locale });
+      const params = new URLSearchParams({ locale, limit: '30' });
       if (city) params.set('city', city);
+      const guideParams = new URLSearchParams({ locale });
+      if (city) guideParams.set('city', city);
       const [l, g] = await Promise.all([
-        mobileApiRequest<{ items?: ListingPublicSummary[] }>(`/catalog/listings?${params.toString()}`),
-        mobileApiRequest<{ items?: GuideItem[] }>(`/guides?${params.toString()}`)
+        mobileApiRequest<{
+          items?: ListingPublicSummary[];
+          nextCursor?: string | null;
+          totalCount?: number;
+        }>(`/catalog/listings?${params.toString()}`),
+        mobileApiRequest<{ items?: GuideItem[] }>(`/guides?${guideParams.toString()}`)
       ]);
       if (!l.ok || !Array.isArray(l.data.items)) throw new Error('catalog');
       setListings(l.data.items);
+      setNextCursor(l.data.nextCursor ?? null);
+      setTotalCount(typeof l.data.totalCount === 'number' ? l.data.totalCount : l.data.items.length);
       setGuides(g.ok && Array.isArray(g.data.items) ? g.data.items : []);
       setOffline(false);
     } catch {
       setOffline(true);
-      setListings(PILOT_LISTINGS_SNAPSHOT[locale].filter((x) => !city || x.cityCode === city));
+      const fallback = PILOT_LISTINGS_SNAPSHOT[locale].filter((x) => !city || x.cityCode === city);
+      setListings(fallback);
+      setTotalCount(fallback.length);
+      setNextCursor(null);
     } finally {
       setRefreshing(false);
     }
   }, [city, locale, setOffline]);
+
+  const loadMoreHome = useCallback(async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const params = new URLSearchParams({ locale, limit: '40', cursor: nextCursor });
+      if (city) params.set('city', city);
+      const res = await mobileApiRequest<{
+        items?: ListingPublicSummary[];
+        nextCursor?: string | null;
+        totalCount?: number;
+      }>(`/catalog/listings?${params.toString()}`);
+      if (res.ok && Array.isArray(res.data.items)) {
+        setListings((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [...prev, ...res.data.items!.filter((x) => !seen.has(x.id))];
+        });
+        setNextCursor(res.data.nextCursor ?? null);
+        if (typeof res.data.totalCount === 'number') setTotalCount(res.data.totalCount);
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [city, locale, nextCursor, loadingMore]);
 
   useLiveForegroundSync(load);
 
@@ -423,9 +461,11 @@ export default function HomeScreen() {
 
         {/* Feed */}
         <View style={styles.feedHeader}>
-          <Text style={[styles.feedTitle, { color: tc.ink }]}>{t.home.forYou}</Text>
+          <Text style={[styles.feedTitle, { color: tc.ink }]}>
+            {t.home.forYou} ({totalCount})
+          </Text>
           <Pressable onPress={() => router.push({ pathname: '/(tabs)/explore', params: { city } })}>
-            <Text style={[styles.more, { color: tc.emerald }]}>{t.home.more}</Text>
+            <Text style={[styles.more, { color: tc.emerald }]}>{t.home.more} →</Text>
           </Pressable>
         </View>
         <View style={styles.feed}>
@@ -456,6 +496,31 @@ export default function HomeScreen() {
             </View>
           ))}
         </View>
+
+        {nextCursor ? (
+          <View style={styles.loadMoreWrap}>
+            <Pressable
+              onPress={() => void loadMoreHome()}
+              disabled={loadingMore}
+              style={({ pressed }) => [
+                styles.loadMoreBtn,
+                { backgroundColor: tc.white, borderColor: tc.emerald },
+                pressed && styles.pressed
+              ]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.loadMoreText, { color: tc.emerald }]}>
+                {loadingMore
+                  ? locale === 'en'
+                    ? 'Loading more…'
+                    : 'Chargement…'
+                  : locale === 'en'
+                    ? `Load more (${listings.length} / ${totalCount})`
+                    : `Charger plus (${listings.length} / ${totalCount})`}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
       </ScrollView>
 
     </View>
@@ -735,5 +800,14 @@ const styles = StyleSheet.create({
   routeCityText: { fontSize: 10, fontWeight: '800', color: colors.white },
   routeStopsText: { fontSize: 10, fontWeight: '800', color: '#92400E' },
   routeTitle: { fontSize: 13, fontWeight: '900' },
-  routeTip: { fontSize: 11, lineHeight: 16 }
+  routeTip: { fontSize: 11, lineHeight: 16 },
+  loadMoreWrap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
+  loadMoreBtn: {
+    borderWidth: 1.5,
+    borderRadius: radius.pill,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  loadMoreText: { fontSize: 13, fontWeight: '800' }
 });

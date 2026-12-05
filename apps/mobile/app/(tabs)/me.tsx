@@ -64,9 +64,9 @@ export default function MeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [pushStatus, setPushStatus] = useState<string | null>(null);
 
-  // Profile editor modal state
+  // Profile editor modal state (single modal with in-modal country picker view — avoids nested Modal issues on web/iOS)
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [countryModalOpen, setCountryModalOpen] = useState(false);
+  const [profileModalView, setProfileModalView] = useState<'form' | 'country'>('form');
   const [countrySearch, setCountrySearch] = useState('');
   const [draftName, setDraftName] = useState('');
   const [draftCountry, setDraftCountry] = useState<string | null>(null);
@@ -81,6 +81,8 @@ export default function MeScreen() {
     setDraftAvatar(avatarUrl ?? '');
     setDraftChannel(preferredChannel);
     setProfileMsg(null);
+    setProfileModalView('form');
+    setCountrySearch('');
     setProfileModalOpen(true);
   };
 
@@ -431,185 +433,192 @@ export default function MeScreen() {
         ) : null}
       </ScrollView>
 
-      {/* Edit Profile Modal (Photo + Name + 55 Countries Africa & China + Channel) */}
+      {/* Edit Profile Modal with Integrated 55-Country Picker View */}
       <Modal
         visible={profileModalOpen}
         transparent
         animationType="slide"
-        onRequestClose={() => setProfileModalOpen(false)}
+        onRequestClose={() => {
+          if (profileModalView === 'country') setProfileModalView('form');
+          else setProfileModalOpen(false);
+        }}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setProfileModalOpen(false)}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => {
+            if (profileModalView === 'country') setProfileModalView('form');
+            else setProfileModalOpen(false);
+          }}
+        >
           <Pressable
             onPress={(e) => e.stopPropagation()}
             style={[styles.modalSheet, { backgroundColor: themeColors.white, paddingBottom: insets.bottom + 18 }]}
           >
-            <View style={styles.modalHead}>
-              <Text style={[styles.modalTitle, { color: themeColors.ink }]}>
-                {isEn ? 'Edit profile' : 'Modifier mon profil'}
-              </Text>
-              <Pressable onPress={() => setProfileModalOpen(false)} hitSlop={10}>
-                <Ionicons name="close" size={22} color={themeColors.ink} />
-              </Pressable>
-            </View>
+            {profileModalView === 'country' ? (
+              <>
+                <View style={styles.modalHead}>
+                  <Pressable
+                    onPress={() => setProfileModalView('form')}
+                    hitSlop={10}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                  >
+                    <Ionicons name="chevron-back" size={20} color={themeColors.emerald} />
+                    <Text style={[styles.modalTitle, { color: themeColors.ink }]}>
+                      {isEn ? 'Africa & China (55)' : 'Afrique & Chine (55)'}
+                    </Text>
+                  </Pressable>
+                  <Pressable onPress={() => setProfileModalOpen(false)} hitSlop={10}>
+                    <Ionicons name="close" size={22} color={themeColors.ink} />
+                  </Pressable>
+                </View>
+                <TextInput
+                  value={countrySearch}
+                  onChangeText={setCountrySearch}
+                  placeholder={isEn ? 'Search country…' : 'Rechercher un pays…'}
+                  placeholderTextColor={themeColors.placeholder}
+                  style={[styles.modalInput, { backgroundColor: themeColors.sand, borderColor: themeColors.line, color: themeColors.ink }]}
+                />
+                <ScrollView style={{ maxHeight: 340 }}>
+                  {filteredCountries.map((c) => {
+                    const active = draftCountry === c.code;
+                    return (
+                      <Pressable
+                        key={c.code}
+                        onPress={() => {
+                          setDraftCountry(c.code);
+                          setProfileModalView('form');
+                        }}
+                        style={[
+                          styles.countryItem,
+                          { borderBottomColor: themeColors.line },
+                          active && { backgroundColor: themeColors.emeraldSoft }
+                        ]}
+                      >
+                        <Text style={{ color: themeColors.ink, fontWeight: active ? '800' : '600', fontSize: 13 }}>
+                          {isEn ? c.nameEn : c.nameFr}
+                        </Text>
+                        <Text style={{ color: themeColors.textMuted, fontSize: 12, fontWeight: '700' }}>
+                          {c.code} · {c.dialCode}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            ) : (
+              <>
+                <View style={styles.modalHead}>
+                  <Text style={[styles.modalTitle, { color: themeColors.ink }]}>
+                    {isEn ? 'Edit profile' : 'Modifier mon profil'}
+                  </Text>
+                  <Pressable onPress={() => setProfileModalOpen(false)} hitSlop={10}>
+                    <Ionicons name="close" size={22} color={themeColors.ink} />
+                  </Pressable>
+                </View>
 
-            {profileMsg ? <Text style={{ color: colors.alert, fontSize: 12, fontWeight: '700' }}>{profileMsg}</Text> : null}
+                {profileMsg ? <Text style={{ color: colors.alert, fontSize: 12, fontWeight: '700' }}>{profileMsg}</Text> : null}
 
-            <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
-              {isEn ? 'Display name' : 'Nom d’affichage'}
-            </Text>
-            <TextInput
-              value={draftName}
-              onChangeText={setDraftName}
-              style={[styles.modalInput, { backgroundColor: themeColors.sand, borderColor: themeColors.line, color: themeColors.ink }]}
-            />
-
-            <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
-              {isEn ? 'Profile picture' : 'Photo de profil'}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={[styles.avatar, { width: 48, height: 48, borderRadius: 24 }]}>
-                {draftAvatar.trim() ? (
-                  <Image source={{ uri: draftAvatar.trim() }} style={{ width: 48, height: 48, borderRadius: 24 }} />
-                ) : (
-                  <Text style={[styles.avatarText, { fontSize: 16 }]}>{initials}</Text>
-                )}
-              </View>
-              <Pressable
-                onPress={() => void pickAvatarFromGallery()}
-                style={[styles.channelChip, { backgroundColor: colors.emerald, borderColor: colors.emerald }]}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
-                  {isEn ? 'Pick from gallery' : 'Choisir une photo'}
+                <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
+                  {isEn ? 'Display name' : 'Nom d’affichage'}
                 </Text>
-              </Pressable>
-              {draftAvatar.trim() ? (
+                <TextInput
+                  value={draftName}
+                  onChangeText={setDraftName}
+                  style={[styles.modalInput, { backgroundColor: themeColors.sand, borderColor: themeColors.line, color: themeColors.ink }]}
+                />
+
+                <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
+                  {isEn ? 'Profile picture' : 'Photo de profil'}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View style={[styles.avatar, { width: 48, height: 48, borderRadius: 24 }]}>
+                    {draftAvatar.trim() ? (
+                      <Image source={{ uri: draftAvatar.trim() }} style={{ width: 48, height: 48, borderRadius: 24 }} />
+                    ) : (
+                      <Text style={[styles.avatarText, { fontSize: 16 }]}>{initials}</Text>
+                    )}
+                  </View>
+                  <Pressable
+                    onPress={() => void pickAvatarFromGallery()}
+                    style={[styles.channelChip, { backgroundColor: colors.emerald, borderColor: colors.emerald }]}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
+                      {isEn ? 'Pick from gallery' : 'Choisir une photo'}
+                    </Text>
+                  </Pressable>
+                  {draftAvatar.trim() ? (
+                    <Pressable
+                      onPress={() => setDraftAvatar('')}
+                      style={[styles.channelChip, { borderColor: themeColors.line }]}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: themeColors.textSecondary }}>
+                        {isEn ? 'Remove' : 'Retirer'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+
+                <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
+                  {isEn ? 'Country (Africa 54 + China)' : 'Pays (Afrique 54 + Chine)'}
+                </Text>
                 <Pressable
-                  onPress={() => setDraftAvatar('')}
-                  style={[styles.channelChip, { borderColor: themeColors.line }]}
+                  onPress={() => setProfileModalView('country')}
+                  style={[
+                    styles.modalInput,
+                    {
+                      backgroundColor: themeColors.sand,
+                      borderColor: themeColors.line,
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center'
+                    }
+                  ]}
                 >
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: themeColors.textSecondary }}>
-                    {isEn ? 'Remove' : 'Retirer'}
+                  <Text style={{ color: themeColors.ink, fontSize: 13, fontWeight: '700' }}>
+                    {draftCountry
+                      ? `${formatCountryName(draftCountry, locale)} (${draftCountry})`
+                      : isEn
+                        ? 'Select country (55)'
+                        : 'Choisir un pays (55)'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={16} color={themeColors.textMuted} />
+                </Pressable>
+
+                <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
+                  {isEn ? 'Preferred channel' : 'Canal préféré'}
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {CHANNELS.map((ch) => {
+                    const active = draftChannel === ch;
+                    return (
+                      <Pressable
+                        key={ch}
+                        onPress={() => setDraftChannel(ch)}
+                        style={[
+                          styles.channelChip,
+                          { borderColor: active ? colors.emerald : themeColors.line },
+                          active && { backgroundColor: colors.emerald }
+                        ]}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '800', color: active ? '#FFFFFF' : themeColors.ink }}>
+                          {ch.toUpperCase()}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <Pressable
+                  onPress={() => void saveProfileEdits()}
+                  disabled={savingProfile}
+                  style={[styles.saveBtn, { backgroundColor: colors.emerald, opacity: savingProfile ? 0.6 : 1 }]}
+                >
+                  <Text style={styles.saveBtnText}>
+                    {savingProfile ? '…' : isEn ? 'Save profile' : 'Enregistrer le profil'}
                   </Text>
                 </Pressable>
-              ) : null}
-            </View>
-
-            <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
-              {isEn ? 'Country (Africa 54 + China)' : 'Pays (Afrique 54 + Chine)'}
-            </Text>
-            <Pressable
-              onPress={() => setCountryModalOpen(true)}
-              style={[
-                styles.modalInput,
-                {
-                  backgroundColor: themeColors.sand,
-                  borderColor: themeColors.line,
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center'
-                }
-              ]}
-            >
-              <Text style={{ color: themeColors.ink, fontSize: 13, fontWeight: '700' }}>
-                {draftCountry
-                  ? `${formatCountryName(draftCountry, locale)} (${draftCountry})`
-                  : isEn
-                    ? 'Select country (55)'
-                    : 'Choisir un pays (55)'}
-              </Text>
-              <Ionicons name="chevron-down" size={16} color={themeColors.textMuted} />
-            </Pressable>
-
-            <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>
-              {isEn ? 'Preferred channel' : 'Canal préféré'}
-            </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {CHANNELS.map((ch) => {
-                const active = draftChannel === ch;
-                return (
-                  <Pressable
-                    key={ch}
-                    onPress={() => setDraftChannel(ch)}
-                    style={[
-                      styles.channelChip,
-                      { borderColor: active ? colors.emerald : themeColors.line },
-                      active && { backgroundColor: colors.emerald }
-                    ]}
-                  >
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: active ? '#FFFFFF' : themeColors.ink }}>
-                      {ch.toUpperCase()}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <Pressable
-              onPress={() => void saveProfileEdits()}
-              disabled={savingProfile}
-              style={[styles.saveBtn, { backgroundColor: colors.emerald, opacity: savingProfile ? 0.6 : 1 }]}
-            >
-              <Text style={styles.saveBtnText}>
-                {savingProfile ? '…' : isEn ? 'Save profile' : 'Enregistrer le profil'}
-              </Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* Searchable 55-Country Modal */}
-      <Modal
-        visible={countryModalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCountryModalOpen(false)}
-      >
-        <Pressable style={styles.modalBackdrop} onPress={() => setCountryModalOpen(false)}>
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={[styles.modalSheet, { backgroundColor: themeColors.white, paddingBottom: insets.bottom + 16 }]}
-          >
-            <View style={styles.modalHead}>
-              <Text style={[styles.modalTitle, { color: themeColors.ink }]}>
-                {isEn ? 'Africa & China (55)' : 'Afrique & Chine (55)'}
-              </Text>
-              <Pressable onPress={() => setCountryModalOpen(false)} hitSlop={10}>
-                <Ionicons name="close" size={22} color={themeColors.ink} />
-              </Pressable>
-            </View>
-            <TextInput
-              value={countrySearch}
-              onChangeText={setCountrySearch}
-              placeholder={isEn ? 'Search country…' : 'Rechercher un pays…'}
-              placeholderTextColor={themeColors.placeholder}
-              style={[styles.modalInput, { backgroundColor: themeColors.sand, borderColor: themeColors.line, color: themeColors.ink }]}
-            />
-            <ScrollView style={{ maxHeight: 340 }}>
-              {filteredCountries.map((c) => {
-                const active = draftCountry === c.code;
-                return (
-                  <Pressable
-                    key={c.code}
-                    onPress={() => {
-                      setDraftCountry(c.code);
-                      setCountryModalOpen(false);
-                    }}
-                    style={[
-                      styles.countryItem,
-                      { borderBottomColor: themeColors.line },
-                      active && { backgroundColor: themeColors.emeraldSoft }
-                    ]}
-                  >
-                    <Text style={{ color: themeColors.ink, fontWeight: active ? '800' : '600', fontSize: 13 }}>
-                      {isEn ? c.nameEn : c.nameFr}
-                    </Text>
-                    <Text style={{ color: themeColors.textMuted, fontSize: 12, fontWeight: '700' }}>
-                      {c.code} · {c.dialCode}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+              </>
+            )}
           </Pressable>
         </Pressable>
       </Modal>

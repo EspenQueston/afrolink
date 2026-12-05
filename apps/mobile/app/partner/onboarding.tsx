@@ -102,7 +102,12 @@ export default function MobilePartnerOnboardingScreen() {
           {items.map((item) => (
             <Pressable
               key={item.id}
-              onPress={() => router.push(`/claim/${item.slug}`)}
+              onPress={() =>
+                router.push({
+                  pathname: '/claim/[slug]',
+                  params: { slug: item.slug, listingId: item.id, title: item.title }
+                })
+              }
               style={[styles.rowCard, { backgroundColor: tc.white, borderColor: tc.line }]}
             >
               <View style={{ flex: 1, gap: 2 }}>

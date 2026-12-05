@@ -88,6 +88,8 @@ export default function MobileListingDetailScreen() {
   const [listing, setListing] = useState<ListingDetail | null>(snapshotItem);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [favBusy, setFavBusy] = useState(false);
+  const [taxiModalOpen, setTaxiModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [preferredMap, setPreferredMap] = useState<'amap' | 'baidu' | 'apple' | 'google' | null>(null);
 
@@ -127,6 +129,20 @@ export default function MobileListingDetailScreen() {
       })
       .catch(() => {});
   }, [slug, locale, snapshotItem]);
+
+  // Hydrate initial favorite state from backend so the heart reflects live saved status.
+  useEffect(() => {
+    const targetId = listing?.id;
+    if (!targetId) return;
+    void mobileApiRequest<{ items?: Array<{ listingId: string }> }>(`/favorites?locale=${locale}`)
+      .then((res) => {
+        if (res.ok && Array.isArray(res.data.items)) {
+          setIsAuthenticated(true);
+          setSaved(res.data.items.some((f) => f.listingId === targetId));
+        }
+      })
+      .catch(() => {});
+  }, [listing?.id, locale]);
 
   const trackingRef = useMemo(() => generateTrackingReference('AFL'), [slug]);
 
@@ -182,7 +198,27 @@ export default function MobileListingDetailScreen() {
   const ratingSummary = listing.ratingSummary ?? { averageScore: null, reviewCount: 0 };
 
   const handleSaveFavorite = async () => {
+    if (favBusy) return;
+    setFavBusy(true);
     try {
+      if (saved) {
+        const res = await mobileApiRequest(
+          `/favorites?listingId=${encodeURIComponent(listing.id)}`,
+          {
+            method: 'DELETE',
+            idempotencyPrefix: 'mob-fav-del'
+          }
+        );
+        if (res.ok) {
+          setSaved(false);
+          notify(isEn ? 'Removed from favorites' : 'Retiré de vos favoris');
+        } else if (res.status === 401) {
+          notify(isEn ? 'Sign in first in Account.' : 'Connectez-vous d’abord dans Compte.');
+        } else {
+          notify(isEn ? 'Could not remove.' : 'Impossible de retirer.');
+        }
+        return;
+      }
       const res = await mobileApiRequest('/favorites', {
         method: 'POST',
         idempotencyPrefix: 'mob-fav',
@@ -198,6 +234,8 @@ export default function MobileListingDetailScreen() {
       }
     } catch {
       notify(isEn ? 'Offline — retry when connected.' : 'Hors ligne — réessayez avec connexion.');
+    } finally {
+      setFavBusy(false);
     }
   };
 
@@ -440,24 +478,13 @@ export default function MobileListingDetailScreen() {
           </Text>
         </View>
 
-        {/* 3. Clickable Chinese Driver Card */}
+        {/* 3. Clickable Chinese Driver Card -> Fullscreen Taxi Mode */}
         <MobileDriverAddressBox
           addressZh={listing.addressZh}
           addressTranslated={listing.addressTranslated}
           locale={locale}
-          mapAppLabel={getMapAppShortLabel(preferredMap)}
-          onPress={() =>
-            void openAddressInPreferredMap(
-              {
-                name: listing.officialName,
-                addressZh: listing.addressZh,
-                wgs84: listing.coordinatesWgs84,
-                gcj02: listing.coordinatesGcj02
-              },
-              locale,
-              { onPreferredChange: setPreferredMap }
-            )
-          }
+          mapAppLabel={isEn ? 'Taxi card' : 'Mode Taxi'}
+          onPress={() => setTaxiModalOpen(true)}
         />
 
         {/* 4. Optimized Contact Hub + Collapsible Hidden Maps Dropdown */}
@@ -775,6 +802,76 @@ export default function MobileListingDetailScreen() {
           </ScrollView>
         </View>
       </Modal>
+
+      {/* Fullscreen Taxi Driver Chinese Address Modal */}
+      <Modal
+        visible={taxiModalOpen}
+        animationType="fade"
+        onRequestClose={() => setTaxiModalOpen(false)}
+      >
+        <View
+          style={[
+            styles.taxiFullRoot,
+            { paddingTop: insets.top + 18, paddingBottom: insets.bottom + 24 }
+          ]}
+        >
+          <View style={styles.taxiFullHeader}>
+            <Text style={styles.taxiFullKicker}>请带我去这个地址 · TAXI CARD</Text>
+            <Pressable
+              onPress={() => setTaxiModalOpen(false)}
+              style={styles.glassCircle}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={isEn ? 'Close' : 'Fermer'}
+            >
+              <Ionicons name="close" size={20} color="#FFFFFF" />
+            </Pressable>
+          </View>
+          <View style={styles.taxiFullCenter}>
+            <Text style={styles.taxiFullTitle}>{listing.commonName ?? listing.title}</Text>
+            <Text selectable style={styles.taxiFullZh}>
+              {listing.addressZh}
+            </Text>
+            <Text style={styles.taxiFullSub}>{listing.addressTranslated}</Text>
+            {listing.nearestMetroOrLandmark ? (
+              <View style={styles.taxiFullMetro}>
+                <Ionicons name="subway-outline" size={15} color={colors.gold} />
+                <Text style={styles.taxiFullMetroText}>{listing.nearestMetroOrLandmark}</Text>
+              </View>
+            ) : null}
+          </View>
+          <View style={styles.taxiFullActions}>
+            <Pressable
+              onPress={() => {
+                setTaxiModalOpen(false);
+                void openAddressInPreferredMap(
+                  {
+                    name: listing.officialName,
+                    addressZh: listing.addressZh,
+                    wgs84: listing.coordinatesWgs84,
+                    gcj02: listing.coordinatesGcj02
+                  },
+                  locale,
+                  { onPreferredChange: setPreferredMap }
+                );
+              }}
+              style={[styles.taxiFullBtn, { flex: 1, backgroundColor: colors.emerald }]}
+            >
+              <Text style={styles.taxiFullBtnText}>
+                {isEn ? `Open in ${getMapAppShortLabel(preferredMap)}` : `Ouvrir dans ${getMapAppShortLabel(preferredMap)}`}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setTaxiModalOpen(false)}
+              style={[styles.taxiFullBtn, { flex: 0.7, backgroundColor: colors.gold }]}
+            >
+              <Text style={[styles.taxiFullBtnText, { color: colors.ink }]}>
+                {isEn ? 'Close' : 'Fermer'}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -783,6 +880,45 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   container: { paddingHorizontal: 14, gap: 12, flexGrow: 1 },
   unavailable: { flex: 1, padding: 24, gap: 12, justifyContent: 'center', alignItems: 'center' },
+  taxiFullRoot: {
+    flex: 1,
+    backgroundColor: '#0B1F17',
+    paddingHorizontal: 22,
+    justifyContent: 'space-between'
+  },
+  taxiFullHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between'
+  },
+  taxiFullKicker: {
+    color: colors.gold,
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 1.2
+  },
+  taxiFullCenter: { gap: 14 },
+  taxiFullTitle: { color: 'rgba(255,255,255,0.8)', fontSize: 15, fontWeight: '700' },
+  taxiFullZh: {
+    color: '#FFFFFF',
+    fontSize: 30,
+    lineHeight: 40,
+    fontWeight: '900'
+  },
+  taxiFullSub: { color: 'rgba(255,255,255,0.75)', fontSize: 14, lineHeight: 20 },
+  taxiFullMetro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(6,78,59,0.55)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12
+  },
+  taxiFullMetroText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', flex: 1 },
+  taxiFullActions: { flexDirection: 'row', gap: 10 },
+  taxiFullBtn: { borderRadius: 12, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
+  taxiFullBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   emptyTitle: { fontSize: 18, fontWeight: '800' },
   hero: { height: 240, borderRadius: 20, overflow: 'hidden', backgroundColor: '#0B1F17' },
   heroImageWrap: { width: '100%', height: '100%' },
