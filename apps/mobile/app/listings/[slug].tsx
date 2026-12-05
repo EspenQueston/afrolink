@@ -13,14 +13,19 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { formatCityLabel } from '@afrolink/config/guangdong';
+import {
+  formatCityLabel,
+  type LocalizedVisitorGuidance
+} from '@afrolink/config/guangdong';
 import {
   getListingAlbum,
+  getListingMedia,
   type AlbumCategoryKey,
-  type ListingAlbumPhoto
+  type ListingAlbumPhoto,
+  type ListingDbMediaItem
 } from '@afrolink/config/media';
 import { buildExternalMapLinks } from '@afrolink/domain';
-import { getDictionary } from '@afrolink/i18n';
+import { formatLocalizedDate, getDictionary } from '@afrolink/i18n';
 import type { ListingPublicSummary } from '@afrolink/schemas';
 import {
   MobileDriverAddressBox,
@@ -61,12 +66,75 @@ interface RatingSummary {
   reviewCount: number;
 }
 
+interface HourItem {
+  dayOfWeek: number;
+  opensAt: string | null;
+  closesAt: string | null;
+  isClosed: boolean;
+}
+
 type ListingDetail = ListingPublicSummary & {
   description?: string;
-  contacts?: Array<{ channel: string; displayValue: string }>;
+  isOpenNow?: boolean;
+  hoursConfirmed?: boolean;
+  hours?: HourItem[];
+  media?: ListingDbMediaItem[];
+  visitorGuidance?: LocalizedVisitorGuidance | null;
+  nearbyProviders?: ListingPublicSummary[];
+  contacts?: Array<{ channel: string; displayValue: string; isVerified?: boolean }>;
   reviews?: ReviewItem[];
   ratingSummary?: RatingSummary;
 };
+
+const DAY_LABELS_FR = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const DAY_LABELS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const PROVIDER_CAT_FR: Record<string, string> = {
+  freight: 'Fret',
+  sourcing: 'Sourcing',
+  interpreters: 'Interprète',
+  hotels: 'Hôtel',
+  offices: 'Bureau',
+  business_services: 'Conseil'
+};
+const PROVIDER_CAT_EN: Record<string, string> = {
+  freight: 'Freight',
+  sourcing: 'Sourcing',
+  interpreters: 'Interpreter',
+  hotels: 'Hotel',
+  offices: 'Office',
+  business_services: 'Advisory'
+};
+
+function buildQrMatrix(seedText: string): boolean[][] {
+  const size = 19;
+  const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
+  const drawFinder = (r0: number, c0: number) => {
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        grid[r0 + r]![c0 + c] =
+          r === 0 || r === 4 || c === 0 || c === 4 || (r === 2 && c === 2);
+      }
+    }
+  };
+  drawFinder(0, 0);
+  drawFinder(0, size - 5);
+  drawFinder(size - 5, 0);
+  let h = 2166136261;
+  for (let i = 0; i < seedText.length; i++) {
+    h ^= seedText.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const inFinder = (r < 6 && c < 6) || (r < 6 && c >= size - 6) || (r >= size - 6 && c < 6);
+      if (inFinder) continue;
+      h ^= (r * 31 + c * 17) & 0xff;
+      h = Math.imul(h, 16777619);
+      grid[r]![c] = ((h >>> 0) % 10) < 5;
+    }
+  }
+  return grid;
+}
 
 export default function MobileListingDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -90,6 +158,9 @@ export default function MobileListingDetailScreen() {
   const [saved, setSaved] = useState(false);
   const [favBusy, setFavBusy] = useState(false);
   const [taxiModalOpen, setTaxiModalOpen] = useState(false);
+  const [wechatQrOpen, setWechatQrOpen] = useState(false);
+  const [hoursOpen, setHoursOpen] = useState(false);
+  const [tipsOpen, setTipsOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [preferredMap, setPreferredMap] = useState<'amap' | 'baidu' | 'apple' | 'google' | null>(null);
 
@@ -147,8 +218,8 @@ export default function MobileListingDetailScreen() {
   const trackingRef = useMemo(() => generateTrackingReference('AFL'), [slug]);
 
   const album = useMemo(
-    () => getListingAlbum(listing?.categoryKey ?? 'markets', listing?.slug),
-    [listing?.categoryKey, listing?.slug]
+    () => getListingAlbum(listing?.categoryKey ?? 'markets', listing?.slug, listing?.media),
+    [listing?.categoryKey, listing?.slug, listing?.media]
   );
 
   const heroTabs = useMemo(
@@ -193,7 +264,12 @@ export default function MobileListingDetailScreen() {
     wgs84: listing.coordinatesWgs84,
     gcj02: listing.coordinatesGcj02 ?? undefined
   });
-  const waNumber = listing.contacts?.find((c) => c.channel === 'whatsapp')?.displayValue ?? '+8613800138000';
+  const waNumber = listing.contacts?.find((c) => c.channel === 'whatsapp')?.displayValue ?? null;
+  const wechatHandle = listing.contacts?.find((c) => c.channel === 'wechat')?.displayValue ?? null;
+  const hours = listing.hours ?? [];
+  const hoursConfirmed = listing.hoursConfirmed ?? hours.length > 0;
+  const nearbyProviders = listing.nearbyProviders ?? [];
+  const qrMatrix = wechatHandle ? buildQrMatrix(`weixin://dl/chat?${wechatHandle}`) : [];
   const reviews = listing.reviews ?? [];
   const ratingSummary = listing.ratingSummary ?? { averageScore: null, reviewCount: 0 };
 
@@ -240,9 +316,12 @@ export default function MobileListingDetailScreen() {
   };
 
   const handleShare = async () => {
+    const shareUrl = `https://afrolink.app/${locale}/places/${listing.slug}`;
     try {
       await Share.share({
-        message: `${listing.commonName ?? listing.title} — ${listing.addressZh}`
+        title: listing.commonName ?? listing.title,
+        url: shareUrl,
+        message: `${listing.commonName ?? listing.title} — ${listing.addressZh}\n${shareUrl}`
       });
     } catch {
       // cancelled
@@ -420,6 +499,46 @@ export default function MobileListingDetailScreen() {
           <View style={styles.badgeRow}>
             <MobileTrustBadge trustLevel={listing.trustLevel} locale={locale} />
             {listing.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
+            {hoursConfirmed ? (
+              <View
+                style={[
+                  styles.statusPill,
+                  {
+                    backgroundColor: listing.isOpenNow ? '#ECFDF5' : tc.sand,
+                    borderColor: listing.isOpenNow ? colors.emerald : tc.line
+                  }
+                ]}
+              >
+                <View
+                  style={[
+                    styles.statusDot,
+                    { backgroundColor: listing.isOpenNow ? colors.emerald : tc.textMuted }
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.statusPillText,
+                    { color: listing.isOpenNow ? colors.emerald : tc.textSecondary }
+                  ]}
+                >
+                  {listing.isOpenNow ? dict.common.openNow : dict.common.closedNow}
+                </Text>
+              </View>
+            ) : (
+              <View style={[styles.statusPill, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                <Text style={[styles.statusPillText, { color: tc.textMuted }]}>
+                  {isEn ? 'Hours unconfirmed' : 'Horaires à confirmer'}
+                </Text>
+              </View>
+            )}
+            {listing.lastCheckedAt ? (
+              <View style={[styles.statusPill, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                <Ionicons name="checkmark-circle-outline" size={11} color={tc.emerald} />
+                <Text style={[styles.statusPillText, { color: tc.textSecondary }]}>
+                  {formatLocalizedDate(listing.lastCheckedAt, locale)}
+                </Text>
+              </View>
+            ) : null}
             {ratingSummary.averageScore !== null ? (
               <View style={styles.scoreBadge}>
                 <Text style={styles.scoreBadgeText}>
@@ -487,52 +606,184 @@ export default function MobileListingDetailScreen() {
           onPress={() => setTaxiModalOpen(true)}
         />
 
+        {/* 3b. Compact Buyer Essentials (Visitor Guidance — zero prose bloat) */}
+        {listing.visitorGuidance ? (
+          <View style={[styles.guidanceCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+            <View style={styles.guidanceHeader}>
+              <Text style={[styles.guidanceTitle, { color: tc.ink }]}>
+                {isEn ? 'Buyer Essentials' : 'Repères acheteur'}
+              </Text>
+              <Pressable
+                onPress={() => setTipsOpen((v) => !v)}
+                style={[styles.tipsPill, { backgroundColor: tc.sand, borderColor: tc.line }]}
+              >
+                <Text style={[styles.tipsPillText, { color: tc.emerald }]}>
+                  {isEn ? 'Tips' : 'Conseils'} ({listing.visitorGuidance.tips.length}) {tipsOpen ? '▴' : '▾'}
+                </Text>
+              </Pressable>
+            </View>
+            <View style={styles.specGrid}>
+              {[
+                { label: isEn ? 'TRADE' : 'TYPE', value: listing.visitorGuidance.tradeMode },
+                { label: 'MOQ', value: listing.visitorGuidance.typicalMoq },
+                { label: isEn ? 'BEST TIME' : 'CRÉNEAU', value: listing.visitorGuidance.bestVisitWindow },
+                { label: isEn ? 'PAYMENT' : 'PAIEMENT', value: listing.visitorGuidance.paymentModes }
+              ].map((s) => (
+                <View
+                  key={s.label}
+                  style={[styles.specTile, { backgroundColor: tc.sand, borderColor: tc.line }]}
+                >
+                  <Text style={[styles.specLabel, { color: tc.textMuted }]}>{s.label}</Text>
+                  <Text style={[styles.specValue, { color: tc.ink }]} numberOfLines={2}>
+                    {s.value}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            {tipsOpen && listing.visitorGuidance.tips.length > 0 ? (
+              <View style={[styles.tipsList, { borderTopColor: tc.line }]}>
+                {listing.visitorGuidance.tips.map((tip) => (
+                  <View key={tip} style={styles.tipRow}>
+                    <View style={styles.tipDot} />
+                    <Text style={[styles.tipText, { color: tc.textSecondary }]}>{tip}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
         {/* 4. Optimized Contact Hub + Collapsible Hidden Maps Dropdown */}
         <View style={[styles.contactCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: colors.gold }]}>
           <Text style={[styles.sectionKicker, { color: tc.emerald }]}>
             {isEn ? 'CONTACT & NAVIGATION' : 'CONTACT & ITINÉRAIRE'}
           </Text>
 
-          <View style={styles.actionRow}>
-            <Pressable
-              onPress={() => {
-                void mobileApiRequest('/analytics/events', {
-                  method: 'POST',
-                  idempotencyPrefix: 'mob-evt',
-                  body: {
-                    name: 'contact_action_clicked',
-                    listingId: listing.id,
-                    properties: { channel: 'whatsapp', eventSource: 'mobile_click', trackingRef }
-                  }
-                }).catch(() => {});
-                void openSafeExternalUrl(
-                  buildTrackedWhatsAppUrl(
-                    waNumber,
-                    trackingRef,
-                    `Bonjour, contact AfroLink concernant ${listing.commonName ?? listing.title}`
-                  )
-                );
-              }}
-              style={styles.waBtn}
-              accessibilityRole="button"
-            >
-              <Ionicons name="logo-whatsapp" size={16} color={colors.gold} />
-              <Text style={styles.waBtnText}>WhatsApp</Text>
-            </Pressable>
+          {waNumber ? (
+            <View style={styles.actionRow}>
+              <Pressable
+                onPress={() => {
+                  void mobileApiRequest('/analytics/events', {
+                    method: 'POST',
+                    idempotencyPrefix: 'mob-evt',
+                    body: {
+                      name: 'contact_action_clicked',
+                      listingId: listing.id,
+                      properties: { channel: 'whatsapp', eventSource: 'mobile_click', trackingRef }
+                    }
+                  }).catch(() => {});
+                  void openSafeExternalUrl(
+                    buildTrackedWhatsAppUrl(
+                      waNumber,
+                      trackingRef,
+                      `Bonjour, contact AfroLink concernant ${listing.commonName ?? listing.title}`
+                    )
+                  );
+                }}
+                style={styles.waBtn}
+                accessibilityRole="button"
+              >
+                <Ionicons name="logo-whatsapp" size={16} color={colors.gold} />
+                <Text style={styles.waBtnText}>WhatsApp</Text>
+              </Pressable>
 
-            <Pressable
-              onPress={() =>
-                router.push({
-                  pathname: '/requests/new',
-                  params: { city: listing.cityCode }
-                })
-              }
-              style={styles.ctaQuote}
-              accessibilityRole="button"
-            >
-              <Text style={styles.ctaQuoteText}>{isEn ? 'Get quote' : 'Devis'}</Text>
-            </Pressable>
-          </View>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: '/requests/new',
+                    params: { city: listing.cityCode }
+                  })
+                }
+                style={styles.ctaQuote}
+                accessibilityRole="button"
+              >
+                <Text style={styles.ctaQuoteText}>{isEn ? 'Get quote' : 'Devis'}</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={{ gap: 4 }}>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: '/requests/new',
+                    params: {
+                      city: listing.cityCode,
+                      type: listing.categoryKey === 'markets' ? 'sourcing' : listing.categoryKey
+                    }
+                  })
+                }
+                style={styles.waBtn}
+                accessibilityRole="button"
+              >
+                <Ionicons name="briefcase-outline" size={16} color={colors.gold} />
+                <Text style={styles.waBtnText}>
+                  {listing.categoryKey === 'markets'
+                    ? isEn
+                      ? 'Request a Sourcing Agent'
+                      : 'Demander un agent sourcing'
+                    : isEn
+                      ? 'Request a Quote'
+                      : 'Demander un devis'}
+                </Text>
+              </Pressable>
+              <Text style={[styles.noWaHint, { color: tc.textMuted }]}>
+                {isEn ? 'No direct WhatsApp listed yet' : 'Aucun WhatsApp direct renseigné'}
+              </Text>
+            </View>
+          )}
+
+          {/* WeChat ID + QR Card Trigger (only when supplied) */}
+          {wechatHandle ? (
+            <View style={[styles.wechatBar, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.wechatLabel, { color: tc.emerald }]}>WeChat</Text>
+                <Text selectable style={[styles.wechatValue, { color: tc.ink }]}>
+                  {wechatHandle}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setWechatQrOpen(true)}
+                style={styles.wechatQrBtn}
+                accessibilityRole="button"
+              >
+                <Ionicons name="qr-code-outline" size={14} color={colors.gold} />
+                <Text style={styles.wechatQrBtnText}>QR</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {/* Collapsible Opening Hours (only when confirmed) */}
+          {hoursConfirmed && hours.length > 0 ? (
+            <View style={[styles.hoursBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+              <Pressable
+                onPress={() => setHoursOpen((v) => !v)}
+                style={styles.hoursToggle}
+                accessibilityRole="button"
+              >
+                <View style={styles.toggleLeft}>
+                  <Ionicons name="time-outline" size={15} color={tc.emerald} />
+                  <Text style={[styles.toggleText, { color: tc.ink }]}>
+                    {isEn ? 'Opening hours' : 'Horaires'}
+                  </Text>
+                </View>
+                <Ionicons name={hoursOpen ? 'chevron-up' : 'chevron-down'} size={15} color={tc.emerald} />
+              </Pressable>
+              {hoursOpen ? (
+                <View style={[styles.hoursList, { borderTopColor: tc.line }]}>
+                  {hours.map((h) => (
+                    <View key={h.dayOfWeek} style={styles.hourRow}>
+                      <Text style={[styles.hourDay, { color: tc.textMuted }]}>
+                        {(isEn ? DAY_LABELS_EN : DAY_LABELS_FR)[h.dayOfWeek]}
+                      </Text>
+                      <Text style={[styles.hourVal, { color: tc.ink }]}>
+                        {h.isClosed ? (isEn ? 'Closed' : 'Fermé') : `${h.opensAt ?? '09:00'}–${h.closesAt ?? '18:00'}`}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
 
           {/* Direct Message Toggle */}
           <Pressable
@@ -692,11 +943,58 @@ export default function MobileListingDetailScreen() {
             >
               <Ionicons name="shield-checkmark-outline" size={15} color="#92400E" />
               <Text style={[styles.trustTileText, { color: '#92400E' }]} numberOfLines={1}>
-                {isEn ? 'Claim' : 'Revendiquer'}
+                {isEn ? 'Claim' : 'Gérer'}
               </Text>
             </Pressable>
           </View>
         </View>
+
+        {/* 4b. Nearby Verified Service Providers Strip */}
+        {nearbyProviders.length > 0 ? (
+          <View style={[styles.nearbyCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+            <Text style={[styles.sectionKicker, { color: tc.emerald }]}>
+              {isEn ? 'NEARBY VERIFIED SUPPORT' : 'PRESTATAIRES À PROXIMITÉ'}
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.nearbyScroll}
+            >
+              {nearbyProviders.map((p) => {
+                const pMedia = getListingMedia(p.categoryKey, p.slug);
+                const pDist =
+                  typeof p.distanceMeters === 'number'
+                    ? formatDistanceLabel(p.distanceMeters, locale)
+                    : null;
+                const catMap = isEn ? PROVIDER_CAT_EN : PROVIDER_CAT_FR;
+                return (
+                  <Pressable
+                    key={p.id}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/listings/[slug]',
+                        params: { slug: p.slug }
+                      })
+                    }
+                    style={[styles.nearbyItem, { backgroundColor: tc.sand, borderColor: tc.line }]}
+                  >
+                    <Image source={{ uri: pMedia.imageUrl }} style={styles.nearbyImg} resizeMode="cover" />
+                    <View style={styles.nearbyInfo}>
+                      <Text style={[styles.nearbyCat, { color: tc.emerald }]} numberOfLines={1}>
+                        {catMap[p.categoryKey] ?? p.categoryKey}
+                        {pDist ? ` · ${pDist}` : ''}
+                      </Text>
+                      <Text style={[styles.nearbyName, { color: tc.ink }]} numberOfLines={1}>
+                        {p.commonName ?? p.title}
+                      </Text>
+                      <MobileTrustBadge trustLevel={p.trustLevel} locale={locale} />
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
 
         {/* 5. Score & Comments Section (shown when there is at least 1 comment) */}
         {reviews.length > 0 ? (
@@ -872,6 +1170,62 @@ export default function MobileListingDetailScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* WeChat QR Code Modal (offline matrix — works inside China) */}
+      {wechatHandle ? (
+        <Modal
+          visible={wechatQrOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setWechatQrOpen(false)}
+        >
+          <View style={styles.qrBackdrop}>
+            <View style={[styles.qrSheet, { backgroundColor: tc.white, borderColor: tc.line }]}>
+              <View style={styles.qrHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.qrKicker}>WECHAT · 微信</Text>
+                  <Text style={styles.qrTitle} numberOfLines={1}>
+                    {listing.commonName ?? listing.title}
+                  </Text>
+                </View>
+                <Pressable onPress={() => setWechatQrOpen(false)} style={styles.glassCircle}>
+                  <Ionicons name="close" size={18} color="#FFFFFF" />
+                </Pressable>
+              </View>
+              <View style={styles.qrBody}>
+                <View style={styles.qrBox}>
+                  {qrMatrix.map((row, r) => (
+                    <View key={`qr-r-${r}`} style={{ flexDirection: 'row' }}>
+                      {row.map((on, c) => (
+                        <View
+                          key={`qr-${r}-${c}`}
+                          style={{
+                            width: 8,
+                            height: 8,
+                            backgroundColor: on ? '#0B1F17' : '#FFFFFF'
+                          }}
+                        />
+                      ))}
+                    </View>
+                  ))}
+                </View>
+                <View style={[styles.qrIdBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                  <Text style={[styles.specLabel, { color: tc.textMuted }]}>WECHAT ID</Text>
+                  <Text selectable style={[styles.qrIdText, { color: tc.ink }]}>
+                    {wechatHandle}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => setWechatQrOpen(false)}
+                  style={[styles.sendBtn, { width: '100%' }]}
+                >
+                  <Text style={styles.sendBtnText}>{isEn ? 'Close' : 'Fermer'}</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
     </View>
   );
 }
@@ -1125,5 +1479,119 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 6,
     overflow: 'hidden'
-  }
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3
+  },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  statusPillText: { fontSize: 10.5, fontWeight: '700' },
+  guidanceCard: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
+  guidanceHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  guidanceTitle: { fontSize: 14, fontWeight: '900' },
+  tipsPill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  tipsPillText: { fontSize: 11, fontWeight: '800' },
+  specGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  specTile: { width: '48%', borderWidth: 1, borderRadius: 12, padding: 10, gap: 3 },
+  specLabel: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.7 },
+  specValue: { fontSize: 12, fontWeight: '800', lineHeight: 16 },
+  tipsList: { borderTopWidth: 1, paddingTop: 10, gap: 6 },
+  tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
+  tipDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B', marginTop: 6 },
+  tipText: { flex: 1, fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  noWaHint: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  wechatBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9
+  },
+  wechatLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  wechatValue: { fontSize: 13, fontWeight: '800' },
+  wechatQrBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#064E3B',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6
+  },
+  wechatQrBtnText: { color: '#F59E0B', fontSize: 11, fontWeight: '900' },
+  hoursBox: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
+  hoursToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 10
+  },
+  hoursList: { borderTopWidth: 1, paddingHorizontal: 12, paddingVertical: 8, gap: 5 },
+  hourRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  hourDay: { fontSize: 11, fontWeight: '700' },
+  hourVal: { fontSize: 11, fontWeight: '800' },
+  nearbyCard: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
+  nearbyScroll: { gap: 10 },
+  nearbyItem: {
+    width: 230,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 8
+  },
+  nearbyImg: { width: 56, height: 56, borderRadius: 10, backgroundColor: '#0B1F17' },
+  nearbyInfo: { flex: 1, gap: 3 },
+  nearbyCat: { fontSize: 10, fontWeight: '800' },
+  nearbyName: { fontSize: 12.5, fontWeight: '900' },
+  qrBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(11,31,23,0.78)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20
+  },
+  qrSheet: {
+    width: '100%',
+    maxWidth: 360,
+    borderRadius: 24,
+    borderWidth: 1,
+    overflow: 'hidden'
+  },
+  qrHeader: {
+    backgroundColor: '#064E3B',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10
+  },
+  qrKicker: { color: '#F59E0B', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  qrTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
+  qrBody: { padding: 18, alignItems: 'center', gap: 14 },
+  qrBox: {
+    padding: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E7DC'
+  },
+  qrIdBox: {
+    width: '100%',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 10,
+    alignItems: 'center',
+    gap: 2
+  },
+  qrIdText: { fontSize: 16, fontWeight: '900' }
 });

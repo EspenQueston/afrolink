@@ -14,7 +14,9 @@ import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/ut
 import { LiveDistanceBadge } from '@/components/live-distance-badge';
 import { PlaceAlbumHero } from '@/components/place-album-hero';
 import { PlaceInteractiveActions } from '@/components/place-interactive-actions';
+import { PlaceNearbyProviders } from '@/components/place-nearby-providers';
 import { PlaceReviewsSection } from '@/components/place-reviews-section';
+import { PlaceVisitorGuidance } from '@/components/place-visitor-guidance';
 
 async function resolveOptionalViewer(): Promise<{
   isAuthenticated: boolean;
@@ -100,14 +102,16 @@ export default async function PlaceDetailPage({
   const jsonLd = buildLocalBusinessJsonLd(listing, canonicalUrl);
   const sampleTrackingRef = generateTrackingReference('AFL');
   const primaryWhatsApp =
-    listing.contacts.find((c) => c.channel === 'whatsapp')?.displayValue ?? '+8613800138000';
-  const whatsappUrl = buildTrackedWhatsAppUrl(
-    primaryWhatsApp,
-    sampleTrackingRef,
-    `Bonjour, je vous contacte depuis AfroLink concernant "${listing.title}"`
-  );
+    listing.contacts.find((c) => c.channel === 'whatsapp')?.displayValue ?? null;
+  const whatsappUrl = primaryWhatsApp
+    ? buildTrackedWhatsAppUrl(
+        primaryWhatsApp,
+        sampleTrackingRef,
+        `Bonjour, je vous contacte depuis AfroLink concernant "${listing.title}"`
+      )
+    : null;
 
-  const album = getListingAlbum(listing.categoryKey, listing.slug);
+  const album = getListingAlbum(listing.categoryKey, listing.slug, listing.media);
   const cityLabel = formatCityLabel(listing.cityCode);
   const ratingSummary = listing.ratingSummary ?? {
     averageScore: null,
@@ -145,9 +149,9 @@ export default async function PlaceDetailPage({
       </nav>
 
       {/* Modern 2-Column Bento Architecture */}
-      <div className="grid gap-5 lg:grid-cols-[1.45fr_0.95fr] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.45fr_0.95fr] lg:items-start">
         {/* Left: Interactive Album Hero + Compact Meta + Clickable Chinese Driver Address + Score & Reviews */}
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <div className="overflow-hidden rounded-3xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#12271F] sm:p-5">
             <PlaceAlbumHero
               locale={locale}
@@ -183,20 +187,26 @@ export default async function PlaceDetailPage({
                     <span className="font-semibold opacity-80">({ratingSummary.reviewCount})</span>
                   </a>
                 ) : null}
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    listing.isOpenNow
-                      ? 'bg-[#ECFDF5] text-[#064E3B] dark:bg-emerald-950/60 dark:text-[#34D399]'
-                      : 'bg-[#F3F5EE] text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]'
-                  }`}
-                >
+                {listing.hoursConfirmed ? (
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      listing.isOpenNow ? 'bg-[#064E3B] dark:bg-[#34D399]' : 'bg-[#8E9A93]'
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      listing.isOpenNow
+                        ? 'bg-[#ECFDF5] text-[#064E3B] dark:bg-emerald-950/60 dark:text-[#34D399]'
+                        : 'bg-[#F3F5EE] text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]'
                     }`}
-                  />
-                  {listing.isOpenNow ? dict.common.openNow : dict.common.closedNow}
-                </span>
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        listing.isOpenNow ? 'bg-[#064E3B] dark:bg-[#34D399]' : 'bg-[#8E9A93]'
+                      }`}
+                    />
+                    {listing.isOpenNow ? dict.common.openNow : dict.common.closedNow}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F5EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]">
+                    {isEn ? 'Hours unconfirmed' : 'Horaires à confirmer'}
+                  </span>
+                )}
                 {listing.lastCheckedAt ? (
                   <span className="text-[11px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
                     {dict.common.lastCheckedPrefix}{' '}
@@ -234,6 +244,14 @@ export default async function PlaceDetailPage({
             mapAppLabel="Amap"
           />
 
+          {listing.visitorGuidance ? (
+            <PlaceVisitorGuidance locale={locale} guidance={listing.visitorGuidance} />
+          ) : null}
+
+          {listing.nearbyProviders && listing.nearbyProviders.length > 0 ? (
+            <PlaceNearbyProviders locale={locale} providers={listing.nearbyProviders} />
+          ) : null}
+
           <PlaceReviewsSection
             locale={locale}
             listingId={listing.id}
@@ -246,7 +264,7 @@ export default async function PlaceDetailPage({
         </div>
 
         {/* Right: Sticky Optimized Contact & Action Hub */}
-        <aside className="rounded-3xl border border-[#E2E7DC] border-t-[3px] border-t-[#F59E0B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#12271F] sm:p-5 lg:sticky lg:top-20">
+        <aside className="min-w-0 rounded-3xl border border-[#E2E7DC] border-t-[3px] border-t-[#F59E0B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#12271F] sm:p-5 lg:sticky lg:top-20">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#064E3B] dark:text-[#34D399]">
               {isEn ? 'Contact & Navigation' : 'Contact & Itinéraire'}
@@ -269,6 +287,7 @@ export default async function PlaceDetailPage({
             whatsappUrl={whatsappUrl}
             contacts={listing.contacts}
             hours={listing.hours}
+            hoursConfirmed={listing.hoursConfirmed}
             isOpenNow={listing.isOpenNow}
             trackingRef={sampleTrackingRef}
             mapLinks={listing.externalMapLinks}

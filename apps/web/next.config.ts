@@ -5,8 +5,23 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
+        hostname: 'images.pexels.com',
+        pathname: '/photos/**'
+      },
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+        pathname: '/**'
+      },
+      {
+        protocol: 'https',
         hostname: 'assets.mixkit.co',
         pathname: '/videos/**'
+      },
+      {
+        protocol: 'https',
+        hostname: 'ydrdrbovovvhigbbxwqt.supabase.co',
+        pathname: '/storage/v1/object/public/**'
       }
     ]
   },

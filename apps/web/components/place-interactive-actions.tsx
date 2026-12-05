@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { ExternalMapLinks, PreferredMapApp } from '@afrolink/domain';
 import type { SupportedLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
+import { WeChatQrModal } from '@/components/wechat-qr-modal';
 import { getStoredPreferredMapApp, setStoredPreferredMapApp } from '@/lib/map-preference';
 
 export interface PlacePublicContact {
@@ -43,6 +44,7 @@ export function PlaceInteractiveActions({
   whatsappUrl,
   contacts,
   hours,
+  hoursConfirmed = true,
   isOpenNow,
   trackingRef,
   mapLinks,
@@ -58,9 +60,10 @@ export function PlaceInteractiveActions({
   categoryKey: string;
   addressZh: string;
   addressTranslated: string;
-  whatsappUrl: string;
+  whatsappUrl: string | null;
   contacts: PlacePublicContact[];
   hours?: PlaceHourRow[];
+  hoursConfirmed?: boolean;
   isOpenNow?: boolean;
   trackingRef: string;
   mapLinks: ExternalMapLinks;
@@ -70,6 +73,7 @@ export function PlaceInteractiveActions({
 }) {
   const isEn = locale === 'en';
   const [driverModalOpen, setDriverModalOpen] = useState(false);
+  const [wechatQrOpen, setWechatQrOpen] = useState(false);
   const [mapsOpen, setMapsOpen] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [contactFormOpen, setContactFormOpen] = useState(false);
@@ -246,27 +250,50 @@ export function PlaceInteractiveActions({
         </div>
       ) : null}
 
-      {/* 1. Primary Conversion Contact Actions */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => void logContactClick('whatsapp')}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-3.5 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#053F30] sm:text-sm"
-        >
-          <Icon name="phone" className="h-4 w-4 text-[#F59E0B]" />
-          <span>WhatsApp</span>
-        </a>
+      {/* 1. Primary Conversion Contact Actions (Honest: WhatsApp only when a verified number exists) */}
+      {whatsappUrl ? (
+        <div className="grid grid-cols-2 gap-2.5">
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => void logContactClick('whatsapp')}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-3.5 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#053F30] sm:text-sm"
+          >
+            <Icon name="phone" className="h-4 w-4 text-[#F59E0B]" />
+            <span>WhatsApp</span>
+          </a>
 
-        <Link
-          href={`/${locale}/request?city=${encodeURIComponent(cityCode)}&category=${encodeURIComponent(categoryKey)}`}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F59E0B] px-3.5 py-3 text-xs font-extrabold text-[#0B1F17] shadow-sm transition hover:bg-[#D97706] sm:text-sm"
-        >
-          <Icon name="plus" className="h-4 w-4" />
-          <span>{isEn ? 'Get a quote' : 'Demander un devis'}</span>
-        </Link>
-      </div>
+          <Link
+            href={`/${locale}/request?city=${encodeURIComponent(cityCode)}&category=${encodeURIComponent(categoryKey)}`}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F59E0B] px-3.5 py-3 text-xs font-extrabold text-[#0B1F17] shadow-sm transition hover:bg-[#D97706] sm:text-sm"
+          >
+            <Icon name="plus" className="h-4 w-4" />
+            <span>{isEn ? 'Get a quote' : 'Demander un devis'}</span>
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          <Link
+            href={`/${locale}/request?city=${encodeURIComponent(cityCode)}&category=${encodeURIComponent(categoryKey === 'markets' ? 'sourcing' : categoryKey)}`}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#053F30] sm:text-sm"
+          >
+            <Icon name="plus" className="h-4 w-4 text-[#F59E0B]" />
+            <span>
+              {categoryKey === 'markets'
+                ? isEn
+                  ? 'Request a Sourcing Agent'
+                  : 'Demander un agent sourcing'
+                : isEn
+                  ? 'Request a Quote'
+                  : 'Demander un devis'}
+            </span>
+          </Link>
+          <p className="text-center text-[11px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+            {isEn ? 'No direct WhatsApp listed yet' : 'Aucun WhatsApp direct renseigné'}
+          </p>
+        </div>
+      )}
 
       {/* Direct In-App Contact Form Toggle */}
       <button
@@ -352,19 +379,31 @@ export function PlaceInteractiveActions({
       {wechatHandle || phoneValue || emailValue ? (
         <div className="space-y-1.5 rounded-2xl border border-[#E2E7DC] bg-white p-3 dark:border-[#223D32] dark:bg-[#091812]">
           {wechatHandle ? (
-            <button
-              type="button"
-              onClick={() => {
-                void logContactClick('wechat');
-                void handleCopy(wechatHandle, `WeChat copié : ${wechatHandle}`);
-              }}
-              className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs transition hover:bg-[#F3F5EE] dark:hover:bg-[#12271F]"
-            >
-              <span className="font-bold text-[#064E3B] dark:text-[#34D399]">WeChat</span>
-              <span className="truncate font-mono text-[11px] font-semibold text-[#0B1F17] dark:text-white">
-                {wechatHandle}
-              </span>
-            </button>
+            <div className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs transition hover:bg-[#F3F5EE] dark:hover:bg-[#12271F]">
+              <button
+                type="button"
+                onClick={() => {
+                  void logContactClick('wechat');
+                  void handleCopy(wechatHandle, `WeChat copié : ${wechatHandle}`);
+                }}
+                className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
+              >
+                <span className="font-bold text-[#064E3B] dark:text-[#34D399]">WeChat</span>
+                <span className="truncate font-mono text-[11px] font-semibold text-[#0B1F17] dark:text-white">
+                  {wechatHandle}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void logContactClick('wechat_qr');
+                  setWechatQrOpen(true);
+                }}
+                className="shrink-0 rounded-md bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B] transition hover:bg-[#053F30]"
+              >
+                QR
+              </button>
+            </div>
           ) : null}
           {phoneValue ? (
             <a
@@ -450,8 +489,8 @@ export function PlaceInteractiveActions({
         </button>
       </div>
 
-      {/* Collapsible Opening Hours */}
-      {hours && hours.length > 0 ? (
+      {/* Collapsible Opening Hours (or honest unconfirmed badge) */}
+      {hoursConfirmed && hours && hours.length > 0 ? (
         <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/60 dark:border-[#223D32] dark:bg-[#091812]">
           <button
             type="button"
@@ -489,7 +528,14 @@ export function PlaceInteractiveActions({
             </div>
           ) : null}
         </div>
-      ) : null}
+      ) : (
+        <div className="flex items-center justify-between rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/60 px-3.5 py-2.5 text-xs dark:border-[#223D32] dark:bg-[#091812]">
+          <span className="inline-flex items-center gap-2 font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+            <Icon name="clock" className="h-3.5 w-3.5 text-[#064E3B] dark:text-[#34D399]" />
+            <span>{isEn ? 'Hours unconfirmed' : 'Horaires à confirmer'}</span>
+          </span>
+        </div>
+      )}
 
       {/* 3. Structured Trust & Listing Management Bar (Review [connected only], Report, Claim) */}
       <div className="space-y-2 border-t border-[#E2E7DC] pt-3.5 dark:border-[#223D32]">
@@ -629,6 +675,16 @@ export function PlaceInteractiveActions({
             </div>
           </div>
         </div>
+      ) : null}
+      {wechatHandle ? (
+        <WeChatQrModal
+          open={wechatQrOpen}
+          locale={locale}
+          title={title}
+          wechatId={wechatHandle}
+          onCopy={() => void handleCopy(wechatHandle, `WeChat copié : ${wechatHandle}`)}
+          onClose={() => setWechatQrOpen(false)}
+        />
       ) : null}
     </div>
   );

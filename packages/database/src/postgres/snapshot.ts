@@ -84,7 +84,19 @@ export async function loadCatalogSnapshot(
   if (listings.length === 0) return target;
   const ids = listings.map((l) => l.id);
 
-  const [translations, aliases, contacts, hours, signals, placements, metrics, reviews] =
+  const [
+    translations,
+    aliases,
+    contacts,
+    hours,
+    signals,
+    placements,
+    metrics,
+    reviews,
+    mediaRows,
+    attributeRows,
+    relationRows
+  ] =
     await Promise.all([
       tx<
         Array<{
@@ -167,7 +179,27 @@ export async function loadCatalogSnapshot(
       >`select id, author_user_id, listing_id, traceable_interaction_type, traceable_interaction_id,
                overall_rating, criteria_ratings, comment, partner_reply, partner_replied_at,
                status, created_at
-        from public.reviews where listing_id = any(${ids}::uuid[]) order by created_at desc`
+        from public.reviews where listing_id = any(${ids}::uuid[]) order by created_at desc`,
+      tx<
+        Array<{
+          id: string;
+          listing_id: string;
+          storage_path: string;
+          media_type: string;
+          credit_text: string | null;
+        }>
+      >`select id, listing_id, storage_path, media_type, credit_text
+        from public.listing_media
+        where listing_id = any(${ids}::uuid[]) and moderation_status = 'approved'
+        order by sort_order asc, created_at asc`,
+      tx<Array<{ listing_id: string; attribute_key: string; attribute_value: unknown }>>`
+        select listing_id, attribute_key, attribute_value
+        from public.listing_attributes
+        where listing_id = any(${ids}::uuid[])`,
+      tx<Array<{ source_listing_id: string; target_listing_id: string }>>`
+        select source_listing_id, target_listing_id
+        from public.listing_relations
+        where source_listing_id = any(${ids}::uuid[])`
     ]);
 
   const sponsored = new Set(placements.map((p) => p.listing_id));
@@ -209,6 +241,9 @@ export async function loadCatalogSnapshot(
       contacts: [],
       hours: [],
       trustSignals: [],
+      media: [],
+      attributes: {},
+      relatedListingIds: [],
       publishedAt: iso(row.published_at),
       createdAt: iso(row.created_at) ?? new Date(0).toISOString(),
       updatedAt: iso(row.updated_at) ?? new Date(0).toISOString()
@@ -263,6 +298,23 @@ export async function loadCatalogSnapshot(
       observationWindow: s.observation_window,
       publishedValue: s.published_value
     });
+  }
+  for (const m of mediaRows) {
+    target.listings.get(m.listing_id)?.media?.push({
+      id: m.id,
+      url: m.storage_path,
+      mediaType: m.media_type,
+      creditText: m.credit_text
+    });
+  }
+  for (const attr of attributeRows) {
+    const listing = target.listings.get(attr.listing_id);
+    if (!listing) continue;
+    if (!listing.attributes) listing.attributes = {};
+    listing.attributes[attr.attribute_key] = attr.attribute_value;
+  }
+  for (const rel of relationRows) {
+    target.listings.get(rel.source_listing_id)?.relatedListingIds?.push(rel.target_listing_id);
   }
   for (const r of reviews) {
     target.reviews.set(r.id, {

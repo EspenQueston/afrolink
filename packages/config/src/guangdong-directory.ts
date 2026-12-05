@@ -562,3 +562,5 @@ export const GUANGDONG_SEARCH_COMBOS = [
   { term: '东莞国际贸易中心', meaningFr: 'Centre négoce Dongguan', meaningEn: 'Dongguan International Trade Centre' },
   { term: '广州专业批发市场 大全', meaningFr: 'Annuaire complet marchés Guangzhou', meaningEn: 'Guangzhou wholesale market full directory' }
 ] as const;
+
+export * from './market-guidance';

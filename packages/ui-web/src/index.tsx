@@ -717,7 +717,7 @@ export function ListingSummaryCard({
 }) {
   const dict = getDictionary(locale);
   const meta = CATEGORY_LABELS[listing.categoryKey] ?? CATEGORY_LABELS.markets!;
-  const media = getListingMedia(listing.categoryKey);
+  const media = getListingMedia(listing.categoryKey, listing.slug);
   const iconName = categoryToIcon(listing.categoryKey);
   const priceLabel = listing.priceBand ? '$'.repeat(listing.priceBand) : null;
   const navPoint = listing.coordinatesGcj02 ?? listing.coordinatesWgs84;

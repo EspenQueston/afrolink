@@ -1,8 +1,12 @@
 import {
+  getMarketVisitorGuidance,
   GUANGDONG_MARKET_CATEGORIES,
   GUANGDONG_MARKETS,
+  resolveConfirmedMarketHours,
+  resolveMarketMetroLandmark,
   type MarketSubCategoryKey
 } from '@afrolink/config/guangdong';
+import { getMarketSubCategoryPhotos } from '@afrolink/config/media';
 import type { SupportedLocale } from '@afrolink/i18n';
 import type {
   ContactChannel,
@@ -41,6 +45,13 @@ export interface StoredTrustSignal {
   publishedValue: string;
 }
 
+export interface StoredListingMedia {
+  id: string;
+  url: string;
+  mediaType: string;
+  creditText?: string | null;
+}
+
 export interface StoredListing {
   id: string;
   organizationId: string | null;
@@ -70,6 +81,9 @@ export interface StoredListing {
   contacts: StoredListingContact[];
   hours: OpeningHourEntry[];
   trustSignals: StoredTrustSignal[];
+  media?: StoredListingMedia[];
+  attributes?: Record<string, unknown>;
+  relatedListingIds?: string[];
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -347,6 +361,21 @@ export function createInitialSeedListings(): StoredListing[] {
       trustSignals: [
         { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
       ],
+      media: getMarketSubCategoryPhotos('apparel_textiles').map((url, idx) => ({
+        id: `canaan-media-${idx + 1}`,
+        url,
+        mediaType: 'image',
+        creditText: 'Pexels / Unsplash · Verified'
+      })),
+      attributes: {
+        subCategory: 'apparel_textiles',
+        visitorGuidance: getMarketVisitorGuidance('apparel_textiles', '09:30–13:30')
+      },
+      relatedListingIds: [
+        '33333333-3333-4333-8333-333333333301',
+        '33333333-3333-4333-8333-333333333304',
+        '33333333-3333-4333-8333-333333333303'
+      ],
       translations: {
         fr: {
           locale: 'fr',
@@ -517,6 +546,21 @@ export function createInitialSeedListings(): StoredListing[] {
       trustSignals: [
         { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
       ],
+      media: getMarketSubCategoryPhotos('apparel_textiles').map((url, idx) => ({
+        id: `canaan-media-${idx + 1}`,
+        url,
+        mediaType: 'image',
+        creditText: 'Pexels / Unsplash · Verified'
+      })),
+      attributes: {
+        subCategory: 'apparel_textiles',
+        visitorGuidance: getMarketVisitorGuidance('apparel_textiles', '09:30–13:30')
+      },
+      relatedListingIds: [
+        '33333333-3333-4333-8333-333333333301',
+        '33333333-3333-4333-8333-333333333304',
+        '33333333-3333-4333-8333-333333333303'
+      ],
       translations: {
         fr: {
           locale: 'fr',
@@ -571,6 +615,21 @@ export function createInitialSeedListings(): StoredListing[] {
       hours: withDay(makeDailyHours('08:30', '19:30', [0]), 6, { opensAt: '09:30', closesAt: '17:30' }),
       trustSignals: [
         { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: getMarketSubCategoryPhotos('apparel_textiles').map((url, idx) => ({
+        id: `canaan-media-${idx + 1}`,
+        url,
+        mediaType: 'image',
+        creditText: 'Pexels / Unsplash · Verified'
+      })),
+      attributes: {
+        subCategory: 'apparel_textiles',
+        visitorGuidance: getMarketVisitorGuidance('apparel_textiles', '09:30–13:30')
+      },
+      relatedListingIds: [
+        '33333333-3333-4333-8333-333333333301',
+        '33333333-3333-4333-8333-333333333304',
+        '33333333-3333-4333-8333-333333333303'
       ],
       translations: {
         fr: {
@@ -712,12 +771,24 @@ export function createInitialSeedListings(): StoredListing[] {
     const sub = subCatMap[m.subCategory];
     const isCoreHigh = m.sourceList === 'Core' && m.socialVisibility === 'High';
     const popularity = m.socialVisibility === 'High' ? 68 : m.socialVisibility === 'Medium' ? 52 : 38;
-    const marketHours = [1, 2, 3, 4, 5, 6, 0].map((dayOfWeek) => ({
-      dayOfWeek,
-      opensAt: '09:00',
-      closesAt: '18:30',
-      isClosed: false
-    }));
+    const confirmedHours = resolveConfirmedMarketHours(m);
+    const marketHours: OpeningHourEntry[] = confirmedHours
+      ? [1, 2, 3, 4, 5, 6, 0].map((dayOfWeek) => ({
+          dayOfWeek,
+          opensAt: confirmedHours.opensAt,
+          closesAt: confirmedHours.closesAt,
+          isClosed: confirmedHours.closedDays?.includes(dayOfWeek) ?? false
+        }))
+      : [];
+    const bestWindow = confirmedHours
+      ? `${confirmedHours.opensAt}–${confirmedHours.closesAt}`
+      : undefined;
+    const guidance = getMarketVisitorGuidance(m.subCategory, bestWindow);
+    const subPhotos = getMarketSubCategoryPhotos(m.subCategory);
+    const hash = Array.from(m.slug).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    const orderedPhotos = subPhotos.map(
+      (_, i) => subPhotos[(hash + i) % subPhotos.length]!
+    );
 
     return {
       id: m.id,
@@ -734,7 +805,7 @@ export function createInitialSeedListings(): StoredListing[] {
       districtSlug: m.districtSlug,
       districtName: m.district,
       addressZh: m.addressZh,
-      nearestMetroOrLandmark: `${m.district} · ${sub?.shortFr ?? m.subCategoryLabel}`,
+      nearestMetroOrLandmark: resolveMarketMetroLandmark(m),
       coordinatesWgs84: m.coordinatesWgs84,
       coordinatesGcj02: wgs84ToGcj02(m.coordinatesWgs84),
       spokenLanguages: ['zh-CN', 'en'],
@@ -747,23 +818,42 @@ export function createInitialSeedListings(): StoredListing[] {
       contacts: [],
       hours: marketHours,
       trustSignals: [],
+      media: orderedPhotos.map((url, idx) => ({
+        id: `${m.slug}-media-${idx + 1}`,
+        url,
+        mediaType: 'image',
+        creditText: `${sub?.shortEn ?? m.subCategoryLabel} · Verified stock`
+      })),
+      attributes: {
+        subCategory: m.subCategory,
+        visitorGuidance: guidance
+      },
       translations: {
         fr: {
           locale: 'fr',
           title: `${m.nameEn} (${m.nameZh})`,
-          summary: `${sub?.labelFr ?? m.subCategoryLabel} · ${m.mainProducts}`,
-          description: `${m.nameEn} (${m.nameZh}) — ${sub?.labelFr ?? m.subCategoryLabel} situé à ${m.district}. Produits principaux : ${m.mainProducts}. Visibilité : ${m.socialVisibility} (${m.sourceList}).`,
+          summary: `${sub?.shortFr ?? m.subCategoryLabel} · ${m.mainProducts}`,
+          description: `${sub?.labelFr ?? m.subCategoryLabel} à ${m.district}. Spécialités : ${m.mainProducts}.`,
           addressTranslated: m.addressEn,
-          servicesTags: [sub?.shortFr ?? m.subCategoryLabel, m.socialVisibility, m.sourceList, m.district],
+          servicesTags: [sub?.shortFr ?? m.subCategoryLabel, m.district, ...m.mainProducts.split(',').slice(0, 2).map((s) => s.trim())].filter(Boolean),
           translationStatus: 'published'
         },
         en: {
           locale: 'en',
           title: `${m.nameEn} (${m.nameZh})`,
-          summary: `${sub?.labelEn ?? m.subCategoryLabel} · ${m.mainProducts}`,
-          description: `${m.nameEn} (${m.nameZh}) — ${sub?.labelEn ?? m.subCategoryLabel} located in ${m.district}. Main products: ${m.mainProducts}. Visibility: ${m.socialVisibility} (${m.sourceList}).`,
+          summary: `${sub?.shortEn ?? m.subCategoryLabel} · ${m.mainProducts}`,
+          description: `${sub?.labelEn ?? m.subCategoryLabel} in ${m.district}. Key products: ${m.mainProducts}.`,
           addressTranslated: m.addressEn,
-          servicesTags: [sub?.shortEn ?? m.subCategoryLabel, m.socialVisibility, m.sourceList, m.district],
+          servicesTags: [sub?.shortEn ?? m.subCategoryLabel, m.district, ...m.mainProducts.split(',').slice(0, 2).map((s) => s.trim())].filter(Boolean),
+          translationStatus: 'published'
+        },
+        'zh-CN': {
+          locale: 'zh-CN',
+          title: m.nameZh,
+          summary: `${m.district} · ${m.mainProducts}`,
+          description: `${m.nameZh}（${m.district}），主营：${m.mainProducts}。`,
+          addressTranslated: m.addressZh,
+          servicesTags: [m.subCategoryLabel, m.district],
           translationStatus: 'published'
         }
       },

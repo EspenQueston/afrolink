@@ -40,7 +40,24 @@ export function PlaceAlbumHero({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [favBusy, setFavBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    void fetch(`/api/v1/favorites?locale=${locale}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { items?: Array<{ listingId: string }> } | null) => {
+        if (active && Array.isArray(data?.items)) {
+          setSaved(data.items.some((f) => f.listingId === listingId));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, listingId, locale]);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -106,7 +123,20 @@ export function PlaceAlbumHero({
       notify(isEn ? 'Sign in to save favorites.' : 'Connectez-vous pour enregistrer en favori.');
       return;
     }
+    if (favBusy) return;
+    setFavBusy(true);
     try {
+      if (saved) {
+        const res = await fetch(`/api/v1/favorites?listingId=${encodeURIComponent(listingId)}`, {
+          method: 'DELETE',
+          headers: { 'Idempotency-Key': idempKey('fav-hero-del') }
+        });
+        if (res.ok) {
+          setSaved(false);
+          notify(isEn ? 'Removed from favorites' : 'Retiré de vos favoris');
+        }
+        return;
+      }
       const res = await fetch('/api/v1/favorites', {
         method: 'POST',
         headers: {
@@ -121,6 +151,8 @@ export function PlaceAlbumHero({
       }
     } catch {
       notify(isEn ? 'Network error' : 'Erreur réseau');
+    } finally {
+      setFavBusy(false);
     }
   };
 

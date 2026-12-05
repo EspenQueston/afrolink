@@ -241,7 +241,7 @@ export function CategoryExperienceHub({
 
   const renderMarketCard = (m: GuangdongMarketEntry, idx: number) => {
     const subMeta = GUANGDONG_MARKET_CATEGORIES.find((c) => c.key === m.subCategory);
-    const media = getListingMedia(subMeta?.mediaCategory ?? 'markets');
+    const media = getListingMedia('markets', m.slug);
     const links = buildExternalMapLinks({
       name: m.nameEn,
       addressZh: m.addressZh,

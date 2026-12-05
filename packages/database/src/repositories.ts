@@ -1,5 +1,12 @@
 import crypto from 'node:crypto';
 import {
+  getMarketVisitorGuidance,
+  GUANGDONG_MARKETS,
+  localizeVisitorGuidance,
+  type LocalizedVisitorGuidance,
+  type MarketVisitorGuidance
+} from '@afrolink/config/guangdong';
+import {
   assertLeadReadyForDistribution,
   assertRefundEligibility,
   assertReviewEligibility,
@@ -691,6 +698,62 @@ export function createRepositories(ctx: RepositoryContext) {
         }));
       const ratingSummary = computeRatingSummary(publishedReviews);
 
+      const rawGuidance = stored.attributes?.visitorGuidance as MarketVisitorGuidance | undefined;
+      let visitorGuidance: LocalizedVisitorGuidance | null =
+        rawGuidance && typeof rawGuidance === 'object' && 'tradeModeEn' in rawGuidance
+          ? localizeVisitorGuidance(rawGuidance, locale)
+          : null;
+      if (!visitorGuidance && stored.categoryKey === 'markets') {
+        const matched = GUANGDONG_MARKETS.find((m) => m.slug === stored.slug);
+        visitorGuidance = localizeVisitorGuidance(
+          getMarketVisitorGuidance(matched?.subCategory ?? 'apparel_textiles'),
+          locale
+        );
+      }
+
+      const providerCategories = new Set([
+        'freight',
+        'sourcing',
+        'interpreters',
+        'business_services',
+        'hotels',
+        'offices'
+      ]);
+      const explicitIds = new Set(stored.relatedListingIds ?? []);
+      const nearbyProviders = Array.from(store.listings.values())
+        .filter(
+          (candidate) =>
+            candidate.id !== stored.id &&
+            candidate.status === 'published' &&
+            (explicitIds.has(candidate.id) || providerCategories.has(candidate.categoryKey))
+        )
+        .map((candidate) => {
+          const projected = projectListingSummary(
+            candidate,
+            locale,
+            stored.coordinatesWgs84,
+            ratingsIndex
+          );
+          return {
+            ...projected,
+            isExplicitRelation: explicitIds.has(candidate.id),
+            sameCity: candidate.cityCode === stored.cityCode
+          };
+        })
+        .filter(
+          (candidate) =>
+            candidate.trustLevel !== 'expired' && candidate.trustLevel !== 'suspended'
+        )
+        .sort((a, b) => {
+          if (a.isExplicitRelation !== b.isExplicitRelation) {
+            return a.isExplicitRelation ? -1 : 1;
+          }
+          if (a.sameCity !== b.sameCity) return a.sameCity ? -1 : 1;
+          return (a.distanceMeters ?? Number.MAX_SAFE_INTEGER) - (b.distanceMeters ?? Number.MAX_SAFE_INTEGER);
+        })
+        .slice(0, 6)
+        .map(({ isExplicitRelation: _r, sameCity: _c, ...rest }) => rest);
+
       return {
         ...summary,
         contacts: stored.contacts
@@ -701,6 +764,10 @@ export function createRepositories(ctx: RepositoryContext) {
             isVerified: c.isVerified
           })),
         hours: stored.hours,
+        hoursConfirmed: stored.hours.length > 0,
+        media: stored.media ?? [],
+        visitorGuidance,
+        nearbyProviders,
         trustSignals: stored.trustSignals,
         externalMapLinks: buildExternalMapLinks({
           name: stored.officialName,

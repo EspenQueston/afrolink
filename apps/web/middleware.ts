@@ -17,7 +17,13 @@ const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 const IS_DEV = process.env.NODE_ENV !== 'production';
 const rateLimitStore = createRateLimitStoreFromEnv(process.env);
 
-const MEDIA_HOSTS = ['https://assets.mixkit.co'];
+const IMG_HOSTS = [
+  'https://images.pexels.com',
+  'https://images.unsplash.com',
+  'https://assets.mixkit.co',
+  'https://ydrdrbovovvhigbbxwqt.supabase.co'
+];
+const MEDIA_HOSTS = ['https://assets.mixkit.co', 'https://videos.pexels.com'];
 
 const DEV_EXPO_ORIGINS = new Set(['http://localhost:8081', 'http://127.0.0.1:8081']);
 
@@ -73,7 +79,7 @@ export async function middleware(request: NextRequest) {
     nonce,
     isDev: IS_DEV,
     connectSrc: sentryOriginFromDsn(process.env.NEXT_PUBLIC_SENTRY_DSN),
-    imgSrc: MEDIA_HOSTS,
+    imgSrc: IMG_HOSTS,
     mediaSrc: MEDIA_HOSTS
   });
 

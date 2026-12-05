@@ -565,7 +565,7 @@ function ListingCard({
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }, pressed && styles.pressed]}>
       <View>
-        <Image source={{ uri: getListingMedia(listing.categoryKey).imageUrl }} style={[styles.cardImage, { height: tall ? 190 : 140, backgroundColor: tc.line }]} />
+        <Image source={{ uri: getListingMedia(listing.categoryKey, listing.slug).imageUrl }} style={[styles.cardImage, { height: tall ? 190 : 140, backgroundColor: tc.line }]} />
         {distanceLabel ? (
           <View style={styles.cardDistancePill}>
             <Ionicons name="navigate" size={10} color={colors.gold} />

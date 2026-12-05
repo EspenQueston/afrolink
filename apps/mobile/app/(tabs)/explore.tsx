@@ -679,7 +679,7 @@ export default function MobileExploreScreen() {
           </View>
         }
         renderItem={({ item }) => {
-          const media = getListingMedia(item.categoryKey);
+          const media = getListingMedia(item.categoryKey, item.slug);
           return (
             <View
               style={[

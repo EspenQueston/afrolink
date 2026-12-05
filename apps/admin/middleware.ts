@@ -41,8 +41,13 @@ export async function middleware(request: NextRequest) {
     nonce,
     isDev: IS_DEV,
     connectSrc: sentryOriginFromDsn(process.env.NEXT_PUBLIC_SENTRY_DSN),
-    imgSrc: ['https://assets.mixkit.co'],
-    mediaSrc: ['https://assets.mixkit.co']
+    imgSrc: [
+      'https://images.pexels.com',
+      'https://images.unsplash.com',
+      'https://assets.mixkit.co',
+      'https://ydrdrbovovvhigbbxwqt.supabase.co'
+    ],
+    mediaSrc: ['https://assets.mixkit.co', 'https://videos.pexels.com']
   });
 
   const secure = (response: NextResponse): NextResponse => {
