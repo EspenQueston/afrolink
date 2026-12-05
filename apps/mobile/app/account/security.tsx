@@ -44,6 +44,7 @@ export default function SecurityScreen() {
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
   const email = useMobileUiStore((s) => s.userEmail);
+  const sessionChecked = useMobileUiStore((s) => s.sessionChecked);
   const phoneE164 = useMobileUiStore((s) => s.phoneE164);
   const { colors: tc } = useAppTheme();
   const t = getAuthDictionary(locale);
@@ -74,7 +75,7 @@ export default function SecurityScreen() {
     })();
   }, [email]);
 
-  if (!email) return <Redirect href="/(auth)/sign-in" />;
+  if (sessionChecked && !email) return <Redirect href="/(auth)/sign-in" />;
 
   const savePhone = async () => {
     setPhoneBusy(true);
