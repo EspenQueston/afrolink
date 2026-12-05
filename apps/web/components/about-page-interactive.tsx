@@ -25,6 +25,58 @@ interface FaqEntry {
   a: string;
 }
 
+/**
+ * Truncates text strictly on mobile (< 640px) by word count with an inline
+ * "View more / Show less" toggle. Desktop (>= 640px) always displays full text.
+ */
+function MobileExpandableText({
+  text,
+  maxWords,
+  locale,
+  className = ''
+}: {
+  text: string;
+  maxWords: number;
+  locale: PublicLocale;
+  className?: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const words = text.trim().split(/\s+/);
+  const needsClamp = words.length > maxWords;
+  const preview = needsClamp ? `${words.slice(0, maxWords).join(' ')}…` : text;
+  const isEn = locale === 'en';
+
+  if (!needsClamp) {
+    return <p className={className}>{text}</p>;
+  }
+
+  return (
+    <div className="min-w-0">
+      {/* Desktop (>= sm): full text without truncation */}
+      <p className={`hidden sm:block ${className}`}>{text}</p>
+
+      {/* Mobile (< sm): word-budgeted text with View more / Show less toggle */}
+      <p className={`sm:hidden ${className}`}>
+        {expanded ? text : preview}{' '}
+        <button
+          type="button"
+          data-no-liquid="true"
+          onClick={() => setExpanded((v) => !v)}
+          className="ml-1 inline font-extrabold text-[#064E3B] underline decoration-[#F59E0B] decoration-2 underline-offset-2 dark:text-[#F59E0B]"
+        >
+          {expanded
+            ? isEn
+              ? 'Show less'
+              : 'Réduire'
+            : isEn
+              ? 'View more'
+              : 'Lire la suite'}
+        </button>
+      </p>
+    </div>
+  );
+}
+
 const CONTENT: Record<
   'fr' | 'en',
   {
@@ -455,8 +507,14 @@ const CONTENT: Record<
 
 export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
   const t = CONTENT[locale === 'en' ? 'en' : 'fr'];
+  const isEn = locale === 'en';
   const [activeId, setActiveId] = useState<SectionId>('mission');
   const [progress, setProgress] = useState(0);
+
+  // Mobile (< sm) progressive disclosure state for multi-card / multi-item sections
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
+  const toggleSection = (key: string) =>
+    setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
 
   useEffect(() => {
     const sectionIds: SectionId[] = ['mission', 'audience', 'platform', 'trust', 'access', 'faq'];
@@ -494,7 +552,7 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
 
   return (
     <div className="relative bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#07140F] dark:text-[#F3F6F1]">
-      {/* Fixed Reading Progress Bar directly beneath the sticky header (DUNO 360 pattern) */}
+      {/* Fixed Reading Progress Bar directly beneath the sticky header */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-[56px] z-20 h-[3px] bg-transparent sm:top-[61px]"
@@ -506,8 +564,7 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
       </div>
 
       {/* 1. Full-Bleed Gradient Hero with Architectural Grid + Curved Bottom Wave */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B1F17] via-[#064E3B] to-[#043629] pb-20 pt-10 text-white sm:pb-28 sm:pt-16">
-        {/* Subtle 52px architectural grid overlay */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B1F17] via-[#064E3B] to-[#043629] pb-16 pt-10 text-white sm:pb-28 sm:pt-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-20"
@@ -519,7 +576,6 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
             WebkitMaskImage: 'radial-gradient(ellipse at 50% 35%, black 35%, transparent 80%)'
           }}
         />
-        {/* Soft radial glows */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-[#F59E0B]/20 blur-3xl"
@@ -530,19 +586,17 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
         />
 
         <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
-          {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-2 text-xs font-semibold text-white/75">
+          <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs font-semibold text-white/75">
             <Link href={`/${locale}`} className="transition hover:text-[#F59E0B]">
               {t.breadcrumbHome}
             </Link>
             <span aria-hidden="true" className="text-white/40">
               ›
             </span>
-            <span className="text-white/55">{t.breadcrumbCurrent}</span>
+            <span className="text-white/60">{t.breadcrumbCurrent}</span>
           </nav>
 
-          {/* Frosted Glass Pill Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/12 px-4 py-1.5 text-[11px] font-extrabold tracking-[0.08em] text-[#F59E0B] backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-4 py-1.5 text-[11px] font-extrabold tracking-[0.08em] text-[#F59E0B] backdrop-blur-md">
             <Icon name="compass" className="h-3.5 w-3.5" />
             <span>{t.heroBadge}</span>
           </div>
@@ -550,12 +604,11 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
           <h1 className="mt-4 max-w-3xl text-3xl font-black tracking-tight text-white sm:text-5xl sm:leading-[1.1]">
             {t.heroTitle}
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/88 sm:text-base sm:leading-7">
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/90 sm:mt-4 sm:text-base sm:leading-7">
             {t.heroLead}
           </p>
         </div>
 
-        {/* Seamless Curved SVG Wave Transition */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 -bottom-[1px] overflow-hidden leading-none"
@@ -571,8 +624,8 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
       </section>
 
       {/* 2. Two-Column Layout: Sticky Sommaire Sidebar (Desktop) / Horizontal Pills (Mobile) + Content Cards */}
-      <div className="mx-auto max-w-6xl px-3 pb-16 pt-6 sm:px-6 sm:pb-24 sm:pt-9">
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-7">
+      <div className="mx-auto max-w-6xl px-3 pb-24 pt-5 sm:px-6 sm:pb-24 sm:pt-9">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-7">
           {/* Left Sticky Sommaire Navigation */}
           <aside className="min-w-0 lg:sticky lg:top-24">
             <div className="overflow-hidden rounded-[20px] border border-[#E2E7DC] bg-white p-3 shadow-[0_12px_36px_rgba(11,31,23,0.06)] dark:border-[#223D32] dark:bg-[#0D2119] lg:p-4">
@@ -591,7 +644,7 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
                       type="button"
                       data-no-liquid="true"
                       onClick={() => jumpTo(item.id)}
-                      className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition sm:text-[13px] ${
+                      className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition sm:text-[13px] ${
                         active
                           ? 'bg-gradient-to-r from-[#0B1F17] to-[#064E3B] text-white shadow-[0_8px_20px_rgba(6,78,59,0.22)]'
                           : 'text-[#334155] hover:bg-[#F3F5EE] hover:text-[#064E3B] dark:text-[#CBD5E1] dark:hover:bg-[#122B22] dark:hover:text-[#F59E0B]'
@@ -616,7 +669,7 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
             {/* SECTION 1: Mission */}
             <article
               id="mission"
-              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-white p-6 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
+              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-white p-5 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
             >
               <h2 className="flex items-center gap-3 text-lg font-extrabold tracking-tight text-[#0B1F17] dark:text-white sm:text-xl">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#F59E0B]">
@@ -625,39 +678,67 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
                 <span>{t.mission.title}</span>
               </h2>
 
-              <p className="mt-4 text-sm leading-7 text-[#475569] dark:text-[#CBD5E1] sm:text-[15px]">
-                {t.mission.p1}
-              </p>
+              <MobileExpandableText
+                text={t.mission.p1}
+                maxWords={24}
+                locale={locale}
+                className="mt-4 text-sm leading-7 text-[#475569] dark:text-[#CBD5E1] sm:text-[15px]"
+              />
 
-              <blockquote className="my-5 rounded-2xl border border-[#064E3B]/15 bg-gradient-to-r from-[#064E3B]/[0.07] via-[#F3F5EE] to-[#F59E0B]/[0.10] px-5 py-4 text-sm font-extrabold leading-relaxed text-[#064E3B] dark:border-[#F59E0B]/25 dark:from-[#064E3B]/35 dark:via-[#0B1F17] dark:to-[#F59E0B]/15 dark:text-[#F59E0B] sm:text-base">
+              <blockquote className="my-4 rounded-2xl border border-[#064E3B]/15 bg-[#F3F5EE] px-4 py-4 text-sm font-extrabold leading-relaxed text-[#064E3B] dark:border-[#F59E0B]/25 dark:bg-[#091812] dark:text-[#F59E0B] sm:my-5 sm:px-5 sm:text-base">
                 {t.mission.quote}
               </blockquote>
 
-              <p className="text-sm leading-7 text-[#475569] dark:text-[#CBD5E1] sm:text-[15px]">
-                {t.mission.p2}
-              </p>
+              <MobileExpandableText
+                text={t.mission.p2}
+                maxWords={24}
+                locale={locale}
+                className="text-sm leading-7 text-[#475569] dark:text-[#CBD5E1] sm:text-[15px]"
+              />
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {t.mission.solved.map((row) => (
+                {t.mission.solved.map((row, idx) => (
                   <div
                     key={row.title}
-                    className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-4 dark:border-[#223D32] dark:bg-[#091812]"
+                    className={`rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 dark:border-[#223D32] dark:bg-[#091812] ${
+                      !expandedSections.mission && idx >= 2 ? 'hidden sm:block' : 'block'
+                    }`}
                   >
                     <p className="text-xs font-extrabold uppercase tracking-wide text-[#064E3B] dark:text-[#F59E0B]">
                       {row.title}
                     </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-[#CBD5E1] sm:text-[13px]">
-                      {row.detail}
-                    </p>
+                    <MobileExpandableText
+                      text={row.detail}
+                      maxWords={14}
+                      locale={locale}
+                      className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-[#CBD5E1] sm:text-[13px]"
+                    />
                   </div>
                 ))}
               </div>
+
+              <button
+                type="button"
+                data-no-liquid="true"
+                onClick={() => toggleSection('mission')}
+                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/20 bg-[#F3F5EE] px-4 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F59E0B] sm:hidden"
+              >
+                <span>
+                  {expandedSections.mission
+                    ? isEn
+                      ? 'Show fewer highlights ↑'
+                      : 'Afficher moins ↑'
+                    : isEn
+                      ? `Load ${t.mission.solved.length - 2} more highlights ↓`
+                      : `Voir ${t.mission.solved.length - 2} autres points ↓`}
+                </span>
+              </button>
             </article>
 
             {/* SECTION 2: Who uses AfroLink? */}
             <article
               id="audience"
-              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-white p-6 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
+              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-white p-5 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
             >
               <h2 className="flex items-center gap-3 text-lg font-extrabold tracking-tight text-[#0B1F17] dark:text-white sm:text-xl">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#F59E0B]">
@@ -673,7 +754,9 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
                 {t.audience.cards.map((card, idx) => (
                   <div
                     key={card.title}
-                    className="group rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/75 p-4.5 transition hover:-translate-y-0.5 hover:border-[#064E3B]/40 hover:shadow-[0_10px_28px_rgba(6,78,59,0.09)] dark:border-[#223D32] dark:bg-[#091812] sm:p-5"
+                    className={`group rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 transition hover:-translate-y-0.5 hover:border-[#064E3B]/40 hover:shadow-[0_10px_28px_rgba(6,78,59,0.09)] dark:border-[#223D32] dark:bg-[#091812] sm:p-5 ${
+                      !expandedSections.audience && idx >= 2 ? 'hidden sm:block' : 'block'
+                    }`}
                   >
                     <div
                       className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
@@ -687,22 +770,42 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
                     <h3 className="mt-3 text-sm font-extrabold text-[#0B1F17] dark:text-white">
                       {card.title}
                     </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-[#CBD5E1] sm:text-[13px]">
-                      {card.body}
-                    </p>
+                    <MobileExpandableText
+                      text={card.body}
+                      maxWords={14}
+                      locale={locale}
+                      className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-[#CBD5E1] sm:text-[13px]"
+                    />
                   </div>
                 ))}
               </div>
+
+              <button
+                type="button"
+                data-no-liquid="true"
+                onClick={() => toggleSection('audience')}
+                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/20 bg-[#F3F5EE] px-4 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F59E0B] sm:hidden"
+              >
+                <span>
+                  {expandedSections.audience
+                    ? isEn
+                      ? 'Show fewer roles ↑'
+                      : 'Afficher moins ↑'
+                    : isEn
+                      ? `View ${t.audience.cards.length - 2} more roles ↓`
+                      : `Voir ${t.audience.cards.length - 2} autres profils ↓`}
+                </span>
+              </button>
 
               <p className="mt-4 text-xs font-medium text-[#64748B] dark:text-[#94A89F]">
                 {t.audience.note}
               </p>
             </article>
 
-            {/* SECTION 3: Platform Pillars (DUNO 360 Mini-Cards Grid) */}
+            {/* SECTION 3: Platform Pillars (Mini-Cards Grid) */}
             <article
               id="platform"
-              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-white p-6 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
+              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-white p-5 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
             >
               <h2 className="flex items-center gap-3 text-lg font-extrabold tracking-tight text-[#0B1F17] dark:text-white sm:text-xl">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#F59E0B]">
@@ -718,7 +821,9 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
                 {t.platform.cards.map((card, idx) => (
                   <div
                     key={card.title}
-                    className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/75 p-4.5 transition hover:-translate-y-0.5 hover:border-[#064E3B]/40 hover:shadow-[0_10px_28px_rgba(6,78,59,0.09)] dark:border-[#223D32] dark:bg-[#091812] sm:p-5"
+                    className={`rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 transition hover:-translate-y-0.5 hover:border-[#064E3B]/40 hover:shadow-[0_10px_28px_rgba(6,78,59,0.09)] dark:border-[#223D32] dark:bg-[#091812] sm:p-5 ${
+                      !expandedSections.platform && idx >= 3 ? 'hidden sm:block' : 'block'
+                    }`}
                   >
                     <div
                       className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
@@ -734,18 +839,38 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
                     <h3 className="mt-3 text-sm font-extrabold text-[#0B1F17] dark:text-white">
                       {card.title}
                     </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-[#CBD5E1] sm:text-[13px]">
-                      {card.body}
-                    </p>
+                    <MobileExpandableText
+                      text={card.body}
+                      maxWords={14}
+                      locale={locale}
+                      className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-[#CBD5E1] sm:text-[13px]"
+                    />
                   </div>
                 ))}
               </div>
+
+              <button
+                type="button"
+                data-no-liquid="true"
+                onClick={() => toggleSection('platform')}
+                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/20 bg-[#F3F5EE] px-4 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F59E0B] sm:hidden"
+              >
+                <span>
+                  {expandedSections.platform
+                    ? isEn
+                      ? 'Show fewer features ↑'
+                      : 'Afficher moins ↑'
+                    : isEn
+                      ? `Load ${t.platform.cards.length - 3} more features ↓`
+                      : `Voir ${t.platform.cards.length - 3} autres fonctionnalités ↓`}
+                </span>
+              </button>
             </article>
 
-            {/* SECTION 4: Trust, Verification & Clear Boundaries (Checklist + Highlight Box) */}
+            {/* SECTION 4: Trust, Verification & Clear Boundaries */}
             <article
               id="trust"
-              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-white p-6 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
+              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-white p-5 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
             >
               <h2 className="flex items-center gap-3 text-lg font-extrabold tracking-tight text-[#0B1F17] dark:text-white sm:text-xl">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#F59E0B]">
@@ -758,31 +883,56 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
               </p>
 
               <ul className="mt-4 divide-y divide-dashed divide-[#E2E7DC] dark:divide-[#223D32]">
-                {t.trust.points.map((point) => (
-                  <li key={point} className="flex items-start gap-3 py-3 text-sm leading-6 text-[#334155] dark:text-[#E2E8F0]">
-                    <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#064E3B]/12 text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#F59E0B]">
+                {t.trust.points.map((point, idx) => (
+                  <li
+                    key={point}
+                    className={`items-start gap-3 py-3 text-sm leading-6 text-[#334155] dark:text-[#E2E8F0] ${
+                      !expandedSections.trust && idx >= 2 ? 'hidden sm:flex' : 'flex'
+                    }`}
+                  >
+                    <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#F59E0B]">
                       <Icon name="check" className="h-3.5 w-3.5" />
                     </span>
-                    <span>{point}</span>
+                    <MobileExpandableText text={point} maxWords={18} locale={locale} className="min-w-0 flex-1" />
                   </li>
                 ))}
               </ul>
 
-              {/* Transparent Scope Callout Box */}
-              <div className="mt-5 rounded-2xl border border-[#F59E0B]/35 bg-gradient-to-r from-[#F59E0B]/12 via-[#F3F5EE] to-[#064E3B]/8 p-4.5 dark:border-[#F59E0B]/30 dark:from-[#F59E0B]/15 dark:via-[#0B1F17] dark:to-[#064E3B]/25 sm:p-5">
+              <button
+                type="button"
+                data-no-liquid="true"
+                onClick={() => toggleSection('trust')}
+                className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/20 bg-[#F3F5EE] px-4 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F59E0B] sm:hidden"
+              >
+                <span>
+                  {expandedSections.trust
+                    ? isEn
+                      ? 'Show fewer points ↑'
+                      : 'Afficher moins ↑'
+                    : isEn
+                      ? `View ${t.trust.points.length - 2} more commitments ↓`
+                      : `Voir ${t.trust.points.length - 2} autres engagements ↓`}
+                </span>
+              </button>
+
+              {/* Transparent Scope Callout Box — crisp padding on mobile & desktop */}
+              <div className="mt-5 rounded-2xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4 dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/15 sm:p-5">
                 <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#92400E] dark:text-[#F59E0B]">
                   {t.trust.boundaryTitle}
                 </p>
-                <p className="mt-1.5 text-xs leading-6 text-[#0B1F17] dark:text-[#E2E8F0] sm:text-sm">
-                  {t.trust.boundaryBody}
-                </p>
+                <MobileExpandableText
+                  text={t.trust.boundaryBody}
+                  maxWords={22}
+                  locale={locale}
+                  className="mt-2 text-xs leading-6 text-[#0B1F17] dark:text-[#E2E8F0] sm:text-sm"
+                />
               </div>
             </article>
 
             {/* SECTION 5: Cross-Platform, Offline & Multilingual */}
             <article
               id="access"
-              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-white p-6 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
+              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-white p-5 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
             >
               <h2 className="flex items-center gap-3 text-lg font-extrabold tracking-tight text-[#0B1F17] dark:text-white sm:text-xl">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#F59E0B]">
@@ -795,26 +945,48 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
               </p>
 
               <ul className="mt-4 divide-y divide-dashed divide-[#E2E7DC] dark:divide-[#223D32]">
-                {t.access.points.map((point) => (
-                  <li key={point} className="flex items-start gap-3 py-3 text-sm leading-6 text-[#334155] dark:text-[#E2E8F0]">
-                    <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#064E3B]/12 text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#F59E0B]">
+                {t.access.points.map((point, idx) => (
+                  <li
+                    key={point}
+                    className={`items-start gap-3 py-3 text-sm leading-6 text-[#334155] dark:text-[#E2E8F0] ${
+                      !expandedSections.access && idx >= 2 ? 'hidden sm:flex' : 'flex'
+                    }`}
+                  >
+                    <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#F59E0B]">
                       <Icon name="check" className="h-3.5 w-3.5" />
                     </span>
-                    <span>{point}</span>
+                    <MobileExpandableText text={point} maxWords={18} locale={locale} className="min-w-0 flex-1" />
                   </li>
                 ))}
               </ul>
 
-              <div className="mt-4 flex items-center gap-3 rounded-2xl border border-[#064E3B]/15 bg-[#064E3B]/[0.07] px-4 py-3.5 text-xs font-bold text-[#064E3B] dark:border-[#F59E0B]/20 dark:bg-[#064E3B]/30 dark:text-[#F59E0B] sm:text-sm">
+              <button
+                type="button"
+                data-no-liquid="true"
+                onClick={() => toggleSection('access')}
+                className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/20 bg-[#F3F5EE] px-4 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F59E0B] sm:hidden"
+              >
+                <span>
+                  {expandedSections.access
+                    ? isEn
+                      ? 'Show fewer points ↑'
+                      : 'Afficher moins ↑'
+                    : isEn
+                      ? `View ${t.access.points.length - 2} more capabilities ↓`
+                      : `Voir ${t.access.points.length - 2} autres avantages ↓`}
+                </span>
+              </button>
+
+              <div className="mt-4 flex items-center gap-3 rounded-2xl border border-[#064E3B]/15 bg-[#064E3B]/10 px-4 py-3.5 text-xs font-bold text-[#064E3B] dark:border-[#F59E0B]/20 dark:bg-[#064E3B]/30 dark:text-[#F59E0B] sm:text-sm">
                 <Icon name="pin" className="h-4 w-4 shrink-0 text-[#F59E0B]" />
                 <span>{t.access.highlight}</span>
               </div>
             </article>
 
-            {/* SECTION 6: 2-Column Accordion FAQ (DUNO 360 .home-faq-section model) */}
+            {/* SECTION 6: 2-Column Accordion FAQ */}
             <section
               id="faq"
-              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-gradient-to-br from-white via-[#F3F5EE] to-[#064E3B]/[0.07] p-6 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:from-[#0D2119] dark:via-[#091812] dark:to-[#064E3B]/25 sm:p-8"
+              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-gradient-to-br from-white via-[#F3F5EE] to-[#064E3B]/10 p-5 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:from-[#0D2119] dark:via-[#091812] dark:to-[#064E3B]/25 sm:p-8"
             >
               <div className="mx-auto max-w-xl text-center">
                 <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[#064E3B] dark:text-[#F59E0B]">
@@ -833,24 +1005,48 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
                   <details
                     key={item.q}
                     open={idx === 0}
-                    className="group rounded-[20px] border border-[#064E3B]/12 bg-white/95 p-4.5 shadow-[0_10px_28px_rgba(6,78,59,0.07)] transition open:border-[#064E3B]/30 dark:border-[#223D32] dark:bg-[#0D2119]/95 sm:p-5"
+                    className={`group rounded-[20px] border border-[#064E3B]/15 bg-white p-4 shadow-[0_8px_24px_rgba(6,78,59,0.06)] transition open:border-[#064E3B]/35 dark:border-[#223D32] dark:bg-[#0D2119] sm:p-5 ${
+                      !expandedSections.faq && idx >= 4 ? 'hidden sm:block' : 'block'
+                    }`}
                   >
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-extrabold text-[#0B1F17] marker:content-none dark:text-white">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-extrabold leading-snug text-[#0B1F17] marker:content-none dark:text-white">
                       <span>{item.q}</span>
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0B1F17] to-[#064E3B] text-base font-black leading-none text-[#F59E0B] transition group-open:rotate-45">
                         +
                       </span>
                     </summary>
-                    <p className="mt-3 border-t border-[#E2E7DC] pt-3 text-xs leading-6 text-[#475569] dark:border-[#223D32] dark:text-[#CBD5E1] sm:text-[13px]">
-                      {item.a}
-                    </p>
+                    <div className="mt-3 border-t border-[#E2E7DC] pt-3 dark:border-[#223D32]">
+                      <MobileExpandableText
+                        text={item.a}
+                        maxWords={24}
+                        locale={locale}
+                        className="text-xs leading-6 text-[#475569] dark:text-[#CBD5E1] sm:text-[13px]"
+                      />
+                    </div>
                   </details>
                 ))}
               </div>
+
+              <button
+                type="button"
+                data-no-liquid="true"
+                onClick={() => toggleSection('faq')}
+                className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/20 bg-white px-4 py-3 text-xs font-extrabold text-[#064E3B] shadow-sm transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#F59E0B] sm:hidden"
+              >
+                <span>
+                  {expandedSections.faq
+                    ? isEn
+                      ? 'Show fewer questions ↑'
+                      : 'Afficher moins de questions ↑'
+                    : isEn
+                      ? `Load ${t.faq.items.length - 4} more questions ↓`
+                      : `Voir ${t.faq.items.length - 4} autres questions ↓`}
+                </span>
+              </button>
             </section>
 
-            {/* SECTION 7: Bottom Gradient CTA Banner (DUNO 360 .duno-page-cta model) */}
-            <section className="rounded-[22px] bg-gradient-to-r from-[#0B1F17] via-[#064E3B] to-[#043629] p-6 text-white shadow-[0_20px_50px_rgba(6,78,59,0.22)] sm:p-8">
+            {/* SECTION 7: Bottom Gradient CTA Banner */}
+            <section className="rounded-[22px] bg-gradient-to-r from-[#0B1F17] via-[#064E3B] to-[#043629] p-5 text-white shadow-[0_20px_50px_rgba(6,78,59,0.22)] sm:p-8">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="max-w-lg">
                   <h2 className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
