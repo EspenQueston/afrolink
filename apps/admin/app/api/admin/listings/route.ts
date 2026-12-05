@@ -10,13 +10,14 @@ export async function GET(request: Request) {
   const { repos, requestId } = await getAdminRequestContext(request);
   try {
     const url = new URL(request.url);
-    const limitParam = Number.parseInt(url.searchParams.get('limit') ?? '20', 10);
+    const limitParam = Number.parseInt(url.searchParams.get('limit') ?? '50', 10);
     const result = await repos.catalog.adminListListings({
       city: url.searchParams.get('city') ?? undefined,
+      category: url.searchParams.get('category') ?? undefined,
       status: url.searchParams.get('status') ?? undefined,
       q: url.searchParams.get('q') ?? undefined,
       cursor: url.searchParams.get('cursor') ?? undefined,
-      limit: Number.isFinite(limitParam) && limitParam >= 1 ? limitParam : 20
+      limit: Number.isFinite(limitParam) && limitParam >= 1 ? Math.min(limitParam, 200) : 50
     });
     return adminJsonResponse(result, 200, { 'X-Request-Id': requestId });
   } catch (err) {

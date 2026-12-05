@@ -164,7 +164,10 @@ export default async function PlaceDetailPage({
             />
 
             <div className="mt-4 space-y-3">
-              <h1 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl">
+              <h1
+                title={listing.commonName ?? listing.title}
+                className="truncate text-lg font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl"
+              >
                 {listing.commonName ?? listing.title}
               </h1>
 

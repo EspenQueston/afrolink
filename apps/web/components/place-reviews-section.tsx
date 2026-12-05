@@ -10,10 +10,28 @@ export interface PlaceReviewItem {
   overallRating: number | null;
   criteriaRatings?: { responsiveness: number; transparency: number; accuracy: number };
   comment: string;
+  mediaUrls?: string[];
   partnerReply?: string | null;
   partnerRepliedAt?: string | null;
   status: string;
   createdAt: string;
+}
+
+type ReviewCategoryFilter = 'all' | 'good' | 'neutral' | 'bad' | 'media';
+
+function matchesReviewCategory(r: PlaceReviewItem, cat: ReviewCategoryFilter): boolean {
+  const score = typeof r.overallRating === 'number' ? r.overallRating : 5;
+  if (cat === 'all') return true;
+  if (cat === 'good') return score >= 4;
+  if (cat === 'neutral') return score >= 2.5 && score < 4;
+  if (cat === 'bad') return score < 2.5;
+  if (cat === 'media') {
+    return (
+      (Array.isArray(r.mediaUrls) && r.mediaUrls.length > 0) ||
+      /\b(photo|photos|vidéo|video|image|images)\b/i.test(r.comment)
+    );
+  }
+  return true;
 }
 
 export interface PlaceRatingSummary {
@@ -89,6 +107,8 @@ export function PlaceReviewsSection({
 }) {
   const isEn = locale === 'en';
   const [reviews, setReviews] = useState<PlaceReviewItem[]>(initialReviews);
+  const [activeCategory, setActiveCategory] = useState<ReviewCategoryFilter>('all');
+  const [showAllReviews, setShowAllReviews] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [overallRating, setOverallRating] = useState(5);
   const [responsiveness, setResponsiveness] = useState(5);
@@ -102,6 +122,34 @@ export function PlaceReviewsSection({
     () => (reviews === initialReviews ? initialSummary : computeLocalSummary(reviews)),
     [reviews, initialReviews, initialSummary]
   );
+
+  const sortedReviews = useMemo(
+    () =>
+      [...reviews].sort((a, b) => {
+        const scoreDiff = (b.overallRating ?? 5) - (a.overallRating ?? 5);
+        if (scoreDiff !== 0) return scoreDiff;
+        return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+      }),
+    [reviews]
+  );
+
+  const categoryCounts = useMemo(
+    () => ({
+      all: sortedReviews.length,
+      good: sortedReviews.filter((r) => matchesReviewCategory(r, 'good')).length,
+      neutral: sortedReviews.filter((r) => matchesReviewCategory(r, 'neutral')).length,
+      bad: sortedReviews.filter((r) => matchesReviewCategory(r, 'bad')).length,
+      media: sortedReviews.filter((r) => matchesReviewCategory(r, 'media')).length
+    }),
+    [sortedReviews]
+  );
+
+  const filteredReviews = useMemo(
+    () => sortedReviews.filter((r) => matchesReviewCategory(r, activeCategory)),
+    [sortedReviews, activeCategory]
+  );
+
+  const visibleReviews = showAllReviews ? filteredReviews : filteredReviews.slice(0, 1);
 
   // If there are no comments AND user is not signed in, render nothing to keep page uncluttered
   if (reviews.length === 0 && !isAuthenticated) {
@@ -245,7 +293,7 @@ export function PlaceReviewsSection({
           {(
             [
               {
-                label: isEn ? 'Responsiveness' : 'Réactivité',
+                label: isEn ? 'Response' : 'Réactivité',
                 value: summary.criteriaAverages.responsiveness
               },
               {
@@ -391,59 +439,121 @@ export function PlaceReviewsSection({
         </form>
       ) : null}
 
-      {/* Comments List (displayed when there is at least 1 comment) */}
+      {/* Review Category Filter Pills + Top Best Review (with "See all reviews" toggle) */}
       {reviews.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {reviews.map((r) => {
-            const score = typeof r.overallRating === 'number' ? r.overallRating : 5;
-            return (
-              <article
-                key={r.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/60 p-3.5 dark:border-[#223D32] dark:bg-[#091812]"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-[11px] font-black text-white">
-                        {(r.authorLabel ?? 'A').slice(0, 1).toUpperCase()}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-[#0B1F17] dark:text-white">
-                          {r.authorLabel ?? (isEn ? 'Verified Buyer' : 'Acheteur vérifié')}
-                        </p>
-                        <p className="text-[10px] text-[#5F6E66] dark:text-[#8FA49A]">
-                          {formatDate(r.createdAt)}
-                        </p>
+        <div className="space-y-3">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {(
+              [
+                { key: 'all' as const, label: isEn ? 'All' : 'Tous', count: categoryCounts.all },
+                { key: 'good' as const, label: isEn ? 'Good' : 'Positifs', count: categoryCounts.good },
+                { key: 'neutral' as const, label: isEn ? 'Neutral' : 'Neutres', count: categoryCounts.neutral },
+                { key: 'bad' as const, label: isEn ? 'Bad' : 'Négatifs', count: categoryCounts.bad },
+                { key: 'media' as const, label: isEn ? 'Photo / Video' : 'Photo / Vidéo', count: categoryCounts.media }
+              ] as const
+            ).map((tab) => {
+              const active = activeCategory === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(tab.key);
+                    setShowAllReviews(false);
+                  }}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    active
+                      ? 'bg-[#064E3B] text-white'
+                      : 'border border-[#E2E7DC] bg-[#F3F5EE] text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+                  }`}
+                >
+                  {tab.label} ({tab.count})
+                </button>
+              );
+            })}
+          </div>
+
+          {visibleReviews.length === 0 ? (
+            <p className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/60 px-4 py-3 text-xs font-medium text-[#5F6E66] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#8FA49A]">
+              {isEn ? 'No reviews in this category yet.' : 'Aucun avis dans cette catégorie.'}
+            </p>
+          ) : (
+            <div className={`grid gap-3 ${showAllReviews && visibleReviews.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
+              {visibleReviews.map((r, idx) => {
+                const score = typeof r.overallRating === 'number' ? r.overallRating : 5;
+                return (
+                  <article
+                    key={r.id}
+                    className="flex flex-col justify-between rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/60 p-3.5 dark:border-[#223D32] dark:bg-[#091812]"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-[11px] font-black text-white">
+                            {(r.authorLabel ?? 'A').slice(0, 1).toUpperCase()}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-[#0B1F17] dark:text-white">
+                              {r.authorLabel ?? (isEn ? 'Verified Buyer' : 'Acheteur vérifié')}
+                            </p>
+                            <p className="text-[10px] text-[#5F6E66] dark:text-[#8FA49A]">
+                              {formatDate(r.createdAt)}
+                              {!showAllReviews && idx === 0 && activeCategory === 'all'
+                                ? isEn
+                                  ? ' · Top review'
+                                  : ' · Meilleur avis'
+                                : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-black text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]">
+                          ★ {score.toFixed(1)}
+                        </span>
                       </div>
+
+                      <p className="mt-2.5 text-xs leading-relaxed text-[#4B5B53] dark:text-[#C2D1C9]">
+                        {r.comment}
+                      </p>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-black text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]">
-                      ★ {score.toFixed(1)}
-                    </span>
-                  </div>
 
-                  <p className="mt-2.5 text-xs leading-relaxed text-[#4B5B53] dark:text-[#C2D1C9]">
-                    {r.comment}
-                  </p>
-                </div>
+                    {r.partnerReply ? (
+                      <div className="mt-3 rounded-xl border-l-2 border-[#064E3B] bg-white/80 px-3 py-2 text-[11px] text-[#4B5B53] dark:bg-[#12271F] dark:text-[#C2D1C9]">
+                        <p className="font-bold text-[#064E3B] dark:text-[#34D399]">
+                          {isEn ? 'Partner reply' : 'Réponse du partenaire'}
+                        </p>
+                        <p className="mt-0.5">{r.partnerReply}</p>
+                      </div>
+                    ) : null}
 
-                {r.partnerReply ? (
-                  <div className="mt-3 rounded-xl border-l-2 border-[#064E3B] bg-white/80 px-3 py-2 text-[11px] text-[#4B5B53] dark:bg-[#12271F] dark:text-[#C2D1C9]">
-                    <p className="font-bold text-[#064E3B] dark:text-[#34D399]">
-                      {isEn ? 'Partner reply' : 'Réponse du partenaire'}
-                    </p>
-                    <p className="mt-0.5">{r.partnerReply}</p>
-                  </div>
-                ) : null}
+                    {r.status === 'pending_moderation' ? (
+                      <p className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-[#B45309] dark:text-[#F59E0B]">
+                        <Icon name="clock" className="h-3 w-3" />
+                        {isEn ? 'Pending moderation' : 'En attente de modération'}
+                      </p>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+          )}
 
-                {r.status === 'pending_moderation' ? (
-                  <p className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-[#B45309] dark:text-[#F59E0B]">
-                    <Icon name="clock" className="h-3 w-3" />
-                    {isEn ? 'Pending moderation' : 'En attente de modération'}
-                  </p>
-                ) : null}
-              </article>
-            );
-          })}
+          {filteredReviews.length > 1 ? (
+            <button
+              type="button"
+              onClick={() => setShowAllReviews((v) => !v)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/25 bg-[#F3F5EE] py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:border-[#064E3B] hover:bg-[#ECFDF5] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#34D399]"
+            >
+              <span>
+                {showAllReviews
+                  ? isEn
+                    ? 'Show top review only'
+                    : 'Afficher uniquement le meilleur avis'
+                  : isEn
+                    ? `See all reviews (${filteredReviews.length})`
+                    : `Voir tous les avis (${filteredReviews.length})`}
+              </span>
+            </button>
+          ) : null}
         </div>
       ) : null}
     </section>

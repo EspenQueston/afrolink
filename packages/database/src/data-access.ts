@@ -99,6 +99,10 @@ export const POSTGRES_PORTED_METHODS = [
   'audit.listAuditLogs',
   'audit.listStaffRoles',
   'audit.adminManageRole',
+  'audit.adminListUsers',
+  'audit.adminCreateUser',
+  'audit.adminUpdateUser',
+  'audit.adminAnonymizeUser',
   'analytics.recordEvent',
   'maintenance.runScheduledJobs',
   'idempotency.executeIdempotent'

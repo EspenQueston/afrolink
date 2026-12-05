@@ -782,6 +782,7 @@ export function createRepositories(ctx: RepositoryContext) {
 
     adminListListings(filters: {
       city?: string;
+      category?: string;
       status?: string;
       q?: string;
       cursor?: string;
@@ -790,6 +791,7 @@ export function createRepositories(ctx: RepositoryContext) {
       requireStaff(store, ctx.actor, 'catalog:write');
       let all = Array.from(store.listings.values());
       if (filters.city) all = all.filter((l) => l.cityCode === filters.city);
+      if (filters.category) all = all.filter((l) => l.categoryKey === filters.category);
       if (filters.status) all = all.filter((l) => l.status === filters.status);
       if (filters.q) {
         const needle = filters.q.toLowerCase();
@@ -797,7 +799,8 @@ export function createRepositories(ctx: RepositoryContext) {
           (l) =>
             l.slug.toLowerCase().includes(needle) ||
             l.officialName.toLowerCase().includes(needle) ||
-            (l.commonName?.toLowerCase().includes(needle) ?? false)
+            (l.commonName?.toLowerCase().includes(needle) ?? false) ||
+            l.addressZh.toLowerCase().includes(needle)
         );
       }
       const mapped = all.map((l) => ({
@@ -807,6 +810,7 @@ export function createRepositories(ctx: RepositoryContext) {
         commonName: l.commonName,
         cityCode: l.cityCode,
         districtSlug: l.districtSlug,
+        districtName: l.districtName,
         categoryKey: l.categoryKey,
         status: l.status,
         trustLevel: evaluateEffectiveTrustLevel({
@@ -814,12 +818,24 @@ export function createRepositories(ctx: RepositoryContext) {
           verificationExpiresAt: l.verificationExpiresAt,
           isSponsored: l.isSponsoredPlacement
         }),
+        addressZh: l.addressZh,
+        nearestMetroOrLandmark: l.nearestMetroOrLandmark,
+        coordinatesWgs84: l.coordinatesWgs84,
+        priceBand: l.priceBand,
         spokenLanguages: l.spokenLanguages,
+        contacts: l.contacts.map((c) => ({
+          channel: c.channel,
+          contactValue: c.contactValue,
+          isPublic: c.isPublic,
+          isVerified: c.isVerified
+        })),
+        hours: l.hours,
+        mediaUrls: (l.media ?? []).map((m) => m.url),
         translations: l.translations,
         lastCheckedAt: l.lastCheckedAt,
         verificationExpiresAt: l.verificationExpiresAt
       }));
-      return paginateByOffsetCursor(mapped, filters.cursor, filters.limit ?? 20);
+      return paginateByOffsetCursor(mapped, filters.cursor, filters.limit ?? 50);
     },
 
     adminCreateListing(input: AdminListingCreateInput) {
@@ -834,7 +850,9 @@ export function createRepositories(ctx: RepositoryContext) {
           (d) =>
             (input.districtId && d.id === input.districtId) ||
             (input.districtSlug && d.slug === input.districtSlug)
-        ) ?? DISTRICT_CATALOG.find((d) => d.cityCode === input.cityCode)!;
+        ) ??
+        DISTRICT_CATALOG.find((d) => d.cityCode === input.cityCode) ??
+        DISTRICT_CATALOG[0]!;
 
       const nowIso = new Date().toISOString();
       const id = crypto.randomUUID();
@@ -880,8 +898,25 @@ export function createRepositories(ctx: RepositoryContext) {
         popularityScore: 50,
         translations,
         aliases: [],
-        contacts: [],
-        hours: [],
+        contacts: (input.contacts ?? []).map((c) => ({
+          id: crypto.randomUUID(),
+          channel: c.channel,
+          contactValue: c.contactValue,
+          isPublic: c.isPublic ?? true,
+          isVerified: c.isVerified ?? false
+        })),
+        hours: (input.hours ?? []).map((h) => ({
+          dayOfWeek: h.dayOfWeek,
+          opensAt: h.opensAt,
+          closesAt: h.closesAt,
+          isClosed: h.isClosed ?? false
+        })),
+        media: (input.mediaUrls ?? []).map((url, idx) => ({
+          id: `${id}-media-${idx + 1}`,
+          url,
+          mediaType: 'image',
+          creditText: 'Admin upload'
+        })),
         trustSignals: [],
         publishedAt: null,
         createdAt: nowIso,
@@ -916,15 +951,50 @@ export function createRepositories(ctx: RepositoryContext) {
 
       if (patch.officialName !== undefined) existing.officialName = patch.officialName;
       if (patch.commonName !== undefined) existing.commonName = patch.commonName;
+      if (patch.categoryKey !== undefined) {
+        existing.categoryKey = patch.categoryKey;
+        existing.primaryCategoryId = CATEGORY_ID_BY_KEY[patch.categoryKey];
+      }
+      if (patch.cityCode !== undefined) existing.cityCode = patch.cityCode;
+      if (patch.districtSlug !== undefined) existing.districtSlug = patch.districtSlug;
       if (patch.addressZh !== undefined) existing.addressZh = patch.addressZh;
       if (patch.nearestMetroOrLandmark !== undefined) {
         existing.nearestMetroOrLandmark = patch.nearestMetroOrLandmark;
+      }
+      if (patch.coordinatesWgs84 !== undefined) {
+        existing.coordinatesWgs84 = patch.coordinatesWgs84;
+        existing.coordinatesGcj02 = wgs84ToGcj02(patch.coordinatesWgs84);
       }
       if (patch.spokenLanguages !== undefined) existing.spokenLanguages = patch.spokenLanguages;
       if (patch.priceBand !== undefined) existing.priceBand = patch.priceBand;
       if (patch.trustLevel !== undefined) existing.trustStatus = patch.trustLevel;
       if (patch.verificationExpiresAt !== undefined) {
         existing.verificationExpiresAt = patch.verificationExpiresAt;
+      }
+      if (patch.contacts !== undefined) {
+        existing.contacts = patch.contacts.map((c) => ({
+          id: crypto.randomUUID(),
+          channel: c.channel,
+          contactValue: c.contactValue,
+          isPublic: c.isPublic ?? true,
+          isVerified: c.isVerified ?? false
+        }));
+      }
+      if (patch.hours !== undefined) {
+        existing.hours = patch.hours.map((h) => ({
+          dayOfWeek: h.dayOfWeek,
+          opensAt: h.opensAt,
+          closesAt: h.closesAt,
+          isClosed: h.isClosed ?? false
+        }));
+      }
+      if (patch.mediaUrls !== undefined) {
+        existing.media = patch.mediaUrls.map((url, idx) => ({
+          id: `${listingId}-media-${idx + 1}`,
+          url,
+          mediaType: 'image',
+          creditText: 'Admin media'
+        }));
       }
       if (patch.translations) {
         for (const [loc, t] of Object.entries(patch.translations)) {
@@ -3440,6 +3510,236 @@ export function createRepositories(ctx: RepositoryContext) {
         roles: Array.from(set),
         staffRoles: Array.from(set)
       };
+    },
+
+    adminListUsers(filters: { q?: string; status?: 'active' | 'blocked' | 'deleted'; limit?: number } = {}) {
+      requireStaff(store, ctx.actor, 'admin:manage_roles');
+      const nowIso = new Date().toISOString();
+      const allUsers = Array.from(store.profiles.values()).map((p) => {
+        const rolesSet = store.staffRolesByUser.get(p.id) ?? new Set<StaffRoleKey>();
+        const activeRoles = Array.from(rolesSet).filter((rk) => {
+          const exp = store.staffRoleExpirations?.get(`${p.id}:${rk}`) ?? null;
+          return !exp || exp > nowIso;
+        });
+        const isDeleted = Boolean(p.deletionRequestedAt) || store.deletedUserIds.has(p.id);
+        const favCount = Array.from(store.favorites.values()).filter((f) => f.userId === p.id).length;
+        const tripCount = Array.from(store.trips.values()).filter((t) => t.userId === p.id).length;
+        const reqCount = Array.from(store.serviceRequests.values()).filter((r) => r.requesterId === p.id).length;
+        const revCount = Array.from(store.reviews.values()).filter((r) => r.authorUserId === p.id).length;
+        return {
+          id: p.id,
+          email: p.email,
+          displayName: p.displayName,
+          phoneE164: p.phoneE164,
+          countryCode: p.countryCode,
+          preferredLocale: p.preferredLocale,
+          isBlocked: p.isBlocked || isDeleted,
+          deletionRequestedAt: p.deletionRequestedAt,
+          staffRoles: activeRoles,
+          stats: { favorites: favCount, trips: tripCount, requests: reqCount, reviews: revCount },
+          createdAt: p.createdAt,
+          updatedAt: p.updatedAt
+        };
+      });
+
+      const summary = {
+        total: allUsers.length,
+        active: allUsers.filter((u) => !u.isBlocked && !u.deletionRequestedAt).length,
+        blocked: allUsers.filter((u) => u.isBlocked && !u.deletionRequestedAt).length,
+        deleted: allUsers.filter((u) => Boolean(u.deletionRequestedAt)).length
+      };
+
+      let filtered = allUsers;
+      if (filters.status === 'active') {
+        filtered = filtered.filter((u) => !u.isBlocked && !u.deletionRequestedAt);
+      } else if (filters.status === 'blocked') {
+        filtered = filtered.filter((u) => u.isBlocked && !u.deletionRequestedAt);
+      } else if (filters.status === 'deleted') {
+        filtered = filtered.filter((u) => Boolean(u.deletionRequestedAt));
+      }
+      if (filters.q?.trim()) {
+        const needle = filters.q.trim().toLowerCase();
+        filtered = filtered.filter(
+          (u) =>
+            u.displayName.toLowerCase().includes(needle) ||
+            u.email.toLowerCase().includes(needle) ||
+            (u.phoneE164?.toLowerCase().includes(needle) ?? false) ||
+            (u.countryCode?.toLowerCase().includes(needle) ?? false) ||
+            u.id.toLowerCase().includes(needle)
+        );
+      }
+      filtered.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      return {
+        items: filtered.slice(0, filters.limit ?? 100),
+        summary
+      };
+    },
+
+    adminCreateUser(input: {
+      email: string;
+      displayName: string;
+      phoneE164?: string | null;
+      countryCode?: string | null;
+      preferredLocale?: SupportedLocale;
+    }) {
+      const actor = requireStaff(store, ctx.actor, 'admin:manage_roles');
+      const normalizedEmail = input.email.trim().toLowerCase();
+      const dup = Array.from(store.profiles.values()).find(
+        (p) => p.email.toLowerCase() === normalizedEmail
+      );
+      if (dup) {
+        throw new DomainError('CONFLICT', 409, `User with email "${normalizedEmail}" already exists.`);
+      }
+      const id = crypto.randomUUID();
+      const nowIso = new Date().toISOString();
+      const created = {
+        id,
+        email: normalizedEmail,
+        displayName: input.displayName.trim(),
+        preferredLocale: input.preferredLocale ?? ('fr' as SupportedLocale),
+        countryCode: input.countryCode?.trim().toUpperCase() || null,
+        phoneE164: input.phoneE164?.trim() || null,
+        preferredChannel: 'whatsapp' as const,
+        notificationPreferences: {
+          transactional: true,
+          request_updates: true,
+          sponsored_campaigns: false
+        },
+        isBlocked: false,
+        deletionRequestedAt: null,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+      store.profiles.set(id, created);
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: actor.staffRoles[0] ?? 'admin',
+        action: 'user.created',
+        resourceType: 'profile',
+        resourceId: id,
+        after: { displayName: created.displayName, preferredLocale: created.preferredLocale }
+      });
+      return created;
+    },
+
+    adminUpdateUser(
+      userId: string,
+      patch: {
+        displayName?: string;
+        phoneE164?: string | null;
+        countryCode?: string | null;
+        preferredLocale?: SupportedLocale;
+        isBlocked?: boolean;
+      }
+    ) {
+      const actor = requireStaff(store, ctx.actor, 'admin:manage_roles');
+      const existing = store.profiles.get(userId);
+      if (!existing) {
+        throw new DomainError('NOT_FOUND', 404, `User ${userId} not found.`);
+      }
+      if (patch.isBlocked === true) {
+        const nowIso = new Date().toISOString();
+        const isTargetAdmin = store.staffRolesByUser.get(userId)?.has('admin') ?? false;
+        let otherActiveAdmins = 0;
+        for (const [uid, roles] of store.staffRolesByUser.entries()) {
+          if (uid === userId || !roles.has('admin')) continue;
+          const exp = store.staffRoleExpirations?.get(`${uid}:admin`) ?? null;
+          if (exp && exp <= nowIso) continue;
+          const p = store.profiles.get(uid);
+          if (p?.isBlocked || store.deletedUserIds.has(uid)) continue;
+          otherActiveAdmins += 1;
+        }
+        if (isTargetAdmin && otherActiveAdmins === 0) {
+          throw new DomainError(
+            'CONFLICT',
+            409,
+            'Cannot block the last active administrator.',
+            { code: 'LAST_ADMIN_PROTECTED' }
+          );
+        }
+      }
+
+      const before = {
+        displayName: existing.displayName,
+        isBlocked: existing.isBlocked,
+        preferredLocale: existing.preferredLocale
+      };
+      if (patch.displayName !== undefined) existing.displayName = patch.displayName.trim();
+      if (patch.phoneE164 !== undefined) existing.phoneE164 = patch.phoneE164?.trim() || null;
+      if (patch.countryCode !== undefined) {
+        existing.countryCode = patch.countryCode?.trim().toUpperCase() || null;
+      }
+      if (patch.preferredLocale !== undefined) existing.preferredLocale = patch.preferredLocale;
+      if (patch.isBlocked !== undefined) existing.isBlocked = patch.isBlocked;
+      existing.updatedAt = new Date().toISOString();
+
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: actor.staffRoles[0] ?? 'admin',
+        action:
+          patch.isBlocked === true
+            ? 'user.blocked'
+            : patch.isBlocked === false
+              ? 'user.unblocked'
+              : 'user.updated',
+        resourceType: 'profile',
+        resourceId: userId,
+        before,
+        after: {
+          displayName: existing.displayName,
+          isBlocked: existing.isBlocked,
+          preferredLocale: existing.preferredLocale
+        }
+      });
+      return existing;
+    },
+
+    adminAnonymizeUser(userId: string) {
+      const actor = requireStaff(store, ctx.actor, 'admin:manage_roles');
+      const existing = store.profiles.get(userId);
+      if (!existing) {
+        throw new DomainError('NOT_FOUND', 404, `User ${userId} not found.`);
+      }
+      const isTargetAdmin = store.staffRolesByUser.get(userId)?.has('admin') ?? false;
+      if (isTargetAdmin) {
+        const nowIso = new Date().toISOString();
+        let otherActiveAdmins = 0;
+        for (const [uid, roles] of store.staffRolesByUser.entries()) {
+          if (uid === userId || !roles.has('admin')) continue;
+          const exp = store.staffRoleExpirations?.get(`${uid}:admin`) ?? null;
+          if (exp && exp <= nowIso) continue;
+          const p = store.profiles.get(uid);
+          if (p?.isBlocked || store.deletedUserIds.has(uid)) continue;
+          otherActiveAdmins += 1;
+        }
+        if (otherActiveAdmins === 0) {
+          throw new DomainError('CONFLICT', 409, 'Cannot anonymize the last active administrator.');
+        }
+      }
+      const nowIso = new Date().toISOString();
+      existing.displayName = 'Deleted User';
+      existing.email = `deleted-${userId.slice(0, 8)}@anonymized.local`;
+      existing.phoneE164 = null;
+      existing.countryCode = null;
+      existing.avatarUrl = null;
+      existing.isBlocked = true;
+      existing.deletionRequestedAt = nowIso;
+      existing.updatedAt = nowIso;
+      store.deletedUserIds.add(userId);
+      for (const [k, f] of store.favorites.entries()) {
+        if (f.userId === userId) store.favorites.delete(k);
+      }
+      store.staffRolesByUser.delete(userId);
+
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: actor.staffRoles[0] ?? 'admin',
+        action: 'user.anonymized',
+        resourceType: 'profile',
+        resourceId: userId,
+        after: { anonymized: true, isBlocked: true }
+      });
+      return { userId, anonymized: true, deletionRequestedAt: nowIso };
     }
   };
 

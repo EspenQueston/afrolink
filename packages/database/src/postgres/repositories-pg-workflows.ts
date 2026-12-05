@@ -150,6 +150,7 @@ export function buildPostgresWorkflowRepositories(
   const catalogAdmin = {
     async adminListListings(filters: {
       city?: string;
+      category?: string;
       status?: string;
       q?: string;
       cursor?: string;

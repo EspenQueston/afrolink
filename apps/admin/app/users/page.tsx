@@ -1,0 +1,6 @@
+import React from 'react';
+import { AdminUsersManager } from '@/components/admin-users-manager';
+
+export default function AdminUsersPage() {
+  return <AdminUsersManager />;
+}

@@ -104,6 +104,27 @@ export const adminListingCreateSchema = z.object({
   priceBand: z.number().int().min(1).max(4).nullable().optional(),
   organizationId: z.string().uuid().nullable().optional(),
   trustLevel: trustLevelSchema.optional().default('unclaimed'),
+  contacts: z
+    .array(
+      z.object({
+        channel: z.enum(['whatsapp', 'wechat', 'phone', 'email']),
+        contactValue: z.string().trim().min(2).max(160),
+        isPublic: z.boolean().optional().default(true),
+        isVerified: z.boolean().optional().default(false)
+      })
+    )
+    .optional(),
+  hours: z
+    .array(
+      z.object({
+        dayOfWeek: z.number().int().min(0).max(6),
+        opensAt: z.string().nullable(),
+        closesAt: z.string().nullable(),
+        isClosed: z.boolean().default(false)
+      })
+    )
+    .optional(),
+  mediaUrls: z.array(z.string().url()).max(12).optional(),
   translations: z.record(appLocaleSchema, adminListingTranslationSchema)
 });
 export type AdminListingCreateInput = z.infer<typeof adminListingCreateSchema>;
@@ -111,12 +132,42 @@ export type AdminListingCreateInput = z.infer<typeof adminListingCreateSchema>;
 export const adminListingPatchSchema = z.object({
   officialName: z.string().trim().min(2).max(200).optional(),
   commonName: z.string().trim().max(200).nullable().optional(),
+  categoryKey: initialCategoryKeySchema.optional(),
+  cityCode: pilotCityCodeSchema.optional(),
+  districtSlug: z.string().trim().min(2).max(80).optional(),
   addressZh: z.string().trim().min(2).max(300).optional(),
   nearestMetroOrLandmark: z.string().trim().max(200).nullable().optional(),
+  coordinatesWgs84: z
+    .object({
+      lat: z.number().min(-90).max(90),
+      lng: z.number().min(-180).max(180)
+    })
+    .optional(),
   spokenLanguages: z.array(appLocaleSchema).min(1).optional(),
   priceBand: z.number().int().min(1).max(4).nullable().optional(),
   trustLevel: trustLevelSchema.optional(),
   verificationExpiresAt: z.string().datetime().nullable().optional(),
+  contacts: z
+    .array(
+      z.object({
+        channel: z.enum(['whatsapp', 'wechat', 'phone', 'email']),
+        contactValue: z.string().trim().min(2).max(160),
+        isPublic: z.boolean().optional().default(true),
+        isVerified: z.boolean().optional().default(false)
+      })
+    )
+    .optional(),
+  hours: z
+    .array(
+      z.object({
+        dayOfWeek: z.number().int().min(0).max(6),
+        opensAt: z.string().nullable(),
+        closesAt: z.string().nullable(),
+        isClosed: z.boolean().default(false)
+      })
+    )
+    .optional(),
+  mediaUrls: z.array(z.string().url()).max(12).optional(),
   translations: z.record(appLocaleSchema, adminListingTranslationSchema).optional()
 });
 export type AdminListingPatchInput = z.infer<typeof adminListingPatchSchema>;

@@ -161,6 +161,10 @@ export default function MobileListingDetailScreen() {
   const [wechatQrOpen, setWechatQrOpen] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
+  const [nearbyCat, setNearbyCat] = useState<string>('all');
+  const [showAllNearby, setShowAllNearby] = useState(false);
+  const [reviewCat, setReviewCat] = useState<'all' | 'good' | 'neutral' | 'bad' | 'media'>('all');
+  const [showAllReviews, setShowAllReviews] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [preferredMap, setPreferredMap] = useState<'amap' | 'baidu' | 'apple' | 'google' | null>(null);
 
@@ -491,9 +495,14 @@ export default function MobileListingDetailScreen() {
           </View>
         ) : null}
 
-        {/* 2. Compact Info Card (bold place name only — no grey subtitle or EN-FR-ZH chip) */}
+        {/* 2. Compact Info Card (bold place name strictly on 1 line) */}
         <View style={[styles.infoCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
-          <Text style={[styles.placeTitle, { color: tc.ink }]}>
+          <Text
+            style={[styles.placeTitle, { color: tc.ink }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+          >
             {listing.commonName ?? listing.title}
           </Text>
           <View style={styles.badgeRow}>
@@ -949,86 +958,249 @@ export default function MobileListingDetailScreen() {
           </View>
         </View>
 
-        {/* 4b. Nearby Verified Service Providers Strip */}
-        {nearbyProviders.length > 0 ? (
-          <View style={[styles.nearbyCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
-            <Text style={[styles.sectionKicker, { color: tc.emerald }]}>
-              {isEn ? 'NEARBY VERIFIED SUPPORT' : 'PRESTATAIRES À PROXIMITÉ'}
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.nearbyScroll}
-            >
-              {nearbyProviders.map((p) => {
-                const pMedia = getListingMedia(p.categoryKey, p.slug);
-                const pDist =
-                  typeof p.distanceMeters === 'number'
-                    ? formatDistanceLabel(p.distanceMeters, locale)
-                    : null;
-                const catMap = isEn ? PROVIDER_CAT_EN : PROVIDER_CAT_FR;
-                return (
+        {/* 4b. Nearby Service Providers — 1-row 2-column grid + compact horizontal category tabs */}
+        {nearbyProviders.length > 0 ? (() => {
+          const catMap = isEn ? PROVIDER_CAT_EN : PROVIDER_CAT_FR;
+          const availCats = Array.from(new Set(nearbyProviders.map((p) => p.categoryKey)));
+          const filteredNearby =
+            nearbyCat === 'all'
+              ? nearbyProviders
+              : nearbyProviders.filter((p) => p.categoryKey === nearbyCat);
+          const displayedNearby = showAllNearby ? filteredNearby : filteredNearby.slice(0, 2);
+          return (
+            <View style={[styles.nearbyCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+              <View style={styles.nearbyHeaderRow}>
+                <Text style={[styles.nearbyHeading, { color: tc.ink }]} numberOfLines={1}>
+                  {isEn ? 'Nearby Service Providers' : 'Prestataires à proximité'}
+                </Text>
+                {filteredNearby.length > 2 ? (
                   <Pressable
-                    key={p.id}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/listings/[slug]',
-                        params: { slug: p.slug }
-                      })
-                    }
-                    style={[styles.nearbyItem, { backgroundColor: tc.sand, borderColor: tc.line }]}
+                    onPress={() => setShowAllNearby((v) => !v)}
+                    style={[styles.seeAllPill, { backgroundColor: tc.sand, borderColor: tc.line }]}
                   >
-                    <Image source={{ uri: pMedia.imageUrl }} style={styles.nearbyImg} resizeMode="cover" />
-                    <View style={styles.nearbyInfo}>
-                      <Text style={[styles.nearbyCat, { color: tc.emerald }]} numberOfLines={1}>
-                        {catMap[p.categoryKey] ?? p.categoryKey}
-                        {pDist ? ` · ${pDist}` : ''}
-                      </Text>
-                      <Text style={[styles.nearbyName, { color: tc.ink }]} numberOfLines={1}>
-                        {p.commonName ?? p.title}
-                      </Text>
-                      <MobileTrustBadge trustLevel={p.trustLevel} locale={locale} />
-                    </View>
+                    <Text style={[styles.seeAllPillText, { color: tc.emerald }]}>
+                      {showAllNearby
+                        ? isEn
+                          ? 'Show less'
+                          : 'Réduire'
+                        : isEn
+                          ? `See all (${filteredNearby.length})`
+                          : `Tout (${filteredNearby.length})`}
+                    </Text>
                   </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-        ) : null}
+                ) : null}
+              </View>
 
-        {/* 5. Score & Comments Section (shown when there is at least 1 comment) */}
-        {reviews.length > 0 ? (
-          <View style={[styles.reviewsCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
-            <View style={styles.reviewsHeader}>
-              {ratingSummary.averageScore !== null ? (
-                <View style={styles.bigScoreBox}>
-                  <Text style={styles.bigScoreNum}>{ratingSummary.averageScore.toFixed(1)}</Text>
-                  <Text style={styles.bigScoreMax}>/ 5</Text>
-                </View>
+              {availCats.length > 1 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.filterPillsRow}
+                >
+                  {(['all', ...availCats] as const).map((cat) => {
+                    const active = nearbyCat === cat;
+                    return (
+                      <Pressable
+                        key={cat}
+                        onPress={() => {
+                          setNearbyCat(cat);
+                          setShowAllNearby(false);
+                        }}
+                        style={[
+                          styles.filterPill,
+                          {
+                            backgroundColor: active ? colors.emerald : tc.sand,
+                            borderColor: active ? colors.emerald : tc.line
+                          }
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.filterPillText,
+                            { color: active ? '#FFFFFF' : tc.textSecondary }
+                          ]}
+                        >
+                          {cat === 'all' ? (isEn ? 'All' : 'Tous') : (catMap[cat] ?? cat)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
               ) : null}
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.reviewsHeading, { color: tc.ink }]}>
-                  {isEn ? 'Buyer Reviews' : 'Avis & Note'}
-                </Text>
-                <Text style={[styles.reviewsSub, { color: tc.textMuted }]}>
-                  {reviews.length} {isEn ? 'verified reviews' : 'avis vérifiés'}
-                </Text>
+
+              <View style={styles.nearbyGrid2Col}>
+                {displayedNearby.map((p) => {
+                  const pMedia = getListingMedia(p.categoryKey, p.slug);
+                  const pDist =
+                    typeof p.distanceMeters === 'number'
+                      ? formatDistanceLabel(p.distanceMeters, locale)
+                      : null;
+                  const isVerified = ['identity_checked', 'location_checked', 'performance_observed'].includes(
+                    p.trustLevel
+                  );
+                  return (
+                    <Pressable
+                      key={p.id}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/listings/[slug]',
+                          params: { slug: p.slug }
+                        })
+                      }
+                      style={[styles.nearbyGridCard, { backgroundColor: tc.sand, borderColor: tc.line }]}
+                    >
+                      <View style={styles.nearbyGridImgWrap}>
+                        <Image source={{ uri: pMedia.imageUrl }} style={styles.nearbyGridImg} resizeMode="cover" />
+                        <View style={styles.nearbyCatOverlay}>
+                          <Text style={styles.nearbyCatOverlayText} numberOfLines={1}>
+                            {catMap[p.categoryKey] ?? p.categoryKey}
+                          </Text>
+                        </View>
+                        {pDist ? (
+                          <View style={styles.nearbyDistOverlay}>
+                            <Text style={styles.nearbyDistOverlayText}>{pDist}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <View style={styles.nearbyGridBody}>
+                        <Text style={[styles.nearbyName, { color: tc.ink }]} numberOfLines={1}>
+                          {p.commonName ?? p.title}
+                        </Text>
+                        <View style={styles.nearbyMetaLine}>
+                          <Ionicons name="checkmark-circle" size={11} color={tc.emerald} />
+                          <Text style={[styles.nearbyVerifiedText, { color: tc.emerald }]} numberOfLines={1}>
+                            {isVerified ? (isEn ? 'Verified' : 'Vérifié') : isEn ? 'Listed' : 'Référencé'}
+                          </Text>
+                        </View>
+                      </View>
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
+          );
+        })() : null}
 
-            {reviews.map((rev) => (
-              <View key={rev.id} style={[styles.reviewItem, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-                <View style={styles.reviewTop}>
-                  <Text style={[styles.reviewAuthor, { color: tc.ink }]}>
-                    {rev.authorLabel ?? (isEn ? 'Verified Buyer' : 'Acheteur vérifié')}
+        {/* 5. Score & Reviews — Category tabs + Top 1 best review by default + See all button */}
+        {reviews.length > 0 ? (() => {
+          const sortedRev = [...reviews].sort((a, b) => {
+            const diff = (b.overallRating ?? 5) - (a.overallRating ?? 5);
+            if (diff !== 0) return diff;
+            return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+          });
+          const matchCat = (r: ReviewItem, c: typeof reviewCat) => {
+            const s = typeof r.overallRating === 'number' ? r.overallRating : 5;
+            if (c === 'all') return true;
+            if (c === 'good') return s >= 4;
+            if (c === 'neutral') return s >= 2.5 && s < 4;
+            if (c === 'bad') return s < 2.5;
+            return /\b(photo|photos|vidéo|video|image|images)\b/i.test(r.comment);
+          };
+          const filteredRev = sortedRev.filter((r) => matchCat(r, reviewCat));
+          const displayedRev = showAllReviews ? filteredRev : filteredRev.slice(0, 1);
+          const revTabs = [
+            { key: 'all' as const, label: isEn ? 'All' : 'Tous', count: sortedRev.length },
+            { key: 'good' as const, label: isEn ? 'Good' : 'Positifs', count: sortedRev.filter((r) => matchCat(r, 'good')).length },
+            { key: 'neutral' as const, label: isEn ? 'Neutral' : 'Neutres', count: sortedRev.filter((r) => matchCat(r, 'neutral')).length },
+            { key: 'bad' as const, label: isEn ? 'Bad' : 'Négatifs', count: sortedRev.filter((r) => matchCat(r, 'bad')).length },
+            { key: 'media' as const, label: isEn ? 'Photo/Video' : 'Photo/Vidéo', count: sortedRev.filter((r) => matchCat(r, 'media')).length }
+          ];
+          return (
+            <View style={[styles.reviewsCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+              <View style={styles.reviewsHeader}>
+                {ratingSummary.averageScore !== null ? (
+                  <View style={styles.bigScoreBox}>
+                    <Text style={styles.bigScoreNum}>{ratingSummary.averageScore.toFixed(1)}</Text>
+                    <Text style={styles.bigScoreMax}>/ 5</Text>
+                  </View>
+                ) : null}
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.reviewsHeading, { color: tc.ink }]}>
+                    {isEn ? 'Buyer Reviews' : 'Avis & Note'}
                   </Text>
-                  <Text style={styles.reviewStars}>★ {(rev.overallRating ?? 5).toFixed(1)}</Text>
+                  <Text style={[styles.reviewsSub, { color: tc.textMuted }]}>
+                    {reviews.length} {isEn ? 'verified reviews' : 'avis vérifiés'}
+                  </Text>
                 </View>
-                <Text style={[styles.reviewComment, { color: tc.textSecondary }]}>{rev.comment}</Text>
               </View>
-            ))}
-          </View>
-        ) : null}
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterPillsRow}
+              >
+                {revTabs.map((t) => {
+                  const active = reviewCat === t.key;
+                  return (
+                    <Pressable
+                      key={t.key}
+                      onPress={() => {
+                        setReviewCat(t.key);
+                        setShowAllReviews(false);
+                      }}
+                      style={[
+                        styles.filterPill,
+                        {
+                          backgroundColor: active ? colors.emerald : tc.sand,
+                          borderColor: active ? colors.emerald : tc.line
+                        }
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.filterPillText,
+                          { color: active ? '#FFFFFF' : tc.textSecondary }
+                        ]}
+                      >
+                        {t.label} ({t.count})
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              {displayedRev.length === 0 ? (
+                <Text style={[styles.reviewsSub, { color: tc.textMuted, paddingVertical: 6 }]}>
+                  {isEn ? 'No reviews in this category yet.' : 'Aucun avis dans cette catégorie.'}
+                </Text>
+              ) : (
+                displayedRev.map((rev, idx) => (
+                  <View key={rev.id} style={[styles.reviewItem, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                    <View style={styles.reviewTop}>
+                      <Text style={[styles.reviewAuthor, { color: tc.ink }]} numberOfLines={1}>
+                        {rev.authorLabel ?? (isEn ? 'Verified Buyer' : 'Acheteur vérifié')}
+                        {!showAllReviews && idx === 0 && reviewCat === 'all'
+                          ? isEn
+                            ? ' · Top'
+                            : ' · Top'
+                          : ''}
+                      </Text>
+                      <Text style={styles.reviewStars}>★ {(rev.overallRating ?? 5).toFixed(1)}</Text>
+                    </View>
+                    <Text style={[styles.reviewComment, { color: tc.textSecondary }]}>{rev.comment}</Text>
+                  </View>
+                ))
+              )}
+
+              {filteredRev.length > 1 ? (
+                <Pressable
+                  onPress={() => setShowAllReviews((v) => !v)}
+                  style={[styles.seeAllReviewsBtn, { backgroundColor: tc.sand, borderColor: tc.line }]}
+                >
+                  <Text style={[styles.seeAllReviewsText, { color: tc.emerald }]}>
+                    {showAllReviews
+                      ? isEn
+                        ? 'Show top review only'
+                        : 'Afficher le meilleur avis'
+                      : isEn
+                        ? `See all reviews (${filteredRev.length})`
+                        : `Voir tous les avis (${filteredRev.length})`}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          );
+        })() : null}
       </ScrollView>
 
       {/* Full-Screen Editorial Album Modal (Image 3: Category Tabs with counts + 1+2 photo grid) */}
@@ -1539,20 +1711,54 @@ const styles = StyleSheet.create({
   hourDay: { fontSize: 11, fontWeight: '700' },
   hourVal: { fontSize: 11, fontWeight: '800' },
   nearbyCard: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
-  nearbyScroll: { gap: 10 },
-  nearbyItem: {
-    width: 230,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  nearbyHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  nearbyHeading: { flex: 1, fontSize: 14, fontWeight: '900' },
+  seeAllPill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  seeAllPillText: { fontSize: 11, fontWeight: '800' },
+  filterPillsRow: { flexDirection: 'row', gap: 6, paddingVertical: 2 },
+  filterPill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  filterPillText: { fontSize: 11, fontWeight: '800' },
+  nearbyGrid2Col: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  nearbyGridCard: {
+    width: '48.4%',
     borderWidth: 1,
     borderRadius: 14,
-    padding: 8
+    overflow: 'hidden'
   },
-  nearbyImg: { width: 56, height: 56, borderRadius: 10, backgroundColor: '#0B1F17' },
-  nearbyInfo: { flex: 1, gap: 3 },
-  nearbyCat: { fontSize: 10, fontWeight: '800' },
-  nearbyName: { fontSize: 12.5, fontWeight: '900' },
+  nearbyGridImgWrap: { width: '100%', height: 86, backgroundColor: '#0B1F17', position: 'relative' },
+  nearbyGridImg: { width: '100%', height: '100%' },
+  nearbyCatOverlay: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    backgroundColor: 'rgba(11,31,23,0.82)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6
+  },
+  nearbyCatOverlayText: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800' },
+  nearbyDistOverlay: {
+    position: 'absolute',
+    bottom: 6,
+    right: 6,
+    backgroundColor: 'rgba(6,78,59,0.92)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6
+  },
+  nearbyDistOverlayText: { color: '#F59E0B', fontSize: 9.5, fontWeight: '800' },
+  nearbyGridBody: { padding: 8, gap: 3 },
+  nearbyMetaLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  nearbyVerifiedText: { fontSize: 10, fontWeight: '800' },
+  nearbyName: { fontSize: 12, fontWeight: '900' },
+  seeAllReviewsBtn: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  seeAllReviewsText: { fontSize: 12, fontWeight: '800' },
   qrBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(11,31,23,0.78)',

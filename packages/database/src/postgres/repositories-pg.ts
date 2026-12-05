@@ -1088,6 +1088,180 @@ export function buildPostgresRepositories(
       } catch (err) {
         mapPgError(err);
       }
+    },
+
+    async adminListUsers(filters: { q?: string; status?: 'active' | 'blocked' | 'deleted'; limit?: number } = {}) {
+      const actor = requireStaffPermission('admin:manage_roles');
+      return withRlsSession(actor, async (tx) => {
+        const rows = await tx<
+          Array<{
+            id: string;
+            display_name: string | null;
+            preferred_locale: SupportedLocale;
+            country_code: string | null;
+            phone_e164: string | null;
+            is_blocked: boolean;
+            deletion_requested_at: Date | null;
+            created_at: Date;
+            updated_at: Date;
+          }>
+        >`
+          select id, display_name, preferred_locale::text as preferred_locale,
+                 country_code, phone_e164, is_blocked, deletion_requested_at,
+                 created_at, updated_at
+          from public.profiles
+          order by created_at desc
+          limit ${Math.min(filters.limit ?? 100, 200)}
+        `;
+        const roleRows = await tx<Array<{ user_id: string; role_key: StaffRoleKey }>>`
+          select user_id, role_key::text as role_key
+          from public.user_roles
+          where expires_at is null or expires_at > now()
+        `;
+        const rolesByUser = new Map<string, StaffRoleKey[]>();
+        for (const r of roleRows) {
+          const arr = rolesByUser.get(r.user_id) ?? [];
+          arr.push(r.role_key);
+          rolesByUser.set(r.user_id, arr);
+        }
+        const allUsers = rows.map((p) => ({
+          id: p.id,
+          email: '',
+          displayName: p.display_name ?? 'AfroLink Member',
+          phoneE164: p.phone_e164,
+          countryCode: p.country_code,
+          preferredLocale: p.preferred_locale,
+          isBlocked: p.is_blocked || Boolean(p.deletion_requested_at),
+          deletionRequestedAt: p.deletion_requested_at ? p.deletion_requested_at.toISOString() : null,
+          staffRoles: rolesByUser.get(p.id) ?? [],
+          stats: { favorites: 0, trips: 0, requests: 0, reviews: 0 },
+          createdAt: p.created_at.toISOString(),
+          updatedAt: p.updated_at.toISOString()
+        }));
+        const summary = {
+          total: allUsers.length,
+          active: allUsers.filter((u) => !u.isBlocked && !u.deletionRequestedAt).length,
+          blocked: allUsers.filter((u) => u.isBlocked && !u.deletionRequestedAt).length,
+          deleted: allUsers.filter((u) => Boolean(u.deletionRequestedAt)).length
+        };
+        let filtered = allUsers;
+        if (filters.status === 'active') filtered = filtered.filter((u) => !u.isBlocked && !u.deletionRequestedAt);
+        else if (filters.status === 'blocked') filtered = filtered.filter((u) => u.isBlocked && !u.deletionRequestedAt);
+        else if (filters.status === 'deleted') filtered = filtered.filter((u) => Boolean(u.deletionRequestedAt));
+        if (filters.q?.trim()) {
+          const needle = filters.q.trim().toLowerCase();
+          filtered = filtered.filter(
+            (u) =>
+              u.displayName.toLowerCase().includes(needle) ||
+              (u.phoneE164?.toLowerCase().includes(needle) ?? false) ||
+              (u.countryCode?.toLowerCase().includes(needle) ?? false) ||
+              u.id.toLowerCase().includes(needle)
+          );
+        }
+        return { items: filtered, summary };
+      });
+    },
+
+    async adminCreateUser(input: {
+      email: string;
+      displayName: string;
+      phoneE164?: string | null;
+      countryCode?: string | null;
+      preferredLocale?: SupportedLocale;
+    }) {
+      const actor = requireStaffPermission('admin:manage_roles');
+      const id = crypto.randomUUID();
+      return withRlsSession(actor, async (tx) => {
+        const rows = await tx<ProfileRow[]>`
+          insert into public.profiles (id, display_name, preferred_locale, country_code, phone_e164, preferred_channel)
+          values (
+            ${id}::uuid,
+            ${input.displayName.trim()},
+            ${input.preferredLocale ?? 'fr'}::public.app_locale,
+            ${input.countryCode?.trim().toUpperCase() || null},
+            ${input.phoneE164?.trim() || null},
+            'whatsapp'::public.contact_channel
+          )
+          returning id, display_name, preferred_locale::text as preferred_locale, country_code,
+                    avatar_url, phone_e164, preferred_channel::text as preferred_channel,
+                    notification_preferences, is_blocked, deletion_requested_at, created_at, updated_at
+        `;
+        await tx`
+          insert into public.audit_logs (actor_id, actor_role, action, resource_type, resource_id, request_id, ip_truncated, after_redacted)
+          values (${actor.userId}::uuid, 'admin', 'user.created', 'profile', ${id}, ${requestId}, ${ipTruncated}, ${JSON.stringify({ displayName: input.displayName.trim() })}::jsonb)
+        `;
+        return mapProfileRow(rows[0]!, input.email.trim().toLowerCase());
+      });
+    },
+
+    async adminUpdateUser(
+      userId: string,
+      patch: {
+        displayName?: string;
+        phoneE164?: string | null;
+        countryCode?: string | null;
+        preferredLocale?: SupportedLocale;
+        isBlocked?: boolean;
+      }
+    ) {
+      const actor = requireStaffPermission('admin:manage_roles');
+      return withRlsSession(actor, async (tx) => {
+        const rows = await tx<ProfileRow[]>`
+          update public.profiles
+          set display_name = coalesce(${patch.displayName?.trim() ?? null}, display_name),
+              phone_e164 = case when ${patch.phoneE164 !== undefined} then ${patch.phoneE164?.trim() || null} else phone_e164 end,
+              country_code = case when ${patch.countryCode !== undefined} then ${patch.countryCode?.trim().toUpperCase() || null} else country_code end,
+              preferred_locale = coalesce(${patch.preferredLocale ?? null}::public.app_locale, preferred_locale),
+              is_blocked = coalesce(${patch.isBlocked ?? null}, is_blocked),
+              updated_at = now()
+          where id = ${userId}::uuid
+          returning id, display_name, preferred_locale::text as preferred_locale, country_code,
+                    avatar_url, phone_e164, preferred_channel::text as preferred_channel,
+                    notification_preferences, is_blocked, deletion_requested_at, created_at, updated_at
+        `;
+        if (!rows[0]) throw new DomainError('NOT_FOUND', 404, `User ${userId} not found.`);
+        await tx`
+          insert into public.audit_logs (actor_id, actor_role, action, resource_type, resource_id, request_id, ip_truncated, after_redacted)
+          values (
+            ${actor.userId}::uuid,
+            'admin',
+            ${patch.isBlocked === true ? 'user.blocked' : patch.isBlocked === false ? 'user.unblocked' : 'user.updated'},
+            'profile',
+            ${userId},
+            ${requestId},
+            ${ipTruncated},
+            ${JSON.stringify({ isBlocked: rows[0].is_blocked })}::jsonb
+          )
+        `;
+        return mapProfileRow(rows[0], '');
+      });
+    },
+
+    async adminAnonymizeUser(userId: string) {
+      const actor = requireStaffPermission('admin:manage_roles');
+      const nowIso = new Date().toISOString();
+      return withRlsSession(actor, async (tx) => {
+        await tx`delete from public.favorites where user_id = ${userId}::uuid`;
+        await tx`delete from public.user_roles where user_id = ${userId}::uuid`;
+        const rows = await tx<Array<{ id: string }>>`
+          update public.profiles
+          set display_name = 'Deleted User',
+              phone_e164 = null,
+              country_code = null,
+              avatar_url = null,
+              is_blocked = true,
+              deletion_requested_at = ${nowIso}::timestamptz,
+              updated_at = now()
+          where id = ${userId}::uuid
+          returning id
+        `;
+        if (!rows[0]) throw new DomainError('NOT_FOUND', 404, `User ${userId} not found.`);
+        await tx`
+          insert into public.audit_logs (actor_id, actor_role, action, resource_type, resource_id, request_id, ip_truncated, after_redacted)
+          values (${actor.userId}::uuid, 'admin', 'user.anonymized', 'profile', ${userId}, ${requestId}, ${ipTruncated}, '{"anonymized":true}'::jsonb)
+        `;
+        return { userId, anonymized: true, deletionRequestedAt: nowIso };
+      });
     }
   };
 
