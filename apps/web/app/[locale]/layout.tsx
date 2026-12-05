@@ -6,6 +6,7 @@ import { parseThemePreference, THEME_COOKIE_NAME, THEME_INIT_SCRIPT } from '@afr
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, PUBLIC_LOCALES, resolvePublicLocale } from '@afrolink/i18n';
 import { LiquidMetalEnhancer } from '@/components/liquid-metal-enhancer';
+import { CardDealEnhancer } from '@/components/card-deal';
 import { LocationPromptModal } from '@/components/location-prompt-modal';
 import type { ShellViewer } from '@/components/site-header';
 import { SiteShell } from '@/components/site-shell';
@@ -129,6 +130,7 @@ export default async function LocaleLayout({
         <ThemeProvider initialPreference={themePref}>
           <UserLocationProvider>
             <LiquidMetalEnhancer />
+            <CardDealEnhancer />
             <LocationPromptModal locale={locale} />
             <SwRegistrar />
             <SiteShell

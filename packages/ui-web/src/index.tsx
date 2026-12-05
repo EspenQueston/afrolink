@@ -726,7 +726,10 @@ export function ListingSummaryCard({
     `https://uri.amap.com/marker?position=${navPoint.lng},${navPoint.lat}&name=${encodeURIComponent(`${listing.officialName} (${listing.addressZh})`)}&coordinate=gaode&callnative=1`;
 
   return (
-    <article className="afl-card-interactive group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#12271F]">
+    <article
+      data-deal-card="true"
+      className="afl-card-interactive group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#12271F]"
+    >
       <div>
         {/* Real Free HD Photography Header with Clean Dark Scrim */}
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B1F17]">

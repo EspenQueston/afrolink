@@ -112,7 +112,7 @@ export function PlaceNearbyProviders({
       ) : null}
 
       {/* One-line, two-column grid on mobile (clean 2 cards side-by-side, zero horizontal scrollbar) */}
-      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3">
+      <div data-deal-grid="true" className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3">
         {displayed.map((p) => {
           const media = getListingMedia(p.categoryKey, p.slug);
           const dist =
@@ -125,7 +125,8 @@ export function PlaceNearbyProviders({
             <Link
               key={p.id}
               href={`/${locale}/places/${p.slug}`}
-              className="group min-w-0 overflow-hidden rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/50 transition hover:border-[#064E3B] hover:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:hover:border-[#34D399]"
+              data-deal-card="true"
+              className="afl-card-interactive group min-w-0 overflow-hidden rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/50 transition hover:border-[#064E3B] hover:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:hover:border-[#34D399]"
             >
               <div className="relative h-24 w-full overflow-hidden bg-[#0B1F17] sm:h-28">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
