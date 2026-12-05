@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ThemePreference } from '@afrolink/config';
@@ -135,7 +135,31 @@ export function AdminShell({
   const pathname = usePathname() ?? '/';
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
+
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem('afl-admin-sidebar') === 'collapsed');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('afl-admin-sidebar', next ? 'collapsed' : 'expanded');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  // Icons-only rail applies on desktop; the mobile drawer always shows labels
+  const rail = collapsed && !mobileMenuOpen;
 
   if (pathname.startsWith('/auth')) {
     return (
@@ -153,17 +177,25 @@ export function AdminShell({
 
   const renderNavSection = (title: string, items: readonly NavItem[]) => (
     <div className="space-y-1">
-      <p className="px-3 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#5F6E66] dark:text-[#8FA49A]">
-        {title}
-      </p>
+      {rail ? (
+        <div className="mx-auto h-px w-6 bg-[#E2E7DC] dark:bg-[#1E352B]" aria-hidden />
+      ) : (
+        <p className="px-3 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#5F6E66] dark:text-[#8FA49A]">
+          {title}
+        </p>
+      )}
       {items.map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}
             href={item.href}
+            title={rail ? item.label : undefined}
+            aria-label={rail ? item.label : undefined}
             onClick={() => setMobileMenuOpen(false)}
-            className={`group relative flex items-center justify-between rounded-xl px-3 py-2 text-[13px] font-bold transition ${
+            className={`group relative flex items-center rounded-xl py-2 text-[13px] font-bold transition ${
+              rail ? 'justify-center px-0' : 'justify-between px-3'
+            } ${
               active
                 ? 'bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#12271F] dark:text-white'
                 : 'text-[#4B5B53] hover:bg-[#F3F5EE]/70 hover:text-[#0B1F17] dark:text-[#9BB0A5] dark:hover:bg-[#12271F]/60 dark:hover:text-white'
@@ -174,12 +206,15 @@ export function AdminShell({
             ) : null}
             <span className="flex items-center gap-2.5">
               <NavIcon name={item.icon} active={active} />
-              <span>{item.label}</span>
+              {rail ? null : <span>{item.label}</span>}
             </span>
-            {item.badge ? (
+            {item.badge && !rail ? (
               <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-white">
                 {item.badge}
               </span>
+            ) : null}
+            {item.badge && rail ? (
+              <span className="absolute right-2 top-1.5 h-1.5 w-1.5 rounded-full bg-[#F59E0B]" aria-hidden />
             ) : null}
           </Link>
         );
@@ -194,11 +229,13 @@ export function AdminShell({
         <aside
           className={`${
             mobileMenuOpen ? 'fixed inset-y-3 left-3 z-50 flex w-64 shadow-2xl' : 'hidden'
-          } flex-col justify-between rounded-3xl border border-[#E2E7DC] bg-white p-4 dark:border-[#1E352B] dark:bg-[#0B1F17] md:sticky md:top-4 md:flex md:h-[calc(100vh-2rem)] md:w-60 md:shrink-0`}
+          } flex-col justify-between rounded-3xl border border-[#E2E7DC] bg-white dark:border-[#1E352B] dark:bg-[#0B1F17] md:sticky md:top-4 md:flex md:h-[calc(100vh-2rem)] md:shrink-0 md:transition-[width] md:duration-300 md:ease-out ${
+            rail ? 'p-2.5 md:w-[68px]' : 'p-4 md:w-60'
+          }`}
         >
-          <div className="space-y-5 overflow-y-auto pr-0.5">
-            <div className="flex items-center justify-between px-1">
-              <Link href="/dashboard" className="flex items-center gap-2.5">
+          <div className="space-y-5 overflow-y-auto overflow-x-hidden pr-0.5">
+            <div className={`flex items-center ${rail ? 'flex-col gap-2' : 'justify-between px-1'}`}>
+              <Link href="/dashboard" className="flex items-center gap-2.5" title="AfroLink Ops">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/brand/afrolink-app-icon.png"
@@ -207,15 +244,30 @@ export function AdminShell({
                   height={32}
                   className="h-8 w-8 rounded-xl ring-1 ring-[#064E3B]/15"
                 />
-                <div>
-                  <p className="text-sm font-black tracking-tight text-[#0B1F17] dark:text-white">
-                    AfroLink
-                  </p>
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#F59E0B]">
-                    Ops · AAL2
-                  </p>
-                </div>
+                {rail ? null : (
+                  <div>
+                    <p className="text-sm font-black tracking-tight text-[#0B1F17] dark:text-white">
+                      AfroLink
+                    </p>
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#F59E0B]">
+                      Ops · AAL2
+                    </p>
+                  </div>
+                )}
               </Link>
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="hidden h-7 w-7 items-center justify-center rounded-lg border border-[#E2E7DC] text-[#4B5B53] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:text-[#9BB0A5] dark:hover:text-[#F59E0B] md:inline-flex"
+              >
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-4 w-4" aria-hidden>
+                  <rect x="3" y="3.5" width="14" height="13" rx="2" />
+                  <path d="M8 3.5v13" />
+                  <path d={collapsed ? 'm11 8 2 2-2 2' : 'm13 8-2 2 2 2'} />
+                </svg>
+              </button>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -231,29 +283,24 @@ export function AdminShell({
             </nav>
           </div>
 
-          {/* Fernly-style Bottom Emerald Status Card */}
           <div className="mt-4 space-y-3">
-            <div className="rounded-2xl bg-[#064E3B] p-3.5 text-white shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-white/15 text-[11px] font-black text-[#F59E0B]">
-                  GD
-                </span>
-                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#F59E0B]">
-                  RLS 53/53
-                </span>
-              </div>
-              <p className="mt-2.5 text-xs font-black">Guangdong Corridor</p>
-              <p className="mt-0.5 text-[11px] text-white/75">6 cities · 160 markets live</p>
-              <a
-                href={`${webUrl}/en`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-white py-1.5 text-[11px] font-extrabold text-[#064E3B] transition hover:bg-[#F3F5EE]"
-              >
-                Open Public Web ↗
-              </a>
-            </div>
-            <AdminThemeSwitcher initialPreference={themePref} />
+            <a
+              href={`${webUrl}/en`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open public web"
+              aria-label="Open public web"
+              className={`flex items-center rounded-xl bg-[#064E3B] text-[11px] font-extrabold text-white transition hover:bg-[#053F30] ${
+                rail ? 'h-9 justify-center' : 'justify-between px-3 py-2'
+              }`}
+            >
+              {rail ? null : <span>Open public web</span>}
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden>
+                <path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3" />
+                <path d="M11 4h5v5M16 4l-7 7" />
+              </svg>
+            </a>
+            <AdminThemeSwitcher initialPreference={themePref} compact={rail} />
           </div>
         </aside>
 

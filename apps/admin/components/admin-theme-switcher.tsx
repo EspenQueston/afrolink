@@ -55,9 +55,11 @@ function Glyph({ mode }: { mode: ThemePreference }) {
 }
 
 export function AdminThemeSwitcher({
-  initialPreference = 'system'
+  initialPreference = 'system',
+  compact = false
 }: {
   initialPreference?: ThemePreference;
+  compact?: boolean;
 }) {
   const [preference, setPreference] = useState<ThemePreference>(initialPreference);
 
@@ -117,14 +119,16 @@ export function AdminThemeSwitcher({
   ];
 
   return (
-    <div className="mt-6 border-t border-white/10 pt-4">
-      <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-        Apparence
-      </p>
+    <div className={compact ? 'border-t border-[#E2E7DC] pt-3 dark:border-white/10' : 'mt-6 border-t border-white/10 pt-4'}>
+      {compact ? null : (
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Apparence
+        </p>
+      )}
       <div
         role="group"
         aria-label="Thème Back-Office"
-        className="grid grid-cols-3 gap-1 rounded-xl bg-white/5 p-1 ring-1 ring-white/10"
+        className={`grid gap-1 rounded-xl bg-white/5 p-1 ring-1 ring-white/10 ${compact ? 'grid-cols-1' : 'grid-cols-3'}`}
       >
         {options.map((opt) => {
           const active = preference === opt.id;
@@ -134,14 +138,16 @@ export function AdminThemeSwitcher({
               type="button"
               onClick={() => select(opt.id)}
               aria-pressed={active}
+              aria-label={opt.label}
+              title={opt.label}
               className={`flex flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[10px] font-semibold transition ${
                 active
                   ? 'bg-[#064E3B] text-white shadow-sm'
-                  : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  : 'text-slate-400 hover:bg-white/10 hover:text-[#064E3B] dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               <Glyph mode={opt.id} />
-              <span>{opt.label}</span>
+              {compact ? null : <span>{opt.label}</span>}
             </button>
           );
         })}
