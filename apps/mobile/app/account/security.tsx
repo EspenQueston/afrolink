@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -17,6 +17,7 @@ import {
 } from '../../src/components/auth-ui';
 import { mobileApiRequest } from '../../src/services/api';
 import { loadProfile, signOut, type ApiError } from '../../src/services/auth';
+import { openSafeExternalUrl } from '../../src/services/safe-links';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, radius, useAppTheme, type ThemeColors } from '../../src/theme';
 
@@ -55,6 +56,7 @@ export default function SecurityScreen() {
 
   const [mfa, setMfa] = useState<{ enabled: boolean; factors: Array<{ id: string }> } | null>(null);
   const [enroll, setEnroll] = useState<{ factorId: string; secret: string; uri: string } | null>(null);
+  const [secretVisible, setSecretVisible] = useState(false);
   const [code, setCode] = useState('');
   const [mfaBusy, setMfaBusy] = useState(false);
   const [mfaError, setMfaError] = useState<string | null>(null);
@@ -180,11 +182,24 @@ export default function SecurityScreen() {
           {enroll ? (
             <View style={{ gap: 12 }}>
               <Text style={[styles.body, { color: tc.textSecondary }]}>{t.security.scan}</Text>
-              <PrimaryButton variant="gold" label={t.security.openApp} onPress={() => void Linking.openURL(enroll.uri)} />
+              <PrimaryButton variant="gold" label={t.security.openApp} onPress={() => void openSafeExternalUrl(enroll.uri)} />
               <View style={[styles.secret, { backgroundColor: tc.sand }]}>
-                <Text style={[styles.secretLabel, { color: tc.textMuted }]}>{t.security.manual}</Text>
-                <Text selectable style={[styles.secretValue, { color: tc.ink }]}>
-                  {enroll.secret}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={[styles.secretLabel, { color: tc.textMuted }]}>{t.security.manual}</Text>
+                  <Pressable onPress={() => setSecretVisible((v) => !v)} hitSlop={8}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: tc.emerald }}>
+                      {secretVisible
+                        ? locale === 'en'
+                          ? 'Hide'
+                          : 'Masquer'
+                        : locale === 'en'
+                          ? 'Reveal'
+                          : 'Afficher'}
+                    </Text>
+                  </Pressable>
+                </View>
+                <Text selectable={secretVisible} style={[styles.secretValue, { color: tc.ink }]}>
+                  {secretVisible ? enroll.secret : '•••• •••• •••• ••••'}
                 </Text>
               </View>
               <CodeField value={code} onChange={setCode} onComplete={(v) => void confirmEnroll(v)} invalid={Boolean(mfaError)} />

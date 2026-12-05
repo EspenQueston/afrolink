@@ -1,4 +1,4 @@
-import { Alert, Linking, Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import {
   buildExternalMapLinks,
   EXTERNAL_MAP_APPS,
@@ -7,6 +7,7 @@ import {
   type PreferredMapApp
 } from '@afrolink/domain';
 import type { GeoPoint } from '@afrolink/utils';
+import { openSafeExternalUrl } from './safe-links';
 import { expoSecureSessionStorage } from './secure-storage';
 
 const PREFERRED_MAP_KEY = 'afrolink_preferred_map_app';
@@ -51,11 +52,15 @@ export async function openAddressInPreferredMap(
 
   const stored = await getStoredMobileMapApp();
   if (stored && !options?.forcePicker) {
-    await Linking.openURL(getPreferredMapUrl(links, stored));
+    await openSafeExternalUrl(getPreferredMapUrl(links, stored));
     return;
   }
 
   const isEn = locale === 'en';
+  if (Platform.OS === 'web') {
+    await openSafeExternalUrl(getPreferredMapUrl(links, 'amap'));
+    return;
+  }
   Alert.alert(
     isEn ? 'Open address in Maps' : 'Ouvrir l’adresse dans',
     `${target.name}\n${target.addressZh}`,
@@ -65,7 +70,7 @@ export async function openAddressInPreferredMap(
         onPress: () => {
           void setStoredMobileMapApp(app.id);
           options?.onPreferredChange?.(app.id);
-          void Linking.openURL(getPreferredMapUrl(links, app.id));
+          void openSafeExternalUrl(getPreferredMapUrl(links, app.id));
         }
       })),
       { text: isEn ? 'Cancel' : 'Annuler', style: 'cancel' as const }

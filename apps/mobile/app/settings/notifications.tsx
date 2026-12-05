@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { mobileApiRequest } from '../../src/services/api';
@@ -12,6 +12,8 @@ export default function MobileNotificationSettingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
+  const userEmail = useMobileUiStore((s) => s.userEmail);
+  const sessionChecked = useMobileUiStore((s) => s.sessionChecked);
   const { colors: tc } = useAppTheme();
   const isEn = locale === 'en';
 
@@ -24,6 +26,7 @@ export default function MobileNotificationSettingsScreen() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!userEmail) return;
     void mobileApiRequest<{ notificationPreferences?: Record<string, boolean> }>('/me')
       .then((res) => {
         if (res.ok && res.data.notificationPreferences) {
@@ -36,7 +39,9 @@ export default function MobileNotificationSettingsScreen() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [userEmail]);
+
+  if (sessionChecked && !userEmail) return <Redirect href="/(auth)/sign-in" />;
 
   const savePrefs = async (next: typeof prefs) => {
     setPrefs(next);

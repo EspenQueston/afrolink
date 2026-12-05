@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Image,
-  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -44,6 +43,7 @@ import {
   openAddressInPreferredMap,
   setStoredMobileMapApp
 } from '../../src/services/maps';
+import { openSafeExternalUrl } from '../../src/services/safe-links';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
@@ -505,7 +505,7 @@ export default function MobileListingDetailScreen() {
                     properties: { channel: 'whatsapp', eventSource: 'mobile_click', trackingRef }
                   }
                 }).catch(() => {});
-                void Linking.openURL(
+                void openSafeExternalUrl(
                   buildTrackedWhatsAppUrl(
                     waNumber,
                     trackingRef,
@@ -631,7 +631,7 @@ export default function MobileListingDetailScreen() {
                     setPreferredMap(m.id);
                     setMapsOpen(false);
                     void setStoredMobileMapApp(m.id);
-                    void Linking.openURL(m.href);
+                    void openSafeExternalUrl(m.href);
                   }}
                   style={[
                     styles.mapOptionRow,
@@ -953,21 +953,21 @@ const styles = StyleSheet.create({
     maxWidth: 180
   },
   locationPillText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
-  albumCapsuleWrap: { position: 'absolute', left: 10, right: 10, bottom: 10 },
+  albumCapsuleWrap: { position: 'absolute', left: 8, right: 8, bottom: 10 },
   albumCapsule: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(11,31,23,0.74)',
+    backgroundColor: 'rgba(11,31,23,0.78)',
     borderRadius: 999,
-    padding: 4,
+    padding: 3,
     gap: 2
   },
-  capsuleTab: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  capsuleTab: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999 },
   capsuleTabActive: { backgroundColor: '#FFFFFF' },
-  capsuleTabText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  capsuleTabText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '700' },
   capsuleTabTextActive: { color: '#0B1F17' },
-  capsuleDivider: { width: 1, height: 14, backgroundColor: 'rgba(255,255,255,0.3)', marginHorizontal: 3 },
-  capsuleAlbumText: { color: '#F59E0B', fontSize: 11, fontWeight: '800' },
+  capsuleDivider: { width: 1, height: 14, backgroundColor: 'rgba(255,255,255,0.3)', marginHorizontal: 2 },
+  capsuleAlbumText: { color: '#F59E0B', fontSize: 10.5, fontWeight: '800' },
   toastBox: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
   toastText: { color: '#F59E0B', fontSize: 12, fontWeight: '700' },
   infoCard: { borderRadius: 18, borderWidth: 1, borderTopWidth: 3, padding: 14, gap: 10 },

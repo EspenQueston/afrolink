@@ -58,6 +58,15 @@ interface PartnerQrResponse {
   message?: string;
 }
 
+interface PartnerListingSummary {
+  id: string;
+  slug: string;
+  title?: string;
+  officialName?: string;
+  trustLevel?: string;
+  trustStatus?: string;
+}
+
 export default function MobilePartnerDashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -69,6 +78,7 @@ export default function MobilePartnerDashboardScreen() {
   const [needsAuth, setNeedsAuth] = useState(false);
   const [notPartner, setNotPartner] = useState(false);
   const [assignments, setAssignments] = useState<PartnerAssignment[]>([]);
+  const [partnerListings, setPartnerListings] = useState<PartnerListingSummary[]>([]);
   const [credits, setCredits] = useState<number>(0);
   const [metrics, setMetrics] = useState<PartnerMetrics>({});
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -81,24 +91,26 @@ export default function MobilePartnerDashboardScreen() {
     setLoading(true);
     setNotice(null);
     try {
-      const [aRes, cRes, mRes] = await Promise.all([
-        mobileApiRequest<{ items?: PartnerAssignment[] }>('/partner/assignments'),
-        mobileApiRequest<PartnerCredits>('/partner/credits'),
-        mobileApiRequest<PartnerMetrics & { metrics?: PartnerMetrics }>('/partner/metrics')
-      ]);
-      if (aRes.status === 401 || cRes.status === 401) {
+      const aRes = await mobileApiRequest<{ items?: PartnerAssignment[] }>('/partner/assignments');
+      if (aRes.status === 401) {
         setNeedsAuth(true);
         return;
       }
       setNeedsAuth(false);
-      if (aRes.status === 403 && cRes.status === 403) {
+      if (aRes.status === 403) {
         setNotPartner(true);
         return;
       }
       setNotPartner(false);
+      const [cRes, mRes, lRes] = await Promise.all([
+        mobileApiRequest<PartnerCredits>('/partner/credits'),
+        mobileApiRequest<PartnerMetrics & { metrics?: PartnerMetrics }>('/partner/metrics'),
+        mobileApiRequest<{ items?: PartnerListingSummary[] }>('/partner/listings')
+      ]);
       setAssignments(aRes.ok && Array.isArray(aRes.data.items) ? aRes.data.items : []);
       setCredits(cRes.data.wallet?.balanceCredits ?? cRes.data.balance ?? 0);
       setMetrics(mRes.ok ? (mRes.data.metrics ?? mRes.data) : {});
+      setPartnerListings(lRes.ok && Array.isArray(lRes.data.items) ? lRes.data.items : []);
     } catch {
       setNotice(isEn ? 'Offline — pull to refresh when connected.' : 'Hors ligne — tirez pour rafraîchir.');
     } finally {
@@ -236,6 +248,31 @@ export default function MobilePartnerDashboardScreen() {
                 </Text>
               </View>
             </View>
+
+            {partnerListings.length > 0 ? (
+              <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
+                <Text style={[styles.cardTitle, { color: tc.ink }]}>
+                  {isEn ? `My Partner Listings (${partnerListings.length})` : `Mes fiches partenaires (${partnerListings.length})`}
+                </Text>
+                {partnerListings.map((pl) => (
+                  <Pressable
+                    key={pl.id}
+                    onPress={() => router.push(`/partner/listings/${pl.id}`)}
+                    style={[styles.rowBetween, { paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tc.line }]}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: tc.ink }} numberOfLines={1}>
+                        {pl.title ?? pl.officialName ?? pl.slug}
+                      </Text>
+                      <Text style={{ fontSize: 11, color: tc.emerald, fontWeight: '700' }}>
+                        {(pl.trustLevel ?? pl.trustStatus ?? 'claimed').toUpperCase()}
+                      </Text>
+                    </View>
+                    <Ionicons name="create-outline" size={18} color={tc.emerald} />
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
 
             {/* Partner Counter QR Check-In (Synced with Web Partner Hub) */}
             <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: colors.gold }]}>

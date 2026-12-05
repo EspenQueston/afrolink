@@ -27,6 +27,8 @@ export default function MobileNewRequestScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ city?: string; type?: string }>();
   const locale = useMobileUiStore((s) => s.locale);
+  const userPhone = useMobileUiStore((s) => s.phoneE164);
+  const userEmail = useMobileUiStore((s) => s.userEmail);
   const { colors: tc } = useAppTheme();
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
@@ -42,16 +44,35 @@ export default function MobileNewRequestScreen() {
       : 'guangzhou'
   );
   const [channel, setChannel] = useState<(typeof CHANNELS)[number]>('whatsapp');
+  // Freight fields
   const [destinationCountryCode, setDestinationCountryCode] = useState('SN');
   const [destinationCity, setDestinationCity] = useState('Dakar');
   const [volumeCbm, setVolumeCbm] = useState('4.5');
   const [weightKg, setWeightKg] = useState('450');
+  // Sourcing fields
+  const [productSector, setProductSector] = useState('Textiles / Electronics');
+  const [estimatedPurchaseUsd, setEstimatedPurchaseUsd] = useState('10000');
+  const [needsFactoryInspection, setNeedsFactoryInspection] = useState(true);
+  // Interpretation fields
+  const [durationDays, setDurationDays] = useState('2');
+  const [missionContext, setMissionContext] = useState<'wholesale_market' | 'factory_visit' | 'trade_fair'>('wholesale_market');
+  // Office fields
+  const [surfaceSqmMin, setSurfaceSqmMin] = useState('40');
+  const [workstationsCount, setWorkstationsCount] = useState('4');
+  const [durationMonths, setDurationMonths] = useState('6');
+  // Accommodation fields
+  const [guestsCount, setGuestsCount] = useState('1');
+  const [nightsCount, setNightsCount] = useState('4');
+  const [preferredDistrict, setPreferredDistrict] = useState('Yuexiu / Xiaobei');
+  // Business support fields
+  const [entityStage, setEntityStage] = useState<'existing_foreign_company' | 'new_company_setup'>('existing_foreign_company');
+
   const [countryModalOpen, setCountryModalOpen] = useState(false);
   const [countrySearch, setCountrySearch] = useState('');
 
   const [summaryNeed, setSummaryNeed] = useState('');
-  const [contactValue, setContactValue] = useState('+221771234567');
-  const [otpCode, setOtpCode] = useState('000000');
+  const [contactValue, setContactValue] = useState(userPhone ?? userEmail ?? '');
+  const [otpCode, setOtpCode] = useState('');
   const [maxRecipients, setMaxRecipients] = useState<1 | 2>(2);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [referenceCode, setReferenceCode] = useState<string | null>(null);
@@ -82,34 +103,34 @@ export default function MobileNewRequestScreen() {
         };
       case 'sourcing':
         return {
-          productSector: 'Textiles / Furniture / Hardware',
-          estimatedPurchaseUsd: 10000,
-          needsFactoryInspection: true,
+          productSector: productSector.trim() || 'Textiles / Electronics',
+          estimatedPurchaseUsd: Math.max(500, Number(estimatedPurchaseUsd) || 10000),
+          needsFactoryInspection,
           needsConsolidation: true
         };
       case 'interpretation':
         return {
           sourceLanguage: isEn ? ('en' as const) : ('fr' as const),
           targetLanguage: 'zh-CN' as const,
-          durationDays: 2,
-          missionContext: 'wholesale_market' as const
+          durationDays: Math.max(1, Number(durationDays) || 2),
+          missionContext
         };
       case 'office':
         return {
-          surfaceSqmMin: 40,
-          workstationsCount: 4,
-          durationMonths: 6,
+          surfaceSqmMin: Math.max(10, Number(surfaceSqmMin) || 40),
+          workstationsCount: Math.max(1, Number(workstationsCount) || 4),
+          durationMonths: Math.max(1, Number(durationMonths) || 6),
           needsWarehouseAttachment: false
         };
       case 'accommodation':
         return {
-          guestsCount: 1,
-          nightsCount: 4,
-          preferredDistrict: city === 'guangzhou' ? 'Yuexiu / Xiaobei' : 'Center'
+          guestsCount: Math.max(1, Number(guestsCount) || 1),
+          nightsCount: Math.max(1, Number(nightsCount) || 4),
+          preferredDistrict: preferredDistrict.trim() || (city === 'guangzhou' ? 'Yuexiu / Xiaobei' : 'Center')
         };
       case 'business_support':
         return {
-          entityStage: 'existing_foreign_company' as const,
+          entityStage,
           declaredAdministrativeNeed: 'company_registration_orientation' as const
         };
     }
@@ -162,6 +183,14 @@ export default function MobileNewRequestScreen() {
 
   const verifyAndConsent = async () => {
     if (!requestId) return;
+    if (contactValue.trim().length < 4) {
+      setFeedback(isEn ? 'Enter your contact number or handle.' : 'Indiquez votre numéro ou identifiant de contact.');
+      return;
+    }
+    if (otpCode.trim().length !== 6) {
+      setFeedback(isEn ? 'Enter the 6-digit verification code.' : 'Saisissez le code de vérification à 6 chiffres.');
+      return;
+    }
     setFeedback(null);
     setBusy(true);
     try {
@@ -171,7 +200,11 @@ export default function MobileNewRequestScreen() {
         body: { channel, contactValue: contactValue.trim(), otpCode: otpCode.trim() }
       });
       if (!vRes.ok) {
-        setFeedback(isEn ? 'Invalid OTP code (use 000000 in pilot).' : 'Code OTP invalide (utilisez 000000 en pilote).');
+        setFeedback(
+          isEn
+            ? 'Invalid verification code. Please check and retry.'
+            : 'Code de vérification invalide. Vérifiez et réessayez.'
+        );
         return;
       }
       const cRes = await mobileApiRequest(`/requests/${requestId}/consent`, {
@@ -282,31 +315,215 @@ export default function MobileNewRequestScreen() {
                   </Text>
                   <Ionicons name="chevron-down" size={16} color={tc.textMuted} />
                 </Pressable>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TextInput
+                  value={destinationCity}
+                  onChangeText={setDestinationCity}
+                  placeholder={isEn ? 'Destination city (e.g. Dakar)' : 'Ville de destination (ex. Dakar)'}
+                  placeholderTextColor={tc.placeholder}
+                  style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                />
+                <View style={styles.twoColRow}>
+                  <View style={styles.twoColField}>
+                    <Text style={[styles.subLabel, { color: tc.textMuted }]}>Volume (CBM)</Text>
+                    <TextInput
+                      value={volumeCbm}
+                      onChangeText={setVolumeCbm}
+                      keyboardType="decimal-pad"
+                      placeholder="4.5"
+                      placeholderTextColor={tc.placeholder}
+                      style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    />
+                  </View>
+                  <View style={styles.twoColField}>
+                    <Text style={[styles.subLabel, { color: tc.textMuted }]}>{isEn ? 'Weight (kg)' : 'Poids (kg)'}</Text>
+                    <TextInput
+                      value={weightKg}
+                      onChangeText={setWeightKg}
+                      keyboardType="numeric"
+                      placeholder="450"
+                      placeholderTextColor={tc.placeholder}
+                      style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    />
+                  </View>
+                </View>
+              </View>
+            ) : null}
+
+            {requestType === 'sourcing' ? (
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.label, { color: tc.textSecondary }]}>
+                  {isEn ? 'Product sector & budget (USD)' : 'Secteur produit & budget (USD)'}
+                </Text>
+                <TextInput
+                  value={productSector}
+                  onChangeText={setProductSector}
+                  placeholder={isEn ? 'e.g. Apparel, LED lighting, furniture' : 'ex. Textile, éclairage LED, mobilier'}
+                  placeholderTextColor={tc.placeholder}
+                  style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                />
+                <View style={styles.twoColRow}>
+                  <View style={styles.twoColField}>
+                    <Text style={[styles.subLabel, { color: tc.textMuted }]}>{isEn ? 'Budget (USD)' : 'Budget (USD)'}</Text>
+                    <TextInput
+                      value={estimatedPurchaseUsd}
+                      onChangeText={setEstimatedPurchaseUsd}
+                      keyboardType="numeric"
+                      placeholder="10000"
+                      placeholderTextColor={tc.placeholder}
+                      style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    />
+                  </View>
+                  <Pressable
+                    onPress={() => setNeedsFactoryInspection((v) => !v)}
+                    style={[
+                      styles.twoColField,
+                      styles.toggleBox,
+                      {
+                        borderColor: needsFactoryInspection ? colors.emerald : tc.line,
+                        backgroundColor: needsFactoryInspection ? tc.emeraldSoft : tc.sand
+                      }
+                    ]}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: needsFactoryInspection ? tc.emerald : tc.textSecondary }}>
+                      {isEn ? 'QC / Inspection' : 'Contrôle QC'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+
+            {requestType === 'interpretation' ? (
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.label, { color: tc.textSecondary }]}>
+                  {isEn ? 'Mission duration & context' : 'Durée & contexte de mission'}
+                </Text>
+                <View style={styles.twoColRow}>
+                  <View style={styles.twoColField}>
+                    <Text style={[styles.subLabel, { color: tc.textMuted }]}>{isEn ? 'Days' : 'Jours'}</Text>
+                    <TextInput
+                      value={durationDays}
+                      onChangeText={setDurationDays}
+                      keyboardType="numeric"
+                      style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    />
+                  </View>
+                  <Pressable
+                    onPress={() =>
+                      setMissionContext((cur) =>
+                        cur === 'wholesale_market'
+                          ? 'factory_visit'
+                          : cur === 'factory_visit'
+                            ? 'trade_fair'
+                            : 'wholesale_market'
+                      )
+                    }
+                    style={[styles.twoColField, styles.toggleBox, { borderColor: tc.line, backgroundColor: tc.sand }]}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: tc.ink }} numberOfLines={1}>
+                      {missionContext === 'wholesale_market'
+                        ? isEn
+                          ? 'Markets'
+                          : 'Marchés'
+                        : missionContext === 'factory_visit'
+                          ? isEn
+                            ? 'Factory visit'
+                            : 'Visite usine'
+                          : isEn
+                            ? 'Trade fair'
+                            : 'Salon / Foire'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+
+            {requestType === 'office' ? (
+              <View style={styles.twoColRow}>
+                <View style={styles.twoColField}>
+                  <Text style={[styles.subLabel, { color: tc.textMuted }]}>{isEn ? 'Area (m²)' : 'Surface (m²)'}</Text>
                   <TextInput
-                    value={destinationCity}
-                    onChangeText={setDestinationCity}
-                    placeholder={isEn ? 'Dest. city' : 'Ville dest.'}
-                    placeholderTextColor={tc.placeholder}
-                    style={[styles.input, { flex: 1.3, backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
-                  />
-                  <TextInput
-                    value={volumeCbm}
-                    onChangeText={setVolumeCbm}
-                    keyboardType="decimal-pad"
-                    placeholder="CBM"
-                    placeholderTextColor={tc.placeholder}
-                    style={[styles.input, { flex: 0.7, backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
-                  />
-                  <TextInput
-                    value={weightKg}
-                    onChangeText={setWeightKg}
+                    value={surfaceSqmMin}
+                    onChangeText={setSurfaceSqmMin}
                     keyboardType="numeric"
-                    placeholder="kg"
-                    placeholderTextColor={tc.placeholder}
-                    style={[styles.input, { flex: 0.7, backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
                   />
                 </View>
+                <View style={styles.twoColField}>
+                  <Text style={[styles.subLabel, { color: tc.textMuted }]}>{isEn ? 'Desks' : 'Postes'}</Text>
+                  <TextInput
+                    value={workstationsCount}
+                    onChangeText={setWorkstationsCount}
+                    keyboardType="numeric"
+                    style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
+                </View>
+                <View style={styles.twoColField}>
+                  <Text style={[styles.subLabel, { color: tc.textMuted }]}>{isEn ? 'Months' : 'Mois'}</Text>
+                  <TextInput
+                    value={durationMonths}
+                    onChangeText={setDurationMonths}
+                    keyboardType="numeric"
+                    style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
+                </View>
+              </View>
+            ) : null}
+
+            {requestType === 'accommodation' ? (
+              <View style={{ gap: 8 }}>
+                <View style={styles.twoColRow}>
+                  <View style={styles.twoColField}>
+                    <Text style={[styles.subLabel, { color: tc.textMuted }]}>{isEn ? 'Guests' : 'Personnes'}</Text>
+                    <TextInput
+                      value={guestsCount}
+                      onChangeText={setGuestsCount}
+                      keyboardType="numeric"
+                      style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    />
+                  </View>
+                  <View style={styles.twoColField}>
+                    <Text style={[styles.subLabel, { color: tc.textMuted }]}>{isEn ? 'Nights' : 'Nuits'}</Text>
+                    <TextInput
+                      value={nightsCount}
+                      onChangeText={setNightsCount}
+                      keyboardType="numeric"
+                      style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    />
+                  </View>
+                </View>
+                <TextInput
+                  value={preferredDistrict}
+                  onChangeText={setPreferredDistrict}
+                  placeholder={isEn ? 'Preferred district (e.g. Yuexiu, Pazhou)' : 'Quartier souhaité (ex. Yuexiu, Pazhou)'}
+                  placeholderTextColor={tc.placeholder}
+                  style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                />
+              </View>
+            ) : null}
+
+            {requestType === 'business_support' ? (
+              <View style={styles.wrapRow}>
+                {(
+                  [
+                    ['existing_foreign_company', isEn ? 'Existing company' : 'Société existante'],
+                    ['new_company_setup', isEn ? 'New China entity' : 'Création d’entité']
+                  ] as const
+                ).map(([k, lbl]) => {
+                  const active = entityStage === k;
+                  return (
+                    <Pressable
+                      key={k}
+                      onPress={() => setEntityStage(k)}
+                      style={[
+                        styles.pill,
+                        { borderColor: active ? colors.emerald : tc.line },
+                        active && { backgroundColor: colors.emerald }
+                      ]}
+                    >
+                      <Text style={[styles.pillText, { color: active ? '#FFFFFF' : tc.textSecondary }]}>{lbl}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             ) : null}
 
@@ -366,14 +583,20 @@ export default function MobileNewRequestScreen() {
             <TextInput
               value={contactValue}
               onChangeText={setContactValue}
+              placeholder={isEn ? '+221… / WeChat ID / email' : '+221… / ID WeChat / e-mail'}
+              placeholderTextColor={tc.placeholder}
               style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
             />
             <Text style={[styles.label, { color: tc.textSecondary }]}>
-              {isEn ? 'OTP code (pilot: 000000)' : 'Code OTP (pilote : 000000)'}
+              {isEn ? '6-digit verification code' : 'Code de vérification à 6 chiffres'}
             </Text>
             <TextInput
               value={otpCode}
-              onChangeText={setOtpCode}
+              onChangeText={(txt) => setOtpCode(txt.replace(/\D/g, '').slice(0, 6))}
+              keyboardType="number-pad"
+              maxLength={6}
+              placeholder="••••••"
+              placeholderTextColor={tc.placeholder}
               style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
             />
             <Text style={[styles.label, { color: tc.textSecondary }]}>
@@ -509,6 +732,18 @@ const styles = StyleSheet.create({
   notice: { fontSize: 12, padding: 10, borderRadius: 10, fontWeight: '600' },
   card: { borderRadius: 14, borderWidth: 1, borderTopWidth: 3, padding: 14, gap: 10 },
   label: { fontSize: 12, fontWeight: '700' },
+  subLabel: { fontSize: 10, fontWeight: '700', marginBottom: 3 },
+  twoColRow: { flexDirection: 'row', gap: 8 },
+  twoColField: { flex: 1, minWidth: 0 },
+  toggleBox: {
+    borderWidth: 1,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    minHeight: 40,
+    marginTop: 15
+  },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
   pillText: { fontSize: 11, fontWeight: '700' },
@@ -520,8 +755,8 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 12, fontWeight: '700' },
   link: { fontSize: 12, fontWeight: '800', textDecorationLine: 'underline' },
   ref: { fontSize: 17, fontWeight: '900' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,31,23,0.6)', justifyContent: 'flex-end' },
-  modalSheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16, gap: 10 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,31,23,0.6)', justifyContent: 'flex-end', alignItems: 'center' },
+  modalSheet: { width: '100%', maxWidth: 420, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16, gap: 10 },
   countryItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',

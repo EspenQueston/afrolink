@@ -10,9 +10,18 @@ export const MOBILE_API_BASE_URL = (
 // so the backend or its hosting can change without shipping a new binary.
 
 const SESSION_COOKIE_STORE_KEY = 'afrolink_mobile_session_cookie';
-/** Supabase refresh token (rotates on every use), kept in the encrypted keystore. */
+/** Supabase refresh token (rotates on every use), kept in the encrypted native keystore only. */
 const REFRESH_TOKEN_STORE_KEY = 'afrolink_mobile_refresh_token';
 const REQUEST_TIMEOUT_MS = 8000;
+const ALLOW_CLEARTEXT_HTTP = process.env.EXPO_PUBLIC_ALLOW_CLEARTEXT_HTTP === '1';
+
+function assertTransportSecurity(): void {
+  const isDev = typeof __DEV__ !== 'undefined' && __DEV__;
+  if (Platform.OS === 'web' || isDev || ALLOW_CLEARTEXT_HTTP) return;
+  if (MOBILE_API_BASE_URL.startsWith('http://')) {
+    throw new Error('Insecure HTTP API endpoint blocked in production build. Configure HTTPS.');
+  }
+}
 
 function makeMobileIdempotencyKey(prefix: string): string {
   const rand = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -25,11 +34,15 @@ async function rawRequest<T>(
   path: string,
   options: { method?: Method; body?: unknown; idempotencyPrefix?: string }
 ): Promise<{ ok: boolean; status: number; data: T }> {
+  assertTransportSecurity();
   const method = options.method ?? 'GET';
-  const [storedCookie, refreshToken] = await Promise.all([
-    expoSecureSessionStorage.getItem(SESSION_COOKIE_STORE_KEY),
-    expoSecureSessionStorage.getItem(REFRESH_TOKEN_STORE_KEY)
-  ]);
+  const [storedCookie, refreshToken] =
+    Platform.OS === 'web'
+      ? [null, null]
+      : await Promise.all([
+          expoSecureSessionStorage.getItem(SESSION_COOKIE_STORE_KEY),
+          expoSecureSessionStorage.getItem(REFRESH_TOKEN_STORE_KEY)
+        ]);
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'X-AfroLink-Client': 'mobile'
@@ -61,7 +74,7 @@ async function rawRequest<T>(
 
   const setCookie = res.headers.get('set-cookie') ?? '';
   const sessionMatch = /afrolink_session=([^;,\s]*)/.exec(setCookie);
-  if (sessionMatch) {
+  if (sessionMatch && Platform.OS !== 'web') {
     if (sessionMatch[1]) {
       await expoSecureSessionStorage.setItem(SESSION_COOKIE_STORE_KEY, `afrolink_session=${sessionMatch[1]}`);
     } else {
@@ -77,7 +90,8 @@ async function rawRequest<T>(
     data = {} as T;
   }
   const rotated = (data as { refreshToken?: unknown })?.refreshToken;
-  if (typeof rotated === 'string' && rotated.length > 0) {
+  // Never store refresh tokens in browser localStorage on web — rely exclusively on HttpOnly cookies.
+  if (Platform.OS !== 'web' && typeof rotated === 'string' && rotated.length > 0) {
     await expoSecureSessionStorage.setItem(REFRESH_TOKEN_STORE_KEY, rotated);
   }
   return { ok: res.ok, status: res.status, data };
@@ -120,6 +134,7 @@ export async function mobileApiRequest<T>(
 }
 
 export async function hasStoredSession(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
   return Boolean(await expoSecureSessionStorage.getItem(REFRESH_TOKEN_STORE_KEY)) ||
     Boolean(await expoSecureSessionStorage.getItem(SESSION_COOKIE_STORE_KEY));
 }

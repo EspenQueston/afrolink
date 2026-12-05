@@ -40,8 +40,19 @@ export default function MobileNewTripScreen() {
       cityCode: l.cityCode
     }))
   );
+  const [stopQuery, setStopQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const visibleCandidates = candidates.filter((c) => {
+    const q = stopQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.title.toLowerCase().includes(q) ||
+      formatCityLabel(c.cityCode).toLowerCase().includes(q) ||
+      c.cityCode.toLowerCase().includes(q)
+    );
+  });
 
   useEffect(() => {
     void mobileApiRequest<{ items?: Array<{ listingId: string; title?: string; slug?: string; cityCode?: string }> }>(
@@ -164,9 +175,18 @@ export default function MobileNewTripScreen() {
 
         <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
           <Text style={[styles.sectionTitle, { color: tc.ink }]}>
-            {isEn ? `Select stops (${selectedIds.length})` : `Sélectionner vos étapes (${selectedIds.length})`}
+            {isEn
+              ? `Select stops (${selectedIds.length} selected · ${visibleCandidates.length} shown)`
+              : `Sélectionner vos étapes (${selectedIds.length} · ${visibleCandidates.length} affichées)`}
           </Text>
-          {candidates.map((stop) => {
+          <TextInput
+            value={stopQuery}
+            onChangeText={setStopQuery}
+            placeholder={isEn ? 'Search market or city (e.g. Lecong, Shenzhen)…' : 'Rechercher un marché ou une ville (ex. Lecong, Shenzhen)…'}
+            placeholderTextColor={tc.placeholder}
+            style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+          />
+          {visibleCandidates.slice(0, 40).map((stop) => {
             const active = selectedIds.includes(stop.id);
             return (
               <Pressable

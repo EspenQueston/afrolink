@@ -266,7 +266,7 @@ export default function HomeScreen() {
                         : colors.gold;
               const iconColor =
                 idx === 1 || idx === 4 ? colors.ink : idx === 0 || idx === 2 ? colors.gold : '#FFFFFF';
-              const badge = tile.key === 'markets' ? '159' : tile.key === 'freight' ? 'KYB' : null;
+              const badge = tile.key === 'markets' ? '160' : tile.key === 'freight' ? 'KYB' : null;
               return (
                 <Pressable
                   key={tile.key}

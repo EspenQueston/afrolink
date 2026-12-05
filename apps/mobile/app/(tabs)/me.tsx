@@ -118,15 +118,26 @@ export default function MeScreen() {
     });
     if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0];
-    const mime = asset.mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+    const allowedMimes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    const mime =
+      asset.mimeType && allowedMimes.has(asset.mimeType.toLowerCase())
+        ? asset.mimeType.toLowerCase()
+        : 'image/jpeg';
     const dataUrl = asset.base64
       ? `data:${mime};base64,${asset.base64}`
       : asset.uri?.startsWith('data:image/')
         ? asset.uri
         : null;
-    if (dataUrl) {
-      setDraftAvatar(dataUrl);
+    if (!dataUrl) {
+      setProfileMsg(isEn ? 'Unsupported image format (JPG, PNG, WebP only).' : 'Format image non pris en charge (JPG, PNG, WebP uniquement).');
+      return;
     }
+    // Enforce <= 2 MB decoded payload size client-side.
+    if (dataUrl.length > 2_800_000) {
+      setProfileMsg(isEn ? 'Image is too large (max 2 MB).' : 'Image trop volumineuse (max 2 Mo).');
+      return;
+    }
+    setDraftAvatar(dataUrl);
   };
 
   const saveProfileEdits = async () => {
@@ -735,8 +746,8 @@ const styles = StyleSheet.create({
   themeBtnText: { fontSize: 12, fontWeight: '700' },
   signOut: { alignSelf: 'center', marginTop: 22, padding: 10 },
   signOutText: { color: colors.alert, fontWeight: '800', fontSize: 15 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,31,23,0.62)', justifyContent: 'flex-end' },
-  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 10 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,31,23,0.62)', justifyContent: 'flex-end', alignItems: 'center' },
+  modalSheet: { width: '100%', maxWidth: 420, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 10 },
   modalHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   modalTitle: { fontSize: 17, fontWeight: '900' },
   fieldLabel: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 },

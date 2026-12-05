@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { mobileApiRequest } from '../../../src/services/api';
+import { openSafeExternalUrl } from '../../../src/services/safe-links';
 import { useMobileUiStore } from '../../../src/store/ui-store';
 import { colors, useAppTheme } from '../../../src/theme';
 
@@ -139,7 +140,7 @@ export default function MobilePartnerRequestDetailScreen() {
                 </Text>
                 {item.trackedWhatsAppUrl ? (
                   <Pressable
-                    onPress={() => void Linking.openURL(item.trackedWhatsAppUrl!)}
+                    onPress={() => void openSafeExternalUrl(item.trackedWhatsAppUrl!)}
                     style={[styles.primaryBtn, { backgroundColor: colors.emerald, marginTop: 8 }]}
                   >
                     <Text style={styles.primaryText}>WhatsApp →</Text>

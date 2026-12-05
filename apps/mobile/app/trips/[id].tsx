@@ -16,8 +16,11 @@ import { MobileDriverAddressBox } from '@afrolink/ui-mobile';
 import { mobileApiRequest } from '../../src/services/api';
 import { WEB_BASE_URL } from '../../src/services/auth';
 import { openAddressInPreferredMap } from '../../src/services/maps';
+import { expoSecureSessionStorage } from '../../src/services/secure-storage';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
+
+const tripCacheKey = (tripId: string) => `afrolink_offline_trip_${tripId}`;
 
 interface TripStop {
   id: string;
@@ -49,6 +52,8 @@ export default function MobileTripDetailScreen() {
 
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [cachedAt, setCachedAt] = useState<string | null>(null);
+  const [fromOfflineCache, setFromOfflineCache] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -59,6 +64,29 @@ export default function MobileTripDetailScreen() {
       const data = res.data.trip ?? (res.data.id ? (res.data as TripDetail) : null);
       if (res.ok && data) {
         setTrip(data);
+        setFromOfflineCache(false);
+        const nowIso = new Date().toISOString();
+        setCachedAt(nowIso);
+        void expoSecureSessionStorage.setItem(
+          tripCacheKey(id),
+          JSON.stringify({ trip: data, cachedAt: nowIso })
+        );
+        return;
+      }
+      throw new Error('trip_unavailable');
+    } catch {
+      const raw = await expoSecureSessionStorage.getItem(tripCacheKey(id));
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw) as { trip?: TripDetail; cachedAt?: string };
+          if (parsed.trip) {
+            setTrip(parsed.trip);
+            setCachedAt(parsed.cachedAt ?? null);
+            setFromOfflineCache(true);
+          }
+        } catch {
+          // ignore malformed cache
+        }
       }
     } finally {
       setLoading(false);
@@ -102,18 +130,37 @@ export default function MobileTripDetailScreen() {
 
   const handleSyncOffline = async () => {
     if (!trip) return;
-    const res = await mobileApiRequest<{ exportedAt?: string; items?: unknown[] }>(
-      `/trips/${trip.id}/offline?locale=${locale}`
-    );
-    setNotice(
-      res.ok
-        ? isEn
-          ? `Offline bundle cached (${res.data.items?.length ?? trip.items.length} stops with Chinese driver cards).`
-          : `Pack hors ligne prêt (${res.data.items?.length ?? trip.items.length} étapes avec cartes chauffeur en chinois).`
-        : isEn
-          ? 'Could not refresh offline snapshot.'
-          : 'Impossible de rafraîchir le pack hors ligne.'
-    );
+    try {
+      const res = await mobileApiRequest<{
+        exportedAt?: string;
+        trip?: TripDetail;
+        items?: TripStop[];
+      }>(`/trips/${trip.id}/offline?locale=${locale}`);
+      if (!res.ok) {
+        setNotice(isEn ? 'Could not refresh offline snapshot.' : 'Impossible de rafraîchir le pack hors ligne.');
+        return;
+      }
+      const hydratedTrip: TripDetail = {
+        ...trip,
+        ...(res.data.trip ?? {}),
+        items: Array.isArray(res.data.items) && res.data.items.length > 0 ? res.data.items : trip.items
+      };
+      const exportedAt = res.data.exportedAt ?? new Date().toISOString();
+      await expoSecureSessionStorage.setItem(
+        tripCacheKey(trip.id),
+        JSON.stringify({ trip: hydratedTrip, cachedAt: exportedAt })
+      );
+      setTrip(hydratedTrip);
+      setCachedAt(exportedAt);
+      setFromOfflineCache(false);
+      setNotice(
+        isEn
+          ? `Saved offline (${hydratedTrip.items.length} stops with Chinese driver cards).`
+          : `Enregistré hors ligne (${hydratedTrip.items.length} étapes avec cartes chauffeur en chinois).`
+      );
+    } catch {
+      setNotice(isEn ? 'Network unavailable — showing local cache.' : 'Réseau indisponible — cache local actif.');
+    }
   };
 
   return (
@@ -172,6 +219,14 @@ export default function MobileTripDetailScreen() {
                 </Pressable>
               </View>
             </View>
+
+            {fromOfflineCache ? (
+              <Text style={[styles.notice, { backgroundColor: '#FEF3C7', color: '#92400E' }]}>
+                {isEn
+                  ? `Offline cache active${cachedAt ? ` · synced ${new Date(cachedAt).toLocaleDateString()}` : ''}`
+                  : `Mode hors ligne actif${cachedAt ? ` · synchronisé le ${new Date(cachedAt).toLocaleDateString()}` : ''}`}
+              </Text>
+            ) : null}
 
             {notice ? (
               <Text style={[styles.notice, { backgroundColor: tc.emeraldSoft, color: tc.emerald }]}>{notice}</Text>

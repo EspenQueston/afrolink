@@ -59,7 +59,7 @@ const CATEGORY_TILES: Array<{
   en: string;
   badge?: string;
 }> = [
-  { key: 'markets', icon: 'storefront', fr: 'Marchés', en: 'Markets', badge: '159' },
+  { key: 'markets', icon: 'storefront', fr: 'Marchés', en: 'Markets', badge: '160' },
   { key: 'freight', icon: 'boat', fr: 'Fret & Cargo', en: 'Freight', badge: 'KYB' },
   { key: 'sourcing', icon: 'cube', fr: 'Sourcing', en: 'Sourcing' },
   { key: 'interpreters', icon: 'chatbubbles', fr: 'Interprètes', en: 'Interpreters' },
@@ -1193,9 +1193,12 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(11,31,23,0.65)',
-    justifyContent: 'flex-end'
+    justifyContent: 'flex-end',
+    alignItems: 'center'
   },
   modalSheet: {
+    width: '100%',
+    maxWidth: 420,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 3,

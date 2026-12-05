@@ -37,7 +37,7 @@ const fr = {
     requests: 'Mes demandes',
     all: 'Tout',
     status: { open: 'En attente', active: 'En cours', done: 'Terminées', all: 'Toutes' },
-    tools: { profile: 'Mes infos', security: 'Sécurité', language: 'English', help: 'Aide', partner: 'Partenaire', legal: 'Confidentialité' },
+    tools: { profile: 'Mes infos', security: 'Sécurité', language: 'English', help: 'Aide', partner: 'Partenaire', legal: 'Vie privée' },
     phoneMissing: 'Ajoutez votre numéro de téléphone',
     signOut: 'Se déconnecter'
   }

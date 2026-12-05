@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { authErrorMessage, getAuthDictionary } from '@afrolink/i18n';
@@ -16,6 +16,7 @@ import {
 } from '../../src/components/auth-ui';
 import { mobileApiRequest } from '../../src/services/api';
 import { firstFieldErrors, loadProfile, WEB_BASE_URL, type ApiError } from '../../src/services/auth';
+import { openSafeExternalUrl } from '../../src/services/safe-links';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors } from '../../src/theme';
 
@@ -110,11 +111,11 @@ export default function MobileSignUpScreen() {
         <View style={[styles.box, accept && styles.boxOn]}>{accept ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}</View>
         <Text style={styles.termsText}>
           {t.signUp.acceptPrefix}{' '}
-          <Text style={styles.link} onPress={() => void Linking.openURL(`${WEB_BASE_URL}/${locale}/legal/terms`)}>
+          <Text style={styles.link} onPress={() => void openSafeExternalUrl(`${WEB_BASE_URL}/${locale}/legal/terms`)}>
             {t.signUp.terms}
           </Text>{' '}
           {t.signUp.and}{' '}
-          <Text style={styles.link} onPress={() => void Linking.openURL(`${WEB_BASE_URL}/${locale}/legal/privacy`)}>
+          <Text style={styles.link} onPress={() => void openSafeExternalUrl(`${WEB_BASE_URL}/${locale}/legal/privacy`)}>
             {t.signUp.privacy}
           </Text>
           .

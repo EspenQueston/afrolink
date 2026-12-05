@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { mobileApiRequest } from '../../src/services/api';
 import { signOut, WEB_BASE_URL } from '../../src/services/auth';
+import { openSafeExternalUrl } from '../../src/services/safe-links';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
@@ -12,12 +13,16 @@ export default function MobilePrivacySettingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
+  const userEmail = useMobileUiStore((s) => s.userEmail);
+  const sessionChecked = useMobileUiStore((s) => s.sessionChecked);
   const { colors: tc } = useAppTheme();
   const isEn = locale === 'en';
 
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+
+  if (sessionChecked && !userEmail) return <Redirect href="/(auth)/sign-in" />;
 
   const exportMyData = async () => {
     setBusy(true);
@@ -117,7 +122,7 @@ export default function MobilePrivacySettingsScreen() {
             </Text>
           </Pressable>
           <Pressable
-            onPress={() => void Linking.openURL(`${WEB_BASE_URL}/${locale}/legal/privacy`)}
+            onPress={() => void openSafeExternalUrl(`${WEB_BASE_URL}/${locale}/legal/privacy`)}
             style={[styles.outlineBtn, { borderColor: tc.line }]}
           >
             <Text style={{ color: tc.emerald, fontSize: 13, fontWeight: '800' }}>
