@@ -180,6 +180,7 @@ export function ExploreInteractiveHub({
 
       const params = new URLSearchParams();
       params.set('locale', locale);
+      params.set('limit', '50');
       if (qVal.trim()) params.set('q', qVal.trim());
       if (cityVal) params.set('city', cityVal);
       if (catVal) params.set('category', catVal);
@@ -234,6 +235,8 @@ export function ExploreInteractiveHub({
     try {
       const params = new URLSearchParams();
       params.set('locale', locale);
+      params.set('limit', '50');
+      params.set('limit', '50');
       params.set('cursor', nextCursor);
       if (query.trim()) params.set('q', query.trim());
       if (city) params.set('city', city);
@@ -569,7 +572,7 @@ export function ExploreInteractiveHub({
           <div className="grid grid-cols-4 gap-x-2 gap-y-3 md:grid-cols-8">
             {CATEGORY_KEYS.map((key, idx) => {
               const active = category === key;
-              const badge = key === 'markets' ? '159' : key === 'freight' ? 'KYB' : null;
+              const badge = key === 'markets' ? '160' : key === 'freight' ? 'KYB' : null;
               const baseTone =
                 idx === 0
                   ? 'bg-[#064E3B] text-[#F59E0B] shadow-sm'
@@ -579,7 +582,13 @@ export function ExploreInteractiveHub({
                       ? 'bg-[#0B1F17] text-[#F59E0B] shadow-sm'
                       : idx === 3
                         ? 'bg-[#064E3B] text-white shadow-sm'
-                        : 'border border-[#E2E7DC] bg-white text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#34D399]';
+                        : idx === 4
+                          ? 'bg-[#F59E0B] text-[#0B1F17] shadow-sm'
+                          : idx === 5
+                            ? 'bg-[#0B1F17] text-white shadow-sm'
+                            : idx === 6
+                              ? 'bg-[#064E3B] text-[#F59E0B] shadow-sm'
+                              : 'bg-[#F59E0B] text-[#064E3B] shadow-sm';
 
               return (
                 <button

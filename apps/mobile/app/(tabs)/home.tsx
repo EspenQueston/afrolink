@@ -46,11 +46,11 @@ const BIG_TILES: Array<{ key: InitialCategoryKey; icon: IconName }> = [
 ];
 
 const SMALL_TILES: Array<{ key: InitialCategoryKey | 'guides' | 'trips'; icon: IconName }> = [
-  { key: 'offices', icon: 'business-outline' },
-  { key: 'restaurants', icon: 'restaurant-outline' },
-  { key: 'business_services', icon: 'briefcase-outline' },
-  { key: 'guides', icon: 'book-outline' },
-  { key: 'trips', icon: 'map-outline' }
+  { key: 'offices', icon: 'business' },
+  { key: 'restaurants', icon: 'restaurant' },
+  { key: 'business_services', icon: 'briefcase' },
+  { key: 'guides', icon: 'book' },
+  { key: 'trips', icon: 'map' }
 ];
 
 interface GuideItem {
@@ -104,7 +104,7 @@ export default function HomeScreen() {
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const params = new URLSearchParams({ locale, limit: '30' });
+      const params = new URLSearchParams({ locale, limit: '50' });
       if (city) params.set('city', city);
       const guideParams = new URLSearchParams({ locale });
       if (city) guideParams.set('city', city);
@@ -137,7 +137,7 @@ export default function HomeScreen() {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     try {
-      const params = new URLSearchParams({ locale, limit: '40', cursor: nextCursor });
+      const params = new URLSearchParams({ locale, limit: '50', cursor: nextCursor });
       if (city) params.set('city', city);
       const res = await mobileApiRequest<{
         items?: ListingPublicSummary[];
@@ -290,20 +290,40 @@ export default function HomeScreen() {
           </View>
 
           <View style={[styles.dianpingRow, { marginTop: 12 }]}>
-            {SMALL_TILES.map((tile) => (
-              <Pressable
-                key={tile.key}
-                onPress={() => openCategory(tile.key)}
-                style={({ pressed }) => [styles.dianpingCell, pressed && styles.pressed]}
-              >
-                <View style={[styles.dianpingSubSquircle, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-                  <Ionicons name={tile.icon} size={20} color={tc.emerald} />
-                </View>
-                <Text style={[styles.dianpingLabel, { color: tc.textSecondary }]} numberOfLines={1}>
-                  {t.tiles[tile.key]}
-                </Text>
-              </Pressable>
-            ))}
+            {SMALL_TILES.map((tile, idx) => {
+              const bg =
+                idx === 0
+                  ? colors.gold
+                  : idx === 1
+                    ? colors.ink
+                    : idx === 2
+                      ? colors.emerald
+                      : idx === 3
+                        ? colors.gold
+                        : colors.ink;
+              const iconColor =
+                idx === 0
+                  ? colors.ink
+                  : idx === 1
+                    ? '#FFFFFF'
+                    : idx === 2 || idx === 4
+                      ? colors.gold
+                      : colors.emerald;
+              return (
+                <Pressable
+                  key={tile.key}
+                  onPress={() => openCategory(tile.key)}
+                  style={({ pressed }) => [styles.dianpingCell, pressed && styles.pressed]}
+                >
+                  <View style={[styles.dianpingSquircle, { backgroundColor: bg }]}>
+                    <Ionicons name={tile.icon} size={22} color={iconColor} />
+                  </View>
+                  <Text style={[styles.dianpingLabel, { color: tc.ink }]} numberOfLines={1}>
+                    {t.tiles[tile.key]}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 

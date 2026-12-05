@@ -38,7 +38,8 @@ export default async function ExploreCorridorPage({
     openNow: typeof rawQuery.openNow === 'string' ? rawQuery.openNow : undefined,
     maxPriceBand: typeof rawQuery.maxPriceBand === 'string' ? rawQuery.maxPriceBand : undefined,
     minRating: typeof rawQuery.minRating === 'string' ? rawQuery.minRating : undefined,
-    sortBy: typeof rawQuery.sortBy === 'string' ? rawQuery.sortBy : undefined
+    sortBy: typeof rawQuery.sortBy === 'string' ? rawQuery.sortBy : undefined,
+    limit: 50
   });
 
   const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });

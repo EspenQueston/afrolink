@@ -266,7 +266,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               {CATEGORY_KEYS.map((key, idx) => {
                 const isPrimaryRow = idx < 4;
                 const badge =
-                  key === 'markets' ? '159' : key === 'freight' ? 'KYB' : null;
+                  key === 'markets' ? '160' : key === 'freight' ? 'KYB' : null;
                 const tileTone =
                   idx === 0
                     ? 'bg-[#064E3B] text-[#F59E0B] shadow-md'
@@ -276,7 +276,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                         ? 'bg-[#0B1F17] text-[#F59E0B] shadow-md'
                         : idx === 3
                           ? 'bg-[#064E3B] text-white shadow-md'
-                          : 'border border-[#E2E7DC] bg-white text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#34D399]';
+                          : idx === 4
+                            ? 'bg-[#F59E0B] text-[#0B1F17] shadow-md'
+                            : idx === 5
+                              ? 'bg-[#0B1F17] text-white shadow-md'
+                              : idx === 6
+                                ? 'bg-[#064E3B] text-[#F59E0B] shadow-md'
+                                : 'bg-[#F59E0B] text-[#064E3B] shadow-md';
 
                 return (
                   <Link

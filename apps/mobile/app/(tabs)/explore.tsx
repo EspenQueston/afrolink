@@ -63,10 +63,10 @@ const CATEGORY_TILES: Array<{
   { key: 'freight', icon: 'boat', fr: 'Fret & Cargo', en: 'Freight', badge: 'KYB' },
   { key: 'sourcing', icon: 'cube', fr: 'Sourcing', en: 'Sourcing' },
   { key: 'interpreters', icon: 'chatbubbles', fr: 'Interprètes', en: 'Interpreters' },
-  { key: 'hotels', icon: 'bed-outline', fr: 'Hôtels & App.', en: 'Hotels & Apts' },
-  { key: 'offices', icon: 'business-outline', fr: 'Bureaux', en: 'Offices' },
-  { key: 'restaurants', icon: 'restaurant-outline', fr: 'Restaurants', en: 'Restaurants' },
-  { key: 'business_services', icon: 'briefcase-outline', fr: 'Conseil B2B', en: 'Advisory' }
+  { key: 'hotels', icon: 'bed', fr: 'Hôtels', en: 'Hotels' },
+  { key: 'offices', icon: 'business', fr: 'Bureaux', en: 'Offices' },
+  { key: 'restaurants', icon: 'restaurant', fr: 'Restaurants', en: 'Restaurants' },
+  { key: 'business_services', icon: 'briefcase', fr: 'Conseil B2B', en: 'Advisory' }
 ];
 
 const CATEGORY_KEYS: InitialCategoryKey[] = CATEGORY_TILES.map((t) => t.key);
@@ -188,7 +188,7 @@ export default function MobileExploreScreen() {
 
   const buildQueryParams = useCallback(
     (cursor?: string | null) => {
-      const qs = new URLSearchParams({ locale, limit: '40' });
+      const qs = new URLSearchParams({ locale, limit: '50' });
       if (query.trim()) qs.set('q', query.trim());
       if (city) qs.set('city', city);
       if (category) qs.set('category', category);
@@ -427,23 +427,19 @@ export default function MobileExploreScreen() {
                     const idx = rowIdx * 4 + colIdx;
                     const active = category === tile.key;
                     const bg =
-                      idx === 0
+                      idx === 0 || idx === 3 || idx === 6
                         ? colors.emerald
-                        : idx === 1
+                        : idx === 1 || idx === 4 || idx === 7
                           ? colors.gold
-                          : idx === 2
-                            ? colors.ink
-                            : idx === 3
-                              ? colors.emerald
-                              : tc.sand;
+                          : colors.ink;
                     const iconColor =
-                      idx === 1
+                      idx === 1 || idx === 4
                         ? colors.ink
-                        : idx === 0 || idx === 2
+                        : idx === 0 || idx === 2 || idx === 6
                           ? colors.gold
-                          : idx === 3
-                            ? '#FFFFFF'
-                            : tc.emerald;
+                          : idx === 7
+                            ? colors.emerald
+                            : '#FFFFFF';
                     return (
                       <Pressable
                         key={tile.key}
@@ -455,7 +451,7 @@ export default function MobileExploreScreen() {
                         <View
                           style={[
                             styles.dianpingSquircle,
-                            { backgroundColor: bg, borderColor: idx >= 4 ? tc.line : 'transparent', borderWidth: idx >= 4 ? 1 : 0 },
+                            { backgroundColor: bg },
                             active && styles.dianpingSquircleActive,
                             category !== '' && !active && { opacity: 0.6 }
                           ]}
