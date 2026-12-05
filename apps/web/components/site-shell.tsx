@@ -197,6 +197,11 @@ export function SiteShell({
                     </li>
                   )}
                   <li>
+                    <Link href={`/${locale}/about`} className="transition hover:text-[#F59E0B]">
+                      {isEn ? 'About AfroLink' : 'À propos d’AfroLink'}
+                    </Link>
+                  </li>
+                  <li>
                     <Link href={`/${locale}/legal/privacy`} className="transition hover:text-[#F59E0B]">
                       {isEn ? 'Privacy & PIPL' : 'Confidentialité'}
                     </Link>

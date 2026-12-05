@@ -82,6 +82,7 @@ export function SiteHeader({
           quotes: 'Quotes',
           saved: 'Saved',
           partners: 'Partners',
+          about: 'About',
           signedInAs: 'Signed in as',
           webAppShort: 'Web app',
           downloadShort: 'Get app'
@@ -102,6 +103,7 @@ export function SiteHeader({
           quotes: 'Devis',
           saved: 'Favoris',
           partners: 'Partenaires',
+          about: 'À propos',
           signedInAs: 'Connecté en tant que',
           webAppShort: 'Version web',
           downloadShort: 'Télécharger'
@@ -113,7 +115,8 @@ export function SiteHeader({
     { href: `/${locale}/guides`, label: labels.guides, active: Boolean(pathname?.startsWith(`/${locale}/guides`)) },
     { href: `/${locale}/request`, label: labels.quotes, active: Boolean(pathname?.startsWith(`/${locale}/request`)) },
     { href: `/${locale}/saved`, label: labels.saved, active: Boolean(pathname?.startsWith(`/${locale}/saved`)) },
-    { href: `/${locale}/partner`, label: labels.partners, active: Boolean(pathname?.startsWith(`/${locale}/partner`)) }
+    { href: `/${locale}/partner`, label: labels.partners, active: Boolean(pathname?.startsWith(`/${locale}/partner`)) },
+    { href: `/${locale}/about`, label: labels.about, active: Boolean(pathname?.startsWith(`/${locale}/about`)) }
   ];
 
   const handleSignOut = async () => {
@@ -155,12 +158,12 @@ export function SiteHeader({
         </Link>
 
         {/* Desktop primary navigation */}
-        <nav aria-label={labels.menu} className="hidden items-center gap-1 lg:flex">
+        <nav aria-label={labels.menu} className="hidden items-center gap-0.5 lg:flex xl:gap-1">
           {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
+              className={`whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition xl:px-2.5 ${
                 item.active
                   ? 'bg-[#ECFDF5] text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#34D399]'
                   : 'text-[#5F6E66] hover:bg-[#F3F5EE] hover:text-[#0B1F17] dark:text-[#8FA49A] dark:hover:bg-[#12271F] dark:hover:text-[#F3F6F1]'

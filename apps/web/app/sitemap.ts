@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPaths = [
     '',
     '/app',
+    '/about',
     '/guangzhou',
     '/foshan',
     '/download',
