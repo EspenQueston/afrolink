@@ -15,6 +15,7 @@ import type { InitialCategoryKey, TrustLevel } from '@afrolink/schemas';
 import { categoryToIcon, Icon, ListingSummaryCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { LiveDistanceBadge } from '@/components/live-distance-badge';
 import { GuangdongHubsCarousel } from '@/components/guangdong-hubs-carousel';
+import { HeroVideo } from '@/components/hero-video';
 import { appHomePath, downloadPath, webBaseUrl } from '@/lib/app-links';
 
 const CATEGORY_KEYS: InitialCategoryKey[] = [
@@ -91,17 +92,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <>
       {/* 1. Live Cinematic Video Hero + Instant Directory Search */}
       <section className="relative overflow-hidden bg-[#0B1F17] text-white">
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
+        <HeroVideo
+          src={CORRIDOR_MEDIA.guangzhou.videoUrl}
           poster={CORRIDOR_MEDIA.guangzhou.imageUrl}
-          aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
-        >
-          <source src={CORRIDOR_MEDIA.guangzhou.videoUrl} type="video/mp4" />
-        </video>
+        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0B1F17]/95 via-[#064E3B]/80 to-[#0B1F17]/92"

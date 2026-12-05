@@ -132,12 +132,25 @@ export function GuangdongHubsCarousel({
         }
       }
 
-      raf = requestAnimationFrame(tick);
+      raf = visible ? requestAnimationFrame(tick) : 0;
     };
 
-    raf = requestAnimationFrame(tick);
+    // Only run the auto-scroll loop while the carousel is on screen
+    let visible = false;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visible = Boolean(entry?.isIntersecting);
+        if (visible && !raf) {
+          lastTime = performance.now();
+          raf = requestAnimationFrame(tick);
+        }
+      },
+      { threshold: 0 }
+    );
+    io.observe(track);
 
     return () => {
+      io.disconnect();
       cancelAnimationFrame(raf);
     };
   }, [hubs.length]);
@@ -212,16 +225,6 @@ export function GuangdongHubsCarousel({
             setIsAutoPaused(false);
           }}
         >
-          {/* Subtle edge fade masks */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#F3F5EE] to-transparent dark:from-[#0A1A14] md:w-10"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#F3F5EE] to-transparent dark:from-[#0A1A14] md:w-10"
-          />
-
           {/* Subtle floating side arrows on wider screens */}
           <button
             type="button"
