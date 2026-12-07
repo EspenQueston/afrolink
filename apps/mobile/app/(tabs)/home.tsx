@@ -360,7 +360,7 @@ export default function HomeScreen() {
               { k: 'verified', icon: 'shield-checkmark', go: () => router.push({ pathname: '/(tabs)/explore', params: { verified: '1', city } }) },
               { k: 'open', icon: 'time', go: () => router.push({ pathname: '/(tabs)/explore', params: { city } }) },
               { k: 'quote', icon: 'flash', go: () => router.push('/requests/new') },
-              { k: 'map', icon: 'navigate', go: () => router.push({ pathname: '/(tabs)/explore', params: { city } }) }
+              { k: 'map', icon: 'navigate', go: () => router.push('/planner') }
             ] as Array<{ k: keyof typeof t.home.quick; icon: IconName; go: () => void }>
           ).map((q) => (
             <Pressable key={q.k} onPress={q.go} style={({ pressed }) => [styles.quickCard, { backgroundColor: tc.white, borderColor: tc.line }, pressed && styles.pressed]}>

@@ -59,6 +59,7 @@ export default async function AdminDashboardPage() {
         : 'memory';
   const emailLive = Boolean(process.env.RESEND_API_KEY?.trim());
   const pushLive = Boolean(process.env.EXPO_ACCESS_TOKEN?.trim());
+  const amapLive = Boolean(process.env.AMAP_WEB_SERVICE_KEY?.trim());
 
   return (
     <div className="space-y-5">
@@ -223,6 +224,15 @@ export default async function AdminDashboardPage() {
                 }`}
               >
                 Push: {pushLive ? 'Expo Live' : 'Expo Dev'}
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 ${
+                  amapLive
+                    ? 'bg-[#064E3B]/15 text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#F59E0B]'
+                    : 'bg-[#F3F5EE] text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]'
+                }`}
+              >
+                Routing: {amapLive ? 'Amap Live' : 'TD-TOPTW'}
               </span>
             </div>
           </div>

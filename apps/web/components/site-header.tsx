@@ -78,6 +78,7 @@ export function SiteHeader({
           closeMenu: 'Close menu',
           home: 'Home',
           explore: 'Explore',
+          planner: 'Planner',
           guides: 'Guides',
           quotes: 'Quotes',
           saved: 'Saved',
@@ -99,6 +100,7 @@ export function SiteHeader({
           closeMenu: 'Fermer le menu',
           home: 'Accueil',
           explore: 'Explorer',
+          planner: 'Itinéraire',
           guides: 'Guides',
           quotes: 'Devis',
           saved: 'Favoris',
@@ -112,6 +114,7 @@ export function SiteHeader({
   const navItems = [
     { href: home, label: labels.home, active: isHome },
     { href: webAppHref, label: labels.explore, active: isWebApp },
+    { href: `/${locale}/planner`, label: labels.planner, active: Boolean(pathname?.startsWith(`/${locale}/planner`)) },
     { href: `/${locale}/guides`, label: labels.guides, active: Boolean(pathname?.startsWith(`/${locale}/guides`)) },
     { href: `/${locale}/request`, label: labels.quotes, active: Boolean(pathname?.startsWith(`/${locale}/request`)) },
     { href: `/${locale}/saved`, label: labels.saved, active: Boolean(pathname?.startsWith(`/${locale}/saved`)) },

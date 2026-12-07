@@ -170,11 +170,18 @@ export default function MobileSavedTripsScreen() {
             <Text style={[styles.sectionTitle, { color: tc.ink }]}>
               Sourcing Trips ({trips.length})
             </Text>
-            <Pressable onPress={() => router.push('/trips/new')}>
-              <Text style={[styles.linkText, { color: tc.emerald }]}>
-                {isEn ? '+ Create' : '+ Créer'}
-              </Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Pressable onPress={() => router.push('/planner')}>
+                <Text style={[styles.linkText, { color: colors.gold }]}>
+                  {isEn ? 'Auto 1–7d' : 'Auto 1–7j'}
+                </Text>
+              </Pressable>
+              <Pressable onPress={() => router.push('/trips/new')}>
+                <Text style={[styles.linkText, { color: tc.emerald }]}>
+                  {isEn ? '+ Create' : '+ Créer'}
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           {trips.length === 0 ? (

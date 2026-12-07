@@ -6,3 +6,4 @@ export * from './search-ranking';
 export * from './clustering';
 export * from './trip-privacy';
 export * from './lead-projection';
+export * from './itinerary-optimizer';
