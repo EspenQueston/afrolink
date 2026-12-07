@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   ContactChannel,
   CreditRefundReason,
@@ -654,4 +656,114 @@ export function resetMemoryStore(): MemoryDatabaseState {
   const fresh = createFreshMemoryState();
   g[GLOBAL_STORE_KEY] = fresh;
   return fresh;
+}
+
+const GLOBAL_SYNC_META_KEY = '__AFROLINK_LOCAL_STATE_SYNC_META__';
+
+function getLocalStateFilePath(): string | null {
+  if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') {
+    return null;
+  }
+  const raw = process.env.AFROLINK_LOCAL_STATE_FILE?.trim();
+  return raw ? path.resolve(raw) : null;
+}
+
+function getSyncMeta(): { lastMtimeMs: number } {
+  const g = globalThis as Record<string, unknown>;
+  if (!g[GLOBAL_SYNC_META_KEY]) {
+    g[GLOBAL_SYNC_META_KEY] = { lastMtimeMs: 0 };
+  }
+  return g[GLOBAL_SYNC_META_KEY] as { lastMtimeMs: number };
+}
+
+function serializeState(state: MemoryDatabaseState): string {
+  return JSON.stringify(state, (_key, value) => {
+    if (value instanceof Map) {
+      return { __aflType: 'Map', entries: Array.from(value.entries()) };
+    }
+    if (value instanceof Set) {
+      return { __aflType: 'Set', values: Array.from(value.values()) };
+    }
+    return value;
+  });
+}
+
+function deserializeState(raw: string): Partial<MemoryDatabaseState> {
+  return JSON.parse(raw, (_key, value) => {
+    if (value && typeof value === 'object' && '__aflType' in value) {
+      const tagged = value as { __aflType: string; entries?: [unknown, unknown][]; values?: unknown[] };
+      if (tagged.__aflType === 'Map' && Array.isArray(tagged.entries)) {
+        return new Map(tagged.entries);
+      }
+      if (tagged.__aflType === 'Set' && Array.isArray(tagged.values)) {
+        return new Set(tagged.values);
+      }
+    }
+    return value;
+  }) as Partial<MemoryDatabaseState>;
+}
+
+/**
+ * Synchronizes the local in-memory store with the shared JSON state file when
+ * AFROLINK_LOCAL_STATE_FILE is configured (enabling live cross-process sync
+ * between Admin :3101, Web :3100, and Mobile :8081 without requiring DATABASE_URL).
+ */
+export function syncMemoryStoreFromDisk(): void {
+  const filePath = getLocalStateFilePath();
+  if (!filePath) return;
+
+  const meta = getSyncMeta();
+  const store = getMemoryStore();
+
+  try {
+    if (!fs.existsSync(filePath)) {
+      persistMemoryStoreToDisk();
+      return;
+    }
+    const stat = fs.statSync(filePath);
+    if (stat.mtimeMs <= meta.lastMtimeMs) return;
+
+    const raw = fs.readFileSync(filePath, 'utf8');
+    if (!raw.trim()) return;
+    const hydrated = deserializeState(raw);
+    for (const [k, v] of Object.entries(hydrated)) {
+      if (v !== undefined) {
+        (store as unknown as Record<string, unknown>)[k] = v;
+      }
+    }
+    meta.lastMtimeMs = stat.mtimeMs;
+  } catch {
+    // Never break a request if another process is mid-write; next call will sync cleanly.
+  }
+}
+
+export function persistMemoryStoreToDisk(): void {
+  const filePath = getLocalStateFilePath();
+  if (!filePath) return;
+
+  const meta = getSyncMeta();
+  const store = getMemoryStore();
+
+  try {
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const payload = serializeState(store);
+    const tmpPath = `${filePath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpPath, payload, 'utf8');
+    try {
+      fs.renameSync(tmpPath, filePath);
+    } catch {
+      fs.writeFileSync(filePath, payload, 'utf8');
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch {
+        // ignore cleanup error
+      }
+    }
+    meta.lastMtimeMs = fs.statSync(filePath).mtimeMs;
+  } catch {
+    // Keep runtime resilient on transient file-system contention.
+  }
 }

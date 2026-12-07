@@ -51,6 +51,12 @@ export default async function AdminDashboardPage() {
 
   const supabase = getSupabaseConnectionSummary();
   const dbMode = resolveExecutionMode();
+  const syncLabel =
+    dbMode === 'postgres'
+      ? 'postgres · live'
+      : process.env.AFROLINK_LOCAL_STATE_FILE?.trim()
+        ? 'shared-sync · web + mobile'
+        : 'memory';
 
   return (
     <div className="space-y-5">
@@ -59,7 +65,7 @@ export default async function AdminDashboardPage() {
         <div className="min-w-0">
           <h1 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">Dashboard</h1>
           <p className="mt-0.5 truncate text-[11px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
-            Guangzhou · Foshan · Shenzhen · Dongguan · Zhongshan · Zhaoqing · {supabase.projectRef ?? 'local'} ({dbMode})
+            Guangzhou · Foshan · Shenzhen · Dongguan · Zhongshan · Zhaoqing · {supabase.projectRef ?? 'local'} ({syncLabel})
           </p>
         </div>
         <div className="flex items-center gap-2">

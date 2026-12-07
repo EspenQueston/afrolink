@@ -20,6 +20,7 @@ web-build/
 supabase/.branches/
 supabase/.temp/
 backups/
+.afrolink-local-state.json*
 
 # OS & IDE
 .DS_Store

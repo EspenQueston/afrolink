@@ -1,5 +1,10 @@
 import { DomainError } from './errors';
-import { createEmptyMemoryState, type MemoryDatabaseState } from './memory-store';
+import {
+  createEmptyMemoryState,
+  persistMemoryStoreToDisk,
+  syncMemoryStoreFromDisk,
+  type MemoryDatabaseState
+} from './memory-store';
 import {
   createRepositories,
   resolveExecutionMode,
@@ -210,11 +215,57 @@ function createPostgresDataAccess(ctx: RepositoryContext): DataAccess {
   return out as unknown as DataAccess;
 }
 
+const READ_ONLY_METHOD_RE = /^(get|list|search|find|suggest|export|compute|check|resolve|is|has)/i;
+
+function wrapWithSharedLocalSync(repos: DataAccess): DataAccess {
+  if (!process.env.AFROLINK_LOCAL_STATE_FILE?.trim() || process.env.VITEST === 'true') {
+    return repos;
+  }
+
+  const wrapped: Record<string, unknown> = {};
+  for (const [repoKey, repoObj] of Object.entries(repos)) {
+    if (!repoObj || typeof repoObj !== 'object') {
+      wrapped[repoKey] = repoObj;
+      continue;
+    }
+    wrapped[repoKey] = new Proxy(repoObj as Record<string, unknown>, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (typeof value !== 'function' || typeof prop !== 'string') {
+          return value;
+        }
+        const isReadOnly = READ_ONLY_METHOD_RE.test(prop);
+        return (...args: unknown[]) => {
+          syncMemoryStoreFromDisk();
+          const result = (value as (...a: unknown[]) => unknown).apply(target, args);
+          if (isReadOnly) {
+            return result;
+          }
+          if (result && typeof (result as Promise<unknown>).then === 'function') {
+            return (result as Promise<unknown>).then((resolved) => {
+              persistMemoryStoreToDisk();
+              return resolved;
+            });
+          }
+          persistMemoryStoreToDisk();
+          return result;
+        };
+      }
+    });
+  }
+
+  return wrapped as unknown as DataAccess;
+}
+
 /**
  * Entry point for the apps. `AFROLINK_DB_MODE` (or `AFROLINK_DATABASE_MODE`) selects
  * `memory` (default, pilot seed) or `postgres` (DATABASE_URL, RLS enforced per request).
+ * When `AFROLINK_LOCAL_STATE_FILE` is set in local mode, Admin, Web, and Mobile share
+ * live mutations automatically across processes.
  */
 export function createDataAccess(ctx: RepositoryContext): DataAccess {
   const mode = ctx.mode ?? resolveExecutionMode();
-  return mode === 'postgres' ? createPostgresDataAccess(ctx) : createMemoryDataAccess(ctx);
+  return mode === 'postgres'
+    ? createPostgresDataAccess(ctx)
+    : wrapWithSharedLocalSync(createMemoryDataAccess(ctx));
 }
