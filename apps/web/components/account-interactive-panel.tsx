@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AFRICAN_COUNTRIES,
@@ -93,6 +93,10 @@ export function AccountInteractivePanel({
   const [preferredLocale, setPreferredLocale] = useState(initialProfile.preferredLocale);
   const [countryCode, setCountryCode] = useState(initialProfile.countryCode ?? '');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(initialProfile.avatarUrl);
+
+  useEffect(() => {
+    setAvatarUrl(initialProfile.avatarUrl);
+  }, [initialProfile.avatarUrl]);
   const [notifPrefs, setNotifPrefs] = useState({
     transactional: initialProfile.notificationPreferences?.transactional ?? true,
     request_updates: initialProfile.notificationPreferences?.request_updates ?? true,
@@ -119,7 +123,11 @@ export function AccountInteractivePanel({
         body: JSON.stringify({ avatarUrl: nextAvatar })
       });
       if (!res.ok) {
-        setErrorMsg(isEn ? 'Could not update profile picture.' : 'Impossible de mettre à jour la photo.');
+        const errData = (await res.json().catch(() => null)) as { message?: string } | null;
+        setErrorMsg(
+          errData?.message ??
+            (isEn ? 'Could not update profile picture.' : 'Impossible de mettre à jour la photo.')
+        );
         return;
       }
       setAvatarUrl(nextAvatar);
