@@ -30,6 +30,8 @@ interface StaffMemberRow {
 export function AdminAuditManager() {
   const [logs, setLogs] = useState<AuditEntry[]>([]);
   const [staff, setStaff] = useState<StaffMemberRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [userId, setUserId] = useState('');
   const [roleKey, setRoleKey] = useState<'editor' | 'verifier' | 'moderator' | 'sales' | 'admin'>('verifier');
   const [action, setAction] = useState<'grant' | 'revoke' | 'offboard'>('grant');
@@ -37,17 +39,27 @@ export function AdminAuditManager() {
   const [toast, setToast] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [auditRes, rolesRes] = await Promise.all([
-      fetch('/api/admin/audit', { cache: 'no-store' }),
-      fetch('/api/admin/roles', { cache: 'no-store' })
-    ]);
-    if (auditRes.ok) {
-      const data = (await auditRes.json()) as { items?: AuditEntry[] };
-      setLogs(data.items ?? []);
-    }
-    if (rolesRes.ok) {
-      const data = (await rolesRes.json()) as { items?: StaffMemberRow[] };
-      setStaff(data.items ?? []);
+    setLoading(true);
+    setError(null);
+    try {
+      const [auditRes, rolesRes] = await Promise.all([
+        fetch('/api/admin/audit', { cache: 'no-store' }),
+        fetch('/api/admin/roles', { cache: 'no-store' })
+      ]);
+      const auditData = (await auditRes.json().catch(() => ({}))) as { items?: AuditEntry[]; message?: string };
+      if (!auditRes.ok) {
+        setError(auditData.message ?? `Erreur HTTP ${auditRes.status} (accès audit réservé admin).`);
+      } else {
+        setLogs(auditData.items ?? []);
+      }
+      if (rolesRes.ok) {
+        const data = (await rolesRes.json().catch(() => ({}))) as { items?: StaffMemberRow[] };
+        setStaff(data.items ?? []);
+      }
+    } catch {
+      setError('Impossible de joindre /api/admin/audit.');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -93,6 +105,24 @@ export function AdminAuditManager() {
 
   return (
     <div className="space-y-4 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+          {logs.length} entrée(s) d’audit · {staff.length} membre(s)
+        </p>
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+          className="rounded-full border border-[#E2E7DC] bg-white px-3 py-1 text-[11px] font-bold text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#34D399]"
+        >
+          {loading ? 'Chargement…' : 'Actualiser'}
+        </button>
+      </div>
+      {error ? (
+        <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 font-semibold text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+          {error}
+        </div>
+      ) : null}
       {toast ? (
         <div className="rounded-xl bg-[#0B1F17] px-4 py-2 font-semibold text-[#F59E0B]">
           {toast}

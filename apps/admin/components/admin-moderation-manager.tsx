@@ -10,17 +10,52 @@ function idem(prefix: string): string {
   return `${prefix}-${rand}`;
 }
 
+interface ModerationReview {
+  id: string;
+  authorLabel?: string;
+  listingSlug?: string;
+  overallRating?: number;
+  comment: string;
+  status: string;
+  createdAt?: string;
+}
+
+interface ModerationReport {
+  id: string;
+  category: string;
+  description: string;
+  status: string;
+  createdAt?: string;
+}
+
 export function AdminModerationManager() {
-  const [reports, setReports] = useState<Array<{ id: string; category: string; description: string; status: string }>>([]);
-  const [reviews, setReviews] = useState<Array<{ id: string; comment: string; status: string }>>([]);
+  const [reports, setReports] = useState<ModerationReport[]>([]);
+  const [reviews, setReviews] = useState<ModerationReview[]>([]);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'resolved'>('all');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/moderation', { cache: 'no-store' });
-    if (res.ok) {
-      const data = (await res.json()) as { reports?: typeof reports; reviews?: typeof reviews };
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/moderation', { cache: 'no-store' });
+      const data = (await res.json().catch(() => ({}))) as {
+        reports?: ModerationReport[];
+        reviews?: ModerationReview[];
+        message?: string;
+      };
+      if (!res.ok) {
+        setError(data.message ?? `Erreur HTTP ${res.status} (vérifiez vos permissions modérateur).`);
+        return;
+      }
       setReports(data.reports ?? []);
       setReviews(data.reviews ?? []);
+    } catch {
+      setError('Impossible de joindre /api/admin/moderation.');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -46,36 +81,99 @@ export function AdminModerationManager() {
     if (res.ok) await load();
   };
 
+  const filteredReviews = reviews.filter((r) => {
+    if (statusFilter === 'pending') return r.status === 'pending_moderation';
+    if (statusFilter === 'resolved') return r.status !== 'pending_moderation';
+    return true;
+  });
+
+  const filteredReports = reports.filter((rep) => {
+    if (statusFilter === 'pending') return rep.status === 'open' || rep.status === 'in_review';
+    if (statusFilter === 'resolved') return rep.status !== 'open' && rep.status !== 'in_review';
+    return true;
+  });
+
   return (
-    <div className="space-y-5 text-xs">
+    <div className="space-y-4 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          {(
+            [
+              { k: 'all', label: `Tous (${reviews.length + reports.length})` },
+              { k: 'pending', label: 'En attente' },
+              { k: 'resolved', label: 'Traités' }
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.k}
+              type="button"
+              onClick={() => setStatusFilter(tab.k)}
+              className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                statusFilter === tab.k
+                  ? 'bg-[#064E3B] text-white'
+                  : 'border border-[#E2E7DC] bg-white text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+          className="rounded-full border border-[#E2E7DC] bg-white px-3 py-1 text-[11px] font-bold text-[#064E3B] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#34D399]"
+        >
+          {loading ? 'Chargement…' : 'Actualiser'}
+        </button>
+      </div>
+
+      {error ? (
+        <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 font-semibold text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+          {error}
+        </div>
+      ) : null}
+
       {toast ? (
-        <div className="rounded-xl bg-slate-900 px-4 py-2 font-semibold text-emerald-300">
+        <div className="rounded-xl bg-[#0B1F17] px-4 py-2 font-semibold text-[#34D399]">
           {toast}
         </div>
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
-          <h2 className="text-sm font-extrabold text-slate-900">Avis vérifiés ({reviews.length})</h2>
-          {reviews.length === 0 ? (
-            <p className="text-slate-500">Aucun avis en attente.</p>
+        <div className="space-y-2.5 rounded-2xl border border-[#E2E7DC] bg-white p-4 dark:border-[#223D32] dark:bg-[#12271F]">
+          <h2 className="text-sm font-extrabold text-[#0B1F17] dark:text-white">
+            Avis acheteurs ({filteredReviews.length})
+          </h2>
+          {filteredReviews.length === 0 ? (
+            <p className="text-[#5F6E66] dark:text-[#8FA49A]">Aucun avis dans ce filtre.</p>
           ) : (
-            reviews.map((r) => (
-              <div key={r.id} className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-                <p className="font-bold uppercase text-slate-500">{r.status}</p>
-                <p className="mt-1 text-slate-800">{r.comment}</p>
+            filteredReviews.map((r) => (
+              <div key={r.id} className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/60 p-3 dark:border-[#223D32] dark:bg-[#091812]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#0B1F17] dark:text-white">
+                    {r.authorLabel ?? r.id.slice(0, 8)} {typeof r.overallRating === 'number' ? `· ★ ${r.overallRating}` : ''}
+                  </span>
+                  <span className="rounded-full bg-[#064E3B]/10 px-2 py-0.5 text-[10px] font-bold uppercase text-[#064E3B] dark:text-[#34D399]">
+                    {r.status}
+                  </span>
+                </div>
+                {r.listingSlug ? (
+                  <p className="mt-0.5 font-mono text-[10px] text-[#5F6E66] dark:text-[#8FA49A]">{r.listingSlug}</p>
+                ) : null}
+                <p className="mt-1.5 text-[#0B1F17] dark:text-[#E6EEE9]">{r.comment}</p>
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"
                     onClick={() => void act('review', r.id, 'approve_review')}
-                    className="rounded-lg bg-emerald-800 px-2.5 py-1 font-bold text-white"
+                    className="rounded-lg bg-[#064E3B] px-2.5 py-1 font-bold text-white"
                   >
                     Approuver
                   </button>
                   <button
                     type="button"
                     onClick={() => void act('review', r.id, 'reject_review')}
-                    className="rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1 font-semibold text-[#0B1F17]"
+                    className="rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1 font-semibold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
                   >
                     Rejeter
                   </button>
@@ -85,17 +183,22 @@ export function AdminModerationManager() {
           )}
         </div>
 
-        <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
-          <h2 className="text-sm font-extrabold text-slate-900">Signalements ({reports.length})</h2>
-          {reports.length === 0 ? (
-            <p className="text-slate-500">Aucun signalement ouvert.</p>
+        <div className="space-y-2.5 rounded-2xl border border-[#E2E7DC] bg-white p-4 dark:border-[#223D32] dark:bg-[#12271F]">
+          <h2 className="text-sm font-extrabold text-[#0B1F17] dark:text-white">
+            Signalements ({filteredReports.length})
+          </h2>
+          {filteredReports.length === 0 ? (
+            <p className="text-[#5F6E66] dark:text-[#8FA49A]">Aucun signalement dans ce filtre.</p>
           ) : (
-            reports.map((rep) => (
-              <div key={rep.id} className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-                <p className="font-bold text-slate-800">
-                  {rep.category} ({rep.status})
-                </p>
-                <p className="mt-1 text-slate-600">{rep.description}</p>
+            filteredReports.map((rep) => (
+              <div key={rep.id} className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/60 p-3 dark:border-[#223D32] dark:bg-[#091812]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#0B1F17] dark:text-white">{rep.category}</span>
+                  <span className="rounded-full bg-[#F59E0B]/15 px-2 py-0.5 text-[10px] font-bold uppercase text-[#92400E] dark:text-[#F59E0B]">
+                    {rep.status}
+                  </span>
+                </div>
+                <p className="mt-1 text-[#4B5B53] dark:text-[#C2D1C9]">{rep.description}</p>
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"
@@ -107,7 +210,7 @@ export function AdminModerationManager() {
                   <button
                     type="button"
                     onClick={() => void act('report', rep.id, 'dismiss_report')}
-                    className="rounded-lg border border-slate-300 px-2.5 py-1 font-bold text-slate-700"
+                    className="rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1 font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
                   >
                     Classer
                   </button>

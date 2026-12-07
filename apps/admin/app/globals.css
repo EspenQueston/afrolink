@@ -124,9 +124,12 @@ html.dark textarea::placeholder {
   inset: 0;
   width: 45%;
   pointer-events: none;
-  background: linear-gradient(105deg, transparent 0%, rgba(245, 158, 11, 0.16) 50%, transparent 100%);
+  background: linear-gradient(105deg, transparent 0%, rgba(6, 78, 59, 0.08) 50%, transparent 100%);
   animation: afl-qa-sheen 5.5s ease-in-out infinite;
   animation-delay: calc(var(--qa-delay, 0ms) + 900ms);
+}
+html.dark .afl-qa-card::after {
+  background: linear-gradient(105deg, transparent 0%, rgba(16, 185, 129, 0.1) 50%, transparent 100%);
 }
 .afl-qa-card:hover {
   transform: translateY(-3px);
@@ -134,7 +137,7 @@ html.dark textarea::placeholder {
   box-shadow: 0 12px 24px -14px rgba(6, 78, 59, 0.45);
 }
 html.dark .afl-qa-card:hover {
-  border-color: #f59e0b;
+  border-color: #10b981;
 }
 .afl-qa-card .afl-qa-arrow {
   animation: afl-qa-nudge 3.2s ease-in-out infinite;

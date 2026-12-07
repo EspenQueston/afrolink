@@ -20,23 +20,35 @@ export function AdminBillingManager() {
   const [tier, setTier] = useState<PlanTier>('verified');
   const [invoiceRef, setInvoiceRef] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [bRes, pRes] = await Promise.all([
-      fetch('/api/admin/billing', { cache: 'no-store' }),
-      fetch('/api/admin/partners', { cache: 'no-store' })
-    ]);
-    if (bRes.ok) {
-      const bData = await bRes.json();
-      setPlans(bData.plans ?? []);
-      setSubs(bData.items ?? []);
-    }
-    if (pRes.ok) {
-      const pData = await pRes.json();
-      const list = (pData.items ?? []) as PartnerCrmItem[];
-      setPartners(list);
-      if (list[0] && !organizationId) setOrganizationId(list[0].organizationId);
+    setLoading(true);
+    setError(null);
+    try {
+      const [bRes, pRes] = await Promise.all([
+        fetch('/api/admin/billing', { cache: 'no-store' }),
+        fetch('/api/admin/partners', { cache: 'no-store' })
+      ]);
+      const bData = await bRes.json().catch(() => ({}));
+      if (!bRes.ok) {
+        setError(bData.message ?? `Erreur HTTP ${bRes.status} (vérifiez vos permissions facturation).`);
+      } else {
+        setPlans(bData.plans ?? []);
+        setSubs(bData.items ?? []);
+      }
+      if (pRes.ok) {
+        const pData = await pRes.json().catch(() => ({}));
+        const list = (pData.items ?? []) as PartnerCrmItem[];
+        setPartners(list);
+        if (list[0] && !organizationId) setOrganizationId(list[0].organizationId);
+      }
+    } catch {
+      setError('Impossible de joindre /api/admin/billing.');
+    } finally {
+      setLoading(false);
     }
   }, [organizationId]);
 
@@ -76,7 +88,25 @@ export function AdminBillingManager() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <p className="font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+          {subs.length} abonnement(s) B2B actif(s)
+        </p>
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+          className="rounded-full border border-[#E2E7DC] bg-white px-3 py-1 text-[11px] font-bold text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#34D399]"
+        >
+          {loading ? 'Chargement…' : 'Actualiser'}
+        </button>
+      </div>
+      {error ? (
+        <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+          {error}
+        </div>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {plans.map((p) => (
           <div key={p.tier} className="rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white p-4">

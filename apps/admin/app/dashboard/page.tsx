@@ -310,7 +310,7 @@ export default async function AdminDashboardPage() {
                   <p className="truncate text-xs font-black text-[#0B1F17] dark:text-white">{m.title}</p>
                   <p className="mt-0.5 truncate text-[10px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">{m.sub}</p>
                 </div>
-                <span className="afl-qa-arrow inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#E2E7DC] bg-white text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F59E0B]">
+                <span className="afl-qa-arrow inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#E2E7DC] bg-white text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#34D399]">
                   <ArrowUpRight />
                 </span>
               </Link>
