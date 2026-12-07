@@ -14,6 +14,7 @@ import type {
 import type { PublicLocale } from '@afrolink/i18n';
 import type { ListingPublicSummary } from '@afrolink/schemas';
 import { Icon } from '@afrolink/ui-web';
+import { wgs84ToGcj02 } from '@afrolink/utils';
 import { useUserLocation } from '@/components/user-location-provider';
 
 interface ItineraryPlannerProps {
@@ -533,7 +534,8 @@ export function ItineraryPlanner({
                   </div>
 
                   {activeDay.stops.map((step) => {
-                    const amapUrl = `https://uri.amap.com/marker?position=${step.stop.coordinates.lng},${step.stop.coordinates.lat}&name=${encodeURIComponent(step.stop.title)}&coordinate=gaode&callnative=1`;
+                    const gcj = wgs84ToGcj02(step.stop.coordinates);
+                    const amapUrl = `https://uri.amap.com/marker?position=${gcj.lng.toFixed(6)},${gcj.lat.toFixed(6)}&name=${encodeURIComponent(step.stop.title)}&coordinate=gaode&callnative=1`;
                     return (
                       <div key={step.stop.id} className="space-y-1.5">
                         {step.lunchBeforeStop ? (

@@ -10,21 +10,44 @@ import { resolvePublicLocale } from '@afrolink/i18n';
 import { wgs84ToGcj02 } from '@afrolink/utils';
 import { getRequestContext, jsonErrorResponse } from '@/lib/api-helpers';
 
-const optimizeRequestSchema = z.object({
-  listingIds: z.array(z.string().min(1)).min(1).max(28),
-  days: z.number().int().min(1).max(7).default(2),
-  transportMode: z.enum(['metro', 'taxi', 'car', 'walk']).default('taxi'),
-  origin: z.object({
-    lat: z.number().min(-90).max(90),
-    lng: z.number().min(-180).max(180),
-    label: z.string().trim().min(1).max(120)
-  }),
-  dayStartMinutes: z.number().int().min(360).max(840).optional(),
-  dayEndMinutes: z.number().int().min(720).max(1380).optional(),
-  lunchBreakMinutes: z.number().int().min(0).max(120).optional(),
-  bufferPercent: z.number().int().min(0).max(30).optional(),
-  locale: z.enum(['fr', 'en']).optional()
-});
+const MAX_BODY_BYTES = 16_384;
+
+const optimizeRequestSchema = z
+  .object({
+    listingIds: z
+      .array(z.string().trim().min(1).max(80))
+      .min(1)
+      .max(28)
+      .transform((ids) => Array.from(new Set(ids))),
+    days: z.number().int().min(1).max(7).default(2),
+    transportMode: z.enum(['metro', 'taxi', 'car', 'walk']).default('taxi'),
+    origin: z
+      .object({
+        lat: z.number().finite().min(-90).max(90),
+        lng: z.number().finite().min(-180).max(180),
+        label: z
+          .string()
+          .trim()
+          .min(1)
+          .max(120)
+          .transform((s) => s.replace(/[\u0000-\u001F\u007F<>]/g, ''))
+      })
+      .strict(),
+    dayStartMinutes: z.number().int().min(360).max(840).optional(),
+    dayEndMinutes: z.number().int().min(720).max(1380).optional(),
+    lunchBreakMinutes: z.number().int().min(0).max(120).optional(),
+    bufferPercent: z.number().int().min(0).max(30).optional(),
+    locale: z.enum(['fr', 'en']).optional()
+  })
+  .strict()
+  .refine(
+    (data) => {
+      const start = data.dayStartMinutes ?? 540;
+      const end = data.dayEndMinutes ?? 1110;
+      return end >= start + 90;
+    },
+    { message: 'dayEndMinutes must be at least 90 minutes after dayStartMinutes.' }
+  );
 
 function parseHmToMinutes(hm: string | null | undefined): number | null {
   if (!hm) return null;
@@ -98,12 +121,59 @@ async function tryFetchAmapTravelMatrix(
 export async function POST(request: Request) {
   const { repos, requestId } = await getRequestContext(request);
   try {
-    const rawBody = await request.json().catch(() => null);
-    const parsed = optimizeRequestSchema.parse(rawBody);
+    const contentLength = Number(request.headers.get('content-length') ?? 0);
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return NextResponse.json(
+        { error: 'PAYLOAD_TOO_LARGE', message: 'Request payload exceeds 16 KB limit.' },
+        { status: 413, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    const rawText = await request.text();
+    if (rawText.length > MAX_BODY_BYTES) {
+      return NextResponse.json(
+        { error: 'PAYLOAD_TOO_LARGE', message: 'Request payload exceeds 16 KB limit.' },
+        { status: 413, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } }
+      );
+    }
+    let rawBody: unknown;
+    try {
+      rawBody = JSON.parse(rawText);
+    } catch {
+      return NextResponse.json(
+        { error: 'INVALID_JSON', message: 'Request body must be valid JSON.' },
+        { status: 400, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    const parsedResult = optimizeRequestSchema.safeParse(rawBody);
+    if (!parsedResult.success) {
+      return NextResponse.json(
+        {
+          error: 'VALIDATION_ERROR',
+          message: parsedResult.error.issues[0]?.message ?? 'Invalid itinerary parameters.',
+          issues: parsedResult.error.issues.map((i) => ({
+            path: i.path.join('.'),
+            message: i.message
+          }))
+        },
+        { status: 400, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } }
+      );
+    }
+    const parsed = parsedResult.data;
     const locale = resolvePublicLocale(parsed.locale ?? 'fr');
 
-    const catalogRes = await repos.catalog.searchListings({ limit: 250 }, locale);
-    const byId = new Map(catalogRes.items.map((item) => [item.id, item]));
+    // Paginate cleanly across all published listings (never miss listings past page 1)
+    const byId = new Map<string, Awaited<ReturnType<typeof repos.catalog.searchListings>>['items'][number]>();
+    let cursor: string | undefined;
+    for (let page = 0; page < 10; page++) {
+      const pageRes = await repos.catalog.searchListings({ limit: 100, cursor }, locale);
+      for (const item of pageRes.items) {
+        byId.set(item.id, item);
+      }
+      if (!pageRes.nextCursor || pageRes.items.length === 0) break;
+      cursor = pageRes.nextCursor;
+    }
 
     const resolvedStops: ItineraryStopInput[] = [];
     for (const id of parsed.listingIds) {
@@ -170,7 +240,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json(plan, {
       status: 200,
-      headers: { 'X-Request-Id': requestId }
+      headers: {
+        'X-Request-Id': requestId,
+        'Cache-Control': 'no-store, private'
+      }
     });
   } catch (err) {
     return jsonErrorResponse(err, requestId);

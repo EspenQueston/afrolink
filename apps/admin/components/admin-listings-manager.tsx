@@ -464,7 +464,7 @@ export function AdminListingsManager() {
       {/* Header Row */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-[#0B1F17] dark:text-white">
+          <h1 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">
             Places Management
           </h1>
           <p className="mt-0.5 text-xs font-medium text-[#5F6E66] dark:text-[#8FA49A]">
@@ -476,14 +476,14 @@ export function AdminListingsManager() {
           <button
             type="button"
             onClick={openCreate}
-            className="rounded-full bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#053F30]"
+            className="rounded-full bg-[#064E3B] px-3.5 py-1.5 text-[11px] font-extrabold text-white shadow-sm transition hover:bg-[#053F30]"
           >
             + Add Place
           </button>
           <button
             type="button"
             onClick={() => setShowCsv((v) => !v)}
-            className="rounded-full border border-[#0B1F17]/20 bg-white px-4 py-2 text-xs font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+            className="rounded-full border border-[#0B1F17]/20 bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
           >
             {showCsv ? 'Hide CSV' : 'Import / Export CSV'}
           </button>
@@ -503,35 +503,37 @@ export function AdminListingsManager() {
         </div>
       ) : null}
 
-      {/* Fernly 4-Card KPI Strip */}
+      {/* Compact 4-Card KPI Strip (Dashboard standard) */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-3xl bg-[#064E3B] p-4 text-white">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-white/80">Total Places</span>
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-[11px] font-black text-[#064E3B]">
-              ↗
+        <div className="rounded-2xl bg-[#064E3B] p-3.5 text-white shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[11px] font-bold text-white/85">Total Places</span>
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-[#F59E0B]">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="h-3 w-3" aria-hidden>
+                <path d="M5 11 11 5M6 5h5v5" />
+              </svg>
             </span>
           </div>
-          <p className="mt-2 text-3xl font-black">{total}</p>
+          <p className="mt-1.5 text-2xl font-black leading-none tracking-tight">{total}</p>
         </div>
 
-        <div className="rounded-3xl border border-[#E2E7DC] bg-white p-4 dark:border-[#223D32] dark:bg-[#12271F]">
-          <span className="text-xs font-bold text-[#5F6E66] dark:text-[#8FA49A]">Published</span>
-          <p className="mt-2 text-3xl font-black text-[#064E3B] dark:text-[#34D399]">
+        <div className="rounded-2xl border border-[#E2E7DC] bg-white p-3.5 dark:border-[#223D32] dark:bg-[#12271F]">
+          <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">Published</span>
+          <p className="mt-1.5 text-2xl font-black leading-none tracking-tight text-[#064E3B] dark:text-[#34D399]">
             {stats.published}
           </p>
         </div>
 
-        <div className="rounded-3xl border border-[#E2E7DC] bg-white p-4 dark:border-[#223D32] dark:bg-[#12271F]">
-          <span className="text-xs font-bold text-[#5F6E66] dark:text-[#8FA49A]">Verified</span>
-          <p className="mt-2 text-3xl font-black text-[#0B1F17] dark:text-white">
+        <div className="rounded-2xl border border-[#E2E7DC] bg-white p-3.5 dark:border-[#223D32] dark:bg-[#12271F]">
+          <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">Verified</span>
+          <p className="mt-1.5 text-2xl font-black leading-none tracking-tight text-[#0B1F17] dark:text-white">
             {stats.verified}
           </p>
         </div>
 
-        <div className="rounded-3xl border border-[#E2E7DC] bg-white p-4 dark:border-[#223D32] dark:bg-[#12271F]">
-          <span className="text-xs font-bold text-[#5F6E66] dark:text-[#8FA49A]">Draft / Paused</span>
-          <p className="mt-2 text-3xl font-black text-[#D97706]">{stats.drafts}</p>
+        <div className="rounded-2xl border border-[#E2E7DC] bg-white p-3.5 dark:border-[#223D32] dark:bg-[#12271F]">
+          <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">Draft / Paused</span>
+          <p className="mt-1.5 text-2xl font-black leading-none tracking-tight text-[#F59E0B]">{stats.drafts}</p>
         </div>
       </div>
 

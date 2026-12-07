@@ -23,6 +23,7 @@ import {
   type TransportMode
 } from '@afrolink/domain';
 import type { ListingPublicSummary } from '@afrolink/schemas';
+import { wgs84ToGcj02 } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../src/data/pilot-listings';
 import { mobileApiRequest } from '../src/services/api';
 import { detectMobileCurrentLocation } from '../src/services/location';
@@ -562,7 +563,8 @@ export default function MobileItineraryPlannerScreen() {
             {activeDay ? (
               <View style={{ gap: 8, marginTop: 10 }}>
                 {activeDay.stops.map((step) => {
-                  const amapUrl = `https://uri.amap.com/marker?position=${step.stop.coordinates.lng},${step.stop.coordinates.lat}&name=${encodeURIComponent(step.stop.title)}&coordinate=gaode&callnative=1`;
+                  const gcj = wgs84ToGcj02(step.stop.coordinates);
+                  const amapUrl = `https://uri.amap.com/marker?position=${gcj.lng.toFixed(6)},${gcj.lat.toFixed(6)}&name=${encodeURIComponent(step.stop.title)}&coordinate=gaode&callnative=1`;
                   return (
                     <View key={step.stop.id} style={{ gap: 5 }}>
                       {step.lunchBeforeStop ? (

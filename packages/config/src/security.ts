@@ -86,6 +86,7 @@ export const WEB_RATE_LIMIT_RULES: RateLimitRule[] = [
   { id: 'otp', limit: 10, windowSeconds: 600, methods: ['POST'], match: (p) => /^\/api\/v1\/requests\/[^/]+\/verify-contact$/.test(p) },
   { id: 'uploads', limit: 10, windowSeconds: 600, methods: ['POST'], match: (p) => /^\/api\/v1\/claims\/[^/]+\/documents$/.test(p) },
   { id: 'export', limit: 3, windowSeconds: 600, match: prefix('/api/v1/me/export') },
+  { id: 'trip-optimize', limit: 20, windowSeconds: 60, methods: ['POST'], match: prefix('/api/v1/trips/optimize') },
   { id: 'writes', limit: 60, windowSeconds: 60, methods: ['POST', 'PATCH', 'PUT', 'DELETE'], match: prefix('/api/v1') },
   { id: 'reads', limit: 300, windowSeconds: 60, match: prefix('/api/v1') }
 ];

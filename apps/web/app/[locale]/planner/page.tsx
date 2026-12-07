@@ -33,12 +33,19 @@ export default async function PlannerPage({
   const actor = rawToken ? await verifySignedSessionCookie(rawToken) : null;
 
   const repos = createDataAccess({ mode: resolveExecutionMode(), actor });
-  const catalogRes = await repos.catalog.searchListings({ limit: 200 }, locale);
+  const allListings: Awaited<ReturnType<typeof repos.catalog.searchListings>>['items'] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 10; page++) {
+    const res = await repos.catalog.searchListings({ limit: 100, cursor }, locale);
+    allListings.push(...res.items);
+    if (!res.nextCursor || res.items.length === 0) break;
+    cursor = res.nextCursor;
+  }
 
   return (
     <ItineraryPlanner
       locale={locale}
-      listings={catalogRes.items}
+      listings={allListings}
       isAuthenticated={Boolean(actor && !actor.isBlocked)}
     />
   );
