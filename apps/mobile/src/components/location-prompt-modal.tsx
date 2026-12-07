@@ -1,18 +1,17 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { GUANGDONG_CITIES } from '@afrolink/config/guangdong';
 import {
   buildPresetMobileLocation,
   checkMobileLocationOff,
   detectMobileCurrentLocation,
-  subscribeMobileScrollActivity
+  loadSavedMobileLocationPref,
+  openDevicePermissionSettings,
+  saveMobileLocationPref
 } from '../services/location';
 import { useMobileUiStore } from '../store/ui-store';
 import { colors, radius, useAppTheme } from '../theme';
-
-/** Re-prompt after 7 minutes of active scrolling without enabling location. */
-export const MOBILE_LOCATION_REPROMPT_MS = 7 * 60 * 1000;
 
 export function MobileLocationPromptModal() {
   const locale = useMobileUiStore((s) => s.locale);
@@ -24,70 +23,77 @@ export function MobileLocationPromptModal() {
   const [visible, setVisible] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locationOff, setLocationOff] = useState(false);
+  const [osBlocked, setOsBlocked] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const dismissedAtRef = useRef<number | null>(null);
-  const scrolledSinceDismissRef = useRef(false);
-
-  // First launch auto-show when location is unset or GPS/permission is off
+  // Hydrate previous user location decision from persistent device storage on launch
   useEffect(() => {
-    if (userLocation) {
-      setVisible(false);
-      dismissedAtRef.current = null;
-      scrolledSinceDismissRef.current = false;
-      return;
-    }
-
     let cancelled = false;
-    void checkMobileLocationOff().then((isOff) => {
+
+    void (async () => {
+      const saved = await loadSavedMobileLocationPref();
+      if (cancelled) return;
+
+      if (saved?.location) {
+        setUserLocation(saved.location);
+        setVisible(false);
+        return;
+      }
+
+      if (saved?.choice === 'disabled') {
+        setVisible(false);
+        return;
+      }
+
+      // On native iOS/Android: if OS permission is already granted, grab single-shot GPS cleanly without extra modal
+      const isOff = await checkMobileLocationOff();
       if (cancelled) return;
       setLocationOff(isOff);
-      if (!dismissedAtRef.current) {
-        setTimeout(() => {
-          if (!cancelled && !useMobileUiStore.getState().userLocation) {
-            setVisible(true);
-          }
-        }, 650);
+
+      if (!isOff && Platform.OS !== 'web') {
+        const res = await detectMobileCurrentLocation(locale);
+        if (!cancelled && res.ok) {
+          setUserLocation(res.location);
+          await saveMobileLocationPref({
+            choice: 'gps',
+            location: res.location,
+            updatedAt: new Date().toISOString()
+          });
+          setVisible(false);
+          return;
+        }
       }
-    });
+
+      setTimeout(() => {
+        if (!cancelled && !useMobileUiStore.getState().userLocation) {
+          setVisible(true);
+        }
+      }, 650);
+    })();
 
     return () => {
       cancelled = true;
     };
+  }, [locale, setUserLocation]);
+
+  // Persist whenever location is updated elsewhere in the app
+  useEffect(() => {
+    if (!userLocation) return;
+    setVisible(false);
+    void saveMobileLocationPref({
+      choice: userLocation.source === 'preset' ? 'preset' : 'gps',
+      location: userLocation,
+      updatedAt: userLocation.updatedAt
+    });
   }, [userLocation]);
 
-  // 7-minute scrolling re-prompt when dismissed without activating location
-  useEffect(() => {
-    if (userLocation || visible) return;
-
-    const checkAndReopen = () => {
-      const dismissedAt = dismissedAtRef.current;
-      if (!dismissedAt) return;
-      if (Date.now() - dismissedAt >= MOBILE_LOCATION_REPROMPT_MS && scrolledSinceDismissRef.current) {
-        scrolledSinceDismissRef.current = false;
-        void checkMobileLocationOff().then((isOff) => {
-          setLocationOff(isOff);
-          setVisible(true);
-        });
-      }
-    };
-
-    const unsub = subscribeMobileScrollActivity(() => {
-      scrolledSinceDismissRef.current = true;
-      checkAndReopen();
-    });
-    const timer = setInterval(checkAndReopen, 15_000);
-
-    return () => {
-      unsub();
-      clearInterval(timer);
-    };
-  }, [userLocation, visible]);
-
   const handleDismiss = useCallback(() => {
-    dismissedAtRef.current = Date.now();
-    scrolledSinceDismissRef.current = false;
     setVisible(false);
+    void saveMobileLocationPref({
+      choice: 'disabled',
+      location: null,
+      updatedAt: new Date().toISOString()
+    });
   }, []);
 
   const handleEnableGps = async () => {
@@ -97,8 +103,14 @@ export function MobileLocationPromptModal() {
       const res = await detectMobileCurrentLocation(locale);
       if (res.ok) {
         setUserLocation(res.location);
+        await saveMobileLocationPref({
+          choice: 'gps',
+          location: res.location,
+          updatedAt: new Date().toISOString()
+        });
         setVisible(false);
       } else {
+        setOsBlocked(res.canAskAgain === false);
         setErrorMsg(res.message);
       }
     } finally {
@@ -159,6 +171,19 @@ export function MobileLocationPromptModal() {
           </Pressable>
 
           {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
+          {osBlocked && Platform.OS !== 'web' ? (
+            <Pressable
+              onPress={() => void openDevicePermissionSettings()}
+              style={[styles.gpsBtn, { backgroundColor: colors.gold }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="settings-outline" size={16} color={colors.ink} />
+              <Text style={[styles.gpsBtnText, { color: colors.ink }]}>
+                {isEn ? 'Open phone settings' : 'Ouvrir les réglages du téléphone'}
+              </Text>
+            </Pressable>
+          ) : null}
 
           <View style={[styles.citySection, { borderTopColor: tc.line }]}>
             <Text style={[styles.cityKicker, { color: tc.textMuted }]}>

@@ -732,47 +732,15 @@ html.dark textarea::placeholder {
   }
 }
 
-/* Parent card grid: hosts the pointer-tracking AfroLink ambient light glowing through card gaps */
+/* Parent card grid: clean stacking context (no oversized multi-color outer blob) */
 [data-deal-grid-active="true"] {
   position: relative;
   isolation: isolate;
-  --deal-gx: 50%;
-  --deal-gy: 50%;
 }
 
 [data-deal-grid-active="true"] > * {
   position: relative;
   z-index: 1;
-}
-
-[data-deal-grid-active="true"]::before {
-  content: "";
-  position: absolute;
-  inset: -14px;
-  border-radius: 28px;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0;
-  background: radial-gradient(
-    340px circle at var(--deal-gx) var(--deal-gy),
-    rgba(245, 158, 11, 0.22) 0%,
-    rgba(6, 78, 59, 0.22) 42%,
-    rgba(6, 78, 59, 0) 74%
-  );
-  transition: opacity 280ms ease;
-}
-
-html.dark [data-deal-grid-active="true"]::before {
-  background: radial-gradient(
-    360px circle at var(--deal-gx) var(--deal-gy),
-    rgba(245, 158, 11, 0.24) 0%,
-    rgba(16, 185, 129, 0.22) 44%,
-    rgba(6, 78, 59, 0) 74%
-  );
-}
-
-[data-deal-grid-active="true"][data-deal-glow="true"]::before {
-  opacity: 1;
 }
 
 /* Enhanced cards across Desktop & Mobile */
@@ -784,9 +752,17 @@ html.dark [data-deal-grid-active="true"]::before {
   backface-visibility: hidden;
   --deal-side: 1;
   --deal-delay: 0ms;
-  --deal-cx: 85%;
-  --deal-cy: 12%;
+  --deal-cx: 50%;
+  --deal-cy: 50%;
   --deal-fill: 0%;
+  /* Dynamic single-color brand accent: Deep Emerald on light, Warm Gold on dark */
+  --deal-accent-rgb: 6, 78, 59;
+  --deal-accent-hex: #064e3b;
+}
+
+html.dark [data-deal-enhanced="true"] {
+  --deal-accent-rgb: 245, 158, 11;
+  --deal-accent-hex: #f59e0b;
 }
 
 /* Waiting below the fold */
@@ -814,7 +790,7 @@ html.dark [data-deal-grid-active="true"]::before {
   animation: afl-card-deal-flight-carousel 640ms cubic-bezier(0.2, 0.9, 0.25, 1) var(--deal-delay) both;
 }
 
-/* Top-right radial AfroLink Deep Emerald + Warm Gold light wash (fills in flight, drains on landing) */
+/* Top-right single-color radial light wash (fills in flight, drains on landing) */
 [data-deal-enhanced="true"]::after {
   content: "";
   position: absolute;
@@ -825,19 +801,18 @@ html.dark [data-deal-grid-active="true"]::before {
   opacity: 0;
   background: radial-gradient(
     circle at 100% 0%,
-    rgba(245, 158, 11, 0.32) 0%,
-    rgba(6, 78, 59, 0.56) calc(var(--deal-fill) * 0.58),
-    rgba(6, 78, 59, 0.18) calc(var(--deal-fill) * 0.85),
-    rgba(6, 78, 59, 0) var(--deal-fill)
+    rgba(var(--deal-accent-rgb), 0.36) 0%,
+    rgba(var(--deal-accent-rgb), 0.16) calc(var(--deal-fill) * 0.72),
+    rgba(var(--deal-accent-rgb), 0) var(--deal-fill)
   );
-  transition: opacity 260ms ease;
+  transition: opacity 240ms ease;
 }
 
 [data-deal-enhanced="true"][data-deal-state="dealing"]::after {
-  animation: afl-card-deal-light-wash 920ms cubic-bezier(0.22, 0.86, 0.3, 1) var(--deal-delay) both;
+  animation: afl-card-deal-light-wash 860ms cubic-bezier(0.22, 0.86, 0.3, 1) var(--deal-delay) both;
 }
 
-/* Inner-edge Deep Forest curl shading in flight -> pointer-tracking top glint after landing */
+/* Inner-edge curl shading in flight -> focused single-color pointer sheen on the card itself */
 [data-deal-enhanced="true"]::before {
   content: "";
   position: absolute;
@@ -848,41 +823,44 @@ html.dark [data-deal-grid-active="true"]::before {
   opacity: 0;
   background: linear-gradient(
     calc(var(--deal-side, 1) * 90deg),
-    transparent 52%,
-    rgba(11, 31, 23, 0.34) 100%
+    transparent 56%,
+    rgba(11, 31, 23, 0.28) 100%
   );
-  transition: opacity 240ms ease;
+  transition: opacity 220ms ease;
 }
 
 [data-deal-enhanced="true"][data-deal-state="dealing"]::before {
-  animation: afl-card-deal-edge-shade 760ms ease-out var(--deal-delay) both;
+  animation: afl-card-deal-edge-shade 720ms ease-out var(--deal-delay) both;
 }
 
-/* Landed interactive polish: crisp AfroLink Emerald/Gold pointer sheen & elevation */
+/* Landed interactive polish: tight single-color focus shadow & centered sheen strictly on the hovered card */
 [data-deal-enhanced="true"][data-deal-state="landed"] {
   will-change: auto;
   transition:
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease;
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+[data-deal-enhanced="true"][data-deal-state="landed"][data-deal-hover="true"] {
+  border-color: var(--deal-accent-hex);
+  box-shadow: 0 10px 22px -12px rgba(var(--deal-accent-rgb), 0.32);
 }
 
 [data-deal-enhanced="true"][data-deal-state="landed"][data-deal-hover="true"]::before {
   opacity: 1;
   background: radial-gradient(
-    220px circle at var(--deal-cx) var(--deal-cy),
-    rgba(245, 158, 11, 0.14) 0%,
-    rgba(6, 78, 59, 0.1) 46%,
-    transparent 74%
+    150px circle at var(--deal-cx) var(--deal-cy),
+    rgba(var(--deal-accent-rgb), 0.11) 0%,
+    rgba(var(--deal-accent-rgb), 0) 70%
   );
 }
 
 html.dark [data-deal-enhanced="true"][data-deal-state="landed"][data-deal-hover="true"]::before {
   background: radial-gradient(
-    240px circle at var(--deal-cx) var(--deal-cy),
-    rgba(245, 158, 11, 0.16) 0%,
-    rgba(16, 185, 129, 0.14) 48%,
-    transparent 74%
+    150px circle at var(--deal-cx) var(--deal-cy),
+    rgba(var(--deal-accent-rgb), 0.14) 0%,
+    rgba(var(--deal-accent-rgb), 0) 70%
   );
 }
 

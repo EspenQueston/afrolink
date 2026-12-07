@@ -235,10 +235,17 @@ const styles = StyleSheet.create({
   },
   driverBox: {
     backgroundColor: '#F3F5EE',
-    borderWidth: 1,
-    borderColor: designTokens.colors.neutral.border,
+    borderWidth: 2,
+    borderColor: '#064E3B',
+    borderLeftWidth: 5,
+    borderLeftColor: '#F59E0B',
     borderRadius: designTokens.radii.md,
-    padding: 14
+    padding: 14,
+    shadowColor: '#064E3B',
+    shadowOpacity: 0.14,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3
   },
   driverHeadRow: {
     flexDirection: 'row',

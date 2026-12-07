@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import { GUANGDONG_CITIES, type GuangdongCityKey } from '@afrolink/config/guangdong';
 import {
@@ -6,6 +6,56 @@ import {
   formatCoordinatePair,
   type GeoPoint
 } from '@afrolink/utils';
+import { expoSecureSessionStorage } from './secure-storage';
+
+const LOCATION_PREF_STORE_KEY = 'afrolink_mobile_location_pref_v1';
+
+export interface SavedMobileLocationPref {
+  choice: 'gps' | 'preset' | 'disabled';
+  location?: MobileUserLocation | null;
+  updatedAt: string;
+}
+
+export async function loadSavedMobileLocationPref(): Promise<SavedMobileLocationPref | null> {
+  try {
+    const raw = await expoSecureSessionStorage.getItem(LOCATION_PREF_STORE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedMobileLocationPref>;
+    if (parsed.choice === 'gps' || parsed.choice === 'preset' || parsed.choice === 'disabled') {
+      return {
+        choice: parsed.choice,
+        location: parsed.location ?? null,
+        updatedAt: parsed.updatedAt ?? new Date().toISOString()
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveMobileLocationPref(
+  pref: SavedMobileLocationPref | null
+): Promise<void> {
+  try {
+    if (!pref) {
+      await expoSecureSessionStorage.removeItem(LOCATION_PREF_STORE_KEY);
+      return;
+    }
+    await expoSecureSessionStorage.setItem(LOCATION_PREF_STORE_KEY, JSON.stringify(pref));
+  } catch {
+    // Non-blocking storage error
+  }
+}
+
+export async function openDevicePermissionSettings(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    await Linking.openSettings();
+  } catch {
+    // ignore if unavailable
+  }
+}
 
 export interface MobileUserLocation {
   lat: number;
@@ -57,7 +107,10 @@ function getWebNavigator(): WebNavigatorLike | undefined {
  */
 export async function detectMobileCurrentLocation(
   locale: 'fr' | 'en' = 'fr'
-): Promise<{ ok: true; location: MobileUserLocation } | { ok: false; message: string }> {
+): Promise<
+  | { ok: true; location: MobileUserLocation }
+  | { ok: false; message: string; canAskAgain?: boolean }
+> {
   if (Platform.OS === 'web') {
     const geo = getWebNavigator()?.geolocation;
     if (!geo) {
@@ -103,14 +156,15 @@ export async function detectMobileCurrentLocation(
     });
   }
   try {
-    const { status } = await Location.requestForegroundPermissionsAsync();
+    const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
     if (status !== 'granted') {
       return {
         ok: false,
+        canAskAgain,
         message:
           locale === 'en'
-            ? 'Location permission denied. Enable GPS in Settings.'
-            : 'Accès GPS refusé. Autorisez la localisation dans les réglages.'
+            ? 'Location permission denied. Enable GPS in your phone settings.'
+            : 'Accès GPS refusé. Autorisez la localisation dans les réglages du téléphone.'
       };
     }
 

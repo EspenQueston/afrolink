@@ -447,7 +447,7 @@ export function DriverAddressCard({
           href={mapHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="block rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 transition hover:border-[#064E3B] hover:shadow-sm dark:border-[#223D32] dark:bg-[#0B1F17] sm:p-5"
+          className="block rounded-2xl border-2 border-[#064E3B] border-l-[5px] border-l-[#F59E0B] bg-[#F3F5EE] p-4 shadow-md transition hover:shadow-lg dark:border-[#F59E0B] dark:border-l-[#F59E0B] dark:bg-[#0B1F17] sm:p-5"
         >
           {body}
         </a>
@@ -458,7 +458,7 @@ export function DriverAddressCard({
   return (
     <section
       aria-label={dict.common.showToDriver}
-      className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 dark:border-[#223D32] dark:bg-[#0B1F17] sm:p-5"
+      className="rounded-2xl border-2 border-[#064E3B] border-l-[5px] border-l-[#F59E0B] bg-[#F3F5EE] p-4 shadow-md dark:border-[#F59E0B] dark:border-l-[#F59E0B] dark:bg-[#0B1F17] sm:p-5"
     >
       {body}
     </section>

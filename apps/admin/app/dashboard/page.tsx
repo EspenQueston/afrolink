@@ -57,6 +57,8 @@ export default async function AdminDashboardPage() {
       : process.env.AFROLINK_LOCAL_STATE_FILE?.trim()
         ? 'shared-sync · web + mobile'
         : 'memory';
+  const emailLive = Boolean(process.env.RESEND_API_KEY?.trim());
+  const pushLive = Boolean(process.env.EXPO_ACCESS_TOKEN?.trim());
 
   return (
     <div className="space-y-5">
@@ -202,6 +204,26 @@ export default async function AdminDashboardPage() {
               >
                 Moderation
               </Link>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] font-bold">
+              <span
+                className={`rounded-full px-2 py-0.5 ${
+                  emailLive
+                    ? 'bg-[#064E3B]/15 text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#F59E0B]'
+                    : 'bg-[#F3F5EE] text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]'
+                }`}
+              >
+                Email: {emailLive ? 'Resend' : 'Sandbox'}
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 ${
+                  pushLive
+                    ? 'bg-[#064E3B]/15 text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#F59E0B]'
+                    : 'bg-[#F3F5EE] text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]'
+                }`}
+              >
+                Push: {pushLive ? 'Expo Live' : 'Expo Dev'}
+              </span>
             </div>
           </div>
         </section>

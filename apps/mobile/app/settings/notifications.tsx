@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { mobileApiRequest } from '../../src/services/api';
+import { openDevicePermissionSettings } from '../../src/services/location';
 import { registerForPushNotificationsAsync } from '../../src/services/push';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
@@ -24,6 +25,7 @@ export default function MobileNotificationSettingsScreen() {
   });
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [osDenied, setOsDenied] = useState(false);
 
   useEffect(() => {
     if (!userEmail) return;
@@ -128,17 +130,22 @@ export default function MobileNotificationSettingsScreen() {
 
         <Pressable
           onPress={() =>
-            void registerForPushNotificationsAsync().then((res) =>
+            void registerForPushNotificationsAsync().then((res) => {
+              setOsDenied(res.status === 'denied');
               setNotice(
                 res.status === 'registered'
                   ? isEn
                     ? 'Push token registered ✓'
-                    : 'Appareil enregistré ✓'
-                  : isEn
-                    ? 'Push sync available on physical device'
-                    : 'Disponible sur appareil physique'
-              )
-            )
+                    : 'Notifications activées sur cet appareil ✓'
+                  : res.status === 'denied'
+                    ? isEn
+                      ? 'Notifications blocked by phone settings.'
+                      : 'Notifications bloquées dans les réglages du téléphone.'
+                    : isEn
+                      ? 'Push sync available on physical device'
+                      : 'Disponible sur appareil physique'
+              );
+            })
           }
           style={[styles.primaryBtn, { backgroundColor: colors.emerald }]}
         >
@@ -146,6 +153,17 @@ export default function MobileNotificationSettingsScreen() {
             {isEn ? 'Sync device push token' : 'Synchroniser les notifications push'}
           </Text>
         </Pressable>
+
+        {osDenied && Platform.OS !== 'web' ? (
+          <Pressable
+            onPress={() => void openDevicePermissionSettings()}
+            style={[styles.primaryBtn, { backgroundColor: colors.gold }]}
+          >
+            <Text style={[styles.primaryText, { color: colors.ink }]}>
+              {isEn ? 'Open phone settings' : 'Ouvrir les réglages du téléphone'}
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </View>
   );

@@ -1,21 +1,58 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { GUANGDONG_CITIES } from '@afrolink/config/guangdong';
 import type { PublicLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
 import { useUserLocation } from '@/components/user-location-provider';
 
-const DISMISS_STORAGE_KEY = 'afrolink_loc_prompt_dismissed_at';
-/** Re-prompt after 7 minutes of active browsing/scrolling without enabling location. */
-export const LOCATION_REPROMPT_MS = 7 * 60 * 1000;
+const CHOICE_STORAGE_KEY = 'afrolink_loc_choice_v1';
+const CHOICE_COOKIE_NAME = 'afl_loc_pref';
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+
+function readSavedChoice(): string | null {
+  try {
+    const ls = window.localStorage.getItem(CHOICE_STORAGE_KEY);
+    if (ls) return ls;
+  } catch {
+    // ignore
+  }
+  try {
+    const match = document.cookie.match(new RegExp(`(?:^|; )${CHOICE_COOKIE_NAME}=([^;]*)`));
+    return match ? decodeURIComponent(match[1] ?? '') : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedChoice(choice: 'disabled' | null): void {
+  try {
+    if (choice) {
+      window.localStorage.setItem(CHOICE_STORAGE_KEY, choice);
+    } else {
+      window.localStorage.removeItem(CHOICE_STORAGE_KEY);
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    if (choice) {
+      document.cookie = `${CHOICE_COOKIE_NAME}=${encodeURIComponent(choice)}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; SameSite=Lax`;
+    } else {
+      document.cookie = `${CHOICE_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax`;
+    }
+  } catch {
+    // ignore
+  }
+}
 
 /**
- * Automatic location prompt popup on Web (desktop & mobile):
- * 1. Appears automatically on first visit when no location is active or browser location is off.
- * 2. If dismissed without enabling location, re-appears automatically after 7 minutes of scrolling.
- * Strictly single-shot foreground geolocation (never watchPosition).
+ * Location prompt popup on Web & PWA (desktop & mobile):
+ * - Appears once on first visit when no location or previous choice is stored.
+ * - Remembers the user's decision (GPS enabled, city chosen, or declined) persistently
+ *   in localStorage + cookie across reloads and sessions.
+ * - Strictly single-shot foreground geolocation (never watchPosition).
  */
 export function LocationPromptModal({ locale }: { locale: PublicLocale }) {
   const isEn = locale === 'en';
@@ -23,8 +60,6 @@ export function LocationPromptModal({ locale }: { locale: PublicLocale }) {
   const { location, hydrated, status, errorMessage, locateMe, setPresetCity } = useUserLocation();
   const [open, setOpen] = useState(false);
   const [locationOffDetected, setLocationOffDetected] = useState(false);
-  const scrolledSinceDismissRef = useRef(false);
-  const dismissedAtRef = useRef<number | null>(null);
 
   const isAuthOrLegalRoute = Boolean(
     pathname?.includes('/auth/') || pathname?.includes('/legal/') || pathname?.includes('/consent')
@@ -51,83 +86,27 @@ export function LocationPromptModal({ locale }: { locale: PublicLocale }) {
     };
   }, []);
 
-  // Automatically close once user has an active location
+  // Automatically close and clear any previous "disabled" choice once user sets a location
   useEffect(() => {
     if (location) {
       setOpen(false);
-      dismissedAtRef.current = null;
-      scrolledSinceDismissRef.current = false;
-      try {
-        window.sessionStorage.removeItem(DISMISS_STORAGE_KEY);
-      } catch {
-        // ignore
-      }
+      writeSavedChoice(null);
     }
   }, [location]);
 
-  // First-enter auto popup when location is unset/off
+  // First-enter auto popup ONLY if the user has never chosen a location or declined before
   useEffect(() => {
     if (!hydrated || location || isAuthOrLegalRoute) return;
+    if (readSavedChoice() === 'disabled') return;
 
-    let storedDismiss: number | null = null;
-    try {
-      const raw = window.sessionStorage.getItem(DISMISS_STORAGE_KEY);
-      if (raw) {
-        const parsed = Number(raw);
-        if (Number.isFinite(parsed) && parsed > 0) storedDismiss = parsed;
-      }
-    } catch {
-      // ignore
-    }
-
-    dismissedAtRef.current = storedDismiss;
-
-    // First entry (never dismissed in this session) OR 7+ min already elapsed since last dismiss
-    if (!storedDismiss || Date.now() - storedDismiss >= LOCATION_REPROMPT_MS) {
-      const timer = window.setTimeout(() => {
-        setOpen(true);
-      }, 650);
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
+    const timer = window.setTimeout(() => {
+      setOpen(true);
+    }, 650);
+    return () => window.clearTimeout(timer);
   }, [hydrated, location, isAuthOrLegalRoute]);
 
-  // 7-minute scrolling re-prompt monitor when user dismissed without enabling location
-  useEffect(() => {
-    if (!hydrated || location || open || isAuthOrLegalRoute) return;
-
-    const checkAndReopen = () => {
-      const dismissedAt = dismissedAtRef.current;
-      if (!dismissedAt) return;
-      if (Date.now() - dismissedAt >= LOCATION_REPROMPT_MS && scrolledSinceDismissRef.current) {
-        scrolledSinceDismissRef.current = false;
-        setOpen(true);
-      }
-    };
-
-    const onScroll = () => {
-      scrolledSinceDismissRef.current = true;
-      checkAndReopen();
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    const interval = window.setInterval(checkAndReopen, 15_000);
-
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.clearInterval(interval);
-    };
-  }, [hydrated, location, open, isAuthOrLegalRoute]);
-
   const handleDismiss = useCallback(() => {
-    const now = Date.now();
-    dismissedAtRef.current = now;
-    scrolledSinceDismissRef.current = false;
-    try {
-      window.sessionStorage.setItem(DISMISS_STORAGE_KEY, String(now));
-    } catch {
-      // ignore
-    }
+    writeSavedChoice('disabled');
     setOpen(false);
   }, []);
 
