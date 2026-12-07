@@ -5,6 +5,8 @@ import Link from 'next/link';
 import {
   formatCityLabel,
   GUANGDONG_CITIES,
+  GUANGDONG_MARKETS,
+  GUANGDONG_SOURCING_ROUTES,
   type GuangdongCityKey
 } from '@afrolink/config/guangdong';
 import type {
@@ -21,6 +23,15 @@ interface ItineraryPlannerProps {
   locale: PublicLocale;
   listings: ListingPublicSummary[];
   isAuthenticated: boolean;
+  initialRouteId?: string | null;
+}
+
+function resolveRouteListingIds(routeId: string | null | undefined): string[] {
+  if (!routeId) return [];
+  const route = GUANGDONG_SOURCING_ROUTES.find((r) => r.id === routeId);
+  if (!route) return [];
+  const nums = new Set(route.marketNumbers);
+  return GUANGDONG_MARKETS.filter((m) => nums.has(m.number)).map((m) => m.id);
 }
 
 const DAY_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -39,23 +50,34 @@ const BUFFER_OPTIONS = [10, 15, 20] as const;
 export function ItineraryPlanner({
   locale,
   listings,
-  isAuthenticated
+  isAuthenticated,
+  initialRouteId = null
 }: ItineraryPlannerProps) {
   const isEn = locale === 'en';
   const { location: userLocation, locateMe } = useUserLocation();
 
-  // Pre-select 4 iconic Guangdong spots (2 Guangzhou + 2 Foshan) so users see an instant live plan
+  const initialRoute = useMemo(
+    () => (initialRouteId ? GUANGDONG_SOURCING_ROUTES.find((r) => r.id === initialRouteId) ?? null : null),
+    [initialRouteId]
+  );
+
+  // Pre-select the requested Express Route stops, or 4 iconic Guangdong spots by default
   const defaultSelected = useMemo(() => {
+    const fromRoute = resolveRouteListingIds(initialRouteId);
+    if (fromRoute.length > 0) return fromRoute;
     const gz = listings.filter((l) => l.cityCode === 'guangzhou').slice(0, 2);
     const fs = listings.filter((l) => l.cityCode === 'foshan').slice(0, 2);
     const seed = [...gz, ...fs];
     return (seed.length > 0 ? seed : listings.slice(0, 4)).map((l) => l.id);
-  }, [listings]);
+  }, [listings, initialRouteId]);
 
+  const [activeRouteId, setActiveRouteId] = useState<string | null>(initialRoute?.id ?? null);
   const [selectedIds, setSelectedIds] = useState<string[]>(defaultSelected);
-  const [days, setDays] = useState<number>(2);
-  const [transportMode, setTransportMode] = useState<TransportMode>('taxi');
-  const [originCity, setOriginCity] = useState<GuangdongCityKey | 'gps'>('guangzhou');
+  const [days, setDays] = useState<number>(initialRoute ? 1 : 2);
+  const [transportMode, setTransportMode] = useState<TransportMode>('moto');
+  const [originCity, setOriginCity] = useState<GuangdongCityKey | 'gps'>(
+    initialRoute?.cityCode ?? 'guangzhou'
+  );
   const [dayStartMinutes, setDayStartMinutes] = useState<number>(9 * 60);
   const [lunchBreakMinutes, setLunchBreakMinutes] = useState<number>(45);
   const [bufferPercent, setBufferPercent] = useState<number>(15);
@@ -208,10 +230,22 @@ export function ItineraryPlanner({
   };
 
   const transportLabels: Record<TransportMode, string> = {
+    moto: 'Moto',
     metro: isEn ? 'Metro' : 'Métro',
-    taxi: 'Taxi / Didi',
+    taxi: 'Taxi',
     car: isEn ? 'Car' : 'Voiture',
     walk: isEn ? 'Walk' : 'Marche'
+  };
+
+  const applyExpressRoute = (routeId: string) => {
+    const route = GUANGDONG_SOURCING_ROUTES.find((r) => r.id === routeId);
+    if (!route) return;
+    const ids = resolveRouteListingIds(routeId);
+    if (ids.length === 0) return;
+    setActiveRouteId(route.id);
+    setSelectedIds(ids);
+    setDays(1);
+    if (route.cityCode) setOriginCity(route.cityCode);
   };
 
   const activeDay = plan?.days[activeDayIdx] ?? plan?.days[0] ?? null;
@@ -266,13 +300,13 @@ export function ItineraryPlanner({
             <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
               {isEn ? 'Transport' : 'Transport'}
             </p>
-            <div className="mt-1.5 grid grid-cols-4 gap-1">
-              {(['metro', 'taxi', 'car', 'walk'] as TransportMode[]).map((m) => (
+            <div className="mt-1.5 grid grid-cols-5 gap-1">
+              {(['moto', 'metro', 'taxi', 'car', 'walk'] as TransportMode[]).map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setTransportMode(m)}
-                  className={`truncate rounded-lg px-1.5 py-1.5 text-[11px] font-bold transition ${
+                  className={`truncate rounded-lg px-1 py-1.5 text-[11px] font-bold transition ${
                     transportMode === m
                       ? 'bg-[#064E3B] text-white'
                       : 'border border-[#E2E7DC] bg-[#F3F5EE] text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white'
@@ -362,6 +396,27 @@ export function ItineraryPlanner({
           </div>
         </div>
       </section>
+
+      {/* 1-Tap 11 Express Sourcing Routes Strip */}
+      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        {GUANGDONG_SOURCING_ROUTES.map((r) => {
+          const active = activeRouteId === r.id;
+          return (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => applyExpressRoute(r.id)}
+              className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                active
+                  ? 'bg-[#F59E0B] text-[#0B1F17]'
+                  : 'border border-[#E2E7DC] bg-white text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white'
+              }`}
+            >
+              {isEn ? r.goalEn : r.goalFr} ({r.marketNumbers.length})
+            </button>
+          );
+        })}
+      </div>
 
       {/* Main Split: Place Picker (left) + Optimized Timeline (right) */}
       <div className="grid gap-4 lg:grid-cols-[0.95fr_1.35fr]">
@@ -476,7 +531,7 @@ export function ItineraryPlanner({
           ) : (
             <div className="space-y-4">
               {/* KPI Summary Row */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-4 gap-2">
                 <div className="rounded-xl bg-[#F3F5EE] p-2.5 dark:bg-[#091812]">
                   <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
                     {isEn ? 'Stops' : 'Étapes'}
@@ -498,7 +553,15 @@ export function ItineraryPlanner({
                     {isEn ? 'Transit' : 'Trajet'}
                   </p>
                   <p className="text-lg font-black text-[#0B1F17] dark:text-white">
-                    {plan.summary.totalTravelMinutes} min
+                    {plan.summary.totalTravelMinutes}m
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#F3F5EE] p-2.5 dark:bg-[#091812]">
+                  <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                    {isEn ? 'Est. Fare' : 'Coût est.'}
+                  </p>
+                  <p className="text-lg font-black text-[#064E3B] dark:text-[#F59E0B]">
+                    ¥{plan.summary.totalEstimatedCostCny}
                   </p>
                 </div>
               </div>
@@ -551,7 +614,7 @@ export function ItineraryPlanner({
                           <span className="h-3 w-0.5 bg-[#064E3B]/40 dark:bg-[#10B981]/50" />
                           <span>
                             {transportLabels[transportMode]} {step.travelMinutes} min
-                            {step.bufferMinutes > 0 ? ` (+${step.bufferMinutes}m)` : ''} · {step.distanceKm} km
+                            {step.bufferMinutes > 0 ? ` (+${step.bufferMinutes}m)` : ''} · {step.distanceKm} km · ~¥{step.estimatedCostCny}
                           </span>
                           {step.trafficLevel === 'peak' ? (
                             <span className="rounded-full bg-[#F59E0B]/20 px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] dark:text-[#F59E0B]">

@@ -8,12 +8,14 @@ import {
   TextInput,
   View
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   formatCityLabel,
   GUANGDONG_CITIES,
+  GUANGDONG_MARKETS,
+  GUANGDONG_SOURCING_ROUTES,
   type GuangdongCityKey
 } from '@afrolink/config/guangdong';
 import {
@@ -39,7 +41,16 @@ const START_OPTIONS = [
 const LUNCH_OPTIONS = [0, 45, 60] as const;
 const BUFFER_OPTIONS = [10, 15, 20] as const;
 
+function resolveRouteMarketIds(routeId: string | undefined): string[] {
+  if (!routeId) return [];
+  const route = GUANGDONG_SOURCING_ROUTES.find((r) => r.id === routeId);
+  if (!route) return [];
+  const nums = new Set(route.marketNumbers);
+  return GUANGDONG_MARKETS.filter((m) => nums.has(m.number)).map((m) => m.id);
+}
+
 export default function MobileItineraryPlannerScreen() {
+  const { route: routeParam } = useLocalSearchParams<{ route?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
@@ -72,17 +83,25 @@ export default function MobileItineraryPlannerScreen() {
     };
   }, [locale]);
 
+  const initialRoute = useMemo(
+    () => (routeParam ? GUANGDONG_SOURCING_ROUTES.find((r) => r.id === routeParam) ?? null : null),
+    [routeParam]
+  );
+
   const initialSelected = useMemo(() => {
+    const fromRoute = resolveRouteMarketIds(routeParam);
+    if (fromRoute.length > 0) return fromRoute;
     const gz = snapshot.filter((l) => l.cityCode === 'guangzhou').slice(0, 2);
     const fs = snapshot.filter((l) => l.cityCode === 'foshan').slice(0, 2);
     return [...gz, ...fs].map((l) => l.id);
-  }, [snapshot]);
+  }, [snapshot, routeParam]);
 
+  const [activeRouteId, setActiveRouteId] = useState<string | null>(initialRoute?.id ?? null);
   const [selectedIds, setSelectedIds] = useState<string[]>(initialSelected);
-  const [days, setDays] = useState<number>(2);
-  const [transportMode, setTransportMode] = useState<TransportMode>('taxi');
+  const [days, setDays] = useState<number>(initialRoute ? 1 : 2);
+  const [transportMode, setTransportMode] = useState<TransportMode>('moto');
   const [originCity, setOriginCity] = useState<GuangdongCityKey | 'gps'>(
-    userLocation ? 'gps' : 'guangzhou'
+    initialRoute?.cityCode ?? (userLocation ? 'gps' : 'guangzhou')
   );
   const [dayStartMinutes, setDayStartMinutes] = useState<number>(9 * 60);
   const [lunchBreakMinutes, setLunchBreakMinutes] = useState<number>(45);
@@ -260,10 +279,22 @@ export default function MobileItineraryPlannerScreen() {
   };
 
   const transportLabels: Record<TransportMode, string> = {
+    moto: 'Moto',
     metro: isEn ? 'Metro' : 'Métro',
     taxi: 'Taxi',
     car: isEn ? 'Car' : 'Voiture',
     walk: isEn ? 'Walk' : 'Marche'
+  };
+
+  const applyExpressRoute = (routeId: string) => {
+    const route = GUANGDONG_SOURCING_ROUTES.find((r) => r.id === routeId);
+    if (!route) return;
+    const ids = resolveRouteMarketIds(routeId);
+    if (ids.length === 0) return;
+    setActiveRouteId(route.id);
+    setSelectedIds(ids);
+    setDays(1);
+    if (route.cityCode) setOriginCity(route.cityCode);
   };
 
   const activeDay = plan?.days[activeDayIdx] ?? plan?.days[0] ?? null;
@@ -324,7 +355,7 @@ export default function MobileItineraryPlannerScreen() {
             {isEn ? 'TRANSPORT' : 'TRANSPORT'}
           </Text>
           <View style={styles.row4}>
-            {(['metro', 'taxi', 'car', 'walk'] as TransportMode[]).map((m) => {
+            {(['moto', 'metro', 'taxi', 'car', 'walk'] as TransportMode[]).map((m) => {
               const active = transportMode === m;
               return (
                 <Pressable
@@ -431,6 +462,30 @@ export default function MobileItineraryPlannerScreen() {
           </View>
         </View>
 
+        {/* 1b. Quick-Load 11 Express Routes */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
+          {GUANGDONG_SOURCING_ROUTES.map((r) => {
+            const active = activeRouteId === r.id;
+            return (
+              <Pressable
+                key={r.id}
+                onPress={() => applyExpressRoute(r.id)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: active ? colors.gold : tc.white,
+                    borderColor: active ? colors.gold : tc.line
+                  }
+                ]}
+              >
+                <Text style={[styles.chipText, { color: active ? colors.ink : tc.ink }]}>
+                  {isEn ? r.goalEn : r.goalFr} ({r.marketNumbers.length})
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         {/* 2. Collapsible Place Picker */}
         {pickerOpen ? (
           <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
@@ -535,6 +590,10 @@ export default function MobileItineraryPlannerScreen() {
                 <Text style={[styles.kpiVal, { color: tc.ink }]}>{plan.summary.totalTravelMinutes}m</Text>
                 <Text style={[styles.kpiLab, { color: tc.textMuted }]}>{isEn ? 'Transit' : 'Trajet'}</Text>
               </View>
+              <View style={[styles.kpiTile, { backgroundColor: tc.sand }]}>
+                <Text style={[styles.kpiVal, { color: colors.emerald }]}>¥{plan.summary.totalEstimatedCostCny}</Text>
+                <Text style={[styles.kpiLab, { color: tc.textMuted }]}>{isEn ? 'Fare' : 'Coût'}</Text>
+              </View>
             </View>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
@@ -577,7 +636,7 @@ export default function MobileItineraryPlannerScreen() {
 
                       <Text style={[styles.legText, { color: tc.textMuted }]}>
                         ↓ {transportLabels[transportMode]} {step.travelMinutes}m
-                        {step.bufferMinutes > 0 ? ` (+${step.bufferMinutes}m)` : ''} · {step.distanceKm} km
+                        {step.bufferMinutes > 0 ? ` (+${step.bufferMinutes}m)` : ''} · {step.distanceKm} km · ~¥{step.estimatedCostCny}
                         {step.trafficLevel === 'peak' ? (isEn ? ' · Peak' : ' · Pointe') : ''}
                       </Text>
 

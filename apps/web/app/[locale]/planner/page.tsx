@@ -22,11 +22,13 @@ export async function generateMetadata({
 }
 
 export default async function PlannerPage({
-  params
+  params,
+  searchParams
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ route?: string }>;
 }) {
-  const { locale: rawLocale } = await params;
+  const [{ locale: rawLocale }, { route }] = await Promise.all([params, searchParams]);
   const locale = resolvePublicLocale(rawLocale);
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
@@ -47,6 +49,7 @@ export default async function PlannerPage({
       locale={locale}
       listings={allListings}
       isAuthenticated={Boolean(actor && !actor.isBlocked)}
+      initialRouteId={route ?? null}
     />
   );
 }

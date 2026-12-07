@@ -422,7 +422,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               {isEn ? '1-day sourcing routes' : 'Itinéraires Express · 1 Jour'}
             </h2>
             <Link
-              href={`/${locale}/categories/markets`}
+              href={`/${locale}/planner`}
               className="text-xs font-extrabold text-[#064E3B] dark:text-[#34D399]"
             >
               {isEn ? 'All 11 →' : 'Voir 11 →'}
@@ -432,7 +432,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             {GUANGDONG_SOURCING_ROUTES.slice(0, 6).map((route) => (
               <Link
                 key={route.id}
-                href={`/${locale}/categories/markets`}
+                href={`/${locale}/planner?route=${encodeURIComponent(route.id)}`}
                 data-deal-card="true"
                 data-deal-carousel="true"
                 className="afl-card-interactive flex w-[235px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#F59E0B] bg-[#F3F5EE]/70 p-3.5 dark:border-[#223D32] dark:bg-[#12271F]"

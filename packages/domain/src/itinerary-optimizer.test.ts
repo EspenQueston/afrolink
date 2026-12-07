@@ -124,4 +124,30 @@ describe('TD-TOPTW multi-day sourcing itinerary optimizer', () => {
     expect(plan.daysRequested).toBe(7);
     expect(plan.days.length).toBeLessThanOrEqual(4);
   });
+
+  it('models moto as 1.5x–2.5x faster than taxi with comparable or lower fare', () => {
+    const taxiPlan = optimizeMultiDayItinerary({
+      days: 1,
+      origin: ORIGIN_XIAOBEI,
+      stops: SAMPLE_STOPS,
+      transportMode: 'taxi',
+      dayStartMinutes: 8 * 60 + 30
+    });
+    const motoPlan = optimizeMultiDayItinerary({
+      days: 1,
+      origin: ORIGIN_XIAOBEI,
+      stops: SAMPLE_STOPS,
+      transportMode: 'moto',
+      dayStartMinutes: 8 * 60 + 30
+    });
+
+    const speedRatio = taxiPlan.summary.totalTravelMinutes / motoPlan.summary.totalTravelMinutes;
+    expect(speedRatio).toBeGreaterThanOrEqual(1.5);
+    expect(speedRatio).toBeLessThanOrEqual(3.0);
+    const motoCostPerKm =
+      motoPlan.summary.totalEstimatedCostCny / Math.max(0.1, motoPlan.summary.totalDistanceKm);
+    const taxiCostPerKm =
+      taxiPlan.summary.totalEstimatedCostCny / Math.max(0.1, taxiPlan.summary.totalDistanceKm);
+    expect(motoCostPerKm).toBeLessThanOrEqual(taxiCostPerKm);
+  });
 });

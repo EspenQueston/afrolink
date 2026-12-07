@@ -20,7 +20,7 @@ const optimizeRequestSchema = z
       .max(28)
       .transform((ids) => Array.from(new Set(ids))),
     days: z.number().int().min(1).max(7).default(2),
-    transportMode: z.enum(['metro', 'taxi', 'car', 'walk']).default('taxi'),
+    transportMode: z.enum(['moto', 'metro', 'taxi', 'car', 'walk']).default('moto'),
     origin: z
       .object({
         lat: z.number().finite().min(-90).max(90),

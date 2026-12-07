@@ -1,6 +1,6 @@
 import { approximateDistanceMeters, type GeoPoint } from '@afrolink/utils';
 
-export type TransportMode = 'metro' | 'taxi' | 'car' | 'walk';
+export type TransportMode = 'moto' | 'metro' | 'taxi' | 'car' | 'walk';
 export type TrafficLevel = 'low' | 'moderate' | 'peak';
 
 export interface ItineraryStopInput {
@@ -59,6 +59,7 @@ export interface ScheduledItineraryStop {
   waitMinutes: number;
   visitMinutes: number;
   distanceKm: number;
+  estimatedCostCny: number;
   trafficLevel: TrafficLevel;
   hoursAssumed: boolean;
   outsideHoursWarning: boolean;
@@ -73,6 +74,7 @@ export interface OptimizedItineraryDay {
   totalBufferMinutes: number;
   totalVisitMinutes: number;
   totalDistanceKm: number;
+  totalEstimatedCostCny: number;
   returnToOriginMinutes: number;
   estimatedStartTime: string;
   estimatedEndTime: string;
@@ -91,6 +93,7 @@ export interface ItineraryOptimizationResult {
     totalDistanceKm: number;
     totalTravelMinutes: number;
     totalVisitMinutes: number;
+    totalEstimatedCostCny: number;
   };
 }
 
@@ -133,6 +136,13 @@ export function getGuangdongTrafficProfile(
     return { multiplier: 1, level: 'low' };
   }
   const m = departureMinutes % (24 * 60);
+  if (mode === 'moto') {
+    // Moto/e-bike weaves past Guangzhou/Foshan market congestion (~1.5x–2.5x faster than taxi)
+    if ((m >= 7 * 60 + 30 && m <= 9 * 60 + 30) || (m >= 17 * 60 + 15 && m <= 19 * 60 + 30)) {
+      return { multiplier: 1.08, level: 'moderate' };
+    }
+    return { multiplier: 1, level: 'low' };
+  }
   if ((m >= 7 * 60 + 30 && m <= 9 * 60 + 30) || (m >= 17 * 60 + 15 && m <= 19 * 60 + 30)) {
     return { multiplier: 1.55, level: 'peak' };
   }
@@ -140,6 +150,26 @@ export function getGuangdongTrafficProfile(
     return { multiplier: 1.18, level: 'moderate' };
   }
   return { multiplier: 1, level: 'low' };
+}
+
+function estimateLegCostCny(distanceKm: number, mode: TransportMode): number {
+  if (mode === 'walk') return 0;
+  if (mode === 'metro') {
+    if (distanceKm <= 4) return 2;
+    if (distanceKm <= 12) return 4;
+    if (distanceKm <= 24) return 6;
+    return 8;
+  }
+  if (mode === 'moto') {
+    // Same or slightly lower fare than taxi for urban market hops (¥8 base + ¥2.2/km)
+    return Math.round(Math.max(8, 8 + Math.max(0, distanceKm - 2) * 2.2));
+  }
+  if (mode === 'taxi') {
+    // Guangzhou/Foshan Didi/Taxi standard (¥12 base for 3 km + ¥2.8/km)
+    return Math.round(Math.max(12, 12 + Math.max(0, distanceKm - 3) * 2.8));
+  }
+  // Private car fuel/parking share
+  return Math.round(Math.max(10, 10 + distanceKm * 1.8));
 }
 
 function estimateLegTravel(
@@ -151,9 +181,15 @@ function estimateLegTravel(
   mode: TransportMode,
   bufferPercent: number,
   matrix?: Record<string, number>
-): { travelMinutes: number; bufferMinutes: number; distanceKm: number; trafficLevel: TrafficLevel } {
+): {
+  travelMinutes: number;
+  bufferMinutes: number;
+  distanceKm: number;
+  estimatedCostCny: number;
+  trafficLevel: TrafficLevel;
+} {
   const straightMeters = approximateDistanceMeters(fromPt, toPt);
-  const circuity = mode === 'walk' ? 1.18 : 1.28;
+  const circuity = mode === 'walk' || mode === 'moto' ? 1.16 : 1.28;
   const distanceKm = Number(((straightMeters * circuity) / 1000).toFixed(2));
   const traffic = getGuangdongTrafficProfile(departureMinutes, mode);
 
@@ -162,9 +198,15 @@ function estimateLegTravel(
 
   let baseTravel: number;
   if (typeof externalMin === 'number' && Number.isFinite(externalMin) && externalMin >= 0) {
-    baseTravel = Math.max(3, Math.round(externalMin));
+    // When Amap driving matrix is provided, moto still beats road congestion (~1.7x faster)
+    baseTravel = mode === 'moto'
+      ? Math.max(2, Math.round(externalMin / 1.7))
+      : Math.max(3, Math.round(externalMin));
   } else if (distanceKm < 0.08) {
-    baseTravel = 3;
+    baseTravel = mode === 'moto' ? 2 : 3;
+  } else if (mode === 'moto') {
+    // 1.5x–2.5x faster than taxi in Guangdong market districts (48 km/h avg + 1.5m hop-on)
+    baseTravel = Math.round(((distanceKm / 48) * 60 + 1.5) * traffic.multiplier);
   } else if (mode === 'metro') {
     baseTravel = Math.round((distanceKm / 28) * 60 + 10);
   } else if (mode === 'taxi') {
@@ -175,12 +217,13 @@ function estimateLegTravel(
     baseTravel = Math.round((distanceKm / 4.8) * 60);
   }
 
-  const travelMinutes = Math.max(3, baseTravel);
-  const bufferMinutes = bufferPercent > 0 ? Math.max(2, Math.ceil((travelMinutes * bufferPercent) / 100)) : 0;
+  const travelMinutes = Math.max(mode === 'moto' ? 2 : 3, baseTravel);
+  const bufferMinutes = bufferPercent > 0 ? Math.max(1, Math.ceil((travelMinutes * bufferPercent) / 100)) : 0;
   return {
     travelMinutes,
     bufferMinutes,
     distanceKm,
+    estimatedCostCny: estimateLegCostCny(distanceKm, mode),
     trafficLevel: traffic.level
   };
 }
@@ -504,6 +547,7 @@ export function optimizeMultiDayItinerary(
     let totalBufferMinutes = 0;
     let totalVisitMinutes = 0;
     let totalDistanceKm = 0;
+    let totalEstimatedCostCny = 0;
     let hasPeakTraffic = false;
 
     for (const stop of ordered) {
@@ -559,6 +603,7 @@ export function optimizeMultiDayItinerary(
         waitMinutes,
         visitMinutes,
         distanceKm: leg.distanceKm,
+        estimatedCostCny: leg.estimatedCostCny,
         trafficLevel: leg.trafficLevel,
         hoursAssumed: !stop.hoursConfirmed,
         outsideHoursWarning,
@@ -569,6 +614,7 @@ export function optimizeMultiDayItinerary(
       totalBufferMinutes += leg.bufferMinutes;
       totalVisitMinutes += visitMinutes;
       totalDistanceKm += leg.distanceKm;
+      totalEstimatedCostCny += leg.estimatedCostCny;
       curTime = departureMinutes;
       curId = stop.id;
       curPt = stop.coordinates;
@@ -604,6 +650,7 @@ export function optimizeMultiDayItinerary(
       totalBufferMinutes,
       totalVisitMinutes,
       totalDistanceKm: Number(totalDistanceKm.toFixed(1)),
+      totalEstimatedCostCny,
       returnToOriginMinutes: retLeg.travelMinutes,
       estimatedStartTime: formatMinutesAsClock(dayStartMinutes),
       estimatedEndTime: formatMinutesAsClock(curTime),
@@ -624,7 +671,8 @@ export function optimizeMultiDayItinerary(
         scheduledDays.reduce((acc, d) => acc + d.totalDistanceKm, 0).toFixed(1)
       ),
       totalTravelMinutes: scheduledDays.reduce((acc, d) => acc + d.totalTravelMinutes, 0),
-      totalVisitMinutes: scheduledDays.reduce((acc, d) => acc + d.totalVisitMinutes, 0)
+      totalVisitMinutes: scheduledDays.reduce((acc, d) => acc + d.totalVisitMinutes, 0),
+      totalEstimatedCostCny: scheduledDays.reduce((acc, d) => acc + d.totalEstimatedCostCny, 0)
     }
   };
 }

@@ -190,7 +190,7 @@ export default function HomeScreen() {
 
   const openCategory = (key: string) => {
     if (key === 'guides') return router.push('/(tabs)/guides');
-    if (key === 'trips') return router.push('/(tabs)/saved');
+    if (key === 'trips') return router.push('/planner');
     router.push({ pathname: '/(tabs)/explore', params: { category: key, city } });
   };
 
@@ -317,6 +317,11 @@ export default function HomeScreen() {
                 >
                   <View style={[styles.dianpingSquircle, { backgroundColor: bg }]}>
                     <Ionicons name={tile.icon} size={22} color={iconColor} />
+                    {tile.key === 'trips' ? (
+                      <View style={styles.dianpingBadge}>
+                        <Text style={styles.dianpingBadgeText}>1–7j</Text>
+                      </View>
+                    ) : null}
                   </View>
                   <Text style={[styles.dianpingLabel, { color: tc.ink }]} numberOfLines={1}>
                     {t.tiles[tile.key]}
