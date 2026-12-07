@@ -543,11 +543,6 @@ export function CategoryExperienceHub({
                         : 'Plus proches'}
                   </span>
                 </button>
-
-                <div className="ml-1 inline-flex items-center gap-1 rounded-lg bg-[#F3F5EE] px-2 py-1 text-[11px] font-bold text-[#064E3B] dark:bg-[#091812] dark:text-[#34D399]">
-                  <Icon name="pin" className="h-3 w-3 text-[#B45309] dark:text-[#F59E0B]" />
-                  <span>{activeMapMeta.shortLabel}</span>
-                </div>
               </div>
             </div>
 

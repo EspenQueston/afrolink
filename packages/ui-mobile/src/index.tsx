@@ -68,21 +68,33 @@ export function MobileDriverAddressBox({
   addressTranslated,
   locale = 'fr',
   onPress,
-  mapAppLabel
+  mapAppLabel,
+  dark = false
 }: {
   addressZh: string;
   addressTranslated: string;
   locale?: SupportedLocale;
   onPress?: () => void;
   mapAppLabel?: string;
+  dark?: boolean;
 }) {
   const dict = getDictionary(locale);
+  const boxStyle = [
+    styles.driverBox,
+    dark && {
+      backgroundColor: '#0B1F17',
+      borderColor: '#10B981',
+      shadowColor: '#10B981'
+    }
+  ];
   const content = (
     <>
       <View style={styles.driverHeadRow}>
-        <Text style={styles.driverCaption}>{dict.common.showToDriver}</Text>
+        <Text style={[styles.driverCaption, dark && { color: '#34D399' }]}>
+          {dict.common.showToDriver}
+        </Text>
         {onPress ? (
-          <Text style={styles.driverMapBadge}>
+          <Text style={[styles.driverMapBadge, dark && { color: '#F59E0B' }]}>
             {mapAppLabel
               ? `${locale === 'en' ? 'Open in' : 'Ouvrir dans'} ${mapAppLabel} ↗`
               : locale === 'en'
@@ -91,10 +103,12 @@ export function MobileDriverAddressBox({
           </Text>
         ) : null}
       </View>
-      <Text selectable style={styles.driverZh}>
+      <Text selectable style={[styles.driverZh, dark && { color: '#F3F6F1' }]}>
         {addressZh}
       </Text>
-      <Text style={styles.driverTranslated}>{addressTranslated}</Text>
+      <Text style={[styles.driverTranslated, dark && { color: '#C2D1C9' }]}>
+        {addressTranslated}
+      </Text>
     </>
   );
 
@@ -104,14 +118,14 @@ export function MobileDriverAddressBox({
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${addressTranslated} — ${locale === 'en' ? 'Open in maps' : 'Ouvrir dans une application carte'}`}
-        style={({ pressed }) => [styles.driverBox, pressed && { opacity: 0.88 }]}
+        style={({ pressed }) => [...boxStyle, pressed && { opacity: 0.88 }]}
       >
         {content}
       </Pressable>
     );
   }
 
-  return <View style={styles.driverBox}>{content}</View>;
+  return <View style={boxStyle}>{content}</View>;
 }
 
 export function MobilePrimaryButton({
@@ -237,8 +251,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F5EE',
     borderWidth: 2,
     borderColor: '#064E3B',
-    borderLeftWidth: 5,
-    borderLeftColor: '#F59E0B',
     borderRadius: designTokens.radii.md,
     padding: 14,
     shadowColor: '#064E3B',
@@ -266,7 +278,7 @@ const styles = StyleSheet.create({
   },
   driverZh: {
     marginTop: 6,
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '800',
     color: designTokens.colors.neutral.textPrimary
   },

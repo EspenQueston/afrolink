@@ -143,7 +143,7 @@ export default function MobileListingDetailScreen() {
   const locale = useMobileUiStore((s) => s.locale);
   const userLocation = useMobileUiStore((s) => s.userLocation);
   const setUserLocation = useMobileUiStore((s) => s.setUserLocation);
-  const { colors: tc } = useAppTheme();
+  const { colors: tc, isDark } = useAppTheme();
   const [locating, setLocating] = useState(false);
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
@@ -500,8 +500,9 @@ export default function MobileListingDetailScreen() {
           <Text
             style={[styles.placeTitle, { color: tc.ink }]}
             numberOfLines={1}
+            ellipsizeMode="tail"
             adjustsFontSizeToFit
-            minimumFontScale={0.82}
+            minimumFontScale={0.8}
           >
             {listing.commonName ?? listing.title}
           </Text>
@@ -612,6 +613,7 @@ export default function MobileListingDetailScreen() {
           addressTranslated={listing.addressTranslated}
           locale={locale}
           mapAppLabel={isEn ? 'Taxi card' : 'Mode Taxi'}
+          dark={isDark}
           onPress={() => setTaxiModalOpen(true)}
         />
 
@@ -1497,7 +1499,7 @@ const styles = StyleSheet.create({
   toastBox: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
   toastText: { color: '#F59E0B', fontSize: 12, fontWeight: '700' },
   infoCard: { borderRadius: 18, borderWidth: 1, borderTopWidth: 3, padding: 14, gap: 10 },
-  placeTitle: { fontSize: 19, fontWeight: '900', letterSpacing: -0.3 },
+  placeTitle: { fontSize: 16.5, lineHeight: 22, fontWeight: '900', letterSpacing: -0.3 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
   scoreBadge: { backgroundColor: '#FEF3C7', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
   scoreBadgeText: { color: '#92400E', fontSize: 11, fontWeight: '800' },

@@ -70,7 +70,6 @@ export default function GuidesScreen() {
         <ImageBackground source={{ uri: getGuideMedia('guangzhou').imageUrl }} style={[styles.banner, { paddingTop: insets.top + 28 }]}>
           <View style={styles.bannerShade} />
           <Text style={styles.bannerTitle}>{t.guides.title}</Text>
-          <Text style={styles.bannerSub}>{t.guides.subtitle}</Text>
         </ImageBackground>
 
         <View style={[styles.tabsWrap, { backgroundColor: tc.sand }]}>
