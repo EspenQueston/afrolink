@@ -11,6 +11,7 @@ import type {
   TrustLevel
 } from '@afrolink/schemas';
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
+import { DirectBookingModal } from './direct-booking-modal';
 import { LiveDistanceBadge } from './live-distance-badge';
 import { PlaceAlbumHero } from './place-album-hero';
 import { PlaceInteractiveActions } from './place-interactive-actions';
@@ -80,6 +81,7 @@ export function RestaurantDetailView({
 }: RestaurantDetailViewProps) {
   const isEn = locale === 'en';
   const [dishTab, setDishTab] = useState<DishTab>('all');
+  const [bookingOpen, setBookingOpen] = useState(false);
   const displayName = listing.commonName ?? listing.title;
 
   const filteredDishes = useMemo(() => {
@@ -195,12 +197,13 @@ export function RestaurantDetailView({
             <h2 className="text-sm font-black uppercase tracking-[0.12em] text-[#064E3B] dark:text-[#34D399]">
               {isEn ? 'Signature Dishes & Set Menus' : 'Plats Phares & Menus'}
             </h2>
-            <Link
-              href={`/${locale}/request?type=business_support&city=${encodeURIComponent(listing.cityCode)}&place=${encodeURIComponent(displayName)}&subject=${encodeURIComponent(isEn ? 'Table / Group Booking' : 'Réservation Table / Groupe')}`}
+            <button
+              type="button"
+              onClick={() => setBookingOpen(true)}
               className="rounded-xl bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-[#053D2E] dark:bg-[#F59E0B] dark:text-[#0B1F17]"
             >
               {isEn ? 'Reserve Table' : 'Réserver une table'}
-            </Link>
+            </button>
           </div>
 
           {/* Filter Pills */}
@@ -267,6 +270,17 @@ export function RestaurantDetailView({
         </section>
 
         {/* Full-green Chinese Driver Address Card */}
+        <DirectBookingModal
+          open={bookingOpen}
+          onClose={() => setBookingOpen(false)}
+          locale={locale}
+          mode="restaurant"
+          listingSlug={listing.slug}
+          listingName={displayName}
+          contacts={listing.contacts}
+          defaultGuestName={viewer.displayName}
+        />
+
         <DriverAddressCard
           addressZh={listing.addressZh}
           addressTranslated={listing.addressTranslated}

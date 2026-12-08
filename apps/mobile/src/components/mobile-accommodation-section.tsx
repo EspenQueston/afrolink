@@ -228,11 +228,52 @@ export function MobileAccommodationSection({
         })}
       </View>
 
-      {/* Check-in / Check-out Policy */}
-      <Text style={[styles.policyText, { color: tc.textMuted }]}>
-        Check-in {profile.checkInTime} · Check-out {profile.checkOutTime} ·{' '}
-        {isEn ? profile.depositPolicyEn : profile.depositPolicyFr}
-      </Text>
+      {/* Structured Hotel Policies Card */}
+      <View style={[styles.policyBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+        <View style={styles.policyHead}>
+          <Text style={[styles.kicker, { color: tc.emerald }]}>
+            {isEn ? 'HOTEL POLICIES' : 'POLITIQUE DE L’ÉTABLISSEMENT'}
+          </Text>
+          <Text style={[styles.policyHours, { color: tc.ink }]}>
+            {isEn ? 'In' : 'Entrée'} ≥ {profile.policies?.checkInFrom ?? profile.checkInTime ?? '12:00'} ·{' '}
+            {isEn ? 'Out' : 'Sortie'} ≤ {profile.policies?.checkOutUntil ?? profile.checkOutTime ?? '14:00'}
+          </Text>
+        </View>
+
+        {profile.policies?.allowed?.length ? (
+          <View style={styles.amenitiesRow}>
+            {profile.policies.allowed.map((r) => (
+              <View
+                key={`ok-${r}`}
+                style={[
+                  styles.amenityChip,
+                  { backgroundColor: isDark ? '#0B2E22' : '#ECFDF5', borderColor: tc.emerald }
+                ]}
+              >
+                <Text style={[styles.amenityText, { color: tc.emerald }]}>✓ {r}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {profile.policies?.notAllowed?.length ? (
+          <View style={styles.amenitiesRow}>
+            {profile.policies.notAllowed.map((r) => (
+              <View
+                key={`no-${r}`}
+                style={[styles.amenityChip, { backgroundColor: tc.white, borderColor: tc.line }]}
+              >
+                <Text style={[styles.amenityText, { color: tc.textSecondary }]}>✕ {r}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        <Text style={[styles.policyText, { color: tc.textMuted }]}>
+          {(isEn ? profile.policies?.conditionsEn : profile.policies?.conditionsFr) ||
+            (isEn ? profile.depositPolicyEn : profile.depositPolicyFr)}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -426,6 +467,23 @@ const styles = StyleSheet.create({
   bookBtnText: {
     fontSize: 11,
     fontWeight: '900'
+  },
+  policyBox: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 11,
+    gap: 8
+  },
+  policyHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 4
+  },
+  policyHours: {
+    fontSize: 11,
+    fontWeight: '800'
   },
   policyText: {
     fontSize: 11,

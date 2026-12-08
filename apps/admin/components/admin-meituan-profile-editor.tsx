@@ -17,12 +17,20 @@ export function createDefaultAccommodationProfile(): AccommodationProfile {
   return {
     propertyType: 'hotel',
     foreignGuestRegistration: true,
-    checkInTime: '14:00',
-    checkOutTime: '12:00',
+    checkInTime: '12:00',
+    checkOutTime: '14:00',
     startingPriceCny: 280,
     monthlyRateFromCny: undefined,
     depositPolicyFr: 'Caution remboursable à la réception. Enregistrement passeport étranger sur place.',
     depositPolicyEn: 'Refundable reception deposit. Instant foreign passport registration on site.',
+    policies: {
+      checkInFrom: '12:00',
+      checkOutUntil: '14:00',
+      allowed: ['Passeport étranger (涉外登记)', 'Consigne cartons', 'WeChat / Alipay'],
+      notAllowed: ['Fumer en chambre', 'Animaux'],
+      conditionsFr: 'Entrée dès 12h00, sortie jusqu’à 14h00. Annulation gratuite la veille avant 18h.',
+      conditionsEn: 'Check-in from 12:00, check-out until 14:00. Free cancellation until 18:00 the day before.'
+    },
     amenities: ['Wi-Fi Fibre', 'Passeport Étranger OK'],
     units: []
   };
@@ -166,6 +174,115 @@ export function AdminHotelProfileEditor({
           className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
         />
       </label>
+
+      {/* Hotel Policies & House Rules Editor */}
+      <div className="space-y-2.5 rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3.5 dark:border-[#223D32] dark:bg-[#12271F]">
+        <p className="font-black uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
+          Hotel Policies (Accepted / Not Allowed / Conditions)
+        </p>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <label className="space-y-1">
+            <span className="text-[11px] font-bold text-[#064E3B] dark:text-[#34D399]">
+              ✓ Accepted (comma-separated)
+            </span>
+            <input
+              value={(value.policies?.allowed ?? []).join(', ')}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  policies: {
+                    checkInFrom: value.policies?.checkInFrom ?? value.checkInTime ?? '12:00',
+                    checkOutUntil: value.policies?.checkOutUntil ?? value.checkOutTime ?? '14:00',
+                    allowed: e.target.value
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean),
+                    notAllowed: value.policies?.notAllowed ?? [],
+                    conditionsFr: value.policies?.conditionsFr ?? '',
+                    conditionsEn: value.policies?.conditionsEn ?? ''
+                  }
+                })
+              }
+              placeholder="Passeport étranger, Enfants, Stockage cartons"
+              className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+              ✕ Not Allowed (comma-separated)
+            </span>
+            <input
+              value={(value.policies?.notAllowed ?? []).join(', ')}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  policies: {
+                    checkInFrom: value.policies?.checkInFrom ?? value.checkInTime ?? '12:00',
+                    checkOutUntil: value.policies?.checkOutUntil ?? value.checkOutTime ?? '14:00',
+                    allowed: value.policies?.allowed ?? [],
+                    notAllowed: e.target.value
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean),
+                    conditionsFr: value.policies?.conditionsFr ?? '',
+                    conditionsEn: value.policies?.conditionsEn ?? ''
+                  }
+                })
+              }
+              placeholder="Fumer en chambre, Animaux, Fêtes"
+              className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+          </label>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <label className="space-y-1">
+            <span className="text-[11px] font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
+              Conditions (FR)
+            </span>
+            <input
+              value={value.policies?.conditionsFr ?? ''}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  policies: {
+                    checkInFrom: value.policies?.checkInFrom ?? value.checkInTime ?? '12:00',
+                    checkOutUntil: value.policies?.checkOutUntil ?? value.checkOutTime ?? '14:00',
+                    allowed: value.policies?.allowed ?? [],
+                    notAllowed: value.policies?.notAllowed ?? [],
+                    conditionsFr: e.target.value,
+                    conditionsEn: value.policies?.conditionsEn ?? ''
+                  }
+                })
+              }
+              placeholder="Entrée dès 12h00, sortie max 14h00..."
+              className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
+              Conditions (EN)
+            </span>
+            <input
+              value={value.policies?.conditionsEn ?? ''}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  policies: {
+                    checkInFrom: value.policies?.checkInFrom ?? value.checkInTime ?? '12:00',
+                    checkOutUntil: value.policies?.checkOutUntil ?? value.checkOutTime ?? '14:00',
+                    allowed: value.policies?.allowed ?? [],
+                    notAllowed: value.policies?.notAllowed ?? [],
+                    conditionsFr: value.policies?.conditionsFr ?? '',
+                    conditionsEn: e.target.value
+                  }
+                })
+              }
+              placeholder="Check-in from 12:00, check-out until 14:00..."
+              className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+          </label>
+        </div>
+      </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">

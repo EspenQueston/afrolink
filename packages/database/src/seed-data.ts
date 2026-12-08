@@ -561,12 +561,25 @@ export function createInitialSeedListings(): StoredListing[] {
         accommodationProfile: {
           propertyType: 'hotel',
           foreignGuestRegistration: true,
-          checkInTime: '14:00',
-          checkOutTime: '12:00',
+          checkInTime: '12:00',
+          checkOutTime: '14:00',
           startingPriceCny: 280,
           monthlyRateFromCny: 6200,
           depositPolicyFr: 'Caution 300 ¥ (WeChat / Alipay / Espèces) remboursée au départ. Enregistrement passeport étranger sur place.',
           depositPolicyEn: '300 ¥ refundable deposit (WeChat / Alipay / Cash). Instant foreign passport police registration at reception.',
+          policies: {
+            checkInFrom: '12:00',
+            checkOutUntil: '14:00',
+            allowed: [
+              'Passeport étranger (涉外登记)',
+              'Consigne cartons échantillons',
+              'Enfants bienvenus',
+              'WeChat Pay / Alipay / Espèces'
+            ],
+            notAllowed: ['Fumer en chambre', 'Animaux', 'Fêtes après 22h'],
+            conditionsFr: 'Annulation gratuite jusqu’à 18h la veille. Départ tardif après 14h facturé en demi-journée.',
+            conditionsEn: 'Free cancellation until 18:00 the day before. Late check-out after 14:00 incurs a half-day fee.'
+          },
           amenities: [
             'Wi-Fi Fibre',
             'Passeport Étranger OK',
@@ -948,12 +961,25 @@ export function createInitialSeedListings(): StoredListing[] {
         accommodationProfile: {
           propertyType: 'serviced_apartment',
           foreignGuestRegistration: true,
-          checkInTime: '14:00',
-          checkOutTime: '12:00',
+          checkInTime: '12:00',
+          checkOutTime: '14:00',
           startingPriceCny: 360,
           monthlyRateFromCny: 6800,
           depositPolicyFr: 'Séjour court : caution 500 ¥. Séjour mensuel (30j+) : 1 mois de caution, facturation société disponible.',
           depositPolicyEn: 'Short stay: 500 ¥ deposit. Monthly stay (30d+): 1-month refundable deposit, corporate fapiao invoice available.',
+          policies: {
+            checkInFrom: '12:00',
+            checkOutUntil: '14:00',
+            allowed: [
+              'Passeport étranger (涉外登记)',
+              'Cuisine & séjours 30j+',
+              'Facture Fapiao société',
+              'Visiteurs jusqu’à 22h'
+            ],
+            notAllowed: ['Sous-location', 'Animaux', 'Fumer dans les appartements'],
+            conditionsFr: 'Caution 500 ¥ (court séjour) ou 1 mois (mensuel). Entrée dès 12h selon disponibilité, sortie max 14h.',
+            conditionsEn: '500 ¥ short-stay deposit (1 month for monthly lease). Check-in from 12:00, check-out by 14:00.'
+          },
           amenities: [
             'Cuisine Équipée',
             'Lave-linge',
@@ -1086,12 +1112,25 @@ export function createInitialSeedListings(): StoredListing[] {
         accommodationProfile: {
           propertyType: 'hotel',
           foreignGuestRegistration: true,
-          checkInTime: '14:00',
-          checkOutTime: '12:00',
+          checkInTime: '12:00',
+          checkOutTime: '14:00',
           startingPriceCny: 240,
           monthlyRateFromCny: 5400,
           depositPolicyFr: 'Caution 200 ¥ remboursable. Stockage gratuit jusqu’à 6 cartons d’échantillons en réserve sécurisée.',
           depositPolicyEn: '200 ¥ refundable deposit. Complimentary storage for up to 6 sample cartons in locked room.',
+          policies: {
+            checkInFrom: '12:00',
+            checkOutUntil: '14:00',
+            allowed: [
+              'Passeport étranger (涉外登记)',
+              'Stockage jusqu’à 6 cartons',
+              'Navette showrooms gratuite',
+              'Parking privé'
+            ],
+            notAllowed: ['Fumer en chambre', 'Animaux', 'Stockage produits inflammables'],
+            conditionsFr: 'Caution 200 ¥ remboursée au départ. Annulation sans frais 24h avant l’arrivée.',
+            conditionsEn: '200 ¥ deposit refunded at check-out. Free cancellation up to 24h before arrival.'
+          },
           amenities: [
             'Navette Showrooms',
             'Stockage Échantillons',

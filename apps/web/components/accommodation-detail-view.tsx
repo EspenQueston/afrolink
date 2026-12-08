@@ -12,6 +12,7 @@ import type {
   TrustLevel
 } from '@afrolink/schemas';
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
+import { DirectBookingModal } from './direct-booking-modal';
 import { LiveDistanceBadge } from './live-distance-badge';
 import { PlaceAlbumHero } from './place-album-hero';
 import { PlaceInteractiveActions } from './place-interactive-actions';
@@ -99,6 +100,10 @@ export function AccommodationDetailView({
   const [checkOut, setCheckOut] = useState(() => addDaysIso(today, 4));
   const [guests, setGuests] = useState(1);
   const [stayMode, setStayMode] = useState<'nightly' | 'monthly'>('nightly');
+  const [bookingUnitId, setBookingUnitId] = useState<string | null>(null);
+  const policies = profile.policies;
+  const checkInFrom = policies?.checkInFrom ?? profile.checkInTime ?? '12:00';
+  const checkOutUntil = policies?.checkOutUntil ?? profile.checkOutTime ?? '14:00';
 
   const nights = useMemo(() => diffNights(checkIn, checkOut), [checkIn, checkOut]);
   const hasMonthlyRates = Boolean(
@@ -377,31 +382,98 @@ export function AccommodationDetailView({
                           : `${nights} ${isEn ? 'n' : 'n'}`}
                       </div>
                     </div>
-                    <Link
-                      href={buildBookingHref(unit)}
+                    <button
+                      type="button"
+                      onClick={() => setBookingUnitId(unit.id)}
                       className="inline-flex items-center justify-center rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#053D2E] dark:bg-[#F59E0B] dark:text-[#0B1F17] dark:hover:bg-[#D97706]"
                     >
-                      {isEn ? 'Book / Inquire' : 'Réserver'}
-                    </Link>
+                      {isEn ? 'Book' : 'Réserver'}
+                    </button>
                   </div>
                 </div>
               );
             })}
           </div>
 
-          {/* Policies Footer */}
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-[#E2E7DC] pt-3 text-xs text-[#5F6E66] dark:border-[#223D32] dark:text-[#8FA49A]">
-            <span>
-              <strong className="text-[#0B1F17] dark:text-[#F3F6F1]">Check-in:</strong>{' '}
-              {profile.checkInTime}
-            </span>
-            <span>
-              <strong className="text-[#0B1F17] dark:text-[#F3F6F1]">Check-out:</strong>{' '}
-              {profile.checkOutTime}
-            </span>
-            <span>{isEn ? profile.depositPolicyEn : profile.depositPolicyFr}</span>
+          {/* Hotel Policies Section (Structured, Scannable) */}
+          <div className="mt-4 space-y-3 border-t border-[#E2E7DC] pt-3.5 dark:border-[#223D32]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-black uppercase tracking-[0.12em] text-[#064E3B] dark:text-[#34D399]">
+                {isEn ? 'Hotel Policies & Rules' : 'Politique de l’établissement'}
+              </h3>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                <span className="rounded-lg bg-[#F3F5EE] px-2.5 py-1 text-[#0B1F17] dark:bg-[#091812] dark:text-[#F3F6F1]">
+                  {isEn ? `Check-in ≥ ${checkInFrom}` : `Entrée ≥ ${checkInFrom}`}
+                </span>
+                <span className="rounded-lg bg-[#F3F5EE] px-2.5 py-1 text-[#0B1F17] dark:bg-[#091812] dark:text-[#F3F6F1]">
+                  {isEn ? `Check-out ≤ ${checkOutUntil}` : `Sortie ≤ ${checkOutUntil}`}
+                </span>
+              </div>
+            </div>
+
+            {policies && (policies.allowed.length > 0 || policies.notAllowed.length > 0) ? (
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {policies.allowed.length > 0 ? (
+                  <div className="rounded-2xl border border-[#064E3B]/20 bg-[#ECFDF5]/60 p-3 dark:border-[#10B981]/25 dark:bg-emerald-950/40">
+                    <p className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
+                      {isEn ? 'Accepted' : 'Accepté'}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {policies.allowed.map((rule) => (
+                        <span
+                          key={rule}
+                          className="rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#064E3B] dark:bg-[#12271F] dark:text-[#34D399]"
+                        >
+                          ✓ {rule}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {policies.notAllowed.length > 0 ? (
+                  <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3 dark:border-[#223D32] dark:bg-[#091812]">
+                    <p className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
+                      {isEn ? 'Not Permitted' : 'Non autorisé'}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {policies.notAllowed.map((rule) => (
+                        <span
+                          key={rule}
+                          className="rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-[#4B5B53] dark:bg-[#12271F] dark:text-[#C2D1C9]"
+                        >
+                          ✕ {rule}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+              {(isEn ? policies?.conditionsEn : policies?.conditionsFr) ||
+                (isEn ? profile.depositPolicyEn : profile.depositPolicyFr)}
+            </p>
           </div>
         </section>
+
+        <DirectBookingModal
+          open={bookingUnitId !== null}
+          onClose={() => setBookingUnitId(null)}
+          locale={locale}
+          mode="hotel"
+          listingSlug={listing.slug}
+          listingName={displayName}
+          contacts={listing.contacts}
+          units={profile.units}
+          initialUnitId={bookingUnitId ?? undefined}
+          initialCheckIn={checkIn}
+          initialCheckOut={checkOut}
+          checkInFrom={checkInFrom}
+          checkOutUntil={checkOutUntil}
+          defaultGuestName={viewer.displayName}
+        />
 
         {/* Full-green Chinese Driver Address Card */}
         <DriverAddressCard

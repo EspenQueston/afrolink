@@ -45,6 +45,7 @@ import {
 } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { MobileAccommodationSection } from '../../src/components/mobile-accommodation-section';
+import { MobileDirectBookingModal } from '../../src/components/mobile-direct-booking-modal';
 import { MobileRestaurantSection } from '../../src/components/mobile-restaurant-section';
 import { hasStoredSession, mobileApiRequest } from '../../src/services/api';
 import { detectMobileCurrentLocation } from '../../src/services/location';
@@ -184,6 +185,11 @@ export default function MobileListingDetailScreen() {
   // Hidden Maps dropdown & Direct Contact form state
   const [mapsOpen, setMapsOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [bookingModal, setBookingModal] = useState<{
+    mode: 'hotel' | 'restaurant';
+    unitId?: string;
+    nights?: number;
+  } | null>(null);
   const [senderName, setSenderName] = useState('');
   const [contactValue, setContactValue] = useState('');
   const [contactMsg, setContactMsg] = useState('');
@@ -620,18 +626,8 @@ export default function MobileListingDetailScreen() {
           <MobileAccommodationSection
             locale={locale}
             profile={listing.accommodationProfile}
-            onBookUnit={(unit, nights, guests, mode) => {
-              const unitName = isEn ? unit.nameEn : unit.nameFr;
-              const rateText =
-                mode === 'monthly' && unit.monthlyRateCny
-                  ? `¥${unit.monthlyRateCny}/${isEn ? 'month' : 'mois'}`
-                  : `${nights} ${isEn ? 'nights' : 'nuits'} · ¥${unit.pricePerNightCny * nights}`;
-              setContactMsg(
-                isEn
-                  ? `Booking request: ${unitName} (${guests} guest(s), ${rateText}). Please confirm availability & foreign passport check-in.`
-                  : `Demande de réservation : ${unitName} (${guests} pers., ${rateText}). Merci de confirmer la disponibilité et l'accueil passeport étranger.`
-              );
-              setContactOpen(true);
+            onBookUnit={(unit, nights) => {
+              setBookingModal({ mode: 'hotel', unitId: unit.id, nights });
             }}
           />
         ) : null}
@@ -641,15 +637,33 @@ export default function MobileListingDetailScreen() {
             locale={locale}
             profile={listing.restaurantProfile}
             onReserveTable={() => {
-              setContactMsg(
-                isEn
-                  ? `Table reservation request at ${listing.commonName ?? listing.title} (date / time / number of guests).`
-                  : `Demande de réservation de table chez ${listing.commonName ?? listing.title} (date / heure / nombre de personnes).`
-              );
-              setContactOpen(true);
+              setBookingModal({ mode: 'restaurant' });
             }}
           />
         ) : null}
+
+        <MobileDirectBookingModal
+          visible={bookingModal !== null}
+          onClose={() => setBookingModal(null)}
+          locale={locale}
+          mode={bookingModal?.mode ?? 'hotel'}
+          listingSlug={listing.slug}
+          listingName={listing.commonName ?? listing.title}
+          contacts={listing.contacts ?? []}
+          units={listing.accommodationProfile?.units ?? []}
+          initialUnitId={bookingModal?.unitId}
+          initialNights={bookingModal?.nights}
+          checkInFrom={
+            listing.accommodationProfile?.policies?.checkInFrom ??
+            listing.accommodationProfile?.checkInTime ??
+            '12:00'
+          }
+          checkOutUntil={
+            listing.accommodationProfile?.policies?.checkOutUntil ??
+            listing.accommodationProfile?.checkOutTime ??
+            '14:00'
+          }
+        />
 
         {/* 3. Clickable Chinese Driver Card -> Fullscreen Taxi Mode */}
         <MobileDriverAddressBox

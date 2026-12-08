@@ -72,16 +72,29 @@ export const accommodationUnitSchema = z
   .strict();
 export type AccommodationUnit = z.infer<typeof accommodationUnitSchema>;
 
+export const accommodationPoliciesSchema = z
+  .object({
+    checkInFrom: z.string().regex(/^\d{2}:\d{2}$/).default('12:00'),
+    checkOutUntil: z.string().regex(/^\d{2}:\d{2}$/).default('14:00'),
+    allowed: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
+    notAllowed: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
+    conditionsFr: z.string().trim().max(300).default(''),
+    conditionsEn: z.string().trim().max(300).default('')
+  })
+  .strict();
+export type AccommodationPolicies = z.infer<typeof accommodationPoliciesSchema>;
+
 export const accommodationProfileSchema = z
   .object({
     propertyType: z.enum(['hotel', 'serviced_apartment', 'residence']),
     foreignGuestRegistration: z.boolean().default(true),
-    checkInTime: z.string().regex(/^\d{2}:\d{2}$/).default('14:00'),
-    checkOutTime: z.string().regex(/^\d{2}:\d{2}$/).default('12:00'),
+    checkInTime: z.string().regex(/^\d{2}:\d{2}$/).default('12:00'),
+    checkOutTime: z.string().regex(/^\d{2}:\d{2}$/).default('14:00'),
     startingPriceCny: z.number().int().min(20).max(100_000),
     monthlyRateFromCny: z.number().int().min(500).max(500_000).optional(),
     depositPolicyFr: z.string().trim().max(240),
     depositPolicyEn: z.string().trim().max(240),
+    policies: accommodationPoliciesSchema.optional(),
     amenities: z.array(z.string().trim().min(1).max(48)).max(20).default([]),
     units: z.array(accommodationUnitSchema).max(30).default([])
   })
@@ -244,3 +257,46 @@ export const createSourcingTripSchema = z
     path: ['endDate']
   });
 export type CreateSourcingTripInput = z.infer<typeof createSourcingTripSchema>;
+
+const isoDateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
+
+export const directHotelBookingSchema = z
+  .object({
+    bookingType: z.literal('hotel'),
+    listingSlug: z.string().trim().min(2).max(140),
+    guestName: z.string().trim().min(2).max(100),
+    phoneOrWhatsapp: z.string().trim().min(6).max(32),
+    unitId: z.string().trim().min(1).max(80),
+    unitName: z.string().trim().min(2).max(160),
+    roomCount: z.number().int().min(1).max(10),
+    checkIn: isoDateString,
+    checkOut: isoDateString,
+    guests: z.number().int().min(1).max(20).optional().default(1)
+  })
+  .strict();
+
+export const directRestaurantBookingSchema = z
+  .object({
+    bookingType: z.literal('restaurant'),
+    listingSlug: z.string().trim().min(2).max(140),
+    guestName: z.string().trim().min(2).max(100),
+    phoneOrWhatsapp: z.string().trim().min(6).max(32),
+    reservationDate: isoDateString,
+    reservationTime: z.string().regex(/^\d{2}:\d{2}$/).default('19:00'),
+    partySize: z.number().int().min(1).max(30).optional().default(2)
+  })
+  .strict();
+
+export const directBookingRequestSchema = z
+  .discriminatedUnion('bookingType', [
+    directHotelBookingSchema,
+    directRestaurantBookingSchema
+  ])
+  .refine(
+    (d) => (d.bookingType === 'hotel' ? d.checkOut > d.checkIn : true),
+    {
+      message: 'Check-out date must be after check-in date.',
+      path: ['checkOut']
+    }
+  );
+export type DirectBookingRequestInput = z.infer<typeof directBookingRequestSchema>;
