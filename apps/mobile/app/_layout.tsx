@@ -1,5 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StatusBar, Text, View } from 'react-native';
+
+// Hermes (Android/iOS) does not define globalThis.crypto.getRandomValues by default.
+// Ensure a safe polyfill is present at module boot for any UI / tracking / SDK call.
+if (typeof globalThis.crypto === 'undefined') {
+  (globalThis as unknown as { crypto: { getRandomValues: <T extends ArrayBufferView>(arr: T) => T } }).crypto = {
+    getRandomValues<T extends ArrayBufferView>(arr: T): T {
+      const view = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+      for (let i = 0; i < view.length; i++) {
+        view[i] = Math.floor(Math.random() * 256);
+      }
+      return arr;
+    }
+  };
+} else if (typeof globalThis.crypto.getRandomValues !== 'function') {
+  (globalThis.crypto as unknown as { getRandomValues: <T extends ArrayBufferView>(arr: T) => T }).getRandomValues =
+    function getRandomValues<T extends ArrayBufferView>(arr: T): T {
+      const view = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+      for (let i = 0; i < view.length; i++) {
+        view[i] = Math.floor(Math.random() * 256);
+      }
+      return arr;
+    };
+}
 import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

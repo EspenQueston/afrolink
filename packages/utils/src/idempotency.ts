@@ -9,7 +9,13 @@ export { buildTrackedWhatsAppUrl };
 export function generateTrackingReference(prefix = 'AFL', now = new Date()): string {
   const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const bytes = new Uint8Array(6);
-  globalThis.crypto.getRandomValues(bytes);
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
   let suffix = '';
   for (const byte of bytes) {
     suffix += alphabet[byte % alphabet.length];
