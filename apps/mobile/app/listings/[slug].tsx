@@ -28,8 +28,14 @@ import { buildExternalMapLinks } from '@afrolink/domain';
 import { formatLocalizedDate, getDictionary } from '@afrolink/i18n';
 import type {
   AccommodationProfile,
+  FreightMode,
+  FreightProfile,
+  InterpreterMissionKey,
+  InterpreterProfile,
   ListingPublicSummary,
-  RestaurantProfile
+  RestaurantProfile,
+  SourcingProfile,
+  SourcingServiceKey
 } from '@afrolink/schemas';
 import {
   MobileDriverAddressBox,
@@ -45,8 +51,12 @@ import {
 } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { MobileAccommodationSection } from '../../src/components/mobile-accommodation-section';
+import { MobileB2BInquiryModal } from '../../src/components/mobile-b2b-inquiry-modal';
 import { MobileDirectBookingModal } from '../../src/components/mobile-direct-booking-modal';
+import { MobileFreightSection } from '../../src/components/mobile-freight-section';
+import { MobileInterpreterSection } from '../../src/components/mobile-interpreter-section';
 import { MobileRestaurantSection } from '../../src/components/mobile-restaurant-section';
+import { MobileSourcingSection } from '../../src/components/mobile-sourcing-section';
 import { hasStoredSession, mobileApiRequest } from '../../src/services/api';
 import { detectMobileCurrentLocation } from '../../src/services/location';
 import {
@@ -89,6 +99,9 @@ type ListingDetail = ListingPublicSummary & {
   visitorGuidance?: LocalizedVisitorGuidance | null;
   accommodationProfile?: AccommodationProfile | null;
   restaurantProfile?: RestaurantProfile | null;
+  freightProfile?: FreightProfile | null;
+  sourcingProfile?: SourcingProfile | null;
+  interpreterProfile?: InterpreterProfile | null;
   nearbyProviders?: ListingPublicSummary[];
   contacts?: Array<{ channel: string; displayValue: string; isVerified?: boolean }>;
   reviews?: ReviewItem[];
@@ -189,6 +202,21 @@ export default function MobileListingDetailScreen() {
     mode: 'hotel' | 'restaurant';
     unitId?: string;
     nights?: number;
+  } | null>(null);
+  const [b2bModal, setB2bModal] = useState<{
+    mode: 'freight' | 'sourcing' | 'interpreter';
+    destination?: string;
+    freightMode?: FreightMode;
+    volumeOrWeight?: string;
+    estimatedUsd?: number;
+    sector?: string;
+    serviceKey?: SourcingServiceKey;
+    budgetUsd?: number;
+    missionKey?: InterpreterMissionKey;
+    city?: string;
+    days?: number;
+    languagePair?: string;
+    estimatedCny?: number;
   } | null>(null);
   const [senderName, setSenderName] = useState('');
   const [contactValue, setContactValue] = useState('');
@@ -641,6 +669,79 @@ export default function MobileListingDetailScreen() {
             }}
           />
         ) : null}
+
+        {listing.categoryKey === 'freight' && listing.freightProfile ? (
+          <MobileFreightSection
+            locale={locale}
+            profile={listing.freightProfile}
+            onRequestQuote={(params) => {
+              setB2bModal({
+                mode: 'freight',
+                destination: params.destination,
+                freightMode: params.mode,
+                volumeOrWeight: params.volumeOrWeight,
+                estimatedUsd: params.estimatedUsd
+              });
+            }}
+          />
+        ) : null}
+
+        {listing.categoryKey === 'sourcing' && listing.sourcingProfile ? (
+          <MobileSourcingSection
+            locale={locale}
+            profile={listing.sourcingProfile}
+            onStartInquiry={(params) => {
+              setB2bModal({
+                mode: 'sourcing',
+                sector: params.sector,
+                serviceKey: params.serviceKey,
+                budgetUsd: params.budgetUsd
+              });
+            }}
+          />
+        ) : null}
+
+        {listing.categoryKey === 'interpreters' && listing.interpreterProfile ? (
+          <MobileInterpreterSection
+            locale={locale}
+            profile={listing.interpreterProfile}
+            onReserveInterpreter={(params) => {
+              setB2bModal({
+                mode: 'interpreter',
+                missionKey: params.missionKey,
+                city: params.city,
+                days: params.days,
+                languagePair: params.languagePair,
+                estimatedCny: params.estimatedCny
+              });
+            }}
+          />
+        ) : null}
+
+        <MobileB2BInquiryModal
+          visible={b2bModal !== null}
+          onClose={() => setB2bModal(null)}
+          locale={locale}
+          mode={b2bModal?.mode ?? 'freight'}
+          listingSlug={listing.slug}
+          listingName={listing.commonName ?? listing.title}
+          contacts={listing.contacts ?? []}
+          initialDestination={b2bModal?.destination}
+          initialFreightMode={b2bModal?.freightMode}
+          initialVolumeOrWeight={b2bModal?.volumeOrWeight}
+          initialEstimatedUsd={b2bModal?.estimatedUsd}
+          initialSector={b2bModal?.sector}
+          initialSourcingService={b2bModal?.serviceKey}
+          initialBudgetUsd={b2bModal?.budgetUsd}
+          initialMissionType={b2bModal?.missionKey}
+          initialCity={b2bModal?.city}
+          initialDays={b2bModal?.days}
+          initialLanguagePair={b2bModal?.languagePair}
+          initialEstimatedCny={b2bModal?.estimatedCny}
+          availableCities={listing.interpreterProfile?.citiesCovered}
+          availableLanguagePairs={listing.interpreterProfile?.languagePairs}
+          availableSectors={listing.sourcingProfile?.sectors}
+        />
 
         <MobileDirectBookingModal
           visible={bookingModal !== null}

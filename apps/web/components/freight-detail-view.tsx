@@ -1,0 +1,452 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import type { ListingAlbum } from '@afrolink/config/media';
+import { estimateFreightQuote, type ExternalMapLinks } from '@afrolink/domain';
+import type { PublicLocale } from '@afrolink/i18n';
+import type {
+  FreightMode,
+  FreightProfile,
+  ListingPublicSummary,
+  TrustLevel
+} from '@afrolink/schemas';
+import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
+import { B2BInquiryModal } from './b2b-inquiry-modal';
+import { PlaceAlbumHero } from './place-album-hero';
+import { PlaceInteractiveActions } from './place-interactive-actions';
+import { PlaceNearbyProviders } from './place-nearby-providers';
+import {
+  PlaceReviewsSection,
+  type PlaceRatingSummary,
+  type PlaceReviewItem
+} from './place-reviews-section';
+
+const MODE_LABELS: Record<FreightMode, { fr: string; en: string }> = {
+  sea_lcl: { fr: 'Maritime LCL', en: 'Sea LCL' },
+  sea_fcl: { fr: 'Conteneur FCL', en: 'Sea FCL' },
+  air_cargo: { fr: 'Fret Aérien', en: 'Air Cargo' },
+  express: { fr: 'Express', en: 'Express' }
+};
+
+export interface FreightDetailViewProps {
+  locale: PublicLocale;
+  cityLabel: string;
+  album: ListingAlbum;
+  profile: FreightProfile;
+  listing: {
+    id: string;
+    slug: string;
+    title: string;
+    commonName: string | null;
+    officialName: string;
+    cityCode: string;
+    districtName: string;
+    addressZh: string;
+    addressTranslated: string;
+    nearestMetroOrLandmark: string | null;
+    trustLevel: TrustLevel;
+    isSponsoredPlacement: boolean;
+    spokenLanguages: string[];
+    hoursConfirmed: boolean;
+    isOpenNow: boolean;
+    hours: Array<{
+      dayOfWeek: number;
+      opensAt: string | null;
+      closesAt: string | null;
+      isClosed: boolean;
+    }>;
+    contacts: Array<{ channel: string; displayValue: string; isVerified: boolean }>;
+    externalMapLinks: ExternalMapLinks;
+    nearbyProviders?: readonly ListingPublicSummary[];
+    reviews: PlaceReviewItem[];
+  };
+  ratingSummary: PlaceRatingSummary;
+  whatsappUrl: string | null;
+  trackingRef: string;
+  viewer: { isAuthenticated: boolean; displayName: string | null; email: string | null };
+}
+
+export function FreightDetailView({
+  locale,
+  cityLabel,
+  album,
+  profile,
+  listing,
+  ratingSummary,
+  whatsappUrl,
+  trackingRef,
+  viewer
+}: FreightDetailViewProps) {
+  const isEn = locale === 'en';
+  const [selectedCountry, setSelectedCountry] = useState(
+    profile.corridors[0]?.countryCode ?? 'SN'
+  );
+  const [selectedMode, setSelectedMode] = useState<FreightMode>(profile.modes[0] ?? 'sea_lcl');
+  const [volumeCbm, setVolumeCbm] = useState('1.5');
+  const [weightKg, setWeightKg] = useState('50');
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const activeCorridor = useMemo(
+    () =>
+      profile.corridors.find((c) => c.countryCode === selectedCountry) ?? profile.corridors[0],
+    [profile.corridors, selectedCountry]
+  );
+
+  const isAirMode = selectedMode === 'air_cargo' || selectedMode === 'express';
+
+  const estimate = useMemo(() => {
+    if (!activeCorridor) return null;
+    return estimateFreightQuote({
+      corridor: activeCorridor,
+      mode: selectedMode,
+      volumeCbm: Number(volumeCbm) || 1,
+      weightKg: Number(weightKg) || 10,
+      minVolumeCbm: profile.minVolumeCbm,
+      minWeightKg: profile.minWeightKg,
+      docFeeUsd: profile.docFeeUsd
+    });
+  }, [activeCorridor, selectedMode, volumeCbm, weightKg, profile]);
+
+  const titleName = listing.commonName ?? listing.title;
+
+  return (
+    <div className="space-y-5">
+      {/* Compact Hero + Identity */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <PlaceAlbumHero
+            locale={locale}
+            listingId={listing.id}
+            slug={listing.slug}
+            placeName={titleName}
+            locationBadge={`${cityLabel} · ${listing.districtName}`}
+            album={album}
+            isAuthenticated={viewer.isAuthenticated}
+          />
+        </div>
+
+        <div className="flex flex-col justify-between gap-4 rounded-3xl border border-[#DCE5DD] bg-white p-5 dark:border-[#1E3B2E] dark:bg-[#0D1E17] lg:col-span-5">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
+              {listing.isSponsoredPlacement && <SponsoredBadge locale={locale} />}
+              {profile.ddpAvailable && (
+                <span className="rounded-full bg-[#F59E0B]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309] dark:text-[#FBBF24]">
+                  DDP {isEn ? 'Customs Included' : 'Dédouanement inclus'}
+                </span>
+              )}
+            </div>
+
+            <h1 className="text-xl font-extrabold leading-tight text-[#0B1F17] dark:text-[#F3F6F1]">
+              {titleName}
+            </h1>
+
+            <div className="flex flex-wrap gap-1.5">
+              {profile.modes.map((m) => (
+                <span
+                  key={m}
+                  className="rounded-lg bg-[#F3F5EE] px-2.5 py-1 text-xs font-bold text-[#064E3B] dark:bg-[#132A20] dark:text-[#34D399]"
+                >
+                  {isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
+                </span>
+              ))}
+              <span className="rounded-lg bg-[#F3F5EE] px-2.5 py-1 text-xs font-bold text-[#0B1F17] dark:bg-[#132A20] dark:text-[#F3F6F1]">
+                {profile.freeStorageDays}j {isEn ? 'free storage' : 'stockage offert'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+              <div className="rounded-2xl bg-[#F3F5EE] p-3 dark:bg-[#132A20]">
+                <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'Warehouse' : 'Entrepôt'}
+                </p>
+                <p className="mt-0.5 font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
+                  {profile.warehouseCity}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#F3F5EE] p-3 dark:bg-[#132A20]">
+                <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'Min. shipment' : 'Minimum envoi'}
+                </p>
+                <p className="mt-0.5 font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
+                  {profile.minVolumeCbm} CBM · {profile.minWeightKg} kg
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="w-full rounded-xl bg-[#064E3B] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#053D2E]"
+            >
+              {isEn ? 'Request exact cargo quote' : 'Demander un devis exact'}
+            </button>
+            <PlaceInteractiveActions
+              locale={locale}
+              listingId={listing.id}
+              slug={listing.slug}
+              title={titleName}
+              cityCode={listing.cityCode}
+              categoryKey="freight"
+              addressZh={listing.addressZh}
+              addressTranslated={listing.addressTranslated}
+              whatsappUrl={whatsappUrl}
+              contacts={listing.contacts}
+              hours={listing.hours}
+              hoursConfirmed={listing.hoursConfirmed}
+              isOpenNow={listing.isOpenNow}
+              trackingRef={trackingRef}
+              mapLinks={listing.externalMapLinks}
+              isAuthenticated={viewer.isAuthenticated}
+              viewerName={viewer.displayName}
+              viewerEmail={viewer.email}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Corridors Table + Interactive CBM/kg Estimator */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <section className="rounded-3xl border border-[#DCE5DD] bg-white p-5 dark:border-[#1E3B2E] dark:bg-[#0D1E17] lg:col-span-7">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
+              {isEn ? 'Africa Corridors & Indicative Rates' : 'Corridors Afrique & Tarifs Indicatifs'}
+            </h2>
+            <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+              {profile.corridors.length} {isEn ? 'destinations' : 'destinations'}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#DCE5DD] text-[10px] uppercase tracking-wider text-[#5F6E66] dark:border-[#1E3B2E] dark:text-[#8FA49A]">
+                  <th className="pb-2 font-bold">{isEn ? 'Country / Hub' : 'Pays / Port'}</th>
+                  <th className="pb-2 font-bold">{isEn ? 'Sea ($/CBM)' : 'Mer ($/CBM)'}</th>
+                  <th className="pb-2 font-bold">{isEn ? 'Air ($/kg)' : 'Air ($/kg)'}</th>
+                  <th className="pb-2 font-bold">{isEn ? 'Transit' : 'Délai'}</th>
+                  <th className="pb-2 font-bold">{isEn ? 'Freq.' : 'Fréq.'}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EDF2EE] dark:divide-[#183026]">
+                {profile.corridors.map((c) => {
+                  const isActive = c.countryCode === selectedCountry;
+                  return (
+                    <tr
+                      key={c.countryCode}
+                      onClick={() => setSelectedCountry(c.countryCode)}
+                      className={`cursor-pointer transition ${
+                        isActive
+                          ? 'bg-[#064E3B]/8 dark:bg-[#064E3B]/25'
+                          : 'hover:bg-[#F3F5EE] dark:hover:bg-[#132A20]'
+                      }`}
+                    >
+                      <td className="py-2.5 pr-2 font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
+                        <span className="mr-1.5 rounded bg-[#F3F5EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#132A20] dark:text-[#34D399]">
+                          {c.countryCode}
+                        </span>
+                        {isEn ? c.countryNameEn : c.countryNameFr}{' '}
+                        <span className="font-normal text-[#5F6E66] dark:text-[#8FA49A]">
+                          · {c.portOrHub}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-2 font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                        {c.seaUsdPerCbm ? `$${c.seaUsdPerCbm}` : '—'}
+                      </td>
+                      <td className="py-2.5 pr-2 font-extrabold text-[#B45309] dark:text-[#FBBF24]">
+                        {c.airUsdPerKg ? `$${c.airUsdPerKg}` : '—'}
+                      </td>
+                      <td className="py-2.5 pr-2 text-[#4B5B53] dark:text-[#A3B8AE]">
+                        {c.seaTransitDays ?? c.airTransitDays ?? '—'}
+                      </td>
+                      <td className="py-2.5 text-[#4B5B53] dark:text-[#A3B8AE]">
+                        {isEn ? c.frequencyEn : c.frequencyFr}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Interactive CBM / kg Calculator */}
+        <section className="flex flex-col justify-between gap-4 rounded-3xl border border-[#DCE5DD] bg-[#F3F5EE] p-5 dark:border-[#1E3B2E] dark:bg-[#132A20] lg:col-span-5">
+          <div className="space-y-3">
+            <h2 className="text-base font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
+              {isEn ? 'Instant Freight Estimator' : 'Calculateur Fret Indicatif'}
+            </h2>
+
+            <div className="flex flex-wrap gap-1.5">
+              {profile.modes.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setSelectedMode(m)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    selectedMode === m
+                      ? 'bg-[#064E3B] text-white'
+                      : 'bg-white text-[#0B1F17] dark:bg-[#0D1E17] dark:text-[#F3F6F1]'
+                  }`}
+                >
+                  {isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'Destination' : 'Destination'}
+                </span>
+                <select
+                  value={selectedCountry}
+                  onChange={(e) => setSelectedCountry(e.target.value)}
+                  className="w-full rounded-xl border border-[#DCE5DD] bg-white px-2.5 py-2 text-xs font-bold text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#0D1E17] dark:text-[#F3F6F1]"
+                >
+                  {profile.corridors.map((c) => (
+                    <option key={c.countryCode} value={c.countryCode}>
+                      {c.countryCode} — {isEn ? c.countryNameEn : c.countryNameFr}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isAirMode ? 'Poids (kg)' : 'Volume (CBM)'}
+                </span>
+                <input
+                  type="number"
+                  min={isAirMode ? 1 : 0.5}
+                  step={isAirMode ? 5 : 0.5}
+                  value={isAirMode ? weightKg : volumeCbm}
+                  onChange={(e) =>
+                    isAirMode ? setWeightKg(e.target.value) : setVolumeCbm(e.target.value)
+                  }
+                  className="w-full rounded-xl border border-[#DCE5DD] bg-white px-3 py-2 text-xs font-extrabold text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#0D1E17] dark:text-[#F3F6F1]"
+                />
+              </label>
+            </div>
+
+            {estimate && (
+              <div className="rounded-2xl bg-[#064E3B] p-4 text-white">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-white/80">
+                    {isEn ? 'Indicative total' : 'Estimation indicative'}
+                  </span>
+                  <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#0B1F17]">
+                    {estimate.transitDays}
+                  </span>
+                </div>
+                <p className="mt-1 text-2xl font-extrabold">${estimate.estimatedTotalUsd}</p>
+                <p className="mt-1 text-[11px] text-white/80">
+                  {estimate.billableUnits} {estimate.unitLabel} × ${estimate.unitRateUsd} + $
+                  {estimate.docFeeUsd} {isEn ? 'doc fee' : 'dossier'}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="w-full rounded-xl bg-[#F59E0B] py-2.5 text-sm font-extrabold text-[#0B1F17] transition hover:bg-[#D97706] hover:text-white"
+            >
+              {isEn ? 'Confirm exact quote' : 'Obtenir le devis exact'}
+            </button>
+            <p className="text-center text-[10px] text-[#5F6E66] dark:text-[#8FA49A]">
+              {isEn
+                ? 'Indicative estimate — final weight & customs confirmed at warehouse.'
+                : 'Tarif indicatif — pesée finale et douane confirmées à l’entrepôt.'}
+            </p>
+          </div>
+        </section>
+      </div>
+
+      {/* Cargo Rules + Driver Address Card */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="rounded-3xl border border-[#DCE5DD] bg-white p-5 dark:border-[#1E3B2E] dark:bg-[#0D1E17] lg:col-span-6">
+          <h2 className="mb-3 text-base font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
+            {isEn ? 'Warehouse Cargo Rules' : 'Règles Entrepôt & Marchandises'}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-extrabold uppercase text-[#064E3B] dark:text-[#34D399]">
+                ✓ {isEn ? 'Accepted' : 'Accepté'}
+              </p>
+              <ul className="space-y-1 text-xs text-[#0B1F17] dark:text-[#F3F6F1]">
+                {profile.acceptedGoods.map((g) => (
+                  <li key={g} className="flex items-start gap-1.5">
+                    <span className="font-bold text-[#064E3B] dark:text-[#34D399]">✓</span>
+                    <span>{g}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-extrabold uppercase text-red-700 dark:text-red-400">
+                ✕ {isEn ? 'Restricted' : 'Interdit / Soumis à accord'}
+              </p>
+              <ul className="space-y-1 text-xs text-[#4B5B53] dark:text-[#A3B8AE]">
+                {profile.restrictedGoods.map((g) => (
+                  <li key={g} className="flex items-start gap-1.5">
+                    <span className="font-bold text-red-600 dark:text-red-400">✕</span>
+                    <span>{g}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-6">
+          <DriverAddressCard
+            locale={locale}
+            addressZh={listing.addressZh}
+            addressTranslated={listing.addressTranslated}
+            nearestMetroOrLandmark={listing.nearestMetroOrLandmark}
+            mapHref={listing.externalMapLinks.amapGaodeUrl}
+            mapAppLabel="Amap"
+          />
+        </div>
+      </div>
+
+      {listing.nearbyProviders && listing.nearbyProviders.length > 0 && (
+        <PlaceNearbyProviders providers={listing.nearbyProviders} locale={locale} />
+      )}
+
+      <PlaceReviewsSection
+        listingId={listing.id}
+        slug={listing.slug}
+        locale={locale}
+        initialReviews={listing.reviews}
+        initialSummary={ratingSummary}
+        isAuthenticated={viewer.isAuthenticated}
+        viewerName={viewer.displayName}
+      />
+
+      <B2BInquiryModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        locale={locale}
+        mode="freight"
+        listingSlug={listing.slug}
+        listingName={titleName}
+        contacts={listing.contacts}
+        defaultGuestName={viewer.displayName}
+        initialDestination={
+          activeCorridor
+            ? `${isEn ? activeCorridor.countryNameEn : activeCorridor.countryNameFr} (${activeCorridor.portOrHub})`
+            : 'Sénégal (Dakar)'
+        }
+        initialFreightMode={selectedMode}
+        initialVolumeOrWeight={isAirMode ? `${weightKg} kg` : `${volumeCbm} CBM`}
+        initialEstimatedUsd={estimate?.estimatedTotalUsd}
+      />
+    </div>
+  );
+}

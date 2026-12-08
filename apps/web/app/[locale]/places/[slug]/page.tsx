@@ -12,6 +12,8 @@ import { formatLocalizedDate, getDictionary, resolvePublicLocale } from '@afroli
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
 import { AccommodationDetailView } from '@/components/accommodation-detail-view';
+import { FreightDetailView } from '@/components/freight-detail-view';
+import { InterpreterDetailView } from '@/components/interpreter-detail-view';
 import { LiveDistanceBadge } from '@/components/live-distance-badge';
 import { PlaceAlbumHero } from '@/components/place-album-hero';
 import { PlaceInteractiveActions } from '@/components/place-interactive-actions';
@@ -19,6 +21,7 @@ import { PlaceNearbyProviders } from '@/components/place-nearby-providers';
 import { PlaceReviewsSection } from '@/components/place-reviews-section';
 import { PlaceVisitorGuidance } from '@/components/place-visitor-guidance';
 import { RestaurantDetailView } from '@/components/restaurant-detail-view';
+import { SourcingDetailView } from '@/components/sourcing-detail-view';
 
 async function resolveOptionalViewer(): Promise<{
   isAuthenticated: boolean;
@@ -176,6 +179,42 @@ export default async function PlaceDetailPage({
             ...listing,
             categoryKey: 'restaurants'
           }}
+          ratingSummary={ratingSummary}
+          whatsappUrl={whatsappUrl}
+          trackingRef={sampleTrackingRef}
+          viewer={viewer}
+        />
+      ) : listing.categoryKey === 'freight' && listing.freightProfile ? (
+        <FreightDetailView
+          locale={locale}
+          cityLabel={cityLabel}
+          album={album}
+          profile={listing.freightProfile}
+          listing={listing}
+          ratingSummary={ratingSummary}
+          whatsappUrl={whatsappUrl}
+          trackingRef={sampleTrackingRef}
+          viewer={viewer}
+        />
+      ) : listing.categoryKey === 'sourcing' && listing.sourcingProfile ? (
+        <SourcingDetailView
+          locale={locale}
+          cityLabel={cityLabel}
+          album={album}
+          profile={listing.sourcingProfile}
+          listing={listing}
+          ratingSummary={ratingSummary}
+          whatsappUrl={whatsappUrl}
+          trackingRef={sampleTrackingRef}
+          viewer={viewer}
+        />
+      ) : listing.categoryKey === 'interpreters' && listing.interpreterProfile ? (
+        <InterpreterDetailView
+          locale={locale}
+          cityLabel={cityLabel}
+          album={album}
+          profile={listing.interpreterProfile}
+          listing={listing}
           ratingSummary={ratingSummary}
           whatsappUrl={whatsappUrl}
           trackingRef={sampleTrackingRef}

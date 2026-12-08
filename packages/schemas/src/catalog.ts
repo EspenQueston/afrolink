@@ -133,6 +133,117 @@ export const restaurantProfileSchema = z
   .strict();
 export type RestaurantProfile = z.infer<typeof restaurantProfileSchema>;
 
+export const freightModeSchema = z.enum(['sea_lcl', 'sea_fcl', 'air_cargo', 'express']);
+export type FreightMode = z.infer<typeof freightModeSchema>;
+
+export const freightCorridorSchema = z
+  .object({
+    countryCode: z.string().trim().min(2).max(4),
+    countryNameFr: z.string().trim().min(2).max(80),
+    countryNameEn: z.string().trim().min(2).max(80),
+    portOrHub: z.string().trim().min(2).max(80),
+    seaUsdPerCbm: z.number().min(10).max(10_000).optional(),
+    airUsdPerKg: z.number().min(1).max(200).optional(),
+    seaTransitDays: z.string().trim().max(32).optional(),
+    airTransitDays: z.string().trim().max(32).optional(),
+    frequencyFr: z.string().trim().max(60).default('Hebdomadaire'),
+    frequencyEn: z.string().trim().max(60).default('Weekly'),
+    directRoute: z.boolean().default(true)
+  })
+  .strict();
+export type FreightCorridor = z.infer<typeof freightCorridorSchema>;
+
+export const freightProfileSchema = z
+  .object({
+    modes: z.array(freightModeSchema).min(1).max(6),
+    ddpAvailable: z.boolean().default(true),
+    freeStorageDays: z.number().int().min(0).max(90).default(15),
+    minWeightKg: z.number().min(0).max(10_000).default(1),
+    minVolumeCbm: z.number().min(0).max(100).default(0.5),
+    docFeeUsd: z.number().min(0).max(2000).default(35),
+    warehouseCity: z.string().trim().min(2).max(80),
+    acceptedGoods: z.array(z.string().trim().min(1).max(80)).max(15).default([]),
+    restrictedGoods: z.array(z.string().trim().min(1).max(80)).max(15).default([]),
+    corridors: z.array(freightCorridorSchema).max(30).default([])
+  })
+  .strict();
+export type FreightProfile = z.infer<typeof freightProfileSchema>;
+
+export const sourcingServiceKeySchema = z.enum([
+  'factory_search',
+  'negotiation_samples',
+  'qc_inspection',
+  'container_loading',
+  'oem_branding'
+]);
+export type SourcingServiceKey = z.infer<typeof sourcingServiceKeySchema>;
+
+export const sourcingServiceSchema = z
+  .object({
+    id: z.string().trim().min(1).max(60),
+    key: sourcingServiceKeySchema,
+    nameFr: z.string().trim().min(2).max(120),
+    nameEn: z.string().trim().min(2).max(120),
+    pricingLabelFr: z.string().trim().min(2).max(80),
+    pricingLabelEn: z.string().trim().min(2).max(80),
+    turnaroundFr: z.string().trim().max(60).optional(),
+    turnaroundEn: z.string().trim().max(60).optional()
+  })
+  .strict();
+export type SourcingService = z.infer<typeof sourcingServiceSchema>;
+
+export const sourcingProfileSchema = z
+  .object({
+    sectors: z.array(z.string().trim().min(1).max(60)).min(1).max(15),
+    citiesCovered: z.array(z.string().trim().min(2).max(60)).min(1).max(10),
+    minOrderUsd: z.number().int().min(100).max(1_000_000).default(2000),
+    commissionPercentMin: z.number().min(0).max(25).default(3),
+    commissionPercentMax: z.number().min(0).max(30).default(5),
+    qcInspectionFeeCny: z.number().int().min(100).max(50_000).default(800),
+    containerLoadingFeeCny: z.number().int().min(100).max(50_000).optional(),
+    factoryAuditAvailable: z.boolean().default(true),
+    sampleConsolidationAvailable: z.boolean().default(true),
+    services: z.array(sourcingServiceSchema).max(12).default([])
+  })
+  .strict();
+export type SourcingProfile = z.infer<typeof sourcingProfileSchema>;
+
+export const interpreterMissionKeySchema = z.enum([
+  'canton_fair',
+  'market_tour',
+  'factory_visit',
+  'technical_negotiation'
+]);
+export type InterpreterMissionKey = z.infer<typeof interpreterMissionKeySchema>;
+
+export const interpreterMissionSchema = z
+  .object({
+    id: z.string().trim().min(1).max(60),
+    key: interpreterMissionKeySchema,
+    nameFr: z.string().trim().min(2).max(120),
+    nameEn: z.string().trim().min(2).max(120),
+    rateCny: z.number().int().min(100).max(20_000),
+    hoursIncluded: z.number().int().min(4).max(12).default(8)
+  })
+  .strict();
+export type InterpreterMission = z.infer<typeof interpreterMissionSchema>;
+
+export const interpreterProfileSchema = z
+  .object({
+    languagePairs: z.array(z.string().trim().min(3).max(32)).min(1).max(10),
+    dailyRateCny: z.number().int().min(100).max(20_000),
+    outOfCitySupplementCny: z.number().int().min(0).max(5_000).default(200),
+    baseCity: z.string().trim().min(2).max(60),
+    citiesCovered: z.array(z.string().trim().min(2).max(60)).min(1).max(10),
+    specialties: z.array(z.string().trim().min(1).max(60)).max(15).default([]),
+    yearsExperience: z.number().int().min(0).max(50).default(4),
+    standardHoursPerDay: z.number().int().min(4).max(12).default(8),
+    cantonFairExperienced: z.boolean().default(true),
+    missions: z.array(interpreterMissionSchema).max(10).default([])
+  })
+  .strict();
+export type InterpreterProfile = z.infer<typeof interpreterProfileSchema>;
+
 export const listingPublicSummarySchema = z.object({
   id: z.string().uuid(),
   slug: z.string().min(2).max(140),
@@ -183,6 +294,35 @@ export const listingPublicSummarySchema = z.object({
       avgSpendCny: z.number().int().positive(),
       privateRoomAvailable: z.boolean(),
       deliveryAvailable: z.boolean()
+    })
+    .nullable()
+    .optional(),
+  freightSummary: z
+    .object({
+      modes: z.array(freightModeSchema).default([]),
+      ddpAvailable: z.boolean(),
+      startingSeaUsdPerCbm: z.number().positive().optional(),
+      startingAirUsdPerKg: z.number().positive().optional(),
+      corridorCountries: z.array(z.string()).default([])
+    })
+    .nullable()
+    .optional(),
+  sourcingSummary: z
+    .object({
+      sectors: z.array(z.string()).default([]),
+      minOrderUsd: z.number().int().positive(),
+      commissionPercentMin: z.number().nonnegative(),
+      qcInspectionFeeCny: z.number().int().positive(),
+      factoryAuditAvailable: z.boolean()
+    })
+    .nullable()
+    .optional(),
+  interpreterSummary: z
+    .object({
+      languagePairs: z.array(z.string()).default([]),
+      dailyRateCny: z.number().int().positive(),
+      specialties: z.array(z.string()).default([]),
+      cantonFairExperienced: z.boolean()
     })
     .nullable()
     .optional()
@@ -291,10 +431,55 @@ export const directRestaurantBookingSchema = z
   })
   .strict();
 
+export const directFreightBookingSchema = z
+  .object({
+    bookingType: z.literal('freight'),
+    listingSlug: z.string().trim().min(2).max(140),
+    guestName: z.string().trim().min(2).max(100),
+    phoneOrWhatsapp: z.string().trim().min(6).max(32),
+    destinationCountry: z.string().trim().min(2).max(80),
+    shippingMode: freightModeSchema.default('sea_lcl'),
+    volumeOrWeight: z.string().trim().min(1).max(60),
+    goodsType: z.string().trim().min(2).max(120),
+    estimatedCostUsd: z.number().nonnegative().max(1_000_000).optional()
+  })
+  .strict();
+
+export const directSourcingBookingSchema = z
+  .object({
+    bookingType: z.literal('sourcing'),
+    listingSlug: z.string().trim().min(2).max(140),
+    guestName: z.string().trim().min(2).max(100),
+    phoneOrWhatsapp: z.string().trim().min(6).max(32),
+    productCategory: z.string().trim().min(2).max(100),
+    serviceType: sourcingServiceKeySchema.default('factory_search'),
+    estimatedBudgetUsd: z.number().nonnegative().max(10_000_000).optional(),
+    notes: z.string().trim().max(300).optional()
+  })
+  .strict();
+
+export const directInterpreterBookingSchema = z
+  .object({
+    bookingType: z.literal('interpreter'),
+    listingSlug: z.string().trim().min(2).max(140),
+    guestName: z.string().trim().min(2).max(100),
+    phoneOrWhatsapp: z.string().trim().min(6).max(32),
+    missionType: interpreterMissionKeySchema.default('market_tour'),
+    targetCity: z.string().trim().min(2).max(80),
+    startDate: isoDateString,
+    days: z.number().int().min(1).max(14).default(1),
+    languagePair: z.string().trim().min(3).max(40),
+    estimatedCostCny: z.number().nonnegative().max(500_000).optional()
+  })
+  .strict();
+
 export const directBookingRequestSchema = z
   .discriminatedUnion('bookingType', [
     directHotelBookingSchema,
-    directRestaurantBookingSchema
+    directRestaurantBookingSchema,
+    directFreightBookingSchema,
+    directSourcingBookingSchema,
+    directInterpreterBookingSchema
   ])
   .refine(
     (d) => (d.bookingType === 'hotel' ? d.checkOut > d.checkIn : true),

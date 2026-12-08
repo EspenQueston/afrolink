@@ -96,7 +96,7 @@ export async function POST(request: Request) {
         { status: 400, headers: { 'Cache-Control': 'no-store' } }
       );
     }
-  } else {
+  } else if (input.bookingType === 'restaurant') {
     const maxDate = addDaysUtcIso(31);
     if (input.reservationDate < today || input.reservationDate > maxDate) {
       return NextResponse.json(
@@ -104,6 +104,13 @@ export async function POST(request: Request) {
           code: 'INVALID_DATE',
           message: 'Restaurant reservation date must be within the next 30 days (1 month max).'
         },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+  } else if (input.bookingType === 'interpreter') {
+    if (input.startDate < today) {
+      return NextResponse.json(
+        { code: 'INVALID_DATE', message: 'Start date cannot be in the past.' },
         { status: 400, headers: { 'Cache-Control': 'no-store' } }
       );
     }
@@ -127,6 +134,17 @@ export async function POST(request: Request) {
     input
   });
 
+  const b2bSummaryLabel =
+    input.bookingType === 'hotel'
+      ? input.unitName
+      : input.bookingType === 'freight'
+        ? `${input.destinationCountry} · ${input.shippingMode.toUpperCase()} · ${input.volumeOrWeight} (${input.goodsType})${input.estimatedCostUsd ? ` · ~$${input.estimatedCostUsd}` : ''}`
+        : input.bookingType === 'sourcing'
+          ? `${input.productCategory} · ${input.serviceType}${input.estimatedBudgetUsd ? ` · Budget $${input.estimatedBudgetUsd}` : ''}`
+          : input.bookingType === 'interpreter'
+            ? `${input.languagePair} · ${input.targetCity} · ${input.days}j (${input.missionType})${input.estimatedCostCny ? ` · ~¥${input.estimatedCostCny}` : ''}`
+            : null;
+
   const stored = await repos.bookings.createDirectBooking({
     referenceCode,
     bookingType: input.bookingType,
@@ -136,9 +154,19 @@ export async function POST(request: Request) {
     guestName: input.guestName,
     phoneOrWhatsapp: input.phoneOrWhatsapp,
     unitId: input.bookingType === 'hotel' ? input.unitId : null,
-    unitName: input.bookingType === 'hotel' ? input.unitName : null,
-    roomCount: input.bookingType === 'hotel' ? input.roomCount : null,
-    checkIn: input.bookingType === 'hotel' ? input.checkIn : null,
+    unitName: b2bSummaryLabel,
+    roomCount:
+      input.bookingType === 'hotel'
+        ? input.roomCount
+        : input.bookingType === 'interpreter'
+          ? input.days
+          : null,
+    checkIn:
+      input.bookingType === 'hotel'
+        ? input.checkIn
+        : input.bookingType === 'interpreter'
+          ? input.startDate
+          : null,
     checkOut: input.bookingType === 'hotel' ? input.checkOut : null,
     reservationDate: input.bookingType === 'restaurant' ? input.reservationDate : null,
     reservationTime: input.bookingType === 'restaurant' ? input.reservationTime : null,

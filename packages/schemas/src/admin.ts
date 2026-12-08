@@ -10,8 +10,11 @@ import {
 } from './common';
 import {
   accommodationProfileSchema,
+  freightProfileSchema,
   initialCategoryKeySchema,
-  restaurantProfileSchema
+  interpreterProfileSchema,
+  restaurantProfileSchema,
+  sourcingProfileSchema
 } from './catalog';
 import { creditRefundReasonSchema, MAX_ALLOWED_RECIPIENTS, requestStatusSchema } from './requests';
 
@@ -131,6 +134,9 @@ export const adminListingCreateSchema = z.object({
   mediaUrls: z.array(z.string().url()).max(12).optional(),
   accommodationProfile: accommodationProfileSchema.nullable().optional(),
   restaurantProfile: restaurantProfileSchema.nullable().optional(),
+  freightProfile: freightProfileSchema.nullable().optional(),
+  sourcingProfile: sourcingProfileSchema.nullable().optional(),
+  interpreterProfile: interpreterProfileSchema.nullable().optional(),
   translations: z.record(appLocaleSchema, adminListingTranslationSchema)
 });
 export type AdminListingCreateInput = z.infer<typeof adminListingCreateSchema>;
@@ -176,6 +182,9 @@ export const adminListingPatchSchema = z.object({
   mediaUrls: z.array(z.string().url()).max(12).optional(),
   accommodationProfile: accommodationProfileSchema.nullable().optional(),
   restaurantProfile: restaurantProfileSchema.nullable().optional(),
+  freightProfile: freightProfileSchema.nullable().optional(),
+  sourcingProfile: sourcingProfileSchema.nullable().optional(),
+  interpreterProfile: interpreterProfileSchema.nullable().optional(),
   translations: z.record(appLocaleSchema, adminListingTranslationSchema).optional()
 });
 export type AdminListingPatchInput = z.infer<typeof adminListingPatchSchema>;

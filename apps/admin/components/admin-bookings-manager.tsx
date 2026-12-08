@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 interface AdminBookingItem {
   id: string;
   referenceCode: string;
-  bookingType: 'hotel' | 'restaurant';
+  bookingType: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter';
   listingSlug: string;
   listingName: string;
   guestName: string;
@@ -26,7 +26,9 @@ interface AdminBookingItem {
 export function AdminBookingsManager() {
   const [items, setItems] = useState<AdminBookingItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [typeFilter, setTypeFilter] = useState<'' | 'hotel' | 'restaurant'>('');
+  const [typeFilter, setTypeFilter] = useState<
+    '' | 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter'
+  >('');
   const [statusFilter, setStatusFilter] = useState<'' | 'new' | 'contacted' | 'confirmed' | 'cancelled'>('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +87,7 @@ export function AdminBookingsManager() {
       {/* Compact Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">
-          Hotel & Restaurant Bookings
+          Bookings & Direct B2B Inquiries
         </h1>
         <button
           type="button"
@@ -125,8 +127,11 @@ export function AdminBookingsManager() {
         {(
           [
             { k: '', label: 'All Types' },
-            { k: 'hotel', label: 'Hotels & Apts' },
-            { k: 'restaurant', label: 'Restaurants' }
+            { k: 'hotel', label: 'Hotels' },
+            { k: 'restaurant', label: 'Restaurants' },
+            { k: 'freight', label: 'Freight' },
+            { k: 'sourcing', label: 'Sourcing' },
+            { k: 'interpreter', label: 'Interpreters' }
           ] as const
         ).map((t) => (
           <button
@@ -201,7 +206,9 @@ export function AdminBookingsManager() {
                   <p className="text-xs font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
                     {b.bookingType === 'hotel'
                       ? `${b.unitName ?? 'Room'} · ${b.roomCount ?? 1} room(s) · ${b.checkIn} → ${b.checkOut}`
-                      : `${b.reservationDate} at ${b.reservationTime} · ${b.partySize ?? 2} guests`}
+                      : b.bookingType === 'restaurant'
+                        ? `${b.reservationDate} at ${b.reservationTime} · ${b.partySize ?? 2} guests`
+                        : `${b.unitName ?? 'B2B inquiry'}${b.checkIn ? ` · Start: ${b.checkIn}` : ''}`}
                   </p>
                 </div>
 

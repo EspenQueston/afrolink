@@ -29,8 +29,88 @@ const SEEDED_OFFLINE_SCORES: Record<string, { averageScore: number; reviewCount:
 
 const SEEDED_MEITUAN_OFFLINE_SUMMARIES: Record<
   string,
-  Pick<ListingPublicSummary, 'accommodationSummary' | 'restaurantSummary'>
+  Pick<
+    ListingPublicSummary,
+    'accommodationSummary' | 'restaurantSummary' | 'freightSummary' | 'sourcingSummary' | 'interpreterSummary'
+  >
 > = {
+  '33333333-3333-4333-8333-333333333301': {
+    freightSummary: {
+      modes: ['sea_lcl', 'sea_fcl', 'air_cargo'],
+      ddpAvailable: true,
+      startingSeaUsdPerCbm: 225,
+      startingAirUsdPerKg: 10.5,
+      corridorCountries: ['SN', 'CI', 'TG', 'BJ', 'CM', 'ML']
+    }
+  },
+  '33333333-3333-4333-8333-333333333313': {
+    freightSummary: {
+      modes: ['air_cargo', 'express', 'sea_lcl'],
+      ddpAvailable: true,
+      startingSeaUsdPerCbm: 215,
+      startingAirUsdPerKg: 8.8,
+      corridorCountries: ['NG', 'KE', 'CI', 'SN', 'CD']
+    }
+  },
+  '33333333-3333-4333-8333-333333333314': {
+    freightSummary: {
+      modes: ['sea_lcl', 'sea_fcl'],
+      ddpAvailable: true,
+      startingSeaUsdPerCbm: 220,
+      corridorCountries: ['CM', 'GA', 'CG', 'CD', 'CI']
+    }
+  },
+  '33333333-3333-4333-8333-333333333303': {
+    sourcingSummary: {
+      sectors: ['Mobilier & Hôtellerie', 'Céramique & Carrelage', 'Matériaux BTP', 'Éclairage & Sanitaire'],
+      minOrderUsd: 3000,
+      commissionPercentMin: 3,
+      qcInspectionFeeCny: 900,
+      factoryAuditAvailable: true
+    }
+  },
+  '33333333-3333-4333-8333-333333333315': {
+    sourcingSummary: {
+      sectors: ['Prêt-à-porter & Mode', 'Tissus Zhongda', 'Chaussures & Sacs', 'Marque Privée (OEM)', 'Cosmétiques & Mèches'],
+      minOrderUsd: 1500,
+      commissionPercentMin: 3,
+      qcInspectionFeeCny: 750,
+      factoryAuditAvailable: true
+    }
+  },
+  '33333333-3333-4333-8333-333333333316': {
+    sourcingSummary: {
+      sectors: ['Électronique & Accessoires', 'Solaire & Onduleurs', 'Smartphones & Audio', 'Caméras & Sécurité', 'OEM Tech'],
+      minOrderUsd: 2500,
+      commissionPercentMin: 4,
+      qcInspectionFeeCny: 1000,
+      factoryAuditAvailable: true
+    }
+  },
+  '33333333-3333-4333-8333-333333333304': {
+    interpreterSummary: {
+      languagePairs: ['FR ↔ 中文', 'EN ↔ 中文'],
+      dailyRateCny: 600,
+      specialties: ['Foire de Canton', 'Textile & Mode', 'Biens de consommation', 'Négociation grossistes'],
+      cantonFairExperienced: true
+    }
+  },
+  '33333333-3333-4333-8333-333333333317': {
+    interpreterSummary: {
+      languagePairs: ['FR ↔ 中文', 'PT ↔ 中文', 'EN ↔ 中文'],
+      dailyRateCny: 650,
+      specialties: ['Mobilier & Hôtellerie', 'Céramique & BTP', 'Éclairage Guzhen', 'Négociation usines'],
+      cantonFairExperienced: true
+    }
+  },
+  '33333333-3333-4333-8333-333333333318': {
+    interpreterSummary: {
+      languagePairs: ['EN ↔ 中文', 'FR ↔ 中文', 'AR ↔ 中文'],
+      dailyRateCny: 750,
+      specialties: ['Électronique & IoT', 'Énergie Solaire', 'Machines Industrielles', 'Contrats OEM / NDA'],
+      cantonFairExperienced: true
+    }
+  },
   '33333333-3333-4333-8333-333333333305': {
     accommodationSummary: {
       propertyType: 'hotel',
@@ -524,6 +604,144 @@ const BASE_PILOT_LISTINGS: Record<'fr' | 'en', ListingPublicSummary[]> = {
       "title": "Addis & Atlas Dining Xiaobei — Table d’Affaires Halal & Salons Privés",
       "summary": "Restaurant gastronomique halal éthiopien et marocain à 3 minutes du métro Xiaobei, équipé de salons privés pour dîners fournisseurs.",
       "servicesTags": ["Table d’affaires", "Halal", "Salon privé B2B", "Éthiopien & Marocain"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333313",
+      "slug": "shenzhen-airbridge-cargo-futian",
+      "officialName": "Shenzhen AirBridge Express & Africa Cargo Ltd.",
+      "commonName": "AirBridge Cargo Shenzhen",
+      "categoryKey": "freight",
+      "cityCode": "shenzhen",
+      "districtSlug": "shenzhen-futian",
+      "districtName": "Futian (Huaqiangbei)",
+      "addressZh": "深圳市福田区华强北振兴路赛格物流中心A座305",
+      "addressTranslated": "Tour A 305, SEG Logistics Center, Zhenxing Rd, Huaqiangbei, Futian, Shenzhen",
+      "nearestMetroOrLandmark": "Métro Huaqiang Road (Ligne 1 — Sortie A)",
+      "coordinatesWgs84": { "lat": 22.5438, "lng": 114.0866 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 22.5438, lng: 114.0866 }),
+      "spokenLanguages": ["fr", "en", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "identity_checked",
+      "lastCheckedAt": "2026-11-01T10:00:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "AirBridge Cargo Shenzhen — Fret Aérien Express & Électronique DDP",
+      "summary": "Spécialiste aérien et express à Huaqiangbei pour smartphones, batteries certifiées et colis urgents vers Lagos, Nairobi, Abidjan, Dakar et Kinshasa.",
+      "servicesTags": ["Fret Aérien DDP", "Batteries MSDS", "Express 5–7j", "Huaqiangbei"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333314",
+      "slug": "atlantic-port-groupage-guangzhou",
+      "officialName": "Guangzhou Atlantic Port Heavy Cargo & FCL Co., Ltd.",
+      "commonName": "Atlantic Port FCL Guangzhou",
+      "categoryKey": "freight",
+      "cityCode": "guangzhou",
+      "districtSlug": "baiyun-logistics",
+      "districtName": "Baiyun (Hub Logistique & Cuir)",
+      "addressZh": "广州市白云区增槎路江南货运市场C区18号仓",
+      "addressTranslated": "Entrepôt C18, Jiangnan Freight Market, Zengcha Road, Baiyun, Guangzhou",
+      "nearestMetroOrLandmark": "Zone Logistique Zengcha Rd (Baiyun)",
+      "coordinatesWgs84": { "lat": 23.1682, "lng": 113.2185 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 23.1682, lng: 113.2185 }),
+      "spokenLanguages": ["fr", "en", "pt", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "location_checked",
+      "lastCheckedAt": "2026-10-28T09:30:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "Atlantic Port FCL — Conteneurs 20/40HC & Groupage BTP Afrique Centrale",
+      "summary": "Transit maritime lourd pour mobilier Foshan, carrelage et machines vers Douala, Pointe-Noire, Libreville, Matadi et Abidjan avec 21 jours de stockage offerts.",
+      "servicesTags": ["Conteneur FCL 20/40", "Afrique Centrale", "21j Stockage Offert", "Enlèvement Foshan"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333315",
+      "slug": "guangzhou-textile-qc-bureau",
+      "officialName": "Guangzhou Baobab Apparel Sourcing & AQL Inspection Ltd.",
+      "commonName": "Baobab Textile & QC Desk",
+      "categoryKey": "sourcing",
+      "cityCode": "guangzhou",
+      "districtSlug": "yuexiu-xiaobei",
+      "districtName": "Yuexiu (Xiaobei / Sanyuanli)",
+      "addressZh": "广州市越秀区环市中路308号越秀商务大厦1105室",
+      "addressTranslated": "Bureau 1105, Yuexiu Business Building, 308 Huanshi Middle Rd, Yuexiu, Guangzhou",
+      "nearestMetroOrLandmark": "Métro Xiaobei (Ligne 5 — Sortie B, 4 min)",
+      "coordinatesWgs84": { "lat": 23.1369, "lng": 113.2775 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 23.1369, lng: 113.2775 }),
+      "spokenLanguages": ["fr", "en", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "performance_observed",
+      "lastCheckedAt": "2026-10-30T11:00:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "Baobab Textile & QC Desk — Sourcing Mode, OEM & Contrôle AQL Xiaobei",
+      "summary": "Bureau d’achat francophone à Xiaobei spécialisé prêt-à-porter, chaussures, marque privée OEM et contrôle qualité avant dépôt transitaire.",
+      "servicesTags": ["Sourcing Mode", "Private Label OEM", "Contrôle QC AQL", "Xiaobei"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333316",
+      "slug": "shenzhen-huaqiang-tech-sourcing",
+      "officialName": "Shenzhen VoltLink Electronics & Solar Sourcing Lab",
+      "commonName": "VoltLink Tech Sourcing Shenzhen",
+      "categoryKey": "sourcing",
+      "cityCode": "shenzhen",
+      "districtSlug": "shenzhen-futian",
+      "districtName": "Futian (Huaqiangbei)",
+      "addressZh": "深圳市福田区华强北路赛格广场2208室",
+      "addressTranslated": "Bureau 2208, SEG Plaza, Huaqiang North Rd, Futian, Shenzhen",
+      "nearestMetroOrLandmark": "Métro Huaqiang North (Ligne 2/7 — SEG Plaza)",
+      "coordinatesWgs84": { "lat": 22.5419, "lng": 114.0878 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 22.5419, lng: 114.0878 }),
+      "spokenLanguages": ["fr", "en", "zh-CN"],
+      "priceBand": 3,
+      "trustLevel": "identity_checked",
+      "lastCheckedAt": "2026-10-29T14:00:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "VoltLink Tech Sourcing — Électronique, Solaire & Tests QC Huaqiangbei",
+      "summary": "Ingénieurs sourcing à SEG Plaza Shenzhen pour accessoires mobiles, kits solaires, onduleurs et tests réels de capacité avant expédition.",
+      "servicesTags": ["Solaire & Onduleurs", "Électronique OEM", "Test Batteries QC", "Shenzhen"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333317",
+      "slug": "foshan-btp-interpreter-diallo",
+      "officialName": "Foshan Diallo & Lin Trade Interpretation Desk",
+      "commonName": "Diallo & Lin Interprètes Foshan",
+      "categoryKey": "interpreters",
+      "cityCode": "foshan",
+      "districtSlug": "shunde-lecong",
+      "districtName": "Shunde (Lecong — Cité du Meuble)",
+      "addressZh": "佛山市顺德区乐从镇顺联家具城北区3座502",
+      "addressTranslated": "Bloc 3 Suite 502, Shunlian Furniture City North, Lecong, Shunde, Foshan",
+      "nearestMetroOrLandmark": "Lecong Furniture Avenue (Shunlian North)",
+      "coordinatesWgs84": { "lat": 22.9591, "lng": 113.0948 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 22.9591, lng: 113.0948 }),
+      "spokenLanguages": ["fr", "pt", "en", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "identity_checked",
+      "lastCheckedAt": "2026-10-27T09:00:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "Diallo & Lin Foshan — Interprètes FR/PT/Mandarin Mobilier, Céramique & BTP",
+      "summary": "Interprètes spécialisés matériaux de construction, mobilier hôtelier et éclairage basés à Lecong (Foshan) avec accompagnement usines.",
+      "servicesTags": ["FR/PT ↔ Mandarin", "Mobilier & BTP", "Foshan & Guzhen", "Visite Usine"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333318",
+      "slug": "shenzhen-tech-interpreter-chen",
+      "officialName": "Shenzhen Meridian Bilingual Tech Interpreters",
+      "commonName": "Meridian Tech Interpreters Shenzhen",
+      "categoryKey": "interpreters",
+      "cityCode": "shenzhen",
+      "districtSlug": "shenzhen-futian",
+      "districtName": "Futian (Huaqiangbei)",
+      "addressZh": "深圳市福田区深南中路2010号东风大厦1402室",
+      "addressTranslated": "Suite 1402, Dongfeng Building, 2010 Shennan Middle Rd, Futian, Shenzhen",
+      "nearestMetroOrLandmark": "Métro Science Museum / Huaqiang Rd (Ligne 1)",
+      "coordinatesWgs84": { "lat": 22.5404, "lng": 114.0921 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 22.5404, lng: 114.0921 }),
+      "spokenLanguages": ["en", "fr", "zh-CN"],
+      "priceBand": 3,
+      "trustLevel": "performance_observed",
+      "lastCheckedAt": "2026-11-01T15:00:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "Meridian Tech Shenzhen — Interprètes EN/FR/AR/Mandarin Électronique & Usines",
+      "summary": "Interprètes techniques confirmés à Shenzhen pour audits d’usines électroniques, énergie solaire, machines industrielles et négociations OEM.",
+      "servicesTags": ["EN/FR/AR ↔ Mandarin", "Usines Tech & Solaire", "Contrats OEM", "Shenzhen"]
     }
   ],
   "en": [
@@ -918,6 +1136,144 @@ const BASE_PILOT_LISTINGS: Record<'fr' | 'en', ListingPublicSummary[]> = {
       "title": "Addis & Atlas Dining Xiaobei — Halal Business Dining & Private Rooms",
       "summary": "Upscale Ethiopian & Moroccan Halal dining 3 minutes from Xiaobei Metro with private rooms for supplier dinners.",
       "servicesTags": ["Business Dining", "Halal", "Private B2B Rooms", "Ethiopian & Moroccan"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333313",
+      "slug": "shenzhen-airbridge-cargo-futian",
+      "officialName": "Shenzhen AirBridge Express & Africa Cargo Ltd.",
+      "commonName": "AirBridge Cargo Shenzhen",
+      "categoryKey": "freight",
+      "cityCode": "shenzhen",
+      "districtSlug": "shenzhen-futian",
+      "districtName": "Futian (Huaqiangbei)",
+      "addressZh": "深圳市福田区华强北振兴路赛格物流中心A座305",
+      "addressTranslated": "Tower A 305, SEG Logistics Center, Zhenxing Rd, Huaqiangbei, Futian, Shenzhen",
+      "nearestMetroOrLandmark": "Métro Huaqiang Road (Ligne 1 — Sortie A)",
+      "coordinatesWgs84": { "lat": 22.5438, "lng": 114.0866 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 22.5438, lng: 114.0866 }),
+      "spokenLanguages": ["fr", "en", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "identity_checked",
+      "lastCheckedAt": "2026-11-01T10:00:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "AirBridge Cargo Shenzhen — Express Air Freight & Electronics DDP",
+      "summary": "Huaqiangbei air & express cargo desk for electronics, certified batteries and urgent parcels to Lagos, Nairobi, Abidjan, Dakar and Kinshasa.",
+      "servicesTags": ["Air Cargo DDP", "MSDS Batteries", "5–7d Express", "Huaqiangbei"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333314",
+      "slug": "atlantic-port-groupage-guangzhou",
+      "officialName": "Guangzhou Atlantic Port Heavy Cargo & FCL Co., Ltd.",
+      "commonName": "Atlantic Port FCL Guangzhou",
+      "categoryKey": "freight",
+      "cityCode": "guangzhou",
+      "districtSlug": "baiyun-logistics",
+      "districtName": "Baiyun (Hub Logistique & Cuir)",
+      "addressZh": "广州市白云区增槎路江南货运市场C区18号仓",
+      "addressTranslated": "Warehouse C18, Jiangnan Freight Market, Zengcha Road, Baiyun, Guangzhou",
+      "nearestMetroOrLandmark": "Zone Logistique Zengcha Rd (Baiyun)",
+      "coordinatesWgs84": { "lat": 23.1682, "lng": 113.2185 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 23.1682, lng: 113.2185 }),
+      "spokenLanguages": ["fr", "en", "pt", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "location_checked",
+      "lastCheckedAt": "2026-10-28T09:30:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "Atlantic Port FCL — 20/40HC Containers & Central Africa Sea Freight",
+      "summary": "Heavy maritime freight for Foshan furniture, tiles and machinery to Douala, Pointe-Noire, Libreville, Matadi and Abidjan with 21 free storage days.",
+      "servicesTags": ["20/40HC Containers", "Central Africa", "21d Free Storage", "Foshan Pickup"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333315",
+      "slug": "guangzhou-textile-qc-bureau",
+      "officialName": "Guangzhou Baobab Apparel Sourcing & AQL Inspection Ltd.",
+      "commonName": "Baobab Textile & QC Desk",
+      "categoryKey": "sourcing",
+      "cityCode": "guangzhou",
+      "districtSlug": "yuexiu-xiaobei",
+      "districtName": "Yuexiu (Xiaobei / Sanyuanli)",
+      "addressZh": "广州市越秀区环市中路308号越秀商务大厦1105室",
+      "addressTranslated": "Suite 1105, Yuexiu Business Building, 308 Huanshi Middle Rd, Yuexiu, Guangzhou",
+      "nearestMetroOrLandmark": "Métro Xiaobei (Ligne 5 — Sortie B, 4 min)",
+      "coordinatesWgs84": { "lat": 23.1369, "lng": 113.2775 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 23.1369, lng: 113.2775 }),
+      "spokenLanguages": ["fr", "en", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "performance_observed",
+      "lastCheckedAt": "2026-10-30T11:00:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "Baobab Textile & QC Desk — Apparel Sourcing, OEM & AQL QC Xiaobei",
+      "summary": "Bilingual Xiaobei buying office for ready-to-wear, footwear, private-label OEM and pre-shipment AQL quality checks.",
+      "servicesTags": ["Apparel Sourcing", "Private Label OEM", "AQL QC Audit", "Xiaobei"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333316",
+      "slug": "shenzhen-huaqiang-tech-sourcing",
+      "officialName": "Shenzhen VoltLink Electronics & Solar Sourcing Lab",
+      "commonName": "VoltLink Tech Sourcing Shenzhen",
+      "categoryKey": "sourcing",
+      "cityCode": "shenzhen",
+      "districtSlug": "shenzhen-futian",
+      "districtName": "Futian (Huaqiangbei)",
+      "addressZh": "深圳市福田区华强北路赛格广场2208室",
+      "addressTranslated": "Suite 2208, SEG Plaza, Huaqiang North Rd, Futian, Shenzhen",
+      "nearestMetroOrLandmark": "Métro Huaqiang North (Ligne 2/7 — SEG Plaza)",
+      "coordinatesWgs84": { "lat": 22.5419, "lng": 114.0878 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 22.5419, lng: 114.0878 }),
+      "spokenLanguages": ["fr", "en", "zh-CN"],
+      "priceBand": 3,
+      "trustLevel": "identity_checked",
+      "lastCheckedAt": "2026-10-29T14:00:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "VoltLink Tech Sourcing — Electronics, Solar & Functional QC Huaqiangbei",
+      "summary": "SEG Plaza sourcing engineers for mobile accessories, solar inverters and real capacity bench-testing before shipment.",
+      "servicesTags": ["Solar & Inverters", "Electronics OEM", "Battery QC Tests", "Shenzhen"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333317",
+      "slug": "foshan-btp-interpreter-diallo",
+      "officialName": "Foshan Diallo & Lin Trade Interpretation Desk",
+      "commonName": "Diallo & Lin Interprètes Foshan",
+      "categoryKey": "interpreters",
+      "cityCode": "foshan",
+      "districtSlug": "shunde-lecong",
+      "districtName": "Shunde (Lecong — Cité du Meuble)",
+      "addressZh": "佛山市顺德区乐从镇顺联家具城北区3座502",
+      "addressTranslated": "Block 3 Suite 502, Shunlian Furniture City North, Lecong, Shunde, Foshan",
+      "nearestMetroOrLandmark": "Lecong Furniture Avenue (Shunlian North)",
+      "coordinatesWgs84": { "lat": 22.9591, "lng": 113.0948 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 22.9591, lng: 113.0948 }),
+      "spokenLanguages": ["fr", "pt", "en", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "identity_checked",
+      "lastCheckedAt": "2026-10-27T09:00:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "Diallo & Lin Foshan — FR/PT/Mandarin Furniture, Ceramics & BTP Interpreters",
+      "summary": "Dedicated building-materials, hospitality-furniture and lighting interpreters based in Lecong (Foshan) for showroom and factory visits.",
+      "servicesTags": ["FR/PT ↔ Mandarin", "Furniture & BTP", "Foshan & Guzhen", "Factory Audits"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333318",
+      "slug": "shenzhen-tech-interpreter-chen",
+      "officialName": "Shenzhen Meridian Bilingual Tech Interpreters",
+      "commonName": "Meridian Tech Interpreters Shenzhen",
+      "categoryKey": "interpreters",
+      "cityCode": "shenzhen",
+      "districtSlug": "shenzhen-futian",
+      "districtName": "Futian (Huaqiangbei)",
+      "addressZh": "深圳市福田区深南中路2010号东风大厦1402室",
+      "addressTranslated": "Suite 1402, Dongfeng Building, 2010 Shennan Middle Rd, Futian, Shenzhen",
+      "nearestMetroOrLandmark": "Métro Science Museum / Huaqiang Rd (Ligne 1)",
+      "coordinatesWgs84": { "lat": 22.5404, "lng": 114.0921 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 22.5404, lng: 114.0921 }),
+      "spokenLanguages": ["en", "fr", "zh-CN"],
+      "priceBand": 3,
+      "trustLevel": "performance_observed",
+      "lastCheckedAt": "2026-11-01T15:00:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "Meridian Tech Shenzhen — EN/FR/AR/Mandarin Electronics & Factory Interpreters",
+      "summary": "Senior technical interpreters in Shenzhen for electronics, solar energy, industrial machinery audits and OEM contract negotiations.",
+      "servicesTags": ["EN/FR/AR ↔ Mandarin", "Tech & Solar Factories", "OEM Contracts", "Shenzhen"]
     }
   ]
 };

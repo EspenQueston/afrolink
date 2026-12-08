@@ -202,7 +202,10 @@ export function buildPostgresWorkflowRepositories(
 
         const initialAttributes: Record<string, unknown> = {
           ...(input.accommodationProfile ? { accommodationProfile: input.accommodationProfile } : {}),
-          ...(input.restaurantProfile ? { restaurantProfile: input.restaurantProfile } : {})
+          ...(input.restaurantProfile ? { restaurantProfile: input.restaurantProfile } : {}),
+          ...(input.freightProfile ? { freightProfile: input.freightProfile } : {}),
+          ...(input.sourcingProfile ? { sourcingProfile: input.sourcingProfile } : {}),
+          ...(input.interpreterProfile ? { interpreterProfile: input.interpreterProfile } : {})
         };
         await tx`
           insert into public.listings (
@@ -352,6 +355,30 @@ export function buildPostgresWorkflowRepositories(
                   updated_at = now()
               where id = ${listingId}::uuid
             `;
+          }
+        }
+
+        for (const [key, val] of [
+          ['freightProfile', patch.freightProfile],
+          ['sourcingProfile', patch.sourcingProfile],
+          ['interpreterProfile', patch.interpreterProfile]
+        ] as const) {
+          if (val !== undefined) {
+            if (val === null) {
+              await tx`
+                update public.listings
+                set attributes = coalesce(attributes, '{}'::jsonb) - ${key},
+                    updated_at = now()
+                where id = ${listingId}::uuid
+              `;
+            } else {
+              await tx`
+                update public.listings
+                set attributes = coalesce(attributes, '{}'::jsonb) || jsonb_build_object(${key}, ${JSON.stringify(val)}::jsonb),
+                    updated_at = now()
+                where id = ${listingId}::uuid
+              `;
+            }
           }
         }
 

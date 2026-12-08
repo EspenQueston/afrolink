@@ -303,6 +303,31 @@ export function createInitialSeedListings(): StoredListing[] {
         { signalKey: 'median_first_reply_hours', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '2.4' },
         { signalKey: 'verified_interactions_90d', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '18' }
       ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888801', url: VERIFIED_PHOTOS.cargo1, mediaType: 'image', creditText: 'Sahel Pearl Baiyun Hub' },
+        { id: '88888888-8888-4888-8888-888888888802', url: VERIFIED_PHOTOS.warehouse1, mediaType: 'image', creditText: 'Shijing Consolidation Warehouse' }
+      ],
+      attributes: {
+        freightProfile: {
+          modes: ['sea_lcl', 'sea_fcl', 'air_cargo'],
+          ddpAvailable: true,
+          freeStorageDays: 15,
+          minWeightKg: 5,
+          minVolumeCbm: 0.5,
+          docFeeUsd: 35,
+          warehouseCity: 'Guangzhou (Baiyun)',
+          acceptedGoods: ['Prêt-à-porter & Textile', 'Chaussures & Maroquinerie', 'Quincaillerie & Pièces', 'Mobilier démonté', 'Cosmétiques sans alcool'],
+          restrictedGoods: ['Liquides inflammables', 'Contrefaçons déclarées', 'Batteries lithium non certifiées'],
+          corridors: [
+            { countryCode: 'SN', countryNameFr: 'Sénégal', countryNameEn: 'Senegal', portOrHub: 'Dakar', seaUsdPerCbm: 225, airUsdPerKg: 10.5, seaTransitDays: '35–42j', airTransitDays: '6–9j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
+            { countryCode: 'CI', countryNameFr: "Côte d'Ivoire", countryNameEn: "Côte d'Ivoire", portOrHub: 'Abidjan', seaUsdPerCbm: 235, airUsdPerKg: 10.8, seaTransitDays: '36–44j', airTransitDays: '6–9j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
+            { countryCode: 'TG', countryNameFr: 'Togo', countryNameEn: 'Togo', portOrHub: 'Lomé', seaUsdPerCbm: 240, airUsdPerKg: 11.2, seaTransitDays: '38–45j', airTransitDays: '7–10j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
+            { countryCode: 'BJ', countryNameFr: 'Bénin', countryNameEn: 'Benin', portOrHub: 'Cotonou', seaUsdPerCbm: 245, airUsdPerKg: 11.5, seaTransitDays: '38–46j', airTransitDays: '7–10j', frequencyFr: '2x / mois', frequencyEn: 'Bi-weekly', directRoute: true },
+            { countryCode: 'CM', countryNameFr: 'Cameroun', countryNameEn: 'Cameroon', portOrHub: 'Douala', seaUsdPerCbm: 260, airUsdPerKg: 11.8, seaTransitDays: '40–48j', airTransitDays: '7–10j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
+            { countryCode: 'ML', countryNameFr: 'Mali', countryNameEn: 'Mali', portOrHub: 'Bamako (via Dakar)', seaUsdPerCbm: 295, airUsdPerKg: 12.2, seaTransitDays: '45–52j', airTransitDays: '8–11j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: false }
+          ]
+        }
+      },
       translations: {
         fr: {
           locale: 'fr',
@@ -433,6 +458,29 @@ export function createInitialSeedListings(): StoredListing[] {
         { signalKey: 'median_first_reply_hours', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '3.5' },
         { signalKey: 'verified_interactions_90d', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '11' }
       ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888803', url: VERIFIED_PHOTOS.furniture1, mediaType: 'image', creditText: 'Lecong Furniture Showroom' },
+        { id: '88888888-8888-4888-8888-888888888804', url: VERIFIED_PHOTOS.furniture2, mediaType: 'image', creditText: 'Foshan Factory Inspection' }
+      ],
+      attributes: {
+        sourcingProfile: {
+          sectors: ['Mobilier & Hôtellerie', 'Céramique & Carrelage', 'Matériaux BTP', 'Éclairage & Sanitaire'],
+          citiesCovered: ['Foshan', 'Guangzhou', 'Zhongshan'],
+          minOrderUsd: 3000,
+          commissionPercentMin: 3,
+          commissionPercentMax: 5,
+          qcInspectionFeeCny: 900,
+          containerLoadingFeeCny: 650,
+          factoryAuditAvailable: true,
+          sampleConsolidationAvailable: true,
+          services: [
+            { id: 'kora-s1', key: 'factory_search', nameFr: 'Recherche Usines Certifiées', nameEn: 'Verified Factory Search', pricingLabelFr: '3–5 % valeur commande', pricingLabelEn: '3–5% order value', turnaroundFr: '3–5 jours', turnaroundEn: '3–5 days' },
+            { id: 'kora-s2', key: 'negotiation_samples', nameFr: 'Négociation & Échantillons', nameEn: 'Negotiation & Samples', pricingLabelFr: 'Inclus dans mandat', pricingLabelEn: 'Included in mandate', turnaroundFr: '48–72h', turnaroundEn: '48–72h' },
+            { id: 'kora-s3', key: 'qc_inspection', nameFr: 'Inspection QC Avant Embarquement', nameEn: 'Pre-Shipment QC Audit', pricingLabelFr: '¥900 / visite usine', pricingLabelEn: '¥900 / factory visit', turnaroundFr: 'Rapport 24h', turnaroundEn: '24h report' },
+            { id: 'kora-s4', key: 'container_loading', nameFr: 'Supervision Chargement Conteneur', nameEn: 'Container Loading Supervision', pricingLabelFr: '¥650 / conteneur', pricingLabelEn: '¥650 / container', turnaroundFr: 'Photos & scellé', turnaroundEn: 'Photos & seal' }
+          ]
+        }
+      },
       translations: {
         fr: {
           locale: 'fr',
@@ -491,6 +539,29 @@ export function createInitialSeedListings(): StoredListing[] {
         { opensAt: '09:00', closesAt: '17:00' }
       ),
       trustSignals: [],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888805', url: VERIFIED_PHOTOS.meeting1, mediaType: 'image', creditText: 'Pazhou Business Interpretation' },
+        { id: '88888888-8888-4888-8888-888888888806', url: VERIFIED_PHOTOS.office1, mediaType: 'image', creditText: 'Zhongzhou Center Pazhou' }
+      ],
+      attributes: {
+        interpreterProfile: {
+          languagePairs: ['FR ↔ 中文', 'EN ↔ 中文'],
+          dailyRateCny: 600,
+          outOfCitySupplementCny: 200,
+          baseCity: 'Guangzhou',
+          citiesCovered: ['Guangzhou', 'Foshan', 'Dongguan', 'Shenzhen'],
+          specialties: ['Foire de Canton', 'Textile & Mode', 'Biens de consommation', 'Négociation grossistes'],
+          yearsExperience: 6,
+          standardHoursPerDay: 8,
+          cantonFairExperienced: true,
+          missions: [
+            { id: 'lb-m1', key: 'canton_fair', nameFr: 'Foire de Canton / Salons', nameEn: 'Canton Fair / Trade Shows', rateCny: 700, hoursIncluded: 8 },
+            { id: 'lb-m2', key: 'market_tour', nameFr: 'Tournée Marchés (Guangzhou)', nameEn: 'Wholesale Market Tour', rateCny: 600, hoursIncluded: 8 },
+            { id: 'lb-m3', key: 'factory_visit', nameFr: 'Visite Usine Guangdong', nameEn: 'Guangdong Factory Visit', rateCny: 750, hoursIncluded: 8 },
+            { id: 'lb-m4', key: 'technical_negotiation', nameFr: 'Négociation Commerciale & Contrats', nameEn: 'Commercial Negotiation', rateCny: 800, hoursIncluded: 8 }
+          ]
+        }
+      },
       translations: {
         fr: {
           locale: 'fr',
@@ -1465,6 +1536,491 @@ export function createInitialSeedListings(): StoredListing[] {
           description: 'Calm business dining room on 3F Golden Eagle Plaza designed for hosting suppliers, freight partners and visiting delegations.',
           addressTranslated: '3F, Golden Eagle Plaza, 316 Huanshi Middle Road, Yuexiu, Guangzhou',
           servicesTags: ['Business Dining', 'Halal', 'Private B2B Rooms', 'Ethiopian & Moroccan'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333313',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
+      categoryKey: 'freight',
+      slug: 'shenzhen-airbridge-cargo-futian',
+      officialName: 'Shenzhen AirBridge Express & Africa Cargo Ltd.',
+      commonName: 'AirBridge Cargo Shenzhen',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'shenzhen',
+      districtId: '11111111-1111-4111-8111-111111111117',
+      districtSlug: 'shenzhen-futian',
+      districtName: 'Futian (Huaqiangbei)',
+      addressZh: '深圳市福田区华强北振兴路赛格物流中心A座305',
+      nearestMetroOrLandmark: 'Métro Huaqiang Road (Ligne 1 — Sortie A)',
+      coordinatesWgs84: { lat: 22.5438, lng: 114.0866 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: '2026-11-01T10:00:00.000Z',
+      verificationExpiresAt: '2027-11-01T10:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 91,
+      aliases: ['AirBridge Shenzhen', 'Huaqiangbei Air Cargo', '深圳非洲空运'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777718', channel: 'whatsapp', contactValue: '+8613800138013', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777719', channel: 'wechat', contactValue: 'airbridge_sz_cargo', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777720', channel: 'email', contactValue: 'ops@airbridge-sz.example', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('09:00', '19:30', [0]),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' },
+        { signalKey: 'median_first_reply_hours', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '1.8' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888813', url: VERIFIED_PHOTOS.cargo2, mediaType: 'image', creditText: 'Shenzhen Air Cargo Hub' },
+        { id: '88888888-8888-4888-8888-888888888814', url: VERIFIED_PHOTOS.warehouse2, mediaType: 'image', creditText: 'Futian Parcel Consolidation' }
+      ],
+      attributes: {
+        freightProfile: {
+          modes: ['air_cargo', 'express', 'sea_lcl'],
+          ddpAvailable: true,
+          freeStorageDays: 10,
+          minWeightKg: 2,
+          minVolumeCbm: 0.5,
+          docFeeUsd: 25,
+          warehouseCity: 'Shenzhen (Futian)',
+          acceptedGoods: ['Smartphones & Accessoires', 'Électronique & Solaires', 'Batteries certifiées MSDS', 'Échantillons Express', 'Pièces détachées'],
+          restrictedGoods: ['Poudres non déclarées', 'Liquides inflammables', 'Produits périssables'],
+          corridors: [
+            { countryCode: 'NG', countryNameFr: 'Nigeria', countryNameEn: 'Nigeria', portOrHub: 'Lagos', seaUsdPerCbm: 240, airUsdPerKg: 9.2, seaTransitDays: '36–42j', airTransitDays: '5–7j', frequencyFr: '3x / semaine', frequencyEn: '3x / week', directRoute: true },
+            { countryCode: 'KE', countryNameFr: 'Kenya', countryNameEn: 'Kenya', portOrHub: 'Nairobi', seaUsdPerCbm: 215, airUsdPerKg: 8.8, seaTransitDays: '28–35j', airTransitDays: '4–6j', frequencyFr: '3x / semaine', frequencyEn: '3x / week', directRoute: true },
+            { countryCode: 'CI', countryNameFr: "Côte d'Ivoire", countryNameEn: "Côte d'Ivoire", portOrHub: 'Abidjan', seaUsdPerCbm: 250, airUsdPerKg: 10.2, seaTransitDays: '38–45j', airTransitDays: '5–8j', frequencyFr: '2x / semaine', frequencyEn: '2x / week', directRoute: true },
+            { countryCode: 'SN', countryNameFr: 'Sénégal', countryNameEn: 'Senegal', portOrHub: 'Dakar', seaUsdPerCbm: 245, airUsdPerKg: 10.0, seaTransitDays: '37–44j', airTransitDays: '5–8j', frequencyFr: '2x / semaine', frequencyEn: '2x / week', directRoute: true },
+            { countryCode: 'CD', countryNameFr: 'RD Congo', countryNameEn: 'DR Congo', portOrHub: 'Kinshasa', airUsdPerKg: 11.4, airTransitDays: '6–9j', frequencyFr: '2x / semaine', frequencyEn: '2x / week', directRoute: true }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'AirBridge Cargo Shenzhen — Fret Aérien Express & Électronique DDP',
+          summary: 'Spécialiste aérien et express à Huaqiangbei pour smartphones, batteries certifiées et colis urgents vers Lagos, Nairobi, Abidjan, Dakar et Kinshasa.',
+          description: 'Entrepôt de consolidation aérienne au cœur de Futian (Shenzhen) avec 3 départs par semaine, dédouanement DDP clé en main et reconditionnement sécurisé pour électronique.',
+          addressTranslated: 'Tour A 305, SEG Logistics Center, Zhenxing Rd, Huaqiangbei, Futian, Shenzhen',
+          servicesTags: ['Fret Aérien DDP', 'Batteries MSDS', 'Express 5–7j', 'Huaqiangbei'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'AirBridge Cargo Shenzhen — Express Air Freight & Electronics DDP',
+          summary: 'Huaqiangbei air & express cargo desk for electronics, certified batteries and urgent parcels to Lagos, Nairobi, Abidjan, Dakar and Kinshasa.',
+          description: 'Futian air-consolidation warehouse with 3 weekly departures, turnkey DDP customs clearance and anti-static repacking for Shenzhen tech buyers.',
+          addressTranslated: 'Tower A 305, SEG Logistics Center, Zhenxing Rd, Huaqiangbei, Futian, Shenzhen',
+          servicesTags: ['Air Cargo DDP', 'MSDS Batteries', '5–7d Express', 'Huaqiangbei'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333314',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
+      categoryKey: 'freight',
+      slug: 'atlantic-port-groupage-guangzhou',
+      officialName: 'Guangzhou Atlantic Port Heavy Cargo & FCL Co., Ltd.',
+      commonName: 'Atlantic Port FCL Guangzhou',
+      status: 'published',
+      trustStatus: 'location_checked',
+      cityCode: 'guangzhou',
+      districtId: '11111111-1111-4111-8111-111111111102',
+      districtSlug: 'baiyun-logistics',
+      districtName: 'Baiyun (Hub Logistique & Cuir)',
+      addressZh: '广州市白云区增槎路江南货运市场C区18号仓',
+      nearestMetroOrLandmark: 'Zone Logistique Zengcha Rd (Baiyun)',
+      coordinatesWgs84: { lat: 23.1682, lng: 113.2185 },
+      spokenLanguages: ['fr', 'en', 'pt', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: '2026-10-28T09:30:00.000Z',
+      verificationExpiresAt: '2027-10-28T09:30:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 86,
+      aliases: ['Atlantic Port FCL', 'Zengcha Maritime Warehouse', '增槎路海运仓'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777721', channel: 'whatsapp', contactValue: '+8613800138014', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777722', channel: 'wechat', contactValue: 'atlantic_fcl_gz', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777723', channel: 'phone', contactValue: '+862081234514', isPublic: true, isVerified: false }
+      ],
+      hours: makeDailyHours('08:30', '18:30', [0]),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888815', url: VERIFIED_PHOTOS.cargo3, mediaType: 'image', creditText: 'Maritime Container Terminal' },
+        { id: '88888888-8888-4888-8888-888888888816', url: VERIFIED_PHOTOS.warehouse3, mediaType: 'image', creditText: 'Heavy Cargo Loading Bay' }
+      ],
+      attributes: {
+        freightProfile: {
+          modes: ['sea_lcl', 'sea_fcl'],
+          ddpAvailable: true,
+          freeStorageDays: 21,
+          minWeightKg: 30,
+          minVolumeCbm: 1,
+          docFeeUsd: 40,
+          warehouseCity: 'Guangzhou (Zengcha)',
+          acceptedGoods: ['Mobilier & Cuisines Foshan', 'Carrelage & Matériaux BTP', 'Machines & Équipements', 'Panneaux solaires', 'Pièces automobiles'],
+          restrictedGoods: ['Produits chimiques dangereux', 'Colis < 1 CBM sans groupage'],
+          corridors: [
+            { countryCode: 'CM', countryNameFr: 'Cameroun', countryNameEn: 'Cameroon', portOrHub: 'Douala / Kribi', seaUsdPerCbm: 230, seaTransitDays: '38–45j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
+            { countryCode: 'GA', countryNameFr: 'Gabon', countryNameEn: 'Gabon', portOrHub: 'Libreville (Owendo)', seaUsdPerCbm: 255, seaTransitDays: '40–48j', frequencyFr: '2x / mois', frequencyEn: 'Bi-weekly', directRoute: true },
+            { countryCode: 'CG', countryNameFr: 'Congo-Brazzaville', countryNameEn: 'Congo-Brazzaville', portOrHub: 'Pointe-Noire', seaUsdPerCbm: 245, seaTransitDays: '38–46j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
+            { countryCode: 'CD', countryNameFr: 'RD Congo', countryNameEn: 'DR Congo', portOrHub: 'Matadi / Kinshasa', seaUsdPerCbm: 275, seaTransitDays: '42–50j', frequencyFr: '2x / mois', frequencyEn: 'Bi-weekly', directRoute: true },
+            { countryCode: 'CI', countryNameFr: "Côte d'Ivoire", countryNameEn: "Côte d'Ivoire", portOrHub: 'Abidjan', seaUsdPerCbm: 220, seaTransitDays: '35–42j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'Atlantic Port FCL — Conteneurs 20/40HC & Groupage BTP Afrique Centrale',
+          summary: 'Transit maritime lourd pour mobilier Foshan, carrelage et machines vers Douala, Pointe-Noire, Libreville, Matadi et Abidjan avec 21 jours de stockage offerts.',
+          description: 'Plateforme maritime spécialisée dans les chargements complets (FCL 20/40HC) et groupages volumineux (LCL dès 1 CBM) avec quai chariot élévateur et enlèvement direct usines Foshan.',
+          addressTranslated: 'Entrepôt C18, Jiangnan Freight Market, Zengcha Road, Baiyun, Guangzhou',
+          servicesTags: ['Conteneur FCL 20/40', 'Afrique Centrale', '21j Stockage Offert', 'Enlèvement Foshan'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'Atlantic Port FCL — 20/40HC Containers & Central Africa Sea Freight',
+          summary: 'Heavy maritime freight for Foshan furniture, tiles and machinery to Douala, Pointe-Noire, Libreville, Matadi and Abidjan with 21 free storage days.',
+          description: 'Dedicated sea-freight warehouse handling full 20/40HC containers and heavy LCL consolidations with forklift bays and direct Foshan factory pickup.',
+          addressTranslated: 'Warehouse C18, Jiangnan Freight Market, Zengcha Road, Baiyun, Guangzhou',
+          servicesTags: ['20/40HC Containers', 'Central Africa', '21d Free Storage', 'Foshan Pickup'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333315',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.sourcing,
+      categoryKey: 'sourcing',
+      slug: 'guangzhou-textile-qc-bureau',
+      officialName: 'Guangzhou Baobab Apparel Sourcing & AQL Inspection Ltd.',
+      commonName: 'Baobab Textile & QC Desk',
+      status: 'published',
+      trustStatus: 'performance_observed',
+      cityCode: 'guangzhou',
+      districtId: '11111111-1111-4111-8111-111111111101',
+      districtSlug: 'yuexiu-xiaobei',
+      districtName: 'Yuexiu (Xiaobei / Sanyuanli)',
+      addressZh: '广州市越秀区环市中路308号越秀商务大厦1105室',
+      nearestMetroOrLandmark: 'Métro Xiaobei (Ligne 5 — Sortie B, 4 min)',
+      coordinatesWgs84: { lat: 23.1369, lng: 113.2775 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: '2026-10-30T11:00:00.000Z',
+      verificationExpiresAt: '2027-10-30T11:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 93,
+      aliases: ['Baobab Sourcing Guangzhou', 'Xiaobei Textile QC'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777724', channel: 'whatsapp', contactValue: '+8613800138015', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777725', channel: 'wechat', contactValue: 'baobab_qc_gz', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777726', channel: 'email', contactValue: 'sourcing@baobab-gz.example', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('09:00', '18:30', [0]),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' },
+        { signalKey: 'median_first_reply_hours', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '2.1' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888817', url: VERIFIED_PHOTOS.apparelShowroom1, mediaType: 'image', creditText: 'Apparel Quality Inspection' },
+        { id: '88888888-8888-4888-8888-888888888818', url: VERIFIED_PHOTOS.office2, mediaType: 'image', creditText: 'Xiaobei Sourcing Office' }
+      ],
+      attributes: {
+        sourcingProfile: {
+          sectors: ['Prêt-à-porter & Mode', 'Tissus Zhongda', 'Chaussures & Sacs', 'Marque Privée (OEM)', 'Cosmétiques & Mèches'],
+          citiesCovered: ['Guangzhou', 'Dongguan', 'Foshan'],
+          minOrderUsd: 1500,
+          commissionPercentMin: 3,
+          commissionPercentMax: 5,
+          qcInspectionFeeCny: 750,
+          containerLoadingFeeCny: 550,
+          factoryAuditAvailable: true,
+          sampleConsolidationAvailable: true,
+          services: [
+            { id: 'bao-s1', key: 'factory_search', nameFr: 'Sourcing Ateliers Mode & Chaussures', nameEn: 'Apparel & Footwear Factory Sourcing', pricingLabelFr: '3–5 % valeur commande', pricingLabelEn: '3–5% order value', turnaroundFr: '2–4 jours', turnaroundEn: '2–4 days' },
+            { id: 'bao-s2', key: 'oem_branding', nameFr: 'Étiquetage Marque Privée (OEM)', nameEn: 'Private Label & Packaging OEM', pricingLabelFr: 'Dès ¥600 / référence', pricingLabelEn: 'From ¥600 / SKU', turnaroundFr: '5–10 jours', turnaroundEn: '5–10 days' },
+            { id: 'bao-s3', key: 'qc_inspection', nameFr: 'Contrôle Qualité AQL (Tailles/Coutures)', nameEn: 'AQL Garment QC Inspection', pricingLabelFr: '¥750 / journée', pricingLabelEn: '¥750 / day', turnaroundFr: 'Rapport photo 24h', turnaroundEn: '24h photo report' },
+            { id: 'bao-s4', key: 'negotiation_samples', nameFr: 'Consolidation Échantillons Marchés', nameEn: 'Market Sample Consolidation', pricingLabelFr: '¥300 / lot', pricingLabelEn: '¥300 / batch', turnaroundFr: '48h', turnaroundEn: '48h' }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'Baobab Textile & QC Desk — Sourcing Mode, OEM & Contrôle AQL Xiaobei',
+          summary: 'Bureau d’achat francophone à Xiaobei spécialisé prêt-à-porter, chaussures, marque privée OEM et contrôle qualité avant dépôt transitaire.',
+          description: 'Accompagnement complet des boutiques et grossistes africains entre Baima, Shisanhang, Zhongda et les ateliers de Baiyun : vérification tailles, étiquettes personnalisées et contrôle AQL.',
+          addressTranslated: 'Bureau 1105, Yuexiu Business Building, 308 Huanshi Middle Rd, Yuexiu, Guangzhou',
+          servicesTags: ['Sourcing Mode', 'Private Label OEM', 'Contrôle QC AQL', 'Xiaobei'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'Baobab Textile & QC Desk — Apparel Sourcing, OEM & AQL QC Xiaobei',
+          summary: 'Bilingual Xiaobei buying office for ready-to-wear, footwear, private-label OEM and pre-shipment AQL quality checks.',
+          description: 'End-to-end apparel and footwear procurement across Baima, Shisanhang, Zhongda and Baiyun workshops with size-run audits and custom label production.',
+          addressTranslated: 'Suite 1105, Yuexiu Business Building, 308 Huanshi Middle Rd, Yuexiu, Guangzhou',
+          servicesTags: ['Apparel Sourcing', 'Private Label OEM', 'AQL QC Audit', 'Xiaobei'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333316',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.sourcing,
+      categoryKey: 'sourcing',
+      slug: 'shenzhen-huaqiang-tech-sourcing',
+      officialName: 'Shenzhen VoltLink Electronics & Solar Sourcing Lab',
+      commonName: 'VoltLink Tech Sourcing Shenzhen',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'shenzhen',
+      districtId: '11111111-1111-4111-8111-111111111117',
+      districtSlug: 'shenzhen-futian',
+      districtName: 'Futian (Huaqiangbei)',
+      addressZh: '深圳市福田区华强北路赛格广场2208室',
+      nearestMetroOrLandmark: 'Métro Huaqiang North (Ligne 2/7 — SEG Plaza)',
+      coordinatesWgs84: { lat: 22.5419, lng: 114.0878 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 3,
+      lastCheckedAt: '2026-10-29T14:00:00.000Z',
+      verificationExpiresAt: '2027-10-29T14:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 89,
+      aliases: ['VoltLink Shenzhen', 'SEG Plaza Sourcing', 'Huaqiangbei QC'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777727', channel: 'whatsapp', contactValue: '+8613800138016', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777728', channel: 'wechat', contactValue: 'voltlink_sz_qc', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777729', channel: 'email', contactValue: 'tech@voltlink-sz.example', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('09:30', '18:30', [0]),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888819', url: VERIFIED_PHOTOS.electronics1, mediaType: 'image', creditText: 'Shenzhen Electronics Testing' },
+        { id: '88888888-8888-4888-8888-888888888820', url: VERIFIED_PHOTOS.coworking1, mediaType: 'image', creditText: 'SEG Plaza Sourcing Desk' }
+      ],
+      attributes: {
+        sourcingProfile: {
+          sectors: ['Électronique & Accessoires', 'Solaire & Onduleurs', 'Smartphones & Audio', 'Caméras & Sécurité', 'OEM Tech'],
+          citiesCovered: ['Shenzhen', 'Dongguan', 'Guangzhou'],
+          minOrderUsd: 2500,
+          commissionPercentMin: 4,
+          commissionPercentMax: 6,
+          qcInspectionFeeCny: 1000,
+          containerLoadingFeeCny: 700,
+          factoryAuditAvailable: true,
+          sampleConsolidationAvailable: true,
+          services: [
+            { id: 'vl-s1', key: 'factory_search', nameFr: 'Sourcing Usines Tech & Solaire', nameEn: 'Tech & Solar Factory Sourcing', pricingLabelFr: '4–6 % valeur commande', pricingLabelEn: '4–6% order value', turnaroundFr: '3–5 jours', turnaroundEn: '3–5 days' },
+            { id: 'vl-s2', key: 'qc_inspection', nameFr: 'Test Fonctionnel & Capacité Batteries', nameEn: 'Functional & Battery Capacity QC', pricingLabelFr: '¥1 000 / audit', pricingLabelEn: '¥1,000 / audit', turnaroundFr: 'Rapport vidéo 24h', turnaroundEn: '24h video report' },
+            { id: 'vl-s3', key: 'oem_branding', nameFr: 'Personnalisation Logo & Boîte OEM', nameEn: 'OEM Logo & Packaging Setup', pricingLabelFr: 'Dès ¥800 / modèle', pricingLabelEn: 'From ¥800 / model', turnaroundFr: '7 jours', turnaroundEn: '7 days' },
+            { id: 'vl-s4', key: 'negotiation_samples', nameFr: 'Test & Envoi Échantillons Express', nameEn: 'Sample Testing & Express Dispatch', pricingLabelFr: '¥350 / lot', pricingLabelEn: '¥350 / batch', turnaroundFr: '48h', turnaroundEn: '48h' }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'VoltLink Tech Sourcing — Électronique, Solaire & Tests QC Huaqiangbei',
+          summary: 'Ingénieurs sourcing à SEG Plaza Shenzhen pour accessoires mobiles, kits solaires, onduleurs et tests réels de capacité avant expédition.',
+          description: 'Vérification directe des usines de Bao’an et Longhua : tests de tension, capacité réelle des batteries lithium, certification CE/MSDS et contrôle qualité vidéo.',
+          addressTranslated: 'Bureau 2208, SEG Plaza, Huaqiang North Rd, Futian, Shenzhen',
+          servicesTags: ['Solaire & Onduleurs', 'Électronique OEM', 'Test Batteries QC', 'Shenzhen'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'VoltLink Tech Sourcing — Electronics, Solar & Functional QC Huaqiangbei',
+          summary: 'SEG Plaza sourcing engineers for mobile accessories, solar inverters and real capacity bench-testing before shipment.',
+          description: 'Direct Bao’an & Longhua factory qualification with voltage testing, real lithium battery capacity verification, MSDS checks and video QC reports.',
+          addressTranslated: 'Suite 2208, SEG Plaza, Huaqiang North Rd, Futian, Shenzhen',
+          servicesTags: ['Solar & Inverters', 'Electronics OEM', 'Battery QC Tests', 'Shenzhen'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333317',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.interpreters,
+      categoryKey: 'interpreters',
+      slug: 'foshan-btp-interpreter-diallo',
+      officialName: 'Foshan Diallo & Lin Trade Interpretation Desk',
+      commonName: 'Diallo & Lin Interprètes Foshan',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'foshan',
+      districtId: '11111111-1111-4111-8111-111111111104',
+      districtSlug: 'shunde-lecong',
+      districtName: 'Shunde (Lecong — Cité du Meuble)',
+      addressZh: '佛山市顺德区乐从镇顺联家具城北区3座502',
+      nearestMetroOrLandmark: 'Lecong Furniture Avenue (Shunlian North)',
+      coordinatesWgs84: { lat: 22.9591, lng: 113.0948 },
+      spokenLanguages: ['fr', 'pt', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: '2026-10-27T09:00:00.000Z',
+      verificationExpiresAt: '2027-10-27T09:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 87,
+      aliases: ['Diallo Interpreter Foshan', 'Lecong French Interpreter'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777730', channel: 'whatsapp', contactValue: '+8613800138017', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777731', channel: 'wechat', contactValue: 'diallo_foshan_interp', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777732', channel: 'email', contactValue: 'desk@diallolin-fs.example', isPublic: true, isVerified: false }
+      ],
+      hours: makeDailyHours('08:30', '18:30', []),
+      trustSignals: [
+        { signalKey: 'median_first_reply_hours', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '1.9' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888821', url: VERIFIED_PHOTOS.advisory1, mediaType: 'image', creditText: 'Foshan Factory Negotiation' },
+        { id: '88888888-8888-4888-8888-888888888822', url: VERIFIED_PHOTOS.furniture1, mediaType: 'image', creditText: 'Lecong Furniture Escort' }
+      ],
+      attributes: {
+        interpreterProfile: {
+          languagePairs: ['FR ↔ 中文', 'PT ↔ 中文', 'EN ↔ 中文'],
+          dailyRateCny: 650,
+          outOfCitySupplementCny: 180,
+          baseCity: 'Foshan',
+          citiesCovered: ['Foshan', 'Guangzhou', 'Zhongshan'],
+          specialties: ['Mobilier & Hôtellerie', 'Céramique & BTP', 'Éclairage Guzhen', 'Négociation usines'],
+          yearsExperience: 7,
+          standardHoursPerDay: 8,
+          cantonFairExperienced: true,
+          missions: [
+            { id: 'dl-m1', key: 'market_tour', nameFr: 'Tournée Showrooms Lecong / Céramique', nameEn: 'Lecong Furniture & Tile Tour', rateCny: 650, hoursIncluded: 8 },
+            { id: 'dl-m2', key: 'factory_visit', nameFr: 'Visite Usine & Vérification Devis', nameEn: 'Factory Visit & Quote Check', rateCny: 750, hoursIncluded: 8 },
+            { id: 'dl-m3', key: 'technical_negotiation', nameFr: 'Négociation Projet Hôtel / Villa', nameEn: 'Hotel / Villa Project Negotiation', rateCny: 850, hoursIncluded: 8 },
+            { id: 'dl-m4', key: 'canton_fair', nameFr: 'Foire de Canton (Pazhou)', nameEn: 'Canton Fair (Pazhou)', rateCny: 780, hoursIncluded: 8 }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'Diallo & Lin Foshan — Interprètes FR/PT/Mandarin Mobilier, Céramique & BTP',
+          summary: 'Interprètes spécialisés matériaux de construction, mobilier hôtelier et éclairage basés à Lecong (Foshan) avec accompagnement usines.',
+          description: 'Plus de 7 ans d’expérience sur les marchés de Lecong, China Ceramics City et Guzhen pour sécuriser vos spécifications techniques, délais et conditions de paiement usine.',
+          addressTranslated: 'Bloc 3 Suite 502, Shunlian Furniture City North, Lecong, Shunde, Foshan',
+          servicesTags: ['FR/PT ↔ Mandarin', 'Mobilier & BTP', 'Foshan & Guzhen', 'Visite Usine'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'Diallo & Lin Foshan — FR/PT/Mandarin Furniture, Ceramics & BTP Interpreters',
+          summary: 'Dedicated building-materials, hospitality-furniture and lighting interpreters based in Lecong (Foshan) for showroom and factory visits.',
+          description: 'Over 7 years supporting African developers across Lecong, China Ceramics City and Guzhen to verify specs, pricing and factory lead times.',
+          addressTranslated: 'Block 3 Suite 502, Shunlian Furniture City North, Lecong, Shunde, Foshan',
+          servicesTags: ['FR/PT ↔ Mandarin', 'Furniture & BTP', 'Foshan & Guzhen', 'Factory Audits'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333318',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.interpreters,
+      categoryKey: 'interpreters',
+      slug: 'shenzhen-tech-interpreter-chen',
+      officialName: 'Shenzhen Meridian Bilingual Tech Interpreters',
+      commonName: 'Meridian Tech Interpreters Shenzhen',
+      status: 'published',
+      trustStatus: 'performance_observed',
+      cityCode: 'shenzhen',
+      districtId: '11111111-1111-4111-8111-111111111117',
+      districtSlug: 'shenzhen-futian',
+      districtName: 'Futian (Huaqiangbei)',
+      addressZh: '深圳市福田区深南中路2010号东风大厦1402室',
+      nearestMetroOrLandmark: 'Métro Science Museum / Huaqiang Rd (Ligne 1)',
+      coordinatesWgs84: { lat: 22.5404, lng: 114.0921 },
+      spokenLanguages: ['en', 'fr', 'zh-CN'],
+      priceBand: 3,
+      lastCheckedAt: '2026-11-01T15:00:00.000Z',
+      verificationExpiresAt: '2027-11-01T15:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 90,
+      aliases: ['Meridian Shenzhen Interpreter', 'Huaqiangbei Tech Translator'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777733', channel: 'whatsapp', contactValue: '+8613800138018', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777734', channel: 'wechat', contactValue: 'meridian_sz_interp', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777735', channel: 'email', contactValue: 'booking@meridian-sz.example', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('08:30', '19:00', [0]),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' },
+        { signalKey: 'median_first_reply_hours', source: 'platform_telemetry', observationWindow: '90d', publishedValue: '1.5' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888823', url: VERIFIED_PHOTOS.office1, mediaType: 'image', creditText: 'Shenzhen Technical Interpretation' },
+        { id: '88888888-8888-4888-8888-888888888824', url: VERIFIED_PHOTOS.meeting1, mediaType: 'image', creditText: 'OEM Contract Negotiation' }
+      ],
+      attributes: {
+        interpreterProfile: {
+          languagePairs: ['EN ↔ 中文', 'FR ↔ 中文', 'AR ↔ 中文'],
+          dailyRateCny: 750,
+          outOfCitySupplementCny: 220,
+          baseCity: 'Shenzhen',
+          citiesCovered: ['Shenzhen', 'Dongguan', 'Guangzhou'],
+          specialties: ['Électronique & IoT', 'Énergie Solaire', 'Machines Industrielles', 'Contrats OEM / NDA'],
+          yearsExperience: 8,
+          standardHoursPerDay: 8,
+          cantonFairExperienced: true,
+          missions: [
+            { id: 'ms-m1', key: 'market_tour', nameFr: 'Tournée Huaqiangbei (Électronique)', nameEn: 'Huaqiangbei Electronics Tour', rateCny: 750, hoursIncluded: 8 },
+            { id: 'ms-m2', key: 'factory_visit', nameFr: 'Audit Usine Shenzhen / Dongguan', nameEn: 'Shenzhen / Dongguan Factory Audit', rateCny: 850, hoursIncluded: 8 },
+            { id: 'ms-m3', key: 'technical_negotiation', nameFr: 'Négociation Technique OEM / Solaire', nameEn: 'Technical OEM / Solar Negotiation', rateCny: 950, hoursIncluded: 8 },
+            { id: 'ms-m4', key: 'canton_fair', nameFr: 'Foire de Canton / Hi-Tech Fair', nameEn: 'Canton Fair / Hi-Tech Fair', rateCny: 900, hoursIncluded: 8 }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'Meridian Tech Shenzhen — Interprètes EN/FR/AR/Mandarin Électronique & Usines',
+          summary: 'Interprètes techniques confirmés à Shenzhen pour audits d’usines électroniques, énergie solaire, machines industrielles et négociations OEM.',
+          description: 'Équipe d’interprètes ingénieurs couvrant Shenzhen, Dongguan et Guangzhou avec maîtrise du vocabulaire industriel, contrats OEM et fiches techniques.',
+          addressTranslated: 'Suite 1402, Dongfeng Building, 2010 Shennan Middle Rd, Futian, Shenzhen',
+          servicesTags: ['EN/FR/AR ↔ Mandarin', 'Usines Tech & Solaire', 'Contrats OEM', 'Shenzhen'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'Meridian Tech Shenzhen — EN/FR/AR/Mandarin Electronics & Factory Interpreters',
+          summary: 'Senior technical interpreters in Shenzhen for electronics, solar energy, industrial machinery audits and OEM contract negotiations.',
+          description: 'Engineering-literate interpreters covering Shenzhen, Dongguan and Guangzhou for factory inspections, technical datasheets and supplier contracts.',
+          addressTranslated: 'Suite 1402, Dongfeng Building, 2010 Shennan Middle Rd, Futian, Shenzhen',
+          servicesTags: ['EN/FR/AR ↔ Mandarin', 'Tech & Solar Factories', 'OEM Contracts', 'Shenzhen'],
           translationStatus: 'published'
         }
       },

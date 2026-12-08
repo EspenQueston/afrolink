@@ -10,7 +10,13 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const typeParam = url.searchParams.get('bookingType');
     const bookingType =
-      typeParam === 'hotel' || typeParam === 'restaurant' ? typeParam : undefined;
+      typeParam === 'hotel' ||
+      typeParam === 'restaurant' ||
+      typeParam === 'freight' ||
+      typeParam === 'sourcing' ||
+      typeParam === 'interpreter'
+        ? typeParam
+        : undefined;
     const status = url.searchParams.get('status') ?? undefined;
     const items = await repos.bookings.adminListBookings({ bookingType, status });
     return adminJsonResponse({ items, total: items.length }, 200, {

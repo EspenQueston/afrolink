@@ -34,7 +34,10 @@ import type {
   AdminGuidePatchInput,
   AdminGuideUpsertInput,
   AdminInvalidateRefundInput,
+  FreightProfile,
+  InterpreterProfile,
   RestaurantProfile,
+  SourcingProfile,
   AdminListingCreateInput,
   AdminListingPatchInput,
   AdminListingStatusActionInput,
@@ -361,6 +364,44 @@ function projectListingSummary(
         avgSpendCny: p.avgSpendCny,
         privateRoomAvailable: Boolean(p.privateRoomAvailable),
         deliveryAvailable: Boolean(p.deliveryAvailable)
+      };
+    })(),
+    freightSummary: (() => {
+      const p = stored.attributes?.freightProfile as FreightProfile | undefined;
+      if (!p) return null;
+      const seaRates = (p.corridors ?? [])
+        .map((c) => c.seaUsdPerCbm)
+        .filter((v): v is number => typeof v === 'number' && v > 0);
+      const airRates = (p.corridors ?? [])
+        .map((c) => c.airUsdPerKg)
+        .filter((v): v is number => typeof v === 'number' && v > 0);
+      return {
+        modes: p.modes ?? [],
+        ddpAvailable: Boolean(p.ddpAvailable),
+        startingSeaUsdPerCbm: seaRates.length > 0 ? Math.min(...seaRates) : undefined,
+        startingAirUsdPerKg: airRates.length > 0 ? Math.min(...airRates) : undefined,
+        corridorCountries: (p.corridors ?? []).map((c) => c.countryCode)
+      };
+    })(),
+    sourcingSummary: (() => {
+      const p = stored.attributes?.sourcingProfile as SourcingProfile | undefined;
+      if (!p) return null;
+      return {
+        sectors: p.sectors ?? [],
+        minOrderUsd: p.minOrderUsd,
+        commissionPercentMin: p.commissionPercentMin,
+        qcInspectionFeeCny: p.qcInspectionFeeCny,
+        factoryAuditAvailable: Boolean(p.factoryAuditAvailable)
+      };
+    })(),
+    interpreterSummary: (() => {
+      const p = stored.attributes?.interpreterProfile as InterpreterProfile | undefined;
+      if (!p) return null;
+      return {
+        languagePairs: p.languagePairs ?? [],
+        dailyRateCny: p.dailyRateCny,
+        specialties: p.specialties ?? [],
+        cantonFairExperienced: Boolean(p.cantonFairExperienced)
       };
     })()
   };
@@ -795,6 +836,12 @@ export function createRepositories(ctx: RepositoryContext) {
           (stored.attributes?.accommodationProfile as AccommodationProfile | undefined) ?? null,
         restaurantProfile:
           (stored.attributes?.restaurantProfile as RestaurantProfile | undefined) ?? null,
+        freightProfile:
+          (stored.attributes?.freightProfile as FreightProfile | undefined) ?? null,
+        sourcingProfile:
+          (stored.attributes?.sourcingProfile as SourcingProfile | undefined) ?? null,
+        interpreterProfile:
+          (stored.attributes?.interpreterProfile as InterpreterProfile | undefined) ?? null,
         nearbyProviders,
         trustSignals: stored.trustSignals,
         externalMapLinks: buildExternalMapLinks({
@@ -863,6 +910,12 @@ export function createRepositories(ctx: RepositoryContext) {
           (l.attributes?.accommodationProfile as AccommodationProfile | undefined) ?? null,
         restaurantProfile:
           (l.attributes?.restaurantProfile as RestaurantProfile | undefined) ?? null,
+        freightProfile:
+          (l.attributes?.freightProfile as FreightProfile | undefined) ?? null,
+        sourcingProfile:
+          (l.attributes?.sourcingProfile as SourcingProfile | undefined) ?? null,
+        interpreterProfile:
+          (l.attributes?.interpreterProfile as InterpreterProfile | undefined) ?? null,
         translations: l.translations,
         lastCheckedAt: l.lastCheckedAt,
         verificationExpiresAt: l.verificationExpiresAt
@@ -951,7 +1004,10 @@ export function createRepositories(ctx: RepositoryContext) {
         })),
         attributes: {
           ...(input.accommodationProfile ? { accommodationProfile: input.accommodationProfile } : {}),
-          ...(input.restaurantProfile ? { restaurantProfile: input.restaurantProfile } : {})
+          ...(input.restaurantProfile ? { restaurantProfile: input.restaurantProfile } : {}),
+          ...(input.freightProfile ? { freightProfile: input.freightProfile } : {}),
+          ...(input.sourcingProfile ? { sourcingProfile: input.sourcingProfile } : {}),
+          ...(input.interpreterProfile ? { interpreterProfile: input.interpreterProfile } : {})
         },
         trustSignals: [],
         publishedAt: null,
@@ -1062,6 +1118,30 @@ export function createRepositories(ctx: RepositoryContext) {
           delete existing.attributes.restaurantProfile;
         } else {
           existing.attributes.restaurantProfile = patch.restaurantProfile;
+        }
+      }
+      if (patch.freightProfile !== undefined) {
+        if (!existing.attributes) existing.attributes = {};
+        if (patch.freightProfile === null) {
+          delete existing.attributes.freightProfile;
+        } else {
+          existing.attributes.freightProfile = patch.freightProfile;
+        }
+      }
+      if (patch.sourcingProfile !== undefined) {
+        if (!existing.attributes) existing.attributes = {};
+        if (patch.sourcingProfile === null) {
+          delete existing.attributes.sourcingProfile;
+        } else {
+          existing.attributes.sourcingProfile = patch.sourcingProfile;
+        }
+      }
+      if (patch.interpreterProfile !== undefined) {
+        if (!existing.attributes) existing.attributes = {};
+        if (patch.interpreterProfile === null) {
+          delete existing.attributes.interpreterProfile;
+        } else {
+          existing.attributes.interpreterProfile = patch.interpreterProfile;
         }
       }
       existing.updatedAt = new Date().toISOString();
@@ -3929,7 +4009,7 @@ export function createRepositories(ctx: RepositoryContext) {
   const bookings = {
     createDirectBooking(input: {
       referenceCode: string;
-      bookingType: 'hotel' | 'restaurant';
+      bookingType: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter';
       listingId: string;
       listingSlug: string;
       listingName: string;
@@ -3989,7 +4069,10 @@ export function createRepositories(ctx: RepositoryContext) {
       return record;
     },
 
-    adminListBookings(filters?: { bookingType?: 'hotel' | 'restaurant'; status?: string }) {
+    adminListBookings(filters?: {
+      bookingType?: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter';
+      status?: string;
+    }) {
       requireStaff(store, ctx.actor, 'requests:read');
       const all = Array.from((store.directBookings ?? new Map()).values()).sort((a, b) =>
         b.createdAt.localeCompare(a.createdAt)

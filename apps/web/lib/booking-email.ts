@@ -34,21 +34,51 @@ export async function notifyAdminOfBooking(params: {
     process.env.AFROLINK_FROM_EMAIL?.trim() || 'AfroLink Bookings <bookings@afrolink.example>';
 
   const { referenceCode, listingName, input } = params;
-  const isHotel = input.bookingType === 'hotel';
-  const subject = `[AfroLink] Nouvelle réservation ${isHotel ? 'Hôtel' : 'Restaurant'} — ${listingName} (${referenceCode})`;
+  const typeLabels: Record<DirectBookingRequestInput['bookingType'], string> = {
+    hotel: 'Hôtel',
+    restaurant: 'Restaurant',
+    freight: 'Fret & Cargo',
+    sourcing: 'Sourcing & QC',
+    interpreter: 'Interprète'
+  };
+  const subject = `[AfroLink] Nouvelle demande ${typeLabels[input.bookingType]} — ${listingName} (${referenceCode})`;
 
-  const detailLines = isHotel
-    ? [
-        `Chambre / Unité : ${input.unitName}`,
-        `Nombre de chambres : ${input.roomCount}`,
-        `Entrée : ${input.checkIn} (dès 12h00)`,
-        `Sortie : ${input.checkOut} (max 14h00)`
-      ]
-    : [
-        `Date : ${input.reservationDate}`,
-        `Heure : ${input.reservationTime}`,
-        `Personnes : ${input.partySize}`
-      ];
+  const detailLines =
+    input.bookingType === 'hotel'
+      ? [
+          `Chambre / Unité : ${input.unitName}`,
+          `Nombre de chambres : ${input.roomCount}`,
+          `Entrée : ${input.checkIn} (dès 12h00)`,
+          `Sortie : ${input.checkOut} (max 14h00)`
+        ]
+      : input.bookingType === 'restaurant'
+        ? [
+            `Date : ${input.reservationDate}`,
+            `Heure : ${input.reservationTime}`,
+            `Personnes : ${input.partySize}`
+          ]
+        : input.bookingType === 'freight'
+          ? [
+              `Destination : ${input.destinationCountry}`,
+              `Mode : ${input.shippingMode}`,
+              `Volume / Poids : ${input.volumeOrWeight}`,
+              `Marchandise : ${input.goodsType}`,
+              ...(input.estimatedCostUsd ? [`Estimation : ~$${input.estimatedCostUsd}`] : [])
+            ]
+          : input.bookingType === 'sourcing'
+            ? [
+                `Secteur : ${input.productCategory}`,
+                `Service : ${input.serviceType}`,
+                ...(input.estimatedBudgetUsd ? [`Budget commande : $${input.estimatedBudgetUsd}`] : []),
+                ...(input.notes ? [`Note : ${input.notes}`] : [])
+              ]
+            : [
+                `Langues : ${input.languagePair}`,
+                `Mission : ${input.missionType}`,
+                `Ville : ${input.targetCity}`,
+                `Début : ${input.startDate} (${input.days} jour(s))`,
+                ...(input.estimatedCostCny ? [`Estimation : ~¥${input.estimatedCostCny}`] : [])
+              ];
 
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;padding:20px;border:1px solid #E2E7DC;border-radius:16px;">
