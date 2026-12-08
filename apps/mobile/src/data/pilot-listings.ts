@@ -27,10 +27,72 @@ const SEEDED_OFFLINE_SCORES: Record<string, { averageScore: number; reviewCount:
   '55555555-5555-4555-8555-000000000113': { averageScore: 5.0, reviewCount: 1 }
 };
 
+const SEEDED_MEITUAN_OFFLINE_SUMMARIES: Record<
+  string,
+  Pick<ListingPublicSummary, 'accommodationSummary' | 'restaurantSummary'>
+> = {
+  '33333333-3333-4333-8333-333333333305': {
+    accommodationSummary: {
+      propertyType: 'hotel',
+      foreignGuestRegistration: true,
+      startingPriceCny: 280,
+      monthlyRateFromCny: 6200,
+      amenities: ['Wi-Fi Fibre', 'Passeport Étranger OK', 'Consigne Cartons', 'Réception FR/EN']
+    }
+  },
+  '33333333-3333-4333-8333-333333333309': {
+    accommodationSummary: {
+      propertyType: 'serviced_apartment',
+      foreignGuestRegistration: true,
+      startingPriceCny: 360,
+      monthlyRateFromCny: 6800,
+      amenities: ['Cuisine Équipée', 'Lave-linge', 'Passeport Étranger OK', 'Tarif Mensuel']
+    }
+  },
+  '33333333-3333-4333-8333-333333333310': {
+    accommodationSummary: {
+      propertyType: 'hotel',
+      foreignGuestRegistration: true,
+      startingPriceCny: 240,
+      monthlyRateFromCny: 5400,
+      amenities: ['Navette Showrooms', 'Stockage Échantillons', 'Passeport Étranger OK']
+    }
+  },
+  '33333333-3333-4333-8333-333333333307': {
+    restaurantSummary: {
+      cuisineTags: ['Ouest-Africain', 'Halal', 'Sénégalais', 'Ivoirien'],
+      halalCertified: true,
+      avgSpendCny: 65,
+      privateRoomAvailable: false,
+      deliveryAvailable: true
+    }
+  },
+  '33333333-3333-4333-8333-333333333311': {
+    restaurantSummary: {
+      cuisineTags: ['Grillades', 'Halal', 'Ouest-Africain', 'Braise'],
+      halalCertified: true,
+      avgSpendCny: 75,
+      privateRoomAvailable: true,
+      deliveryAvailable: true
+    }
+  },
+  '33333333-3333-4333-8333-333333333312': {
+    restaurantSummary: {
+      cuisineTags: ['Éthiopien', 'Marocain', 'Halal', 'Table d’Affaires'],
+      halalCertified: true,
+      avgSpendCny: 88,
+      privateRoomAvailable: true,
+      deliveryAvailable: true
+    }
+  }
+};
+
 function attachOfflineScores(list: ListingPublicSummary[]): ListingPublicSummary[] {
   return list.map((item) => {
     const score = SEEDED_OFFLINE_SCORES[item.id];
-    return score ? { ...item, ...score } : item;
+    const meituan = SEEDED_MEITUAN_OFFLINE_SUMMARIES[item.id];
+    if (!score && !meituan) return item;
+    return { ...item, ...(score ?? {}), ...(meituan ?? {}) };
   });
 }
 
