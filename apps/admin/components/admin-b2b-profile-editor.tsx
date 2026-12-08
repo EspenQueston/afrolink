@@ -3,8 +3,11 @@
 import React from 'react';
 import type {
   FreightCorridor,
+  FreightCurrency,
   FreightMode,
   FreightProfile,
+  FreightTariffItem,
+  FreightUnit,
   InterpreterMission,
   InterpreterMissionKey,
   InterpreterProfile,
@@ -43,6 +46,7 @@ const INTERPRETER_MISSION_KEYS: ReadonlyArray<{ key: InterpreterMissionKey; labe
 export function createDefaultFreightProfile(): FreightProfile {
   return {
     modes: ['sea_lcl', 'air_cargo'],
+    currency: 'USD',
     ddpAvailable: true,
     freeStorageDays: 15,
     minWeightKg: 5,
@@ -65,7 +69,9 @@ export function createDefaultFreightProfile(): FreightProfile {
         frequencyEn: 'Weekly',
         directRoute: true
       }
-    ]
+    ],
+    tariffGrid: [],
+    africaOffices: []
   };
 }
 
@@ -202,7 +208,21 @@ export function AdminFreightProfileEditor({
           </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          <label className="space-y-1">
+            <span className={LABEL_CLS}>Preferred Currency</span>
+            <select
+              value={value.currency ?? 'USD'}
+              onChange={(e) => onChange({ ...value, currency: e.target.value as FreightCurrency })}
+              className={INPUT_CLS}
+            >
+              <option value="USD">USD ($)</option>
+              <option value="XAF">FCFA (XAF)</option>
+              <option value="XOF">FCFA (XOF)</option>
+              <option value="CNY">RMB (¥)</option>
+              <option value="EUR">EUR (€)</option>
+            </select>
+          </label>
           <label className="space-y-1">
             <span className={LABEL_CLS}>Warehouse City</span>
             <input
@@ -354,6 +374,151 @@ export function AdminFreightProfileEditor({
               <button
                 type="button"
                 onClick={() => removeCorridor(idx)}
+                className="rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-bold text-red-600"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Product × Mode × Unit × Currency Tariff Grid */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-black text-[#0B1F17] dark:text-[#F3F6F1]">
+            Product Tariff Grid ({(value.tariffGrid ?? []).length}) · {value.currency ?? 'USD'}
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              onChange({
+                ...value,
+                tariffGrid: [
+                  ...(value.tariffGrid ?? []),
+                  {
+                    id: `tg-${Date.now()}`,
+                    productCategoryFr: 'Colis standard',
+                    productCategoryEn: 'Standard parcel',
+                    mode: 'air_cargo',
+                    unit: 'kg',
+                    price: value.currency === 'XAF' || value.currency === 'XOF' ? 10500 : 16,
+                    currency: value.currency ?? 'USD',
+                    transitDays: '10–14 jours'
+                  }
+                ]
+              })
+            }
+            className="rounded-lg bg-[#064E3B] px-3 py-1 text-[11px] font-extrabold text-white"
+          >
+            + Add Product Tariff
+          </button>
+        </div>
+
+        {(value.tariffGrid ?? []).map((t: FreightTariffItem, idx: number) => (
+          <div
+            key={t.id}
+            className="grid grid-cols-2 gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-6"
+          >
+            <label className="space-y-0.5">
+              <span className={LABEL_CLS}>Product</span>
+              <input
+                value={t.productCategoryFr}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
+                      i === idx
+                        ? { ...row, productCategoryFr: e.target.value, productCategoryEn: e.target.value }
+                        : row
+                    )
+                  })
+                }
+                className={INPUT_CLS}
+              />
+            </label>
+            <label className="space-y-0.5">
+              <span className={LABEL_CLS}>Mode</span>
+              <select
+                value={t.mode}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
+                      i === idx ? { ...row, mode: e.target.value as FreightMode } : row
+                    )
+                  })
+                }
+                className={INPUT_CLS}
+              >
+                <option value="air_cargo">Avion</option>
+                <option value="express">Express</option>
+                <option value="sea_lcl">Bateau LCL</option>
+                <option value="sea_fcl">Conteneur FCL</option>
+              </select>
+            </label>
+            <label className="space-y-0.5">
+              <span className={LABEL_CLS}>Unit</span>
+              <select
+                value={t.unit}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
+                      i === idx ? { ...row, unit: e.target.value as FreightUnit } : row
+                    )
+                  })
+                }
+                className={INPUT_CLS}
+              >
+                <option value="kg">kg</option>
+                <option value="cbm">CBM</option>
+                <option value="piece">pièce</option>
+                <option value="carton">carton</option>
+              </select>
+            </label>
+            <label className="space-y-0.5">
+              <span className={LABEL_CLS}>Price ({value.currency ?? 'USD'})</span>
+              <input
+                type="number"
+                value={t.price}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
+                      i === idx
+                        ? { ...row, price: Number(e.target.value) || 0, currency: value.currency ?? 'USD' }
+                        : row
+                    )
+                  })
+                }
+                className={INPUT_CLS}
+              />
+            </label>
+            <label className="space-y-0.5">
+              <span className={LABEL_CLS}>Transit</span>
+              <input
+                value={t.transitDays}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
+                      i === idx ? { ...row, transitDays: e.target.value } : row
+                    )
+                  })
+                }
+                className={INPUT_CLS}
+              />
+            </label>
+            <div className="flex items-end justify-end">
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...value,
+                    tariffGrid: (value.tariffGrid ?? []).filter((_, i) => i !== idx)
+                  })
+                }
                 className="rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-bold text-red-600"
               >
                 Remove

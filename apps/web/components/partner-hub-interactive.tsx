@@ -3,6 +3,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { SupportedLocale } from '@afrolink/i18n';
+import {
+  PartnerServicesEditor,
+  type PartnerDirectBooking,
+  type PartnerEditableListing
+} from './partner-services-editor';
 
 function idem(prefix: string): string {
   const rand =
@@ -37,6 +42,8 @@ interface PartnerMetrics {
 
 export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   const [assignments, setAssignments] = useState<PartnerAssignment[]>([]);
+  const [partnerListings, setPartnerListings] = useState<PartnerEditableListing[]>([]);
+  const [directBookings, setDirectBookings] = useState<PartnerDirectBooking[]>([]);
   const [metrics, setMetrics] = useState<PartnerMetrics | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
   const [qrSlug, setQrSlug] = useState('sahel-pearl-logistics-baiyun');
@@ -52,10 +59,11 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   const [toast, setToast] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    const [aRes, mRes, cRes] = await Promise.all([
+    const [aRes, mRes, cRes, lRes] = await Promise.all([
       fetch('/api/v1/partner/assignments', { cache: 'no-store' }),
       fetch('/api/v1/partner/metrics', { cache: 'no-store' }),
-      fetch('/api/v1/partner/credits', { cache: 'no-store' })
+      fetch('/api/v1/partner/credits', { cache: 'no-store' }),
+      fetch('/api/v1/partner/listings', { cache: 'no-store' })
     ]);
     if (aRes.status === 401 || aRes.status === 403) {
       setUnauth(true);
@@ -72,6 +80,14 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
     if (cRes.ok) {
       const c = (await cRes.json()) as { balance: number };
       setBalance(c.balance);
+    }
+    if (lRes.ok) {
+      const l = (await lRes.json()) as {
+        items?: PartnerEditableListing[];
+        directBookings?: PartnerDirectBooking[];
+      };
+      setPartnerListings(l.items ?? []);
+      setDirectBookings(l.directBookings ?? []);
     }
   }, []);
 
@@ -373,6 +389,17 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
           </div>
         ) : null}
       </div>
+
+      {/* Partner Self-Service: Direct Bookings, Services, Tariff Grid & Portfolio */}
+      <PartnerServicesEditor
+        locale={locale}
+        listings={partnerListings}
+        directBookings={directBookings}
+        onSaved={(msg) => {
+          setToast(msg);
+          void loadData();
+        }}
+      />
     </div>
   );
 }

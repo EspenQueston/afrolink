@@ -66,6 +66,25 @@ export function MobileInterpreterSection({
           )}
         </View>
 
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1, borderRadius: 12, padding: 10, backgroundColor: subtleBg }}>
+            <Text style={{ fontSize: 10, fontWeight: '800', color: mutedCol }}>
+              {isEn ? `IN ${profile.baseCity.toUpperCase()}` : `DANS ${profile.baseCity.toUpperCase()}`}
+            </Text>
+            <Text style={{ fontSize: 16, fontWeight: '900', color: '#064E3B', marginTop: 2 }}>
+              ¥{profile.dailyRateCny}/{isEn ? 'day' : 'j'}
+            </Text>
+          </View>
+          <View style={{ flex: 1, borderRadius: 12, padding: 10, backgroundColor: subtleBg }}>
+            <Text style={{ fontSize: 10, fontWeight: '800', color: mutedCol }}>
+              {isEn ? 'OUTSIDE CITY' : 'HORS VILLE'}
+            </Text>
+            <Text style={{ fontSize: 16, fontWeight: '900', color: '#B45309', marginTop: 2 }}>
+              ¥{profile.dailyRateCny + profile.outOfCitySupplementCny}/{isEn ? 'day' : 'j'}
+            </Text>
+          </View>
+        </View>
+
         <Text style={[styles.sectionTitle, { color: textCol }]}>
           {isEn ? 'Missions & Daily Rates' : 'Missions & Tarifs Journaliers'}
         </Text>

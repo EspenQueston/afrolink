@@ -22,11 +22,25 @@ import {
 } from './place-reviews-section';
 
 const MODE_LABELS: Record<FreightMode, { fr: string; en: string }> = {
-  sea_lcl: { fr: 'Maritime LCL', en: 'Sea LCL' },
+  sea_lcl: { fr: 'Bateau LCL', en: 'Sea LCL' },
   sea_fcl: { fr: 'Conteneur FCL', en: 'Sea FCL' },
-  air_cargo: { fr: 'Fret Aérien', en: 'Air Cargo' },
+  air_cargo: { fr: 'Avion', en: 'Air Cargo' },
   express: { fr: 'Express', en: 'Express' }
 };
+
+function formatMoney(amount: number, currency: string): string {
+  if (currency === 'XAF' || currency === 'XOF') return `${Math.round(amount).toLocaleString('fr-FR')} FCFA`;
+  if (currency === 'CNY') return `¥${amount.toLocaleString('fr-FR')}`;
+  if (currency === 'EUR') return `€${amount.toLocaleString('fr-FR')}`;
+  return `$${amount.toLocaleString('fr-FR')}`;
+}
+
+function formatUnit(unit: string, isEn: boolean): string {
+  if (unit === 'cbm') return 'CBM';
+  if (unit === 'piece') return isEn ? 'unit' : 'pièce';
+  if (unit === 'carton') return 'carton';
+  return 'kg';
+}
 
 export interface FreightDetailViewProps {
   locale: PublicLocale;
@@ -84,7 +98,23 @@ export function FreightDetailView({
   const [selectedMode, setSelectedMode] = useState<FreightMode>(profile.modes[0] ?? 'sea_lcl');
   const [volumeCbm, setVolumeCbm] = useState('1.5');
   const [weightKg, setWeightKg] = useState('50');
+  const [tariffModeFilter, setTariffModeFilter] = useState<'all' | FreightMode>('all');
+  const [selectedTariffId, setSelectedTariffId] = useState(profile.tariffGrid?.[0]?.id ?? '');
+  const [tariffQty, setTariffQty] = useState('2');
   const [modalOpen, setModalOpen] = useState(false);
+
+  const tariffItems = profile.tariffGrid ?? [];
+  const filteredTariffs = useMemo(
+    () =>
+      tariffModeFilter === 'all'
+        ? tariffItems
+        : tariffItems.filter((t) => t.mode === tariffModeFilter),
+    [tariffItems, tariffModeFilter]
+  );
+  const activeTariff = useMemo(
+    () => tariffItems.find((t) => t.id === selectedTariffId) ?? tariffItems[0] ?? null,
+    [tariffItems, selectedTariffId]
+  );
 
   const activeCorridor = useMemo(
     () =>
@@ -206,6 +236,185 @@ export function FreightDetailView({
           </div>
         </div>
       </div>
+
+      {/* Product × Mode × Unit × Currency Tariff Grid (when configured) */}
+      {tariffItems.length > 0 && (
+        <section className="rounded-3xl border border-[#DCE5DD] bg-white p-5 dark:border-[#1E3B2E] dark:bg-[#0D1E17]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
+                {isEn
+                  ? `Tariff Grid by Product & Mode (${profile.currency ?? 'USD'})`
+                  : `Grille Tarifaire par Produit & Mode (${profile.currency === 'XAF' || profile.currency === 'XOF' ? 'FCFA' : profile.currency ?? 'USD'})`}
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(['all', ...profile.modes] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setTariffModeFilter(m)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                    tariffModeFilter === m
+                      ? 'bg-[#064E3B] text-white'
+                      : 'bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#132A20] dark:text-[#F3F6F1]'
+                  }`}
+                >
+                  {m === 'all' ? (isEn ? 'All' : 'Tous') : isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-12">
+            <div className="overflow-x-auto lg:col-span-8">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#DCE5DD] text-[10px] uppercase tracking-wider text-[#5F6E66] dark:border-[#1E3B2E] dark:text-[#8FA49A]">
+                    <th className="pb-2 font-bold">{isEn ? 'Product' : 'Produit'}</th>
+                    <th className="pb-2 font-bold">{isEn ? 'Mode' : 'Mode'}</th>
+                    <th className="pb-2 font-bold">{isEn ? 'Rate / Unit' : 'Tarif / Unité'}</th>
+                    <th className="pb-2 font-bold">{isEn ? 'Duration' : 'Durée'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EDF2EE] dark:divide-[#183026]">
+                  {filteredTariffs.map((t) => {
+                    const isSel = activeTariff?.id === t.id;
+                    return (
+                      <tr
+                        key={t.id}
+                        onClick={() => setSelectedTariffId(t.id)}
+                        className={`cursor-pointer transition ${
+                          isSel
+                            ? 'bg-[#064E3B]/10 dark:bg-[#064E3B]/25'
+                            : 'hover:bg-[#F3F5EE] dark:hover:bg-[#132A20]'
+                        }`}
+                      >
+                        <td className="py-2.5 pr-2 font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
+                          {isEn ? t.productCategoryEn : t.productCategoryFr}
+                          {t.destinationNote ? (
+                            <span className="ml-1.5 text-[10px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                              · {t.destinationNote}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-2.5 pr-2">
+                          <span className="rounded bg-[#F3F5EE] px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#132A20] dark:text-[#34D399]">
+                            {isEn ? MODE_LABELS[t.mode].en : MODE_LABELS[t.mode].fr}
+                          </span>
+                        </td>
+                        <td className="py-2.5 pr-2 font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                          {formatMoney(t.price, t.currency)} / {formatUnit(t.unit, isEn)}
+                        </td>
+                        <td className="py-2.5 font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                          {t.transitDays}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {activeTariff && (
+              <div className="flex flex-col justify-between gap-3 rounded-2xl bg-[#F3F5EE] p-4 dark:bg-[#132A20] lg:col-span-4">
+                <div className="space-y-2.5">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
+                    {isEn ? 'Quick Product Estimate' : 'Simulateur Produit'}
+                  </p>
+                  <p className="text-xs font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
+                    {isEn ? activeTariff.productCategoryEn : activeTariff.productCategoryFr}
+                  </p>
+                  <label className="block space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                      {isEn ? 'Quantity' : 'Quantité'} ({formatUnit(activeTariff.unit, isEn)})
+                    </span>
+                    <input
+                      type="number"
+                      min={0.1}
+                      step={activeTariff.unit === 'cbm' ? 0.1 : 1}
+                      value={tariffQty}
+                      onChange={(e) => setTariffQty(e.target.value)}
+                      className="w-full rounded-xl border border-[#DCE5DD] bg-white px-3 py-2 text-sm font-extrabold text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#0D1E17] dark:text-[#F3F6F1]"
+                    />
+                  </label>
+                  <div className="rounded-xl bg-[#064E3B] p-3 text-white">
+                    <p className="text-[10px] font-bold uppercase text-white/75">
+                      {activeTariff.transitDays}
+                    </p>
+                    <p className="mt-0.5 text-xl font-extrabold">
+                      {formatMoney((Number(tariffQty) || 1) * activeTariff.price, activeTariff.currency)}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(true)}
+                  className="w-full rounded-xl bg-[#F59E0B] py-2 text-xs font-extrabold text-[#0B1F17]"
+                >
+                  {isEn ? 'Book this shipment' : 'Expédier ce colis'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {(profile.roundingRulesFr || profile.paymentTermsFr || profile.secondaryWarehouseZh) && (
+            <div className="mt-4 grid gap-2.5 border-t border-[#EDF2EE] pt-3 text-xs dark:border-[#183026] sm:grid-cols-3">
+              {(isEn ? profile.roundingRulesEn : profile.roundingRulesFr) ? (
+                <div className="rounded-xl bg-[#F3F5EE] p-2.5 dark:bg-[#132A20]">
+                  <p className="text-[10px] font-extrabold uppercase text-[#064E3B] dark:text-[#34D399]">
+                    {isEn ? 'Rounding Rules' : 'Règles d’arrondi'}
+                  </p>
+                  <p className="mt-0.5 text-[#0B1F17] dark:text-[#F3F6F1]">
+                    {isEn ? profile.roundingRulesEn : profile.roundingRulesFr}
+                  </p>
+                </div>
+              ) : null}
+              {(isEn ? profile.paymentTermsEn : profile.paymentTermsFr) ? (
+                <div className="rounded-xl bg-[#F3F5EE] p-2.5 dark:bg-[#132A20]">
+                  <p className="text-[10px] font-extrabold uppercase text-[#B45309] dark:text-[#FBBF24]">
+                    {isEn ? 'Payment Terms' : 'Conditions Paiement'}
+                  </p>
+                  <p className="mt-0.5 text-[#0B1F17] dark:text-[#F3F6F1]">
+                    {isEn ? profile.paymentTermsEn : profile.paymentTermsFr}
+                  </p>
+                </div>
+              ) : null}
+              {profile.secondaryWarehouseZh ? (
+                <div className="rounded-xl bg-[#F3F5EE] p-2.5 dark:bg-[#132A20]">
+                  <p className="text-[10px] font-extrabold uppercase text-[#064E3B] dark:text-[#34D399]">
+                    {isEn ? 'Sea Warehouse (China)' : 'Entrepôt Bateau (Chine)'}
+                  </p>
+                  <p className="mt-0.5 font-semibold text-[#0B1F17] dark:text-[#F3F6F1]">
+                    {profile.secondaryWarehouseZh}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          {profile.africaOffices && profile.africaOffices.length > 0 && (
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {profile.africaOffices.map((off, idx) => (
+                <div
+                  key={`${off.city}-${idx}`}
+                  className="rounded-xl border border-[#DCE5DD] bg-white p-3 text-xs dark:border-[#1E3B2E] dark:bg-[#0B1812]"
+                >
+                  <p className="font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                    {off.city} · {off.phone}
+                  </p>
+                  <p className="mt-0.5 text-[#0B1F17] dark:text-[#F3F6F1]">{off.address}</p>
+                  {off.contactName ? (
+                    <p className="mt-0.5 text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
+                      {off.contactName}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Corridors Table + Interactive CBM/kg Estimator */}
       <div className="grid gap-4 lg:grid-cols-12">

@@ -61,10 +61,25 @@ interface PartnerQrResponse {
 interface PartnerListingSummary {
   id: string;
   slug: string;
+  categoryKey?: string;
   title?: string;
   officialName?: string;
+  commonName?: string | null;
+  summaryFr?: string;
+  servicesTagsFr?: string[];
   trustLevel?: string;
   trustStatus?: string;
+}
+
+interface PartnerDirectBooking {
+  id: string;
+  referenceCode: string;
+  bookingType: string;
+  listingName: string;
+  guestName: string;
+  phoneOrWhatsapp: string;
+  unitName?: string | null;
+  status: string;
 }
 
 export default function MobilePartnerDashboardScreen() {
@@ -79,6 +94,11 @@ export default function MobilePartnerDashboardScreen() {
   const [notPartner, setNotPartner] = useState(false);
   const [assignments, setAssignments] = useState<PartnerAssignment[]>([]);
   const [partnerListings, setPartnerListings] = useState<PartnerListingSummary[]>([]);
+  const [directBookings, setDirectBookings] = useState<PartnerDirectBooking[]>([]);
+  const [editListingId, setEditListingId] = useState<string>('');
+  const [editSummary, setEditSummary] = useState('');
+  const [editTags, setEditTags] = useState('');
+  const [savingListing, setSavingListing] = useState(false);
   const [credits, setCredits] = useState<number>(0);
   const [metrics, setMetrics] = useState<PartnerMetrics>({});
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -105,12 +125,22 @@ export default function MobilePartnerDashboardScreen() {
       const [cRes, mRes, lRes] = await Promise.all([
         mobileApiRequest<PartnerCredits>('/partner/credits'),
         mobileApiRequest<PartnerMetrics & { metrics?: PartnerMetrics }>('/partner/metrics'),
-        mobileApiRequest<{ items?: PartnerListingSummary[] }>('/partner/listings')
+        mobileApiRequest<{
+          items?: PartnerListingSummary[];
+          directBookings?: PartnerDirectBooking[];
+        }>('/partner/listings')
       ]);
       setAssignments(aRes.ok && Array.isArray(aRes.data.items) ? aRes.data.items : []);
       setCredits(cRes.data.wallet?.balanceCredits ?? cRes.data.balance ?? 0);
       setMetrics(mRes.ok ? (mRes.data.metrics ?? mRes.data) : {});
-      setPartnerListings(lRes.ok && Array.isArray(lRes.data.items) ? lRes.data.items : []);
+      const listItems = lRes.ok && Array.isArray(lRes.data.items) ? lRes.data.items : [];
+      setPartnerListings(listItems);
+      setDirectBookings(lRes.ok && Array.isArray(lRes.data.directBookings) ? lRes.data.directBookings : []);
+      if (listItems[0] && !editListingId) {
+        setEditListingId(listItems[0].id);
+        setEditSummary(listItems[0].summaryFr ?? '');
+        setEditTags((listItems[0].servicesTagsFr ?? []).join(', '));
+      }
     } catch {
       setNotice(isEn ? 'Offline — pull to refresh when connected.' : 'Hors ligne — tirez pour rafraîchir.');
     } finally {
@@ -332,6 +362,100 @@ export default function MobilePartnerDashboardScreen() {
 
             {notice ? (
               <Text style={[styles.notice, { backgroundColor: tc.emeraldSoft, color: tc.emerald }]}>{notice}</Text>
+            ) : null}
+
+            {/* Self-Service Partner Services & Portfolio Editor (all non-market verticals) */}
+            {partnerListings.length > 0 ? (
+              <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
+                <Text style={[styles.cardTitle, { color: tc.ink }]}>
+                  {isEn ? 'My Services & Pricing' : 'Mes Services & Tarifs'}
+                </Text>
+                <TextInput
+                  value={editSummary}
+                  onChangeText={setEditSummary}
+                  multiline
+                  placeholder={isEn ? 'Short presentation & rates…' : 'Présentation courte & grille tarifaire…'}
+                  placeholderTextColor={tc.placeholder}
+                  style={[
+                    styles.qrInput,
+                    { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink, minHeight: 56 }
+                  ]}
+                />
+                <TextInput
+                  value={editTags}
+                  onChangeText={setEditTags}
+                  placeholder={isEn ? 'Services tags (comma-separated)' : 'Services clés (virgules)'}
+                  placeholderTextColor={tc.placeholder}
+                  style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                />
+                <Pressable
+                  disabled={savingListing || !editListingId}
+                  onPress={async () => {
+                    setSavingListing(true);
+                    try {
+                      const res = await mobileApiRequest('/partner/listings', {
+                        method: 'PATCH',
+                        body: {
+                          listingId: editListingId,
+                          summaryFr: editSummary.trim(),
+                          servicesTagsFr: editTags
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                        }
+                      });
+                      setNotice(
+                        res.ok
+                          ? isEn
+                            ? 'Services updated!'
+                            : 'Services mis à jour !'
+                          : isEn
+                            ? 'Update failed.'
+                            : 'Échec de mise à jour.'
+                      );
+                    } finally {
+                      setSavingListing(false);
+                    }
+                  }}
+                  style={[styles.primaryBtn, { backgroundColor: colors.emerald }]}
+                >
+                  <Text style={styles.primaryText}>
+                    {savingListing
+                      ? '…'
+                      : isEn
+                        ? 'Save Services & Pricing'
+                        : 'Enregistrer mes services'}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {directBookings.length > 0 ? (
+              <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
+                <Text style={[styles.cardTitle, { color: tc.ink }]}>
+                  {isEn
+                    ? `Direct Inquiries (${directBookings.length})`
+                    : `Demandes directes (${directBookings.length})`}
+                </Text>
+                {directBookings.map((b) => (
+                  <View
+                    key={b.id}
+                    style={{
+                      paddingTop: 8,
+                      borderTopWidth: 1,
+                      borderTopColor: tc.line,
+                      gap: 2
+                    }}
+                  >
+                    <Text style={[styles.meta, { color: tc.emerald }]}>
+                      {b.referenceCode} · {b.guestName} ({b.phoneOrWhatsapp})
+                    </Text>
+                    <Text style={[styles.body, { color: tc.textSecondary }]}>
+                      {b.unitName ?? b.bookingType}
+                    </Text>
+                  </View>
+                ))}
+              </View>
             ) : null}
 
             <Text style={[styles.sectionTitle, { color: tc.ink }]}>

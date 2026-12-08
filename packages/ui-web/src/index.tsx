@@ -791,6 +791,10 @@ export function ListingSummaryCard({
                 <span className="rounded bg-[#064E3B]/90 px-1.5 py-0.5 text-[10px] font-black text-[#F59E0B] backdrop-blur-sm">
                   ¥{listing.restaurantSummary.avgSpendCny}/pers
                 </span>
+              ) : listing.freightSummary?.startingRateLabel ? (
+                <span className="rounded bg-[#064E3B]/90 px-1.5 py-0.5 text-[10px] font-black text-[#F59E0B] backdrop-blur-sm">
+                  {listing.freightSummary.startingRateLabel}
+                </span>
               ) : listing.freightSummary?.startingSeaUsdPerCbm ? (
                 <span className="rounded bg-[#064E3B]/90 px-1.5 py-0.5 text-[10px] font-black text-[#F59E0B] backdrop-blur-sm">
                   ${listing.freightSummary.startingSeaUsdPerCbm}/CBM

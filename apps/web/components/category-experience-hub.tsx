@@ -93,7 +93,7 @@ export function CategoryExperienceHub({
   >('all');
   // Phase 3 B2B 1-click filters (Freight, Sourcing, Interpreters)
   const [freightFilter, setFreightFilter] = useState<
-    'all' | 'sea_lcl' | 'sea_fcl' | 'air_cargo' | 'ddp' | 'SN' | 'CI' | 'CM' | 'CD' | 'NG' | 'KE'
+    'all' | 'sea_lcl' | 'sea_fcl' | 'air_cargo' | 'express' | 'ddp' | 'CG' | 'CD' | 'TG' | 'SN' | 'CI' | 'CM' | 'NG' | 'KE'
   >('all');
   const [sourcingFilter, setSourcingFilter] = useState<
     'all' | 'qc' | 'furniture' | 'apparel' | 'electronics'
@@ -211,13 +211,16 @@ export function CategoryExperienceHub({
           if (!fr) return false;
           if (freightFilter === 'ddp' && !fr.ddpAvailable) return false;
           if (
-            (freightFilter === 'sea_lcl' || freightFilter === 'sea_fcl' || freightFilter === 'air_cargo') &&
+            (freightFilter === 'sea_lcl' ||
+              freightFilter === 'sea_fcl' ||
+              freightFilter === 'air_cargo' ||
+              freightFilter === 'express') &&
             !fr.modes.includes(freightFilter)
           ) {
             return false;
           }
           if (
-            ['SN', 'CI', 'CM', 'CD', 'NG', 'KE'].includes(freightFilter) &&
+            ['CG', 'CD', 'TG', 'SN', 'CI', 'CM', 'NG', 'KE'].includes(freightFilter) &&
             !fr.corridorCountries.includes(freightFilter)
           ) {
             return false;
@@ -954,14 +957,17 @@ export function CategoryExperienceHub({
               {(
                 [
                   { k: 'all', fr: 'Tous', en: 'All' },
-                  { k: 'ddp', fr: '✓ DDP Inclus', en: '✓ DDP Included' },
-                  { k: 'sea_lcl', fr: 'Maritime LCL', en: 'Sea LCL' },
+                  { k: 'air_cargo', fr: 'Avion', en: 'Air' },
+                  { k: 'express', fr: 'Express', en: 'Express' },
+                  { k: 'sea_lcl', fr: 'Bateau LCL', en: 'Sea LCL' },
                   { k: 'sea_fcl', fr: 'Conteneur FCL', en: 'Sea FCL' },
-                  { k: 'air_cargo', fr: 'Fret Aérien', en: 'Air Cargo' },
+                  { k: 'ddp', fr: '✓ DDP', en: '✓ DDP' },
+                  { k: 'CG', fr: 'CG · Congo', en: 'CG · Congo' },
+                  { k: 'CD', fr: 'CD · RD Congo', en: 'CD · DR Congo' },
+                  { k: 'TG', fr: 'TG · Togo', en: 'TG · Togo' },
                   { k: 'SN', fr: 'SN · Sénégal', en: 'SN · Senegal' },
                   { k: 'CI', fr: "CI · Côte d'Ivoire", en: "CI · Côte d'Ivoire" },
                   { k: 'CM', fr: 'CM · Cameroun', en: 'CM · Cameroon' },
-                  { k: 'CD', fr: 'CD · RD Congo', en: 'CD · DR Congo' },
                   { k: 'NG', fr: 'NG · Nigeria', en: 'NG · Nigeria' },
                   { k: 'KE', fr: 'KE · Kenya', en: 'KE · Kenya' }
                 ] as const

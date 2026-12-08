@@ -55,9 +55,33 @@ const SEEDED_MEITUAN_OFFLINE_SUMMARIES: Record<
   '33333333-3333-4333-8333-333333333314': {
     freightSummary: {
       modes: ['sea_lcl', 'sea_fcl'],
+      currency: 'USD',
       ddpAvailable: true,
       startingSeaUsdPerCbm: 220,
+      startingRateLabel: '$220/CBM',
       corridorCountries: ['CM', 'GA', 'CG', 'CD', 'CI']
+    }
+  },
+  '33333333-3333-4333-8333-333333333319': {
+    freightSummary: {
+      modes: ['air_cargo', 'express', 'sea_lcl'],
+      currency: 'XAF',
+      ddpAvailable: true,
+      startingSeaUsdPerCbm: 365,
+      startingAirUsdPerKg: 17.5,
+      startingRateLabel: '10 500 FCFA/kg',
+      corridorCountries: ['CG']
+    }
+  },
+  '33333333-3333-4333-8333-333333333320': {
+    freightSummary: {
+      modes: ['air_cargo', 'express', 'sea_lcl', 'sea_fcl'],
+      currency: 'USD',
+      ddpAvailable: true,
+      startingSeaUsdPerCbm: 260,
+      startingAirUsdPerKg: 16,
+      startingRateLabel: '$16/kg',
+      corridorCountries: ['CD', 'CG', 'TG']
     }
   },
   '33333333-3333-4333-8333-333333333303': {
@@ -742,6 +766,52 @@ const BASE_PILOT_LISTINGS: Record<'fr' | 'en', ListingPublicSummary[]> = {
       "title": "Meridian Tech Shenzhen — Interprètes EN/FR/AR/Mandarin Électronique & Usines",
       "summary": "Interprètes techniques confirmés à Shenzhen pour audits d’usines électroniques, énergie solaire, machines industrielles et négociations OEM.",
       "servicesTags": ["EN/FR/AR ↔ Mandarin", "Usines Tech & Solaire", "Contrats OEM", "Shenzhen"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333319",
+      "slug": "krichda-services-guangzhou-congo",
+      "officialName": "KRICHDA SERVICES Import & Export Chine–Congo",
+      "commonName": "Krichda Services",
+      "categoryKey": "freight",
+      "cityCode": "guangzhou",
+      "districtSlug": "baiyun-logistics",
+      "districtName": "Baiyun (Hub Logistique & Cuir)",
+      "addressZh": "广东省广州市白云区黄石街道黄园路123号绿地时代云都汇1栋1317",
+      "addressTranslated": "Bureau 1317, Bât. 1, Greenland Times Yunduhui, 123 Huangyuan Rd, Huangshi, Baiyun, Guangzhou",
+      "nearestMetroOrLandmark": "Huangshi / Greenland Times Yunduhui (Baiyun, Guangzhou)",
+      "coordinatesWgs84": { "lat": 23.2142, "lng": 113.2684 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 23.2142, lng: 113.2684 }),
+      "spokenLanguages": ["fr", "en", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "identity_checked",
+      "lastCheckedAt": "2026-12-05T11:38:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "Krichda Services — Fret Avion, Express 2–3j & Bateau Chine–Congo (FCFA)",
+      "summary": "Transitaire Chine–Congo (Brazzaville & Pointe-Noire) en FCFA : Avion 10 500 FCFA/kg, Express 2–3j, Bateau dès 220 000 FCFA/CBM et paiement à la livraison.",
+      "servicesTags": ["Congo Brazzaville", "Pointe-Noire", "Express 2–3j", "Paiement livraison", "FCFA"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333320",
+      "slug": "isa-logistics-guangzhou-rdc",
+      "officialName": "ISA Logistics Import-Export Chine–Afrique",
+      "commonName": "ISA Logistics Import-Export",
+      "categoryKey": "freight",
+      "cityCode": "guangzhou",
+      "districtSlug": "baiyun-logistics",
+      "districtName": "Baiyun (Hub Logistique & Cuir)",
+      "addressZh": "广州市白云区广园中路松柏东街20号联鸣商贸中心A座511房",
+      "addressTranslated": "Bureau 511, Bloc A, Lianming Commercial Center, 20 Songbai East St, Guangyuan Middle Rd, Baiyun, Guangzhou",
+      "nearestMetroOrLandmark": "Guangyuan Middle Rd / Lianming Commercial Center (Baiyun)",
+      "coordinatesWgs84": { "lat": 23.1628, "lng": 113.2689 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 23.1628, lng: 113.2689 }),
+      "spokenLanguages": ["fr", "en", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "identity_checked",
+      "lastCheckedAt": "2026-12-05T11:45:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "ISA Logistics Import-Export — Fret Avion, Express & Conteneurs RDC, Congo & Togo ($)",
+      "summary": "Transitaire Chine → RDC (Kinshasa), Congo-Brazzaville & Togo-Lomé : Avion 16$/kg, Express 3–5j (20$/kg), Capillaires, Électronique à l’unité & Conteneurs 20’/40’.",
+      "servicesTags": ["RD Congo Kinshasa", "Congo-Brazzaville", "Togo Lomé", "Conteneurs 20/40", "Express 3–5j"]
     }
   ],
   "en": [
@@ -1274,6 +1344,52 @@ const BASE_PILOT_LISTINGS: Record<'fr' | 'en', ListingPublicSummary[]> = {
       "title": "Meridian Tech Shenzhen — EN/FR/AR/Mandarin Electronics & Factory Interpreters",
       "summary": "Senior technical interpreters in Shenzhen for electronics, solar energy, industrial machinery audits and OEM contract negotiations.",
       "servicesTags": ["EN/FR/AR ↔ Mandarin", "Tech & Solar Factories", "OEM Contracts", "Shenzhen"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333319",
+      "slug": "krichda-services-guangzhou-congo",
+      "officialName": "KRICHDA SERVICES Import & Export Chine–Congo",
+      "commonName": "Krichda Services",
+      "categoryKey": "freight",
+      "cityCode": "guangzhou",
+      "districtSlug": "baiyun-logistics",
+      "districtName": "Baiyun (Hub Logistique & Cuir)",
+      "addressZh": "广东省广州市白云区黄石街道黄园路123号绿地时代云都汇1栋1317",
+      "addressTranslated": "Unit 1317, Bldg 1, Greenland Times Yunduhui, 123 Huangyuan Rd, Huangshi, Baiyun, Guangzhou",
+      "nearestMetroOrLandmark": "Huangshi / Greenland Times Yunduhui (Baiyun, Guangzhou)",
+      "coordinatesWgs84": { "lat": 23.2142, "lng": 113.2684 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 23.2142, lng: 113.2684 }),
+      "spokenLanguages": ["fr", "en", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "identity_checked",
+      "lastCheckedAt": "2026-12-05T11:38:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "Krichda Services — Air, 2–3d Express & Sea Cargo China–Congo (XAF)",
+      "summary": "China–Congo forwarder (Brazzaville & Pointe-Noire) billed in XAF: Air 10,500 FCFA/kg, 2–3d Express, Sea from 220,000 FCFA/CBM, pay on delivery.",
+      "servicesTags": ["Congo Brazzaville", "Pointe-Noire", "2–3d Express", "Cash on Delivery", "XAF"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333320",
+      "slug": "isa-logistics-guangzhou-rdc",
+      "officialName": "ISA Logistics Import-Export Chine–Afrique",
+      "commonName": "ISA Logistics Import-Export",
+      "categoryKey": "freight",
+      "cityCode": "guangzhou",
+      "districtSlug": "baiyun-logistics",
+      "districtName": "Baiyun (Hub Logistique & Cuir)",
+      "addressZh": "广州市白云区广园中路松柏东街20号联鸣商贸中心A座511房",
+      "addressTranslated": "Suite 511, Block A, Lianming Commercial Center, 20 Songbai East St, Guangyuan Middle Rd, Baiyun, Guangzhou",
+      "nearestMetroOrLandmark": "Guangyuan Middle Rd / Lianming Commercial Center (Baiyun)",
+      "coordinatesWgs84": { "lat": 23.1628, "lng": 113.2689 },
+      "coordinatesGcj02": wgs84ToGcj02({ lat: 23.1628, lng: 113.2689 }),
+      "spokenLanguages": ["fr", "en", "zh-CN"],
+      "priceBand": 2,
+      "trustLevel": "identity_checked",
+      "lastCheckedAt": "2026-12-05T11:45:00.000Z",
+      "isSponsoredPlacement": false,
+      "title": "ISA Logistics Import-Export — Air, Express & Container Freight DRC, Congo & Togo ($)",
+      "summary": "China → DR Congo (Kinshasa), Congo-Brazzaville & Togo forwarder: Air $16/kg, 3–5d Express ($20/kg), Hair/Wigs, Per-unit Electronics & 20/40ft Containers.",
+      "servicesTags": ["DR Congo Kinshasa", "Congo-Brazzaville", "Togo Lomé", "20/40ft Containers", "3–5d Express"]
     }
   ]
 };

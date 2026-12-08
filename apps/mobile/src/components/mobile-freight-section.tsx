@@ -5,11 +5,25 @@ import type { FreightMode, FreightProfile } from '@afrolink/schemas';
 import { useAppTheme } from '../theme';
 
 const MODE_LABELS: Record<FreightMode, { fr: string; en: string }> = {
-  sea_lcl: { fr: 'Mer LCL', en: 'Sea LCL' },
+  sea_lcl: { fr: 'Bateau LCL', en: 'Sea LCL' },
   sea_fcl: { fr: 'Conteneur FCL', en: 'Sea FCL' },
-  air_cargo: { fr: 'Aérien', en: 'Air Cargo' },
+  air_cargo: { fr: 'Avion', en: 'Air Cargo' },
   express: { fr: 'Express', en: 'Express' }
 };
+
+function fmtMoney(amount: number, currency: string): string {
+  if (currency === 'XAF' || currency === 'XOF') return `${Math.round(amount).toLocaleString('fr-FR')} FCFA`;
+  if (currency === 'CNY') return `¥${amount}`;
+  if (currency === 'EUR') return `€${amount}`;
+  return `$${amount}`;
+}
+
+function fmtUnit(unit: string, isEn: boolean): string {
+  if (unit === 'cbm') return 'CBM';
+  if (unit === 'piece') return isEn ? 'unit' : 'pièce';
+  if (unit === 'carton') return 'carton';
+  return 'kg';
+}
 
 export interface MobileFreightSectionProps {
   locale: 'fr' | 'en';
@@ -36,6 +50,15 @@ export function MobileFreightSection({
   const [selectedMode, setSelectedMode] = useState<FreightMode>(profile.modes[0] ?? 'sea_lcl');
   const [volumeCbm, setVolumeCbm] = useState('1.5');
   const [weightKg, setWeightKg] = useState('50');
+  const [tariffModeFilter, setTariffModeFilter] = useState<'all' | FreightMode>('all');
+  const tariffItems = profile.tariffGrid ?? [];
+  const filteredTariffs = useMemo(
+    () =>
+      tariffModeFilter === 'all'
+        ? tariffItems
+        : tariffItems.filter((t) => t.mode === tariffModeFilter),
+    [tariffItems, tariffModeFilter]
+  );
 
   const activeCorridor = useMemo(
     () => profile.corridors.find((c) => c.countryCode === selectedCountry) ?? profile.corridors[0],
@@ -140,6 +163,97 @@ export function MobileFreightSection({
           })}
         </View>
       </View>
+
+      {/* Product × Mode × Unit × Currency Tariff Grid */}
+      {tariffItems.length > 0 && (
+        <View style={[styles.card, { backgroundColor: cardBg, borderColor: borderCol }]}>
+          <Text style={[styles.sectionTitle, { color: textCol }]}>
+            {isEn
+              ? `Tariff Grid (${profile.currency ?? 'USD'})`
+              : `Grille Tarifaire (${profile.currency === 'XAF' || profile.currency === 'XOF' ? 'FCFA' : profile.currency ?? 'USD'})`}
+          </Text>
+          <View style={styles.chipRow}>
+            {(['all', ...profile.modes] as const).map((m) => (
+              <Pressable
+                key={`tm-${m}`}
+                onPress={() => setTariffModeFilter(m)}
+                style={[
+                  styles.modePill,
+                  { backgroundColor: tariffModeFilter === m ? '#064E3B' : subtleBg }
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modePillTxt,
+                    { color: tariffModeFilter === m ? '#FFFFFF' : textCol }
+                  ]}
+                >
+                  {m === 'all' ? (isEn ? 'All' : 'Tous') : isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={styles.table}>
+            {filteredTariffs.map((t) => (
+              <Pressable
+                key={t.id}
+                onPress={() =>
+                  onRequestQuote({
+                    destination: t.destinationNote ?? activeCorridor?.portOrHub ?? 'Afrique',
+                    mode: t.mode,
+                    volumeOrWeight: `1 ${fmtUnit(t.unit, isEn)} (${isEn ? t.productCategoryEn : t.productCategoryFr})`
+                  })
+                }
+                style={[styles.corridorRow, { backgroundColor: subtleBg, borderColor: borderCol }]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.corridorName, { color: textCol }]}>
+                    {isEn ? t.productCategoryEn : t.productCategoryFr}
+                  </Text>
+                  <Text style={[styles.corridorMeta, { color: mutedCol }]}>
+                    {isEn ? MODE_LABELS[t.mode].en : MODE_LABELS[t.mode].fr} · {t.transitDays}
+                    {t.destinationNote ? ` · ${t.destinationNote}` : ''}
+                  </Text>
+                </View>
+                <Text style={styles.seaPrice}>
+                  {fmtMoney(t.price, t.currency)}/{fmtUnit(t.unit, isEn)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {(profile.paymentTermsFr || profile.roundingRulesFr) ? (
+            <View style={{ gap: 4, paddingTop: 4 }}>
+              {(isEn ? profile.paymentTermsEn : profile.paymentTermsFr) ? (
+                <Text style={{ fontSize: 11, fontWeight: '700', color: isDark ? '#FBBF24' : '#B45309' }}>
+                  • {isEn ? profile.paymentTermsEn : profile.paymentTermsFr}
+                </Text>
+              ) : null}
+              {(isEn ? profile.roundingRulesEn : profile.roundingRulesFr) ? (
+                <Text style={{ fontSize: 11, color: mutedCol }}>
+                  • {isEn ? profile.roundingRulesEn : profile.roundingRulesFr}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          {profile.africaOffices && profile.africaOffices.length > 0 ? (
+            <View style={{ gap: 6, paddingTop: 4 }}>
+              {profile.africaOffices.map((off, idx) => (
+                <View
+                  key={`${off.city}-${idx}`}
+                  style={{ borderWidth: 1, borderColor: borderCol, borderRadius: 12, padding: 10 }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '900', color: '#064E3B' }}>
+                    {off.city} · {off.phone}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: textCol, marginTop: 2 }}>{off.address}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      )}
 
       {/* Interactive Calculator */}
       <View style={[styles.card, { backgroundColor: subtleBg, borderColor: borderCol }]}>

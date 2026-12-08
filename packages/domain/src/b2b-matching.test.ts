@@ -10,6 +10,7 @@ import type { FreightProfile, InterpreterProfile, SourcingProfile } from '@afrol
 
 const sampleFreightA: FreightProfile = {
   modes: ['sea_lcl', 'air_cargo'],
+  currency: 'USD',
   ddpAvailable: true,
   freeStorageDays: 15,
   minWeightKg: 5,
@@ -18,6 +19,8 @@ const sampleFreightA: FreightProfile = {
   warehouseCity: 'Guangzhou',
   acceptedGoods: ['Textile', 'Electronics'],
   restrictedGoods: ['Liquids'],
+  tariffGrid: [],
+  africaOffices: [],
   corridors: [
     {
       countryCode: 'SN',

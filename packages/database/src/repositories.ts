@@ -375,11 +375,30 @@ function projectListingSummary(
       const airRates = (p.corridors ?? [])
         .map((c) => c.airUsdPerKg)
         .filter((v): v is number => typeof v === 'number' && v > 0);
+      const currency = p.currency ?? 'USD';
+      const firstTariff = p.tariffGrid?.[0];
+      const fmtCurr = (amt: number, cur: string) =>
+        cur === 'XAF' || cur === 'XOF'
+          ? `${amt.toLocaleString('fr-FR')} FCFA`
+          : cur === 'CNY'
+            ? `¥${amt}`
+            : cur === 'EUR'
+              ? `€${amt}`
+              : `$${amt}`;
+      const startingRateLabel = firstTariff
+        ? `${fmtCurr(firstTariff.price, firstTariff.currency)}/${firstTariff.unit === 'cbm' ? 'CBM' : firstTariff.unit}`
+        : seaRates.length > 0
+          ? `$${Math.min(...seaRates)}/CBM`
+          : airRates.length > 0
+            ? `$${Math.min(...airRates)}/kg`
+            : undefined;
       return {
         modes: p.modes ?? [],
+        currency,
         ddpAvailable: Boolean(p.ddpAvailable),
         startingSeaUsdPerCbm: seaRates.length > 0 ? Math.min(...seaRates) : undefined,
         startingAirUsdPerKg: airRates.length > 0 ? Math.min(...airRates) : undefined,
+        startingRateLabel,
         corridorCountries: (p.corridors ?? []).map((c) => c.countryCode)
       };
     })(),
@@ -2787,10 +2806,17 @@ export function createRepositories(ctx: RepositoryContext) {
         throw new DomainError('FORBIDDEN', 403, 'Partner organization membership required.');
       }
       const items = Array.from(store.listings.values())
-        .filter((l) => l.organizationId && allowedOrgIds.includes(l.organizationId))
+        .filter(
+          (l) =>
+            l.organizationId &&
+            allowedOrgIds.includes(l.organizationId) &&
+            l.categoryKey !== 'markets'
+        )
         .map((l) => ({
           id: l.id,
           slug: l.slug,
+          categoryKey: l.categoryKey,
+          cityCode: l.cityCode,
           officialName: l.officialName,
           commonName: l.commonName,
           status: l.status,
@@ -2799,9 +2825,25 @@ export function createRepositories(ctx: RepositoryContext) {
             verificationExpiresAt: l.verificationExpiresAt,
             isSponsored: l.isSponsoredPlacement
           }),
-          spokenLanguages: l.spokenLanguages
+          spokenLanguages: l.spokenLanguages,
+          summaryFr: l.translations.fr?.summary ?? '',
+          summaryEn: l.translations.en?.summary ?? '',
+          servicesTagsFr: l.translations.fr?.servicesTags ?? [],
+          mediaUrls: (l.media ?? []).map((m) => m.url),
+          accommodationProfile:
+            (l.attributes?.accommodationProfile as AccommodationProfile | undefined) ?? null,
+          restaurantProfile:
+            (l.attributes?.restaurantProfile as RestaurantProfile | undefined) ?? null,
+          freightProfile: (l.attributes?.freightProfile as FreightProfile | undefined) ?? null,
+          sourcingProfile: (l.attributes?.sourcingProfile as SourcingProfile | undefined) ?? null,
+          interpreterProfile:
+            (l.attributes?.interpreterProfile as InterpreterProfile | undefined) ?? null
         }));
-      return { items, listings: items };
+      const listingIds = new Set(items.map((i) => i.id));
+      const directBookings = Array.from(store.directBookings.values())
+        .filter((b) => listingIds.has(b.listingId))
+        .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
+      return { items, listings: items, directBookings };
     },
 
     updatePartnerListing(input: {
@@ -2812,10 +2854,24 @@ export function createRepositories(ctx: RepositoryContext) {
       spokenLanguages?: SupportedLocale[];
       summaryFr?: string;
       summaryEn?: string;
+      servicesTagsFr?: string[];
+      mediaUrls?: string[];
+      accommodationProfile?: AccommodationProfile | null;
+      restaurantProfile?: RestaurantProfile | null;
+      freightProfile?: FreightProfile | null;
+      sourcingProfile?: SourcingProfile | null;
+      interpreterProfile?: InterpreterProfile | null;
     }) {
       const listing = store.listings.get(input.listingId);
       if (!listing || !listing.organizationId) {
         throw new DomainError('NOT_FOUND', 404, 'Partner listing not found.');
+      }
+      if (listing.categoryKey === 'markets') {
+        throw new DomainError(
+          'FORBIDDEN',
+          403,
+          'Public wholesale markets are managed by AfroLink editorial operations.'
+        );
       }
       requireOrgMember(store, ctx.actor, listing.organizationId, ['owner', 'manager']);
 
@@ -2829,6 +2885,33 @@ export function createRepositories(ctx: RepositoryContext) {
       }
       if (input.summaryEn && listing.translations.en) {
         listing.translations.en.summary = input.summaryEn;
+      }
+      if (input.servicesTagsFr && listing.translations.fr) {
+        listing.translations.fr.servicesTags = input.servicesTagsFr;
+      }
+      if (input.mediaUrls !== undefined) {
+        listing.media = input.mediaUrls.map((url, idx) => ({
+          id: `${listing.id}-partner-media-${idx + 1}`,
+          url,
+          mediaType: 'image',
+          creditText: listing.commonName ?? listing.officialName
+        }));
+      }
+      for (const [key, val] of [
+        ['accommodationProfile', input.accommodationProfile],
+        ['restaurantProfile', input.restaurantProfile],
+        ['freightProfile', input.freightProfile],
+        ['sourcingProfile', input.sourcingProfile],
+        ['interpreterProfile', input.interpreterProfile]
+      ] as const) {
+        if (val !== undefined) {
+          if (!listing.attributes) listing.attributes = {};
+          if (val === null) {
+            delete listing.attributes[key];
+          } else {
+            listing.attributes[key] = val;
+          }
+        }
       }
       listing.updatedAt = new Date().toISOString();
       return {

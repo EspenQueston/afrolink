@@ -161,7 +161,7 @@ export default function MobileExploreScreen() {
     'all' | 'halal' | 'grill' | 'private_room' | 'delivery'
   >('all');
   const [freightFilter, setFreightFilter] = useState<
-    'all' | 'ddp' | 'sea_lcl' | 'sea_fcl' | 'air_cargo' | 'SN' | 'CI' | 'CM' | 'CD' | 'NG' | 'KE'
+    'all' | 'ddp' | 'sea_lcl' | 'sea_fcl' | 'air_cargo' | 'express' | 'CG' | 'CD' | 'TG' | 'SN' | 'CI' | 'CM' | 'NG' | 'KE'
   >('all');
   const [sourcingFilter, setSourcingFilter] = useState<
     'all' | 'qc' | 'furniture' | 'apparel' | 'electronics'
@@ -332,13 +332,16 @@ export default function MobileExploreScreen() {
         if (!fr) return false;
         if (freightFilter === 'ddp' && !fr.ddpAvailable) return false;
         if (
-          (freightFilter === 'sea_lcl' || freightFilter === 'sea_fcl' || freightFilter === 'air_cargo') &&
+          (freightFilter === 'sea_lcl' ||
+            freightFilter === 'sea_fcl' ||
+            freightFilter === 'air_cargo' ||
+            freightFilter === 'express') &&
           !fr.modes.includes(freightFilter)
         ) {
           return false;
         }
         if (
-          ['SN', 'CI', 'CM', 'CD', 'NG', 'KE'].includes(freightFilter) &&
+          ['CG', 'CD', 'TG', 'SN', 'CI', 'CM', 'NG', 'KE'].includes(freightFilter) &&
           !fr.corridorCountries.includes(freightFilter)
         ) {
           return false;
@@ -769,14 +772,16 @@ export default function MobileExploreScreen() {
                 {(
                   [
                     { k: 'all', fr: 'Tous', en: 'All' },
-                    { k: 'ddp', fr: '✓ DDP', en: '✓ DDP' },
-                    { k: 'sea_lcl', fr: 'Mer LCL', en: 'Sea LCL' },
+                    { k: 'air_cargo', fr: 'Avion', en: 'Air' },
+                    { k: 'express', fr: 'Express', en: 'Express' },
+                    { k: 'sea_lcl', fr: 'Bateau LCL', en: 'Sea LCL' },
                     { k: 'sea_fcl', fr: 'FCL', en: 'Sea FCL' },
-                    { k: 'air_cargo', fr: 'Aérien', en: 'Air Cargo' },
+                    { k: 'CG', fr: 'CG · Congo', en: 'CG · Congo' },
+                    { k: 'CD', fr: 'CD · Kinshasa', en: 'CD · Kinshasa' },
+                    { k: 'TG', fr: 'TG · Lomé', en: 'TG · Lomé' },
                     { k: 'SN', fr: 'SN · Dakar', en: 'SN · Dakar' },
                     { k: 'CI', fr: 'CI · Abidjan', en: 'CI · Abidjan' },
                     { k: 'CM', fr: 'CM · Douala', en: 'CM · Douala' },
-                    { k: 'CD', fr: 'CD · Kinshasa', en: 'CD · Kinshasa' },
                     { k: 'NG', fr: 'NG · Lagos', en: 'NG · Lagos' },
                     { k: 'KE', fr: 'KE · Nairobi', en: 'KE · Nairobi' }
                   ] as const
@@ -976,7 +981,9 @@ export default function MobileExploreScreen() {
                         ? `¥${item.accommodationSummary.startingPriceCny}/${isEn ? 'n' : 'nuit'}`
                         : item.restaurantSummary
                           ? `¥${item.restaurantSummary.avgSpendCny}/pers`
-                          : item.freightSummary?.startingSeaUsdPerCbm
+                          : item.freightSummary?.startingRateLabel
+                            ? item.freightSummary.startingRateLabel
+                            : item.freightSummary?.startingSeaUsdPerCbm
                             ? `$${item.freightSummary.startingSeaUsdPerCbm}/CBM`
                             : item.freightSummary?.startingAirUsdPerKg
                               ? `$${item.freightSummary.startingAirUsdPerKg}/kg`

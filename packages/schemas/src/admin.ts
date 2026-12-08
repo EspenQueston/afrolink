@@ -68,7 +68,14 @@ export const partnerListingUpdateSchema = z.object({
   websiteUrl: z.string().url().max(300).optional(),
   spokenLanguages: z.array(appLocaleSchema).min(1).optional(),
   summaryFr: z.string().trim().min(10).max(600).optional(),
-  summaryEn: z.string().trim().min(10).max(600).optional()
+  summaryEn: z.string().trim().min(10).max(600).optional(),
+  servicesTagsFr: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
+  mediaUrls: z.array(z.string().url()).max(12).optional(),
+  accommodationProfile: accommodationProfileSchema.nullable().optional(),
+  restaurantProfile: restaurantProfileSchema.nullable().optional(),
+  freightProfile: freightProfileSchema.nullable().optional(),
+  sourcingProfile: sourcingProfileSchema.nullable().optional(),
+  interpreterProfile: interpreterProfileSchema.nullable().optional()
 });
 
 export const adminMfaVerifySchema = z.object({

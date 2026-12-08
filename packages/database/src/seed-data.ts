@@ -2027,6 +2027,202 @@ export function createInitialSeedListings(): StoredListing[] {
       publishedAt: nowIso,
       createdAt: nowIso,
       updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333319',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
+      categoryKey: 'freight',
+      slug: 'krichda-services-guangzhou-congo',
+      officialName: 'KRICHDA SERVICES Import & Export Chine–Congo',
+      commonName: 'Krichda Services',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'guangzhou',
+      districtId: '11111111-1111-4111-8111-111111111102',
+      districtSlug: 'baiyun-logistics',
+      districtName: 'Baiyun (Hub Logistique & Cuir)',
+      addressZh: '广东省广州市白云区黄石街道黄园路123号绿地时代云都汇1栋1317',
+      nearestMetroOrLandmark: 'Huangshi / Greenland Times Yunduhui (Baiyun, Guangzhou)',
+      coordinatesWgs84: { lat: 23.2142, lng: 113.2684 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: '2026-12-05T11:38:00.000Z',
+      verificationExpiresAt: '2027-12-05T11:38:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 95,
+      aliases: ['Krichda', 'Krichda Services', 'KRICHDA-B1', 'Congo Brazzaville Cargo'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777736', channel: 'whatsapp', contactValue: '+8613181707783', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777737', channel: 'phone', contactValue: '+8618520515353', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777738', channel: 'phone', contactValue: '+242066840550', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('09:00', '19:00', []),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888825', url: VERIFIED_PHOTOS.cargo1, mediaType: 'image', creditText: 'Krichda Services Air & Sea Cargo' },
+        { id: '88888888-8888-4888-8888-888888888826', url: VERIFIED_PHOTOS.warehouse1, mediaType: 'image', creditText: 'Guangzhou & Foshan Warehouses' }
+      ],
+      attributes: {
+        freightProfile: {
+          modes: ['air_cargo', 'express', 'sea_lcl'],
+          currency: 'XAF',
+          ddpAvailable: true,
+          freeStorageDays: 14,
+          minWeightKg: 1,
+          minVolumeCbm: 0.1,
+          docFeeUsd: 0,
+          warehouseCity: 'Guangzhou (Avion) & Foshan Nanhai (Bateau)',
+          secondaryWarehouseZh: '佛山市南海区里水镇二纵路洲村远华仓储 (入仓号: KRICHDA-B1)',
+          roundingRulesFr: 'Poids < 1 kg facturé 1 kg · 1,10–1,34 kg → 1,5 kg · 1,35–1,99 kg → 2 kg · Volume < 0,1 m³ facturé 0,1 m³.',
+          roundingRulesEn: 'Weight < 1 kg billed 1 kg · 1.10–1.34 kg → 1.5 kg · 1.35–1.99 kg → 2 kg · Volume < 0.1 CBM billed 0.1 CBM.',
+          paymentTermsFr: 'Paiement à la livraison des colis (refus des colis en port dû / 拒收到付件).',
+          paymentTermsEn: 'Cash on delivery upon arrival (freight-collect parcels to China warehouse rejected).',
+          acceptedGoods: ['Produits ordinaires & Mode', 'Produits à batterie (Express)', 'Liquides & Médicaments (Express)', 'Téléphones & Ordinateurs', 'Colis lourds Bateau (CBM)'],
+          restrictedGoods: ['Colis en port dû (拒收到付件)', 'Colis sans marque client (nom + tél étranger)'],
+          corridors: [
+            { countryCode: 'CG', countryNameFr: 'Congo-Brazzaville', countryNameEn: 'Congo-Brazzaville', portOrHub: 'Brazzaville & Pointe-Noire', seaUsdPerCbm: 365, airUsdPerKg: 17.5, seaTransitDays: '45–60j', airTransitDays: '10–14j (Express 2–3j)', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true }
+          ],
+          tariffGrid: [
+            { id: 'kr-1', productCategoryFr: 'Colis ordinaires (Avion Normal)', productCategoryEn: 'Standard Parcels (Normal Air)', mode: 'air_cargo', unit: 'kg', price: 10500, currency: 'XAF', transitDays: '10–14 jours', destinationNote: 'Brazzaville' },
+            { id: 'kr-2', productCategoryFr: 'Colis ordinaires (Avion Normal)', productCategoryEn: 'Standard Parcels (Normal Air)', mode: 'air_cargo', unit: 'kg', price: 11000, currency: 'XAF', transitDays: '10–14 jours', destinationNote: 'Pointe-Noire' },
+            { id: 'kr-3', productCategoryFr: 'Produits ordinaires (Express)', productCategoryEn: 'Standard Goods (Express)', mode: 'express', unit: 'kg', price: 15000, currency: 'XAF', transitDays: '2–3 jours', destinationNote: 'Brazzaville / Pointe-Noire' },
+            { id: 'kr-4', productCategoryFr: 'Produits à batterie (Express)', productCategoryEn: 'Battery Items (Express)', mode: 'express', unit: 'kg', price: 17000, currency: 'XAF', transitDays: '2–3 jours', destinationNote: 'Brazzaville / Pointe-Noire' },
+            { id: 'kr-5', productCategoryFr: 'Téléphone', productCategoryEn: 'Smartphone', mode: 'express', unit: 'piece', price: 25000, currency: 'XAF', transitDays: '2–3 jours', destinationNote: 'Congo' },
+            { id: 'kr-6', productCategoryFr: 'Ordinateur portable', productCategoryEn: 'Laptop Computer', mode: 'express', unit: 'piece', price: 40000, currency: 'XAF', transitDays: '2–3 jours', destinationNote: 'Congo' },
+            { id: 'kr-7', productCategoryFr: 'Fret Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 220000, currency: 'XAF', transitDays: '45–60 jours', destinationNote: 'Pointe-Noire' },
+            { id: 'kr-8', productCategoryFr: 'Fret Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 255000, currency: 'XAF', transitDays: '45–60 jours', destinationNote: 'Brazzaville' }
+          ],
+          africaOffices: [
+            { city: 'Brazzaville', address: '01 bis rue Becket / Arrêt Mayité (diagonal bar Le Qatar), Mfilou', phone: '+242 06 684 05 50', contactName: 'Mr Ganel · Mr Eliezer (+242 06 826 34 84)' },
+            { city: 'Pointe-Noire', address: 'Site 1: 7-7 de Dany, Tié-Tié · Site 2: Tchystère (pharmacie Eureka)', phone: '+242 06 499 05 62', contactName: 'Marie' }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'Krichda Services — Fret Avion, Express 2–3j & Bateau Chine–Congo (FCFA)',
+          summary: 'Transitaire Chine–Congo (Brazzaville & Pointe-Noire) en FCFA : Avion 10 500 FCFA/kg, Express 2–3j, Bateau dès 220 000 FCFA/CBM et paiement à la livraison.',
+          description: 'Entrepôt Avion à Guangzhou Baiyun et entrepôt Bateau à Foshan Nanhai (code KRICHDA-B1). Expéditions ordinaires, liquides, médicaments, batteries, téléphones et ordinateurs avec agences de retrait à Brazzaville et Pointe-Noire.',
+          addressTranslated: 'Bureau 1317, Bât. 1, Greenland Times Yunduhui, 123 Huangyuan Rd, Huangshi, Baiyun, Guangzhou',
+          servicesTags: ['Congo Brazzaville', 'Pointe-Noire', 'Express 2–3j', 'Paiement livraison', 'FCFA'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'Krichda Services — Air, 2–3d Express & Sea Cargo China–Congo (XAF)',
+          summary: 'China–Congo forwarder (Brazzaville & Pointe-Noire) billed in XAF: Air 10,500 FCFA/kg, 2–3d Express, Sea from 220,000 FCFA/CBM, pay on delivery.',
+          description: 'Guangzhou Baiyun Air hub and Foshan Nanhai Sea warehouse (code KRICHDA-B1) shipping general cargo, batteries, phones, laptops and liquids to Brazzaville and Pointe-Noire.',
+          addressTranslated: 'Unit 1317, Bldg 1, Greenland Times Yunduhui, 123 Huangyuan Rd, Huangshi, Baiyun, Guangzhou',
+          servicesTags: ['Congo Brazzaville', 'Pointe-Noire', '2–3d Express', 'Cash on Delivery', 'XAF'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333320',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
+      categoryKey: 'freight',
+      slug: 'isa-logistics-guangzhou-rdc',
+      officialName: 'ISA Logistics Import-Export Chine–Afrique',
+      commonName: 'ISA Logistics Import-Export',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'guangzhou',
+      districtId: '11111111-1111-4111-8111-111111111102',
+      districtSlug: 'baiyun-logistics',
+      districtName: 'Baiyun (Hub Logistique & Cuir)',
+      addressZh: '广州市白云区广园中路松柏东街20号联鸣商贸中心A座511房',
+      nearestMetroOrLandmark: 'Guangyuan Middle Rd / Lianming Commercial Center (Baiyun)',
+      coordinatesWgs84: { lat: 23.1628, lng: 113.2689 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: '2026-12-05T11:45:00.000Z',
+      verificationExpiresAt: '2027-12-05T11:45:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 96,
+      aliases: ['ISA Logistics', 'ISA China Logistique', 'Kinshasa Cargo', '联鸣商贸中心'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777739', channel: 'whatsapp', contactValue: '+8613119521652', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777740', channel: 'phone', contactValue: '+8613143504441', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777741', channel: 'wechat', contactValue: '+8613143504441', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777742', channel: 'email', contactValue: 'isalogistic15@gmail.com', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('09:00', '19:30', []),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888827', url: VERIFIED_PHOTOS.cargo3, mediaType: 'image', creditText: 'ISA Logistics Container & Air Freight' },
+        { id: '88888888-8888-4888-8888-888888888828', url: VERIFIED_PHOTOS.warehouse2, mediaType: 'image', creditText: 'Guangzhou Baiyun Consolidation Hub' }
+      ],
+      attributes: {
+        freightProfile: {
+          modes: ['air_cargo', 'express', 'sea_lcl', 'sea_fcl'],
+          currency: 'USD',
+          ddpAvailable: true,
+          freeStorageDays: 15,
+          minWeightKg: 1,
+          minVolumeCbm: 0.5,
+          docFeeUsd: 0,
+          warehouseCity: 'Guangzhou (Baiyun — Guangyuan Middle Rd)',
+          roundingRulesFr: 'Indiquer clairement sur chaque colis : mode (Normal/Express/Bateau/Hong Kong), nom complet, téléphone, pays & ville.',
+          roundingRulesEn: 'Clearly label each carton with mode (Normal/Express/Sea/Hong Kong), full name, phone, country & city.',
+          paymentTermsFr: 'Tout colis de plus de 10 kg doit être réglé à hauteur de 5 kg minimum avant expédition.',
+          paymentTermsEn: 'Parcels over 10 kg require a minimum 5 kg advance payment before dispatch.',
+          acceptedGoods: ['Vêtements & Chaussures', 'Perruques & Capillaires', 'Téléphones / Tablettes / PC', 'Batteries, Liquides & Poudres (via Hong Kong)', 'Véhicules & Machines (Conteneur 20/40)'],
+          restrictedGoods: ['Colis non marqués sans mode d’envoi ni destinataire'],
+          corridors: [
+            { countryCode: 'CD', countryNameFr: 'RD Congo', countryNameEn: 'DR Congo', portOrHub: 'Kinshasa (Gombe)', seaUsdPerCbm: 260, airUsdPerKg: 16, seaTransitDays: '40–55j', airTransitDays: '10–14j (Express 3–5j)', frequencyFr: 'Départ chaque dimanche', frequencyEn: 'Every Sunday', directRoute: true },
+            { countryCode: 'CG', countryNameFr: 'Congo-Brazzaville', countryNameEn: 'Congo-Brazzaville', portOrHub: 'Brazzaville / Pointe-Noire', seaUsdPerCbm: 250, airUsdPerKg: 16, seaTransitDays: '38–50j', airTransitDays: '10–14j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
+            { countryCode: 'TG', countryNameFr: 'Togo', countryNameEn: 'Togo', portOrHub: 'Lomé', seaUsdPerCbm: 245, airUsdPerKg: 14, seaTransitDays: '36–46j', airTransitDays: '8–12j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true }
+          ],
+          tariffGrid: [
+            { id: 'isa-1', productCategoryFr: 'Colis standards (vêtements, chaussures)', productCategoryEn: 'Standard Parcels (apparel, shoes)', mode: 'air_cargo', unit: 'kg', price: 16, currency: 'USD', transitDays: '10–14 jours (départ dim.)', destinationNote: 'Kinshasa' },
+            { id: 'isa-2', productCategoryFr: 'Expédition Express', productCategoryEn: 'Express Air Dispatch', mode: 'express', unit: 'kg', price: 20, currency: 'USD', transitDays: '3–5 jours', destinationNote: 'Kinshasa' },
+            { id: 'isa-3', productCategoryFr: 'Produits capillaires (perruques, lace, closure)', productCategoryEn: 'Hair Products (wigs, lace frontal)', mode: 'air_cargo', unit: 'kg', price: 20, currency: 'USD', transitDays: '10–14 jours', destinationNote: 'Kinshasa' },
+            { id: 'isa-4', productCategoryFr: 'Colis sensibles (batteries, liquides, poudres via HK)', productCategoryEn: 'Sensitive Cargo (batteries, liquids via HK)', mode: 'air_cargo', unit: 'kg', price: 23, currency: 'USD', transitDays: '~30 jours', destinationNote: 'Kinshasa via HK' },
+            { id: 'isa-5', productCategoryFr: 'Téléphone', productCategoryEn: 'Smartphone', mode: 'air_cargo', unit: 'piece', price: 35, currency: 'USD', transitDays: '10–14 jours', destinationNote: 'Kinshasa' },
+            { id: 'isa-6', productCategoryFr: 'Tablette', productCategoryEn: 'Tablet', mode: 'air_cargo', unit: 'piece', price: 50, currency: 'USD', transitDays: '10–14 jours', destinationNote: 'Kinshasa' },
+            { id: 'isa-7', productCategoryFr: 'Ordinateur portable / PC', productCategoryEn: 'Laptop / PC', mode: 'air_cargo', unit: 'piece', price: 75, currency: 'USD', transitDays: '10–14 jours', destinationNote: 'Kinshasa' },
+            { id: 'isa-8', productCategoryFr: 'Écouteurs Bluetooth', productCategoryEn: 'Bluetooth Earbuds', mode: 'air_cargo', unit: 'piece', price: 5, currency: 'USD', transitDays: '10–14 jours', destinationNote: 'Kinshasa' },
+            { id: 'isa-9', productCategoryFr: 'Groupage Maritime / Véhicules & Machines', productCategoryEn: 'Sea LCL / Vehicles & Machinery', mode: 'sea_lcl', unit: 'cbm', price: 260, currency: 'USD', transitDays: '40–55 jours', destinationNote: 'RDC / Congo / Togo' }
+          ],
+          africaOffices: [
+            { city: 'Kinshasa (Gombe)', address: 'No 7286 Avenue Flambeau, Gare Commune de la Gombe (Réf. Hôpital HJ)', phone: '+243 815 703 071', contactName: 'Mme Arisiana · Mr Grace (+243 983 397 184) · Mr Juste (+243 854 018 342)' }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'ISA Logistics Import-Export — Fret Avion, Express & Conteneurs RDC, Congo & Togo ($)',
+          summary: 'Transitaire Chine → RDC (Kinshasa), Congo-Brazzaville & Togo-Lomé : Avion 16$/kg, Express 3–5j (20$/kg), Capillaires, Électronique à l’unité & Conteneurs 20’/40’.',
+          description: 'Entrepôt à Guangzhou Baiyun (Lianming Center A-511) : fret aérien départ chaque dimanche, expédition sensible via Hong Kong, groupage maritime, véhicules & machines, inspection QC et paiement fournisseur.',
+          addressTranslated: 'Bureau 511, Bloc A, Lianming Commercial Center, 20 Songbai East St, Guangyuan Middle Rd, Baiyun, Guangzhou',
+          servicesTags: ['RD Congo Kinshasa', 'Congo-Brazzaville', 'Togo Lomé', 'Conteneurs 20/40', 'Express 3–5j'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'ISA Logistics Import-Export — Air, Express & Container Freight DRC, Congo & Togo ($)',
+          summary: 'China → DR Congo (Kinshasa), Congo-Brazzaville & Togo forwarder: Air $16/kg, 3–5d Express ($20/kg), Hair/Wigs, Per-unit Electronics & 20/40ft Containers.',
+          description: 'Guangzhou Baiyun hub (Lianming Center A-511) offering Sunday air departures, Hong Kong sensitive cargo line, sea consolidation, vehicles/machinery shipping and QC checks.',
+          addressTranslated: 'Suite 511, Block A, Lianming Commercial Center, 20 Songbai East St, Guangyuan Middle Rd, Baiyun, Guangzhou',
+          servicesTags: ['DR Congo Kinshasa', 'Congo-Brazzaville', 'Togo Lomé', '20/40ft Containers', '3–5d Express'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
     }
   ];
 

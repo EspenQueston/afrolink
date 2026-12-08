@@ -138,7 +138,7 @@ export function InterpreterDetailView({
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-2xl bg-[#F3F5EE] p-3 dark:bg-[#132A20]">
                 <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
-                  {isEn ? 'Starting rate' : 'Tarif dès'}
+                  {isEn ? `In ${profile.baseCity}` : `Dans ${profile.baseCity}`}
                 </p>
                 <p className="mt-0.5 text-base font-extrabold text-[#064E3B] dark:text-[#34D399]">
                   ¥{profile.dailyRateCny}
@@ -149,10 +149,13 @@ export function InterpreterDetailView({
               </div>
               <div className="rounded-2xl bg-[#F3F5EE] p-3 dark:bg-[#132A20]">
                 <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
-                  {isEn ? 'Experience' : 'Expérience'}
+                  {isEn ? 'Outside city' : 'Hors ville'}
                 </p>
-                <p className="mt-0.5 text-base font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
-                  {profile.yearsExperience} {isEn ? 'yrs' : 'ans'} · {profile.standardHoursPerDay}h/j
+                <p className="mt-0.5 text-base font-extrabold text-[#B45309] dark:text-[#FBBF24]">
+                  ¥{profile.dailyRateCny + profile.outOfCitySupplementCny}
+                  <span className="text-xs font-normal text-[#5F6E66] dark:text-[#8FA49A]">
+                    /{isEn ? 'day' : 'jour'}
+                  </span>
                 </p>
               </div>
             </div>

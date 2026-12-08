@@ -136,6 +136,37 @@ export type RestaurantProfile = z.infer<typeof restaurantProfileSchema>;
 export const freightModeSchema = z.enum(['sea_lcl', 'sea_fcl', 'air_cargo', 'express']);
 export type FreightMode = z.infer<typeof freightModeSchema>;
 
+export const freightCurrencySchema = z.enum(['USD', 'XAF', 'XOF', 'CNY', 'EUR']);
+export type FreightCurrency = z.infer<typeof freightCurrencySchema>;
+
+export const freightUnitSchema = z.enum(['kg', 'cbm', 'piece', 'carton']);
+export type FreightUnit = z.infer<typeof freightUnitSchema>;
+
+export const freightTariffItemSchema = z
+  .object({
+    id: z.string().trim().min(1).max(60),
+    productCategoryFr: z.string().trim().min(2).max(120),
+    productCategoryEn: z.string().trim().min(2).max(120),
+    mode: freightModeSchema,
+    unit: freightUnitSchema,
+    price: z.number().positive().max(10_000_000),
+    currency: freightCurrencySchema.default('USD'),
+    transitDays: z.string().trim().min(1).max(60),
+    destinationNote: z.string().trim().max(80).optional()
+  })
+  .strict();
+export type FreightTariffItem = z.infer<typeof freightTariffItemSchema>;
+
+export const freightAfricaOfficeSchema = z
+  .object({
+    city: z.string().trim().min(2).max(80),
+    address: z.string().trim().min(2).max(200),
+    phone: z.string().trim().min(5).max(40),
+    contactName: z.string().trim().max(80).optional()
+  })
+  .strict();
+export type FreightAfricaOffice = z.infer<typeof freightAfricaOfficeSchema>;
+
 export const freightCorridorSchema = z
   .object({
     countryCode: z.string().trim().min(2).max(4),
@@ -156,15 +187,23 @@ export type FreightCorridor = z.infer<typeof freightCorridorSchema>;
 export const freightProfileSchema = z
   .object({
     modes: z.array(freightModeSchema).min(1).max(6),
+    currency: freightCurrencySchema.default('USD'),
     ddpAvailable: z.boolean().default(true),
     freeStorageDays: z.number().int().min(0).max(90).default(15),
     minWeightKg: z.number().min(0).max(10_000).default(1),
     minVolumeCbm: z.number().min(0).max(100).default(0.5),
     docFeeUsd: z.number().min(0).max(2000).default(35),
     warehouseCity: z.string().trim().min(2).max(80),
+    secondaryWarehouseZh: z.string().trim().max(240).optional(),
+    roundingRulesFr: z.string().trim().max(300).optional(),
+    roundingRulesEn: z.string().trim().max(300).optional(),
+    paymentTermsFr: z.string().trim().max(240).optional(),
+    paymentTermsEn: z.string().trim().max(240).optional(),
     acceptedGoods: z.array(z.string().trim().min(1).max(80)).max(15).default([]),
     restrictedGoods: z.array(z.string().trim().min(1).max(80)).max(15).default([]),
-    corridors: z.array(freightCorridorSchema).max(30).default([])
+    corridors: z.array(freightCorridorSchema).max(30).default([]),
+    tariffGrid: z.array(freightTariffItemSchema).max(40).default([]),
+    africaOffices: z.array(freightAfricaOfficeSchema).max(10).default([])
   })
   .strict();
 export type FreightProfile = z.infer<typeof freightProfileSchema>;
@@ -300,9 +339,11 @@ export const listingPublicSummarySchema = z.object({
   freightSummary: z
     .object({
       modes: z.array(freightModeSchema).default([]),
+      currency: freightCurrencySchema.optional(),
       ddpAvailable: z.boolean(),
       startingSeaUsdPerCbm: z.number().positive().optional(),
       startingAirUsdPerKg: z.number().positive().optional(),
+      startingRateLabel: z.string().max(48).optional(),
       corridorCountries: z.array(z.string()).default([])
     })
     .nullable()
