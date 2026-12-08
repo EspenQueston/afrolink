@@ -440,8 +440,8 @@ export default function HomeScreen() {
           <Text style={[styles.feedTitle, { color: tc.ink }]}>
             {locale === 'en' ? '1-day sourcing routes' : 'Itinéraires Express · 1 Jour'}
           </Text>
-          <Pressable onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'markets' } })}>
-            <Text style={[styles.more, { color: tc.emerald }]}>{locale === 'en' ? 'All 11' : 'Voir 11'}</Text>
+          <Pressable onPress={() => router.push('/planner')}>
+            <Text style={[styles.more, { color: tc.emerald }]}>{locale === 'en' ? 'All 11 →' : 'Voir 11 →'}</Text>
           </Pressable>
         </View>
         <ScrollView
@@ -449,13 +449,13 @@ export default function HomeScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.horizontalDeck}
         >
-          {GUANGDONG_SOURCING_ROUTES.slice(0, 6).map((r) => (
+          {GUANGDONG_SOURCING_ROUTES.map((r) => (
             <Pressable
               key={r.id}
               onPress={() =>
                 router.push({
-                  pathname: '/(tabs)/explore',
-                  params: { category: 'markets', ...(r.cityCode ? { city: r.cityCode } : {}) }
+                  pathname: '/planner',
+                  params: { route: r.id }
                 })
               }
               style={({ pressed }) => [
