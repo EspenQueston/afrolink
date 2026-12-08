@@ -91,6 +91,16 @@ export function CategoryExperienceHub({
   const [foodFilter, setFoodFilter] = useState<
     'all' | 'halal' | 'west_african' | 'grill' | 'private_room' | 'delivery'
   >('all');
+  // Phase 3 B2B 1-click filters (Freight, Sourcing, Interpreters)
+  const [freightFilter, setFreightFilter] = useState<
+    'all' | 'sea_lcl' | 'sea_fcl' | 'air_cargo' | 'ddp' | 'SN' | 'CI' | 'CM' | 'CD' | 'NG' | 'KE'
+  >('all');
+  const [sourcingFilter, setSourcingFilter] = useState<
+    'all' | 'qc' | 'furniture' | 'apparel' | 'electronics'
+  >('all');
+  const [interpreterFilter, setInterpreterFilter] = useState<
+    'all' | 'FR' | 'EN' | 'PT' | 'AR' | 'canton_fair'
+  >('all');
   const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
   const [marketTab, setMarketTab] = useState<'directory' | 'routes' | 'keywords'>('directory');
   const [visibleLimit, setVisibleLimit] = useState(24);
@@ -196,6 +206,43 @@ export function CategoryExperienceHub({
           if (foodFilter === 'west_african' && !tagsLower.includes('ouest-africain')) return false;
           if (foodFilter === 'grill' && !tagsLower.includes('grill')) return false;
         }
+        if (categoryKey === 'freight' && freightFilter !== 'all') {
+          const fr = item.freightSummary;
+          if (!fr) return false;
+          if (freightFilter === 'ddp' && !fr.ddpAvailable) return false;
+          if (
+            (freightFilter === 'sea_lcl' || freightFilter === 'sea_fcl' || freightFilter === 'air_cargo') &&
+            !fr.modes.includes(freightFilter)
+          ) {
+            return false;
+          }
+          if (
+            ['SN', 'CI', 'CM', 'CD', 'NG', 'KE'].includes(freightFilter) &&
+            !fr.corridorCountries.includes(freightFilter)
+          ) {
+            return false;
+          }
+        }
+        if (categoryKey === 'sourcing' && sourcingFilter !== 'all') {
+          const src = item.sourcingSummary;
+          if (!src) return false;
+          if (sourcingFilter === 'qc' && !src.factoryAuditAvailable) return false;
+          const secLower = src.sectors.join(' ').toLowerCase();
+          if (sourcingFilter === 'furniture' && !secLower.includes('mobilier') && !secLower.includes('céramique')) return false;
+          if (sourcingFilter === 'apparel' && !secLower.includes('mode') && !secLower.includes('tissus')) return false;
+          if (sourcingFilter === 'electronics' && !secLower.includes('électronique') && !secLower.includes('solaire')) return false;
+        }
+        if (categoryKey === 'interpreters' && interpreterFilter !== 'all') {
+          const itp = item.interpreterSummary;
+          if (!itp) return false;
+          if (interpreterFilter === 'canton_fair' && !itp.cantonFairExperienced) return false;
+          if (
+            ['FR', 'EN', 'PT', 'AR'].includes(interpreterFilter) &&
+            !itp.languagePairs.some((lp) => lp.toUpperCase().includes(interpreterFilter))
+          ) {
+            return false;
+          }
+        }
         if (q) {
           const hay = `${item.title} ${item.officialName} ${item.districtName} ${item.summary} ${item.addressTranslated}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -218,7 +265,7 @@ export function CategoryExperienceHub({
       );
     }
     return list;
-  }, [isMarkets, initialListings, deferredSearch, city, verifiedOnly, minRatingOnly, sortNearest, sortTopRated, userLocation, distanceTo, categoryKey, hotelFilter, foodFilter]);
+  }, [isMarkets, initialListings, deferredSearch, city, verifiedOnly, minRatingOnly, sortNearest, sortTopRated, userLocation, distanceTo, categoryKey, hotelFilter, foodFilter, freightFilter, sourcingFilter, interpreterFilter]);
 
   const toggleNearestSort = () => {
     if (sortNearest) {
@@ -253,6 +300,11 @@ export function CategoryExperienceHub({
     setSubCat('');
     setVisibility('');
     setVerifiedOnly(false);
+    setHotelFilter('all');
+    setFoodFilter('all');
+    setFreightFilter('all');
+    setSourcingFilter('all');
+    setInterpreterFilter('all');
     setActiveRouteId(null);
     setVisibleLimit(24);
   };
@@ -887,6 +939,94 @@ export function CategoryExperienceHub({
                   onClick={() => setFoodFilter(f.k)}
                   className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
                     foodFilter === f.k
+                      ? 'bg-[#064E3B] text-white dark:bg-[#10B981] dark:text-[#04140E]'
+                      : 'border border-[#E2E7DC] bg-white text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#C2D1C9]'
+                  }`}
+                >
+                  {isEn ? f.en : f.fr}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {categoryKey === 'freight' ? (
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+              {(
+                [
+                  { k: 'all', fr: 'Tous', en: 'All' },
+                  { k: 'ddp', fr: '✓ DDP Inclus', en: '✓ DDP Included' },
+                  { k: 'sea_lcl', fr: 'Maritime LCL', en: 'Sea LCL' },
+                  { k: 'sea_fcl', fr: 'Conteneur FCL', en: 'Sea FCL' },
+                  { k: 'air_cargo', fr: 'Fret Aérien', en: 'Air Cargo' },
+                  { k: 'SN', fr: 'SN · Sénégal', en: 'SN · Senegal' },
+                  { k: 'CI', fr: "CI · Côte d'Ivoire", en: "CI · Côte d'Ivoire" },
+                  { k: 'CM', fr: 'CM · Cameroun', en: 'CM · Cameroon' },
+                  { k: 'CD', fr: 'CD · RD Congo', en: 'CD · DR Congo' },
+                  { k: 'NG', fr: 'NG · Nigeria', en: 'NG · Nigeria' },
+                  { k: 'KE', fr: 'KE · Kenya', en: 'KE · Kenya' }
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.k}
+                  type="button"
+                  onClick={() => setFreightFilter(f.k)}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
+                    freightFilter === f.k
+                      ? 'bg-[#064E3B] text-white dark:bg-[#10B981] dark:text-[#04140E]'
+                      : 'border border-[#E2E7DC] bg-white text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#C2D1C9]'
+                  }`}
+                >
+                  {isEn ? f.en : f.fr}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {categoryKey === 'sourcing' ? (
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+              {(
+                [
+                  { k: 'all', fr: 'Tous', en: 'All' },
+                  { k: 'qc', fr: '✓ Audit QC Usine', en: '✓ On-site QC Audit' },
+                  { k: 'furniture', fr: 'Mobilier & BTP', en: 'Furniture & BTP' },
+                  { k: 'apparel', fr: 'Mode & Textile', en: 'Apparel & Textile' },
+                  { k: 'electronics', fr: 'Électronique & Solaire', en: 'Electronics & Solar' }
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.k}
+                  type="button"
+                  onClick={() => setSourcingFilter(f.k)}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
+                    sourcingFilter === f.k
+                      ? 'bg-[#064E3B] text-white dark:bg-[#10B981] dark:text-[#04140E]'
+                      : 'border border-[#E2E7DC] bg-white text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#C2D1C9]'
+                  }`}
+                >
+                  {isEn ? f.en : f.fr}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {categoryKey === 'interpreters' ? (
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+              {(
+                [
+                  { k: 'all', fr: 'Tous', en: 'All' },
+                  { k: 'FR', fr: 'FR ↔ 中文', en: 'FR ↔ 中文' },
+                  { k: 'EN', fr: 'EN ↔ 中文', en: 'EN ↔ 中文' },
+                  { k: 'PT', fr: 'PT ↔ 中文', en: 'PT ↔ 中文' },
+                  { k: 'AR', fr: 'AR ↔ 中文', en: 'AR ↔ 中文' },
+                  { k: 'canton_fair', fr: '✓ Canton Fair', en: '✓ Canton Fair' }
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.k}
+                  type="button"
+                  onClick={() => setInterpreterFilter(f.k)}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
+                    interpreterFilter === f.k
                       ? 'bg-[#064E3B] text-white dark:bg-[#10B981] dark:text-[#04140E]'
                       : 'border border-[#E2E7DC] bg-white text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#C2D1C9]'
                   }`}

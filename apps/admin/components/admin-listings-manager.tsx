@@ -4,7 +4,21 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { GUANGDONG_CITIES } from '@afrolink/config/guangdong';
 import { getListingMedia } from '@afrolink/config/media';
-import type { AccommodationProfile, RestaurantProfile } from '@afrolink/schemas';
+import type {
+  AccommodationProfile,
+  FreightProfile,
+  InterpreterProfile,
+  RestaurantProfile,
+  SourcingProfile
+} from '@afrolink/schemas';
+import {
+  AdminFreightProfileEditor,
+  AdminInterpreterProfileEditor,
+  AdminSourcingProfileEditor,
+  createDefaultFreightProfile,
+  createDefaultInterpreterProfile,
+  createDefaultSourcingProfile
+} from '@/components/admin-b2b-profile-editor';
 import { AdminCsvPanel } from '@/components/admin-csv-panel';
 import {
   AdminHotelProfileEditor,
@@ -64,6 +78,9 @@ interface AdminListing {
   mediaUrls?: string[];
   accommodationProfile?: AccommodationProfile | null;
   restaurantProfile?: RestaurantProfile | null;
+  freightProfile?: FreightProfile | null;
+  sourcingProfile?: SourcingProfile | null;
+  interpreterProfile?: InterpreterProfile | null;
   translations?: Record<string, TranslationFields>;
   lastCheckedAt?: string | null;
 }
@@ -124,6 +141,9 @@ interface PlaceFormState {
   mediaUrlsText: string;
   accommodationProfile: AccommodationProfile;
   restaurantProfile: RestaurantProfile;
+  freightProfile: FreightProfile;
+  sourcingProfile: SourcingProfile;
+  interpreterProfile: InterpreterProfile;
   translations: Record<'fr' | 'en' | 'zh-CN', { title: string; summary: string; description: string; addressTranslated: string; tags: string }>;
 }
 
@@ -153,6 +173,9 @@ function createEmptyForm(): PlaceFormState {
     mediaUrlsText: '',
     accommodationProfile: createDefaultAccommodationProfile(),
     restaurantProfile: createDefaultRestaurantProfile(),
+    freightProfile: createDefaultFreightProfile(),
+    sourcingProfile: createDefaultSourcingProfile(),
+    interpreterProfile: createDefaultInterpreterProfile(),
     translations: {
       fr: { title: '', summary: '', description: '', addressTranslated: '', tags: '' },
       en: { title: '', summary: '', description: '', addressTranslated: '', tags: '' },
@@ -203,6 +226,9 @@ function formFromListing(item: AdminListing): PlaceFormState {
     mediaUrlsText: (item.mediaUrls ?? []).join('\n'),
     accommodationProfile: item.accommodationProfile ?? createDefaultAccommodationProfile(),
     restaurantProfile: item.restaurantProfile ?? createDefaultRestaurantProfile(),
+    freightProfile: item.freightProfile ?? createDefaultFreightProfile(),
+    sourcingProfile: item.sourcingProfile ?? createDefaultSourcingProfile(),
+    interpreterProfile: item.interpreterProfile ?? createDefaultInterpreterProfile(),
     translations: {
       fr: tr('fr'),
       en: tr('en'),
@@ -394,6 +420,9 @@ export function AdminListingsManager() {
             mediaUrls,
             ...(form.categoryKey === 'hotels' ? { accommodationProfile: form.accommodationProfile } : {}),
             ...(form.categoryKey === 'restaurants' ? { restaurantProfile: form.restaurantProfile } : {}),
+            ...(form.categoryKey === 'freight' ? { freightProfile: form.freightProfile } : {}),
+            ...(form.categoryKey === 'sourcing' ? { sourcingProfile: form.sourcingProfile } : {}),
+            ...(form.categoryKey === 'interpreters' ? { interpreterProfile: form.interpreterProfile } : {}),
             translations
           })
         });
@@ -433,6 +462,9 @@ export function AdminListingsManager() {
             mediaUrls,
             ...(form.categoryKey === 'hotels' ? { accommodationProfile: form.accommodationProfile } : {}),
             ...(form.categoryKey === 'restaurants' ? { restaurantProfile: form.restaurantProfile } : {}),
+            ...(form.categoryKey === 'freight' ? { freightProfile: form.freightProfile } : {}),
+            ...(form.categoryKey === 'sourcing' ? { sourcingProfile: form.sourcingProfile } : {}),
+            ...(form.categoryKey === 'interpreters' ? { interpreterProfile: form.interpreterProfile } : {}),
             translations
           })
         });
@@ -778,7 +810,13 @@ export function AdminListingsManager() {
                     ? [{ id: 'profile' as const, label: '4. Rooms & Rates' }]
                     : form.categoryKey === 'restaurants'
                       ? [{ id: 'profile' as const, label: '4. Menu & Dishes' }]
-                      : [])
+                      : form.categoryKey === 'freight'
+                        ? [{ id: 'profile' as const, label: '4. Corridors & Rates' }]
+                        : form.categoryKey === 'sourcing'
+                          ? [{ id: 'profile' as const, label: '4. Sourcing & QC' }]
+                          : form.categoryKey === 'interpreters'
+                            ? [{ id: 'profile' as const, label: '4. Languages & Rates' }]
+                            : [])
                 ] as const
               ).map((t) => (
                 <button
@@ -1166,6 +1204,27 @@ export function AdminListingsManager() {
                 <AdminRestaurantProfileEditor
                   value={form.restaurantProfile}
                   onChange={(next) => setForm((p) => ({ ...p, restaurantProfile: next }))}
+                />
+              ) : null}
+
+              {drawerTab === 'profile' && form.categoryKey === 'freight' ? (
+                <AdminFreightProfileEditor
+                  value={form.freightProfile}
+                  onChange={(next) => setForm((p) => ({ ...p, freightProfile: next }))}
+                />
+              ) : null}
+
+              {drawerTab === 'profile' && form.categoryKey === 'sourcing' ? (
+                <AdminSourcingProfileEditor
+                  value={form.sourcingProfile}
+                  onChange={(next) => setForm((p) => ({ ...p, sourcingProfile: next }))}
+                />
+              ) : null}
+
+              {drawerTab === 'profile' && form.categoryKey === 'interpreters' ? (
+                <AdminInterpreterProfileEditor
+                  value={form.interpreterProfile}
+                  onChange={(next) => setForm((p) => ({ ...p, interpreterProfile: next }))}
                 />
               ) : null}
             </div>

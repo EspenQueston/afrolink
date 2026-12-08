@@ -160,6 +160,15 @@ export default function MobileExploreScreen() {
   const [foodFilter, setFoodFilter] = useState<
     'all' | 'halal' | 'grill' | 'private_room' | 'delivery'
   >('all');
+  const [freightFilter, setFreightFilter] = useState<
+    'all' | 'ddp' | 'sea_lcl' | 'sea_fcl' | 'air_cargo' | 'SN' | 'CI' | 'CM' | 'CD' | 'NG' | 'KE'
+  >('all');
+  const [sourcingFilter, setSourcingFilter] = useState<
+    'all' | 'qc' | 'furniture' | 'apparel' | 'electronics'
+  >('all');
+  const [interpreterFilter, setInterpreterFilter] = useState<
+    'all' | 'FR' | 'EN' | 'PT' | 'AR' | 'canton_fair'
+  >('all');
   const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
   const [preferredMap, setPreferredMap] = useState<PreferredMapApp | null>(null);
 
@@ -290,6 +299,9 @@ export default function MobileExploreScreen() {
     setLanguage('');
     setHotelFilter('all');
     setFoodFilter('all');
+    setFreightFilter('all');
+    setSourcingFilter('all');
+    setInterpreterFilter('all');
     setSortMode('default');
   };
 
@@ -315,6 +327,43 @@ export default function MobileExploreScreen() {
         if (foodFilter === 'delivery' && !rest.deliveryAvailable) return false;
         if (foodFilter === 'grill' && !rest.cuisineTags.join(' ').toLowerCase().includes('grill')) return false;
       }
+      if (category === 'freight' && freightFilter !== 'all') {
+        const fr = it.freightSummary;
+        if (!fr) return false;
+        if (freightFilter === 'ddp' && !fr.ddpAvailable) return false;
+        if (
+          (freightFilter === 'sea_lcl' || freightFilter === 'sea_fcl' || freightFilter === 'air_cargo') &&
+          !fr.modes.includes(freightFilter)
+        ) {
+          return false;
+        }
+        if (
+          ['SN', 'CI', 'CM', 'CD', 'NG', 'KE'].includes(freightFilter) &&
+          !fr.corridorCountries.includes(freightFilter)
+        ) {
+          return false;
+        }
+      }
+      if (category === 'sourcing' && sourcingFilter !== 'all') {
+        const src = it.sourcingSummary;
+        if (!src) return false;
+        if (sourcingFilter === 'qc' && !src.factoryAuditAvailable) return false;
+        const secLower = src.sectors.join(' ').toLowerCase();
+        if (sourcingFilter === 'furniture' && !secLower.includes('mobilier') && !secLower.includes('céramique')) return false;
+        if (sourcingFilter === 'apparel' && !secLower.includes('mode') && !secLower.includes('tissus')) return false;
+        if (sourcingFilter === 'electronics' && !secLower.includes('électronique') && !secLower.includes('solaire')) return false;
+      }
+      if (category === 'interpreters' && interpreterFilter !== 'all') {
+        const itp = it.interpreterSummary;
+        if (!itp) return false;
+        if (interpreterFilter === 'canton_fair' && !itp.cantonFairExperienced) return false;
+        if (
+          ['FR', 'EN', 'PT', 'AR'].includes(interpreterFilter) &&
+          !itp.languagePairs.some((lp) => lp.toUpperCase().includes(interpreterFilter))
+        ) {
+          return false;
+        }
+      }
       return true;
     });
     const withDist = base.map((it) => {
@@ -332,7 +381,7 @@ export default function MobileExploreScreen() {
       );
     }
     return withDist;
-  }, [items, userLocation, sortMode, minRatingOnly, category, hotelFilter, foodFilter]);
+  }, [items, userLocation, sortMode, minRatingOnly, category, hotelFilter, foodFilter, freightFilter, sourcingFilter, interpreterFilter]);
 
   return (
     <View style={[styles.container, { backgroundColor: tc.sand }]}>
@@ -711,6 +760,121 @@ export default function MobileExploreScreen() {
               </ScrollView>
             ) : null}
 
+            {category === 'freight' ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 8, gap: 6 }}
+              >
+                {(
+                  [
+                    { k: 'all', fr: 'Tous', en: 'All' },
+                    { k: 'ddp', fr: '✓ DDP', en: '✓ DDP' },
+                    { k: 'sea_lcl', fr: 'Mer LCL', en: 'Sea LCL' },
+                    { k: 'sea_fcl', fr: 'FCL', en: 'Sea FCL' },
+                    { k: 'air_cargo', fr: 'Aérien', en: 'Air Cargo' },
+                    { k: 'SN', fr: 'SN · Dakar', en: 'SN · Dakar' },
+                    { k: 'CI', fr: 'CI · Abidjan', en: 'CI · Abidjan' },
+                    { k: 'CM', fr: 'CM · Douala', en: 'CM · Douala' },
+                    { k: 'CD', fr: 'CD · Kinshasa', en: 'CD · Kinshasa' },
+                    { k: 'NG', fr: 'NG · Lagos', en: 'NG · Lagos' },
+                    { k: 'KE', fr: 'KE · Nairobi', en: 'KE · Nairobi' }
+                  ] as const
+                ).map((f) => {
+                  const active = freightFilter === f.k;
+                  return (
+                    <Pressable
+                      key={`frf-${f.k}`}
+                      onPress={() => setFreightFilter(f.k)}
+                      style={[
+                        styles.nearTogglePill,
+                        active
+                          ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+                          : { backgroundColor: tc.white, borderColor: tc.line }
+                      ]}
+                    >
+                      <Text style={[styles.nearToggleText, { color: active ? '#FFFFFF' : tc.ink }]}>
+                        {isEn ? f.en : f.fr}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+
+            {category === 'sourcing' ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 8, gap: 6 }}
+              >
+                {(
+                  [
+                    { k: 'all', fr: 'Tous', en: 'All' },
+                    { k: 'qc', fr: '✓ Audit QC', en: '✓ QC Audit' },
+                    { k: 'furniture', fr: 'Mobilier & BTP', en: 'Furniture & BTP' },
+                    { k: 'apparel', fr: 'Mode & Textile', en: 'Apparel & Textile' },
+                    { k: 'electronics', fr: 'Électronique', en: 'Electronics' }
+                  ] as const
+                ).map((f) => {
+                  const active = sourcingFilter === f.k;
+                  return (
+                    <Pressable
+                      key={`srcf-${f.k}`}
+                      onPress={() => setSourcingFilter(f.k)}
+                      style={[
+                        styles.nearTogglePill,
+                        active
+                          ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+                          : { backgroundColor: tc.white, borderColor: tc.line }
+                      ]}
+                    >
+                      <Text style={[styles.nearToggleText, { color: active ? '#FFFFFF' : tc.ink }]}>
+                        {isEn ? f.en : f.fr}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+
+            {category === 'interpreters' ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 8, gap: 6 }}
+              >
+                {(
+                  [
+                    { k: 'all', fr: 'Tous', en: 'All' },
+                    { k: 'FR', fr: 'FR ↔ 中文', en: 'FR ↔ 中文' },
+                    { k: 'EN', fr: 'EN ↔ 中文', en: 'EN ↔ 中文' },
+                    { k: 'PT', fr: 'PT ↔ 中文', en: 'PT ↔ 中文' },
+                    { k: 'AR', fr: 'AR ↔ 中文', en: 'AR ↔ 中文' },
+                    { k: 'canton_fair', fr: '✓ Canton Fair', en: '✓ Canton Fair' }
+                  ] as const
+                ).map((f) => {
+                  const active = interpreterFilter === f.k;
+                  return (
+                    <Pressable
+                      key={`itpf-${f.k}`}
+                      onPress={() => setInterpreterFilter(f.k)}
+                      style={[
+                        styles.nearTogglePill,
+                        active
+                          ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+                          : { backgroundColor: tc.white, borderColor: tc.line }
+                      ]}
+                    >
+                      <Text style={[styles.nearToggleText, { color: active ? '#FFFFFF' : tc.ink }]}>
+                        {isEn ? f.en : f.fr}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+
             <View style={styles.summaryStrip}>
               <Text style={[styles.resultCount, { color: tc.textMuted }]}>
                 {(() => {
@@ -812,7 +976,15 @@ export default function MobileExploreScreen() {
                         ? `¥${item.accommodationSummary.startingPriceCny}/${isEn ? 'n' : 'nuit'}`
                         : item.restaurantSummary
                           ? `¥${item.restaurantSummary.avgSpendCny}/pers`
-                          : dict.categories[item.categoryKey]}
+                          : item.freightSummary?.startingSeaUsdPerCbm
+                            ? `$${item.freightSummary.startingSeaUsdPerCbm}/CBM`
+                            : item.freightSummary?.startingAirUsdPerKg
+                              ? `$${item.freightSummary.startingAirUsdPerKg}/kg`
+                              : item.sourcingSummary
+                                ? `${item.sourcingSummary.commissionPercentMin}% · QC ¥${item.sourcingSummary.qcInspectionFeeCny}`
+                                : item.interpreterSummary
+                                  ? `¥${item.interpreterSummary.dailyRateCny}/${isEn ? 'd' : 'j'}`
+                                  : dict.categories[item.categoryKey]}
                     </Text>
                   </View>
                   {typeof item.distanceMeters === 'number' ? (

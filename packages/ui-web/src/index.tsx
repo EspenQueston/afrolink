@@ -791,6 +791,22 @@ export function ListingSummaryCard({
                 <span className="rounded bg-[#064E3B]/90 px-1.5 py-0.5 text-[10px] font-black text-[#F59E0B] backdrop-blur-sm">
                   ¥{listing.restaurantSummary.avgSpendCny}/pers
                 </span>
+              ) : listing.freightSummary?.startingSeaUsdPerCbm ? (
+                <span className="rounded bg-[#064E3B]/90 px-1.5 py-0.5 text-[10px] font-black text-[#F59E0B] backdrop-blur-sm">
+                  ${listing.freightSummary.startingSeaUsdPerCbm}/CBM
+                </span>
+              ) : listing.freightSummary?.startingAirUsdPerKg ? (
+                <span className="rounded bg-[#064E3B]/90 px-1.5 py-0.5 text-[10px] font-black text-[#F59E0B] backdrop-blur-sm">
+                  ${listing.freightSummary.startingAirUsdPerKg}/kg
+                </span>
+              ) : listing.sourcingSummary ? (
+                <span className="rounded bg-[#064E3B]/90 px-1.5 py-0.5 text-[10px] font-black text-[#F59E0B] backdrop-blur-sm">
+                  {listing.sourcingSummary.commissionPercentMin}% · QC ¥{listing.sourcingSummary.qcInspectionFeeCny}
+                </span>
+              ) : listing.interpreterSummary ? (
+                <span className="rounded bg-[#064E3B]/90 px-1.5 py-0.5 text-[10px] font-black text-[#F59E0B] backdrop-blur-sm">
+                  ¥{listing.interpreterSummary.dailyRateCny}/{locale === 'en' ? 'd' : 'j'}
+                </span>
               ) : priceLabel ? (
                 <span className="rounded bg-[#0B1F17]/70 px-1.5 py-0.5 text-[10px] font-bold text-[#F59E0B]">
                   {priceLabel}
@@ -813,6 +829,21 @@ export function ListingSummaryCard({
             {listing.restaurantSummary?.halalCertified ? (
               <span className="rounded-full bg-[#ECFDF5] px-1.5 py-0.5 text-[9px] font-extrabold text-[#064E3B]">
                 ✓ Halal
+              </span>
+            ) : null}
+            {listing.freightSummary?.ddpAvailable ? (
+              <span className="rounded-full bg-[#ECFDF5] px-1.5 py-0.5 text-[9px] font-extrabold text-[#064E3B]">
+                ✓ DDP
+              </span>
+            ) : null}
+            {listing.sourcingSummary?.factoryAuditAvailable ? (
+              <span className="rounded-full bg-[#ECFDF5] px-1.5 py-0.5 text-[9px] font-extrabold text-[#064E3B]">
+                ✓ QC Usine
+              </span>
+            ) : null}
+            {listing.interpreterSummary?.languagePairs?.[0] ? (
+              <span className="rounded-full bg-[#ECFDF5] px-1.5 py-0.5 text-[9px] font-extrabold text-[#064E3B]">
+                {listing.interpreterSummary.languagePairs[0]}
               </span>
             ) : null}
           </div>
