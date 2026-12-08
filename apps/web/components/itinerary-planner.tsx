@@ -192,6 +192,9 @@ export function ItineraryPlanner({
       const title = isEn
         ? `${plan.days.length}-Day Guangdong Route (${plan.summary.totalStopsScheduled})`
         : `Itinéraire Guangdong ${plan.days.length}j (${plan.summary.totalStopsScheduled})`;
+      const start = new Date();
+      const end = new Date(start);
+      end.setDate(start.getDate() + Math.max(0, plan.days.length - 1));
       const createRes = await fetch('/api/v1/trips', {
         method: 'POST',
         headers: {
@@ -200,8 +203,8 @@ export function ItineraryPlanner({
         },
         body: JSON.stringify({
           title,
-          city: (plan.days[0]?.primaryCityCode as GuangdongCityKey) ?? 'guangzhou',
-          objective: `${plan.transportMode} · ${plan.summary.totalDistanceKm} km`
+          startDate: start.toISOString().slice(0, 10),
+          endDate: end.toISOString().slice(0, 10)
         })
       });
       if (!createRes.ok) {
@@ -214,6 +217,7 @@ export function ItineraryPlanner({
 
       for (const d of plan.days) {
         for (const s of d.stops) {
+          const noteStr = `J${d.dayNumber} | ${s.arrivalTime}–${s.departureTime} | ${transportLabels[plan.transportMode]} ${s.travelMinutes}m · ${s.distanceKm} km · ~¥${s.estimatedCostCny} | ${s.visitMinutes}m`;
           await fetch(`/api/v1/trips/${tripId}/items`, {
             method: 'POST',
             headers: {
@@ -222,8 +226,7 @@ export function ItineraryPlanner({
             },
             body: JSON.stringify({
               listingId: s.stop.id,
-              dayNumber: d.dayNumber,
-              note: `${s.arrivalTime}–${s.departureTime} (${s.travelMinutes}m)`
+              privateNote: noteStr
             })
           });
         }

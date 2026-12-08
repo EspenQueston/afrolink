@@ -237,26 +237,29 @@ export default function MobileItineraryPlannerScreen() {
       const title = isEn
         ? `${plan.days.length}-Day Guangdong Route (${plan.summary.totalStopsScheduled})`
         : `Itinéraire Guangdong ${plan.days.length}j (${plan.summary.totalStopsScheduled})`;
+      const start = new Date();
+      const end = new Date(start);
+      end.setDate(start.getDate() + Math.max(0, plan.days.length - 1));
       const created = await mobileApiRequest<{ trip?: { id?: string }; id?: string }>('/trips', {
         method: 'POST',
         idempotencyPrefix: 'mob-trip-opt',
         body: {
           title,
-          city: (plan.days[0]?.primaryCityCode as GuangdongCityKey) ?? 'guangzhou',
-          objective: `${plan.transportMode} · ${plan.summary.totalDistanceKm} km`
+          startDate: start.toISOString().slice(0, 10),
+          endDate: end.toISOString().slice(0, 10)
         }
       });
       const tripId = created.data.trip?.id ?? created.data.id;
       if (created.ok && tripId) {
         for (const d of plan.days) {
           for (const s of d.stops) {
+            const noteStr = `J${d.dayNumber} | ${s.arrivalTime}–${s.departureTime} | ${transportLabels[plan.transportMode]} ${s.travelMinutes}m · ${s.distanceKm} km · ~¥${s.estimatedCostCny} | ${s.visitMinutes}m`;
             await mobileApiRequest(`/trips/${tripId}/items`, {
               method: 'POST',
               idempotencyPrefix: 'mob-trip-stop',
               body: {
                 listingId: s.stop.id,
-                dayNumber: d.dayNumber,
-                note: `${s.arrivalTime}–${s.departureTime} (${s.travelMinutes}m)`
+                privateNote: noteStr
               }
             });
           }
