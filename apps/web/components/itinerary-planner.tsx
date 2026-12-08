@@ -245,24 +245,24 @@ export function ItineraryPlanner({
   const activeDay = plan?.days[activeDayIdx] ?? plan?.days[0] ?? null;
 
   return (
-    <div className="space-y-3.5">
+    <div className="w-full max-w-full min-w-0 space-y-3.5 overflow-x-hidden pb-6">
       {/* Compact Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h1 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-xl">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="truncate text-lg font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-xl">
             {isEn ? 'Itinerary Planner' : 'Itinéraire intelligent'}
           </h1>
-          <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
+          <span className="shrink-0 rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
             {days} {isEn ? (days > 1 ? 'days' : 'day') : days > 1 ? 'jours' : 'jour'}
           </span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => setTransportMode(transportMode === 'moto' ? 'metro' : transportMode === 'metro' ? 'taxi' : 'moto')}
             className="rounded-full border border-[#E2E7DC] bg-[#F3F5EE] px-2.5 py-1 text-[11px] font-extrabold text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F59E0B]"
           >
-            {transportLabels[transportMode]}
+            {transportLabels[transportMode]} ▾
           </button>
         </div>
       </div>
@@ -280,7 +280,7 @@ export function ItineraryPlanner({
             key={tab.k}
             type="button"
             onClick={() => setMobileTab(tab.k)}
-            className={`rounded-xl py-2 text-xs font-extrabold transition ${
+            className={`truncate rounded-xl py-2 text-xs font-extrabold transition ${
               mobileTab === tab.k
                 ? 'bg-[#064E3B] text-white shadow-sm'
                 : 'text-[#4B5B53] dark:text-[#C2D1C9]'
@@ -292,14 +292,14 @@ export function ItineraryPlanner({
       </div>
 
       {/* Main Responsive Workspace: Clean 2-Column on Desktop, Single Focused Tab on Mobile */}
-      <div className="grid gap-4 lg:grid-cols-[0.95fr_1.35fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start">
         {/* LEFT COLUMN (Options + Places Picker) */}
-        <div className="space-y-3.5">
+        <div className="min-w-0 max-w-full space-y-3.5">
           {/* Options Card */}
           <section
             className={`${
               mobileTab === 'options' ? 'block' : 'hidden lg:block'
-            } space-y-3 rounded-2xl border border-[#E2E7DC] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:bg-[#12271F]`}
+            } min-w-0 max-w-full space-y-3 overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:bg-[#12271F]`}
           >
             <div>
               <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
@@ -345,7 +345,7 @@ export function ItineraryPlanner({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div>
                 <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
                   {isEn ? 'Departure' : 'Départ'}
@@ -428,7 +428,7 @@ export function ItineraryPlanner({
           <section
             className={`${
               mobileTab === 'places' ? 'flex' : 'hidden lg:flex'
-            } flex-col rounded-2xl border border-[#E2E7DC] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:bg-[#12271F]`}
+            } min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:bg-[#12271F]`}
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-xs font-black uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
@@ -564,7 +564,7 @@ export function ItineraryPlanner({
         <section
           className={`${
             mobileTab === 'plan' ? 'block' : 'hidden lg:block'
-          } rounded-2xl border border-[#E2E7DC] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:bg-[#12271F] sm:p-5`}
+          } min-w-0 max-w-full overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:bg-[#12271F] sm:p-5`}
         >
           {error ? (
             <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{error}</p>
