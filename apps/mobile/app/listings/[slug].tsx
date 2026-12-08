@@ -26,7 +26,11 @@ import {
 } from '@afrolink/config/media';
 import { buildExternalMapLinks } from '@afrolink/domain';
 import { formatLocalizedDate, getDictionary } from '@afrolink/i18n';
-import type { ListingPublicSummary } from '@afrolink/schemas';
+import type {
+  AccommodationProfile,
+  ListingPublicSummary,
+  RestaurantProfile
+} from '@afrolink/schemas';
 import {
   MobileDriverAddressBox,
   MobileSponsoredPill,
@@ -40,6 +44,8 @@ import {
   generateTrackingReference
 } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
+import { MobileAccommodationSection } from '../../src/components/mobile-accommodation-section';
+import { MobileRestaurantSection } from '../../src/components/mobile-restaurant-section';
 import { hasStoredSession, mobileApiRequest } from '../../src/services/api';
 import { detectMobileCurrentLocation } from '../../src/services/location';
 import {
@@ -80,6 +86,8 @@ type ListingDetail = ListingPublicSummary & {
   hours?: HourItem[];
   media?: ListingDbMediaItem[];
   visitorGuidance?: LocalizedVisitorGuidance | null;
+  accommodationProfile?: AccommodationProfile | null;
+  restaurantProfile?: RestaurantProfile | null;
   nearbyProviders?: ListingPublicSummary[];
   contacts?: Array<{ channel: string; displayValue: string; isVerified?: boolean }>;
   reviews?: ReviewItem[];
@@ -606,6 +614,42 @@ export default function MobileListingDetailScreen() {
             {listing.description ?? listing.summary}
           </Text>
         </View>
+
+        {/* 3a. Dedicated Meituan Hotels / Apartments or Meituan Food Section */}
+        {listing.categoryKey === 'hotels' && listing.accommodationProfile ? (
+          <MobileAccommodationSection
+            locale={locale}
+            profile={listing.accommodationProfile}
+            onBookUnit={(unit, nights, guests, mode) => {
+              const unitName = isEn ? unit.nameEn : unit.nameFr;
+              const rateText =
+                mode === 'monthly' && unit.monthlyRateCny
+                  ? `¥${unit.monthlyRateCny}/${isEn ? 'month' : 'mois'}`
+                  : `${nights} ${isEn ? 'nights' : 'nuits'} · ¥${unit.pricePerNightCny * nights}`;
+              setContactMsg(
+                isEn
+                  ? `Booking request: ${unitName} (${guests} guest(s), ${rateText}). Please confirm availability & foreign passport check-in.`
+                  : `Demande de réservation : ${unitName} (${guests} pers., ${rateText}). Merci de confirmer la disponibilité et l'accueil passeport étranger.`
+              );
+              setContactOpen(true);
+            }}
+          />
+        ) : null}
+
+        {listing.categoryKey === 'restaurants' && listing.restaurantProfile ? (
+          <MobileRestaurantSection
+            locale={locale}
+            profile={listing.restaurantProfile}
+            onReserveTable={() => {
+              setContactMsg(
+                isEn
+                  ? `Table reservation request at ${listing.commonName ?? listing.title} (date / time / number of guests).`
+                  : `Demande de réservation de table chez ${listing.commonName ?? listing.title} (date / heure / nombre de personnes).`
+              );
+              setContactOpen(true);
+            }}
+          />
+        ) : null}
 
         {/* 3. Clickable Chinese Driver Card -> Fullscreen Taxi Mode */}
         <MobileDriverAddressBox

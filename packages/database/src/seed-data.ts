@@ -6,7 +6,7 @@ import {
   resolveMarketMetroLandmark,
   type MarketSubCategoryKey
 } from '@afrolink/config/guangdong';
-import { getMarketSubCategoryPhotos } from '@afrolink/config/media';
+import { getMarketSubCategoryPhotos, VERIFIED_PHOTOS } from '@afrolink/config/media';
 import type { SupportedLocale } from '@afrolink/i18n';
 import type {
   ContactChannel,
@@ -546,15 +546,81 @@ export function createInitialSeedListings(): StoredListing[] {
       trustSignals: [
         { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
       ],
-      media: getMarketSubCategoryPhotos('apparel_textiles').map((url, idx) => ({
-        id: `canaan-media-${idx + 1}`,
+      media: [
+        VERIFIED_PHOTOS.hotel1,
+        VERIFIED_PHOTOS.hotelRoom1,
+        VERIFIED_PHOTOS.hotelRoom2,
+        VERIFIED_PHOTOS.hotelSuite1
+      ].map((url, idx) => ({
+        id: `horizon-hotel-media-${idx + 1}`,
         url,
-        mediaType: 'image',
-        creditText: 'Pexels / Unsplash · Verified'
+        mediaType: 'image' as const,
+        creditText: 'Unsplash · Verified'
       })),
       attributes: {
-        subCategory: 'apparel_textiles',
-        visitorGuidance: getMarketVisitorGuidance('apparel_textiles', '09:30–13:30')
+        accommodationProfile: {
+          propertyType: 'hotel',
+          foreignGuestRegistration: true,
+          checkInTime: '14:00',
+          checkOutTime: '12:00',
+          startingPriceCny: 280,
+          monthlyRateFromCny: 6200,
+          depositPolicyFr: 'Caution 300 ¥ (WeChat / Alipay / Espèces) remboursée au départ. Enregistrement passeport étranger sur place.',
+          depositPolicyEn: '300 ¥ refundable deposit (WeChat / Alipay / Cash). Instant foreign passport police registration at reception.',
+          amenities: [
+            'Wi-Fi Fibre',
+            'Passeport Étranger OK',
+            'Consigne Cartons',
+            'Réception FR/EN',
+            'Métro 2 min',
+            'Blanchisserie'
+          ],
+          units: [
+            {
+              id: 'horizon-std-king',
+              nameFr: 'Chambre Affaires King',
+              nameEn: 'Business King Room',
+              areaSqm: 28,
+              bedConfigFr: '1 grand lit 1,8 m',
+              bedConfigEn: '1 King bed 1.8m',
+              maxGuests: 2,
+              hasWindow: true,
+              breakfastIncluded: true,
+              freeCancellation: true,
+              pricePerNightCny: 280,
+              imageUrl: VERIFIED_PHOTOS.hotelRoom1
+            },
+            {
+              id: 'horizon-twin-buyers',
+              nameFr: 'Chambre Twin Acheteurs',
+              nameEn: 'Buyers Twin Room',
+              areaSqm: 32,
+              bedConfigFr: '2 lits 1,2 m',
+              bedConfigEn: '2 Twin beds 1.2m',
+              maxGuests: 2,
+              hasWindow: true,
+              breakfastIncluded: true,
+              freeCancellation: true,
+              pricePerNightCny: 320,
+              imageUrl: VERIFIED_PHOTOS.hotelRoom2
+            },
+            {
+              id: 'horizon-exec-suite',
+              nameFr: 'Suite Sourcing & Bureau',
+              nameEn: 'Sourcing Desk Suite',
+              areaSqm: 46,
+              bedConfigFr: '1 lit 1,8 m + salon',
+              bedConfigEn: '1 King + lounge',
+              maxGuests: 3,
+              hasWindow: true,
+              breakfastIncluded: true,
+              freeCancellation: true,
+              pricePerNightCny: 460,
+              monthlyRateCny: 9800,
+              imageUrl: VERIFIED_PHOTOS.hotelSuite1
+            }
+          ]
+        }
       },
       relatedListingIds: [
         '33333333-3333-4333-8333-333333333301',
@@ -684,6 +750,80 @@ export function createInitialSeedListings(): StoredListing[] {
       ],
       hours: withDay(makeDailyHours('11:30', '22:30', []), 0, { opensAt: '12:00', closesAt: '22:00' }),
       trustSignals: [],
+      media: [
+        VERIFIED_PHOTOS.restaurant1,
+        VERIFIED_PHOTOS.dishStew1,
+        VERIFIED_PHOTOS.dishGrill1,
+        VERIFIED_PHOTOS.dishFeast1
+      ].map((url, idx) => ({
+        id: `teranga-media-${idx + 1}`,
+        url,
+        mediaType: 'image' as const,
+        creditText: 'Unsplash · Verified'
+      })),
+      attributes: {
+        restaurantProfile: {
+          cuisineTags: ['Ouest-Africain', 'Halal', 'Sénégalais', 'Ivoirien'],
+          halalCertified: true,
+          avgSpendCny: 65,
+          privateRoomAvailable: false,
+          deliveryAvailable: true,
+          seatingCapacity: 48,
+          dishes: [
+            {
+              id: 'teranga-thieb',
+              nameFr: 'Thiéboudienne Royal',
+              nameEn: 'Royal Thieboudienne',
+              nameZh: '塞内加尔鱼焖饭',
+              category: 'signature',
+              priceCny: 58,
+              isSignature: true,
+              imageUrl: VERIFIED_PHOTOS.dishStew1
+            },
+            {
+              id: 'teranga-yassa',
+              nameFr: 'Poulet Yassa Citronné',
+              nameEn: 'Citrus Chicken Yassa',
+              nameZh: '洋葱柠檬鸡饭',
+              category: 'signature',
+              priceCny: 52,
+              isSignature: true,
+              imageUrl: VERIFIED_PHOTOS.dishBowl1
+            },
+            {
+              id: 'teranga-mafe',
+              nameFr: 'Mafé Bœuf Arachide',
+              nameEn: 'Beef Peanut Mafe',
+              nameZh: '花生酱炖牛肉',
+              category: 'signature',
+              priceCny: 56,
+              isSignature: true,
+              imageUrl: VERIFIED_PHOTOS.dishFeast1
+            },
+            {
+              id: 'teranga-dibiterie',
+              nameFr: 'Grillades Agneau & Alloco',
+              nameEn: 'Grilled Lamb & Plantain',
+              nameZh: '炭烤羊肉配炸芭蕉',
+              category: 'grill',
+              priceCny: 78,
+              isSignature: false,
+              imageUrl: VERIFIED_PHOTOS.dishGrill1
+            },
+            {
+              id: 'teranga-set-group',
+              nameFr: 'Menu Équipe Acheteurs (4 pers.)',
+              nameEn: 'Buyers Team Platter (4 pax)',
+              nameZh: '采购团队四人套餐',
+              category: 'set_menu',
+              priceCny: 228,
+              isSignature: true,
+              servesCount: 4,
+              imageUrl: VERIFIED_PHOTOS.dishPlatter1
+            }
+          ]
+        }
+      },
       translations: {
         fr: {
           locale: 'fr',
@@ -754,6 +894,538 @@ export function createInitialSeedListings(): StoredListing[] {
           description: 'B2B administrative and compliance firm near Foshan ceramics corridor assisting international traders with representative office orientation, tax partners and trade documentation.',
           addressTranslated: 'Suite 1402, Tower A, Hongyu Guojin Building, 115 Jihua 4th Rd, Chancheng, Foshan',
           servicesTags: ['Company Setup', 'Accounting & Tax', 'Trade Compliance'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333309',
+      organizationId: '44444444-4444-4444-8444-444444444405',
+      primaryCategoryId: CATEGORY_ID_BY_KEY.hotels,
+      categoryKey: 'hotels',
+      slug: 'pazhou-pearl-serviced-apartments',
+      officialName: 'Guangzhou Pearl Riverside Serviced Residences Co., Ltd.',
+      commonName: 'Pearl Serviced Apartments Pazhou',
+      status: 'published',
+      trustStatus: 'location_checked',
+      cityCode: 'guangzhou',
+      districtId: '11111111-1111-4111-8111-111111111103',
+      districtSlug: 'haizhu-pazhou',
+      districtName: 'Haizhu (Pazhou / Canton Fair)',
+      addressZh: '广州市海珠区新港东路1022号保利世界贸易中心公寓D座',
+      nearestMetroOrLandmark: 'Métro Pazhou (Ligne 8 — 3 min à pied du complexe Canton Fair)',
+      coordinatesWgs84: { lat: 23.1014, lng: 113.3642 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 3,
+      lastCheckedAt: '2026-11-15T10:00:00.000Z',
+      verificationExpiresAt: '2027-11-15T10:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 91,
+      aliases: ['PWTC Apartments', 'Canton Fair Residence', 'Pazhou Appartement'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777713', channel: 'phone', contactValue: '+862089223100', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777714', channel: 'wechat', contactValue: 'PearlPazhouRes', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('00:00', '23:59', []),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        VERIFIED_PHOTOS.apartment1,
+        VERIFIED_PHOTOS.apartment2,
+        VERIFIED_PHOTOS.apartment3,
+        VERIFIED_PHOTOS.hotelSuite1
+      ].map((url, idx) => ({
+        id: `pazhou-apt-media-${idx + 1}`,
+        url,
+        mediaType: 'image' as const,
+        creditText: 'Unsplash · Verified'
+      })),
+      attributes: {
+        accommodationProfile: {
+          propertyType: 'serviced_apartment',
+          foreignGuestRegistration: true,
+          checkInTime: '14:00',
+          checkOutTime: '12:00',
+          startingPriceCny: 360,
+          monthlyRateFromCny: 6800,
+          depositPolicyFr: 'Séjour court : caution 500 ¥. Séjour mensuel (30j+) : 1 mois de caution, facturation société disponible.',
+          depositPolicyEn: 'Short stay: 500 ¥ deposit. Monthly stay (30d+): 1-month refundable deposit, corporate fapiao invoice available.',
+          amenities: [
+            'Cuisine Équipée',
+            'Lave-linge',
+            'Passeport Étranger OK',
+            'Tarif Mensuel',
+            'Foire de Canton 3 min',
+            'Wi-Fi Fibre 500M'
+          ],
+          units: [
+            {
+              id: 'pazhou-studio-exec',
+              nameFr: 'Studio Exécutif Cuisine',
+              nameEn: 'Executive Kitchen Studio',
+              areaSqm: 42,
+              bedConfigFr: '1 grand lit 1,8 m + kitchenette',
+              bedConfigEn: '1 King bed + kitchenette',
+              maxGuests: 2,
+              hasWindow: true,
+              breakfastIncluded: false,
+              freeCancellation: true,
+              pricePerNightCny: 360,
+              monthlyRateCny: 6800,
+              imageUrl: VERIFIED_PHOTOS.apartment1
+            },
+            {
+              id: 'pazhou-1br-river',
+              nameFr: 'Appartement 1 Chambre Salon',
+              nameEn: '1-Bedroom Business Suite',
+              areaSqm: 62,
+              bedConfigFr: '1 lit 1,8 m + salon bureau',
+              bedConfigEn: '1 King + work lounge',
+              maxGuests: 3,
+              hasWindow: true,
+              breakfastIncluded: false,
+              freeCancellation: true,
+              pricePerNightCny: 490,
+              monthlyRateCny: 8900,
+              imageUrl: VERIFIED_PHOTOS.apartment2
+            },
+            {
+              id: 'pazhou-2br-team',
+              nameFr: 'Résidence 2 Chambres Équipe',
+              nameEn: '2-Bedroom Buyers Residence',
+              areaSqm: 88,
+              bedConfigFr: '2 lits King + cuisine complète',
+              bedConfigEn: '2 King beds + full kitchen',
+              maxGuests: 4,
+              hasWindow: true,
+              breakfastIncluded: false,
+              freeCancellation: true,
+              pricePerNightCny: 690,
+              monthlyRateCny: 12500,
+              imageUrl: VERIFIED_PHOTOS.apartment3
+            }
+          ]
+        }
+      },
+      relatedListingIds: [
+        '33333333-3333-4333-8333-333333333306',
+        '33333333-3333-4333-8333-333333333304',
+        '33333333-3333-4333-8333-333333333305'
+      ],
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'Pearl Serviced Apartments Pazhou — Appartements Meublés & Séjours Mensuels',
+          summary: 'Résidence hôtelière face à la Foire de Canton avec cuisine équipée, lave-linge, enregistrement étranger et tarifs nuitée ou mensuels.',
+          description: 'Appartements spacieux dans le complexe Poly World Trade Center pour acheteurs et équipes en mission moyenne ou longue durée à Guangzhou.',
+          addressTranslated: 'Tour D, Poly World Trade Center Residences, 1022 Xingang East Rd, Haizhu, Guangzhou',
+          servicesTags: ['Appartement meublé', 'Séjour mensuel', 'Foire de Canton', 'Cuisine équipée'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'Pearl Serviced Apartments Pazhou — Furnished Suites & Monthly Stays',
+          summary: 'Serviced apartments steps from Canton Fair with full kitchen, washer, foreign passport registration, nightly & monthly rates.',
+          description: 'Spacious furnished residences inside PWTC Tower D built for international buyers and sourcing teams staying in Guangzhou.',
+          addressTranslated: 'Tower D, Poly World Trade Center Residences, 1022 Xingang East Rd, Haizhu, Guangzhou',
+          servicesTags: ['Serviced Apartment', 'Monthly Rate', 'Canton Fair', 'Full Kitchen'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333310',
+      organizationId: '44444444-4444-4444-8444-444444444406',
+      primaryCategoryId: CATEGORY_ID_BY_KEY.hotels,
+      categoryKey: 'hotels',
+      slug: 'lecong-trade-suites-foshan',
+      officialName: 'Foshan Shunde Lecong Trade Suites Hotel Co., Ltd.',
+      commonName: 'Lecong Trade Suites Foshan',
+      status: 'published',
+      trustStatus: 'location_checked',
+      cityCode: 'foshan',
+      districtId: '11111111-1111-4111-8111-111111111104',
+      districtSlug: 'shunde-lecong',
+      districtName: 'Shunde (Lecong — Cité du Meuble)',
+      addressZh: '佛山市顺德区乐从镇乐从大道东B268号贸易套房酒店',
+      nearestMetroOrLandmark: 'Face au Louvre Furniture Mall (5 min) · Navette showrooms',
+      coordinatesWgs84: { lat: 22.9618, lng: 113.1012 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: '2026-11-18T09:30:00.000Z',
+      verificationExpiresAt: '2027-11-18T09:30:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 87,
+      aliases: ['Lecong Furniture Hotel', 'Louvre Foshan Suites'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777715', channel: 'phone', contactValue: '+8675728826600', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('00:00', '23:59', []),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        VERIFIED_PHOTOS.hotelSuite1,
+        VERIFIED_PHOTOS.hotelRoom2,
+        VERIFIED_PHOTOS.hotel1,
+        VERIFIED_PHOTOS.hotelRoom1
+      ].map((url, idx) => ({
+        id: `lecong-hotel-media-${idx + 1}`,
+        url,
+        mediaType: 'image' as const,
+        creditText: 'Unsplash · Verified'
+      })),
+      attributes: {
+        accommodationProfile: {
+          propertyType: 'hotel',
+          foreignGuestRegistration: true,
+          checkInTime: '14:00',
+          checkOutTime: '12:00',
+          startingPriceCny: 240,
+          monthlyRateFromCny: 5400,
+          depositPolicyFr: 'Caution 200 ¥ remboursable. Stockage gratuit jusqu’à 6 cartons d’échantillons en réserve sécurisée.',
+          depositPolicyEn: '200 ¥ refundable deposit. Complimentary storage for up to 6 sample cartons in locked room.',
+          amenities: [
+            'Navette Showrooms',
+            'Stockage Échantillons',
+            'Passeport Étranger OK',
+            'Petit-déj Halal/Intl',
+            'Parking Gratuit'
+          ],
+          units: [
+            {
+              id: 'lecong-deluxe-king',
+              nameFr: 'Chambre Supérieure King',
+              nameEn: 'Superior King Room',
+              areaSqm: 30,
+              bedConfigFr: '1 grand lit 1,8 m',
+              bedConfigEn: '1 King bed 1.8m',
+              maxGuests: 2,
+              hasWindow: true,
+              breakfastIncluded: true,
+              freeCancellation: true,
+              pricePerNightCny: 240,
+              imageUrl: VERIFIED_PHOTOS.hotelRoom2
+            },
+            {
+              id: 'lecong-twin-pro',
+              nameFr: 'Chambre Twin Sourcing',
+              nameEn: 'Sourcing Twin Room',
+              areaSqm: 34,
+              bedConfigFr: '2 lits 1,35 m + bureau',
+              bedConfigEn: '2 beds 1.35m + desk',
+              maxGuests: 2,
+              hasWindow: true,
+              breakfastIncluded: true,
+              freeCancellation: true,
+              pricePerNightCny: 270,
+              imageUrl: VERIFIED_PHOTOS.hotelRoom1
+            },
+            {
+              id: 'lecong-suite-showroom',
+              nameFr: 'Suite Affaires Lecong',
+              nameEn: 'Lecong Business Suite',
+              areaSqm: 52,
+              bedConfigFr: '1 lit King + salon réunion',
+              bedConfigEn: '1 King + meeting lounge',
+              maxGuests: 3,
+              hasWindow: true,
+              breakfastIncluded: true,
+              freeCancellation: true,
+              pricePerNightCny: 390,
+              monthlyRateCny: 8400,
+              imageUrl: VERIFIED_PHOTOS.hotelSuite1
+            }
+          ]
+        }
+      },
+      relatedListingIds: [
+        '33333333-3333-4333-8333-333333333303',
+        '33333333-3333-4333-8333-333333333308'
+      ],
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'Lecong Trade Suites Foshan — Hôtel Acheteurs Mobilier & BTP',
+          summary: 'Hôtel vérifié à 5 minutes du Louvre Furniture Mall avec stockage d’échantillons, navette showrooms et accueil passeports étrangers.',
+          description: 'Base idéale à Foshan Shunde pour les acheteurs de mobilier, luminaires et céramique souhaitant éviter les trajets quotidiens depuis Guangzhou.',
+          addressTranslated: 'B268 Lecong East Avenue, Shunde, Foshan',
+          servicesTags: ['Hôtel Foshan', 'Proche Louvre Mobilier', 'Consigne échantillons'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'Lecong Trade Suites Foshan — Furniture & Building Materials Buyers Hotel',
+          summary: 'Verified buyers hotel 5 minutes from Louvre Furniture Mall with free sample storage, showroom shuttle and foreign passport check-in.',
+          description: 'Practical Foshan Shunde base for furniture, lighting and ceramics buyers looking for quiet rooms right next to Lecong showrooms.',
+          addressTranslated: 'B268 Lecong East Avenue, Shunde District, Foshan',
+          servicesTags: ['Foshan Hotel', 'Near Louvre Mall', 'Sample Storage'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333311',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.restaurants,
+      categoryKey: 'restaurants',
+      slug: 'sanyuanli-dakar-grill-guangzhou',
+      officialName: '广州市越秀区三元里达喀尔清真烧烤餐厅',
+      commonName: 'Dakar Grill Sanyuanli',
+      status: 'published',
+      trustStatus: 'location_checked',
+      cityCode: 'guangzhou',
+      districtId: '11111111-1111-4111-8111-111111111101',
+      districtSlug: 'yuexiu-xiaobei',
+      districtName: 'Yuexiu (Xiaobei / Sanyuanli)',
+      addressZh: '广州市越秀区广园西路108号二楼达喀尔清真餐厅',
+      nearestMetroOrLandmark: 'Face au Marché Canaan · Métro Sanyuanli (Ligne 2)',
+      coordinatesWgs84: { lat: 23.1574, lng: 113.2606 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: '2026-11-18T11:00:00.000Z',
+      verificationExpiresAt: '2027-11-18T11:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 85,
+      aliases: ['Canaan Grill', 'Sanyuanli Halal Grill', 'Dakar Grill'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777716', channel: 'phone', contactValue: '+862086551980', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('11:00', '23:30', []),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        VERIFIED_PHOTOS.dishGrill1,
+        VERIFIED_PHOTOS.restaurant2,
+        VERIFIED_PHOTOS.dishKebab1,
+        VERIFIED_PHOTOS.dishPlatter1
+      ].map((url, idx) => ({
+        id: `dakar-grill-media-${idx + 1}`,
+        url,
+        mediaType: 'image' as const,
+        creditText: 'Unsplash · Verified'
+      })),
+      attributes: {
+        restaurantProfile: {
+          cuisineTags: ['Grillades', 'Halal', 'Ouest-Africain', 'Braise'],
+          halalCertified: true,
+          avgSpendCny: 75,
+          privateRoomAvailable: true,
+          deliveryAvailable: true,
+          seatingCapacity: 65,
+          dishes: [
+            {
+              id: 'dakar-poisson-braise',
+              nameFr: 'Poisson Braisé & Attiéké',
+              nameEn: 'Charcoal Grilled Fish & Attieke',
+              nameZh: '炭烤全鱼配木薯粉',
+              category: 'grill',
+              priceCny: 88,
+              isSignature: true,
+              imageUrl: VERIFIED_PHOTOS.dishGrill1
+            },
+            {
+              id: 'dakar-brochettes',
+              nameFr: 'Brochettes Bœuf Suya',
+              nameEn: 'Spiced Beef Suya Skewers',
+              nameZh: '非洲香料烤牛肉串',
+              category: 'grill',
+              priceCny: 62,
+              isSignature: true,
+              imageUrl: VERIFIED_PHOTOS.dishKebab1
+            },
+            {
+              id: 'dakar-poulet-braise',
+              nameFr: 'Demi-Poulet Braisé & Alloco',
+              nameEn: 'Half Flame-Grilled Chicken & Plantain',
+              nameZh: '炭烤半鸡配炸芭蕉',
+              category: 'signature',
+              priceCny: 68,
+              isSignature: true,
+              imageUrl: VERIFIED_PHOTOS.dishFeast1
+            },
+            {
+              id: 'dakar-set-canaan',
+              nameFr: 'Formule Midi Acheteur Canaan',
+              nameEn: 'Canaan Buyer Express Lunch',
+              nameZh: '迦南采购午市套餐',
+              category: 'set_menu',
+              priceCny: 55,
+              isSignature: false,
+              servesCount: 1,
+              imageUrl: VERIFIED_PHOTOS.dishBowl1
+            },
+            {
+              id: 'dakar-plateau-6',
+              nameFr: 'Grand Plateau Grillades (6 pers.)',
+              nameEn: 'Mixed Grill Platter (6 pax)',
+              nameZh: '六人炭烤拼盘套餐',
+              category: 'set_menu',
+              priceCny: 368,
+              isSignature: true,
+              servesCount: 6,
+              imageUrl: VERIFIED_PHOTOS.dishPlatter1
+            }
+          ]
+        }
+      },
+      relatedListingIds: [
+        '33333333-3333-4333-8333-333333333302',
+        '33333333-3333-4333-8333-333333333301',
+        '33333333-3333-4333-8333-333333333305'
+      ],
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'Dakar Grill Sanyuanli — Poisson Braisé, Grillades Halal & Attiéké',
+          summary: 'Table grillades halal juste en face du Marché Canaan, idéale pour déjeuner vite entre deux fournisseurs ou dîner en équipe.',
+          description: 'Cuisine braisée au charbon, poisson entier, brochettes suya et attiéké servis jusqu’à 23h30 avec salon privé pour groupes d’acheteurs.',
+          addressTranslated: '2e étage, 108 Guangyuan West Road, Sanyuanli, Yuexiu, Guangzhou',
+          servicesTags: ['Grillades Halal', 'Face Marché Canaan', 'Salon privé'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'Dakar Grill Sanyuanli — Charcoal Fish, Halal Grill & Attieke',
+          summary: 'Halal charcoal grill right across from Canaan Market, built for quick buyer lunches and evening team dinners.',
+          description: 'Flame-grilled whole fish, spiced beef suya skewers and West African platters open until 23:30 with private group dining.',
+          addressTranslated: '2F, 108 Guangyuan West Road, Sanyuanli, Yuexiu, Guangzhou',
+          servicesTags: ['Halal Grill', 'Opposite Canaan Market', 'Private Room'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333312',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.restaurants,
+      categoryKey: 'restaurants',
+      slug: 'addis-atlas-business-dining-guangzhou',
+      officialName: '广州市越秀区亚的斯阿特拉斯商务清真餐厅',
+      commonName: 'Addis & Atlas Dining Xiaobei',
+      status: 'published',
+      trustStatus: 'location_checked',
+      cityCode: 'guangzhou',
+      districtId: '11111111-1111-4111-8111-111111111101',
+      districtSlug: 'yuexiu-xiaobei',
+      districtName: 'Yuexiu (Xiaobei / Sanyuanli)',
+      addressZh: '广州市越秀区环市中路316号金鹰大厦三楼',
+      nearestMetroOrLandmark: 'Métro Xiaobei (Ligne 5 — Sortie B, 3 min)',
+      coordinatesWgs84: { lat: 23.1462, lng: 113.2794 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: '2026-11-18T11:30:00.000Z',
+      verificationExpiresAt: '2027-11-18T11:30:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 88,
+      aliases: ['Addis Atlas Xiaobei', 'Golden Eagle Halal Restaurant'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777717', channel: 'phone', contactValue: '+862083584420', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('11:30', '23:00', []),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        VERIFIED_PHOTOS.restaurant2,
+        VERIFIED_PHOTOS.dishFeast1,
+        VERIFIED_PHOTOS.dishStew1,
+        VERIFIED_PHOTOS.restaurant1
+      ].map((url, idx) => ({
+        id: `addis-atlas-media-${idx + 1}`,
+        url,
+        mediaType: 'image' as const,
+        creditText: 'Unsplash · Verified'
+      })),
+      attributes: {
+        restaurantProfile: {
+          cuisineTags: ['Éthiopien', 'Marocain', 'Halal', 'Table d’Affaires'],
+          halalCertified: true,
+          avgSpendCny: 88,
+          privateRoomAvailable: true,
+          deliveryAvailable: true,
+          seatingCapacity: 80,
+          dishes: [
+            {
+              id: 'addis-tajine-agneau',
+              nameFr: 'Tajine d’Agneau aux Pruneaux',
+              nameEn: 'Moroccan Lamb & Prune Tagine',
+              nameZh: '摩洛哥蜜枣炖羊肉塔吉锅',
+              category: 'signature',
+              priceCny: 92,
+              isSignature: true,
+              imageUrl: VERIFIED_PHOTOS.dishStew1
+            },
+            {
+              id: 'addis-beyaynetu',
+              nameFr: 'Plateau Injera & Doro Wat',
+              nameEn: 'Injera & Doro Wat Platter',
+              nameZh: '埃塞俄比亚特色英吉拉拼盘',
+              category: 'signature',
+              priceCny: 86,
+              isSignature: true,
+              imageUrl: VERIFIED_PHOTOS.dishFeast1
+            },
+            {
+              id: 'addis-couscous-royal',
+              nameFr: 'Couscous Royal Halal',
+              nameEn: 'Royal Halal Couscous',
+              nameZh: '皇家清真库斯库斯',
+              category: 'signature',
+              priceCny: 84,
+              isSignature: true,
+              imageUrl: VERIFIED_PHOTOS.dishBowl1
+            },
+            {
+              id: 'addis-menu-b2b',
+              nameFr: 'Dîner Salon Privé B2B (6 pers.)',
+              nameEn: 'B2B Private Room Dinner (6 pax)',
+              nameZh: '商务包厢六人晚宴套餐',
+              category: 'set_menu',
+              priceCny: 498,
+              isSignature: true,
+              servesCount: 6,
+              imageUrl: VERIFIED_PHOTOS.dishPlatter1
+            }
+          ]
+        }
+      },
+      relatedListingIds: [
+        '33333333-3333-4333-8333-333333333305',
+        '33333333-3333-4333-8333-333333333307',
+        '33333333-3333-4333-8333-333333333301'
+      ],
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'Addis & Atlas Dining Xiaobei — Table d’Affaires Halal & Salons Privés',
+          summary: 'Restaurant gastronomique halal éthiopien et marocain à 3 minutes du métro Xiaobei, équipé de salons privés pour dîners fournisseurs.',
+          description: 'Cadre calme et soigné au 3e étage de Golden Eagle Plaza, idéal pour inviter un fournisseur, un transitaire ou une délégation commerciale.',
+          addressTranslated: '3e étage, Golden Eagle Plaza, 316 Huanshi Middle Road, Yuexiu, Guangzhou',
+          servicesTags: ['Table d’affaires', 'Halal', 'Salon privé B2B', 'Éthiopien & Marocain'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'Addis & Atlas Dining Xiaobei — Halal Business Dining & Private Rooms',
+          summary: 'Upscale Ethiopian & Moroccan Halal dining 3 minutes from Xiaobei Metro with private rooms for supplier dinners.',
+          description: 'Calm business dining room on 3F Golden Eagle Plaza designed for hosting suppliers, freight partners and visiting delegations.',
+          addressTranslated: '3F, Golden Eagle Plaza, 316 Huanshi Middle Road, Yuexiu, Guangzhou',
+          servicesTags: ['Business Dining', 'Halal', 'Private B2B Rooms', 'Ethiopian & Moroccan'],
           translationStatus: 'published'
         }
       },

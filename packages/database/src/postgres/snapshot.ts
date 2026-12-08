@@ -56,6 +56,7 @@ interface ListingRow {
   published_at: Date | null;
   created_at: Date;
   updated_at: Date;
+  attributes: Record<string, unknown> | null;
 }
 
 /**
@@ -76,7 +77,7 @@ export async function loadCatalogSnapshot(
            extensions.st_x(l.location::extensions.geometry) as lng,
            l.gcj02_lat, l.gcj02_lng, l.spoken_languages::text[] as spoken_languages,
            l.price_band, l.last_checked_at, l.verification_expires_at,
-           l.published_at, l.created_at, l.updated_at
+           l.published_at, l.created_at, l.updated_at, l.attributes
     from public.listings l
     join public.categories c on c.id = l.primary_category_id
     join public.districts d on d.id = l.district_id
@@ -242,7 +243,7 @@ export async function loadCatalogSnapshot(
       hours: [],
       trustSignals: [],
       media: [],
-      attributes: {},
+      attributes: row.attributes && typeof row.attributes === 'object' ? { ...row.attributes } : {},
       relatedListingIds: [],
       publishedAt: iso(row.published_at),
       createdAt: iso(row.created_at) ?? new Date(0).toISOString(),

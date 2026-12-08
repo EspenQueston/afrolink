@@ -32,6 +32,8 @@ import { detectMobileCurrentLocation } from '../src/services/location';
 import { useMobileUiStore } from '../src/store/ui-store';
 import { colors, radius, shadow, useAppTheme } from '../src/theme';
 
+type PlannerTab = 'plan' | 'places' | 'options';
+
 const DAY_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 const START_OPTIONS = [
   { label: '08:30', min: 8 * 60 + 30 },
@@ -60,13 +62,9 @@ export default function MobileItineraryPlannerScreen() {
   const { colors: tc } = useAppTheme();
   const isEn = locale === 'en';
 
-  const snapshot = useMemo(
-    () => PILOT_LISTINGS_SNAPSHOT[isEn ? 'en' : 'fr'],
-    [isEn]
-  );
+  const snapshot = useMemo(() => PILOT_LISTINGS_SNAPSHOT[isEn ? 'en' : 'fr'], [isEn]);
   const [listings, setListings] = useState<ListingPublicSummary[]>(snapshot);
 
-  // Sync latest listings from Web/Admin API (graceful offline fallback to snapshot)
   useEffect(() => {
     let active = true;
     void mobileApiRequest<{ items?: ListingPublicSummary[] }>(
@@ -96,6 +94,7 @@ export default function MobileItineraryPlannerScreen() {
     return [...gz, ...fs].map((l) => l.id);
   }, [snapshot, routeParam]);
 
+  const [tab, setTab] = useState<PlannerTab>('plan');
   const [activeRouteId, setActiveRouteId] = useState<string | null>(initialRoute?.id ?? null);
   const [selectedIds, setSelectedIds] = useState<string[]>(initialSelected);
   const [days, setDays] = useState<number>(initialRoute ? 1 : 2);
@@ -107,7 +106,6 @@ export default function MobileItineraryPlannerScreen() {
   const [lunchBreakMinutes, setLunchBreakMinutes] = useState<number>(45);
   const [bufferPercent, setBufferPercent] = useState<number>(15);
 
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [cityFilter, setCityFilter] = useState('');
   const [activeDayIdx, setActiveDayIdx] = useState(0);
@@ -117,20 +115,12 @@ export default function MobileItineraryPlannerScreen() {
 
   const origin = useMemo(() => {
     if (originCity === 'gps' && userLocation) {
-      return {
-        lat: userLocation.lat,
-        lng: userLocation.lng,
-        label: userLocation.label
-      };
+      return { lat: userLocation.lat, lng: userLocation.lng, label: userLocation.label };
     }
     const city =
       GUANGDONG_CITIES.find((c) => c.code === (originCity === 'gps' ? 'guangzhou' : originCity)) ??
       GUANGDONG_CITIES[0]!;
-    return {
-      lat: city.center.lat,
-      lng: city.center.lng,
-      label: `${city.name} (${city.zhName})`
-    };
+    return { lat: city.center.lat, lng: city.center.lng, label: `${city.name} (${city.zhName})` };
   }, [originCity, userLocation]);
 
   const buildLocalFallback = useCallback((): ItineraryOptimizationResult | null => {
@@ -169,14 +159,11 @@ export default function MobileItineraryPlannerScreen() {
       return;
     }
     setSaveMsg(null);
-    // Compute instant local plan immediately for zero-latency mobile feel
     const instant = buildLocalFallback();
     if (instant) {
       setPlan(instant);
       setActiveDayIdx(0);
     }
-
-    // Upgrade with backend API (includes confirmed DB hours + live Amap traffic when configured)
     try {
       const res = await mobileApiRequest<ItineraryOptimizationResult>('/trips/optimize', {
         method: 'POST',
@@ -198,17 +185,7 @@ export default function MobileItineraryPlannerScreen() {
     } catch {
       // Offline fallback already rendered
     }
-  }, [
-    selectedIds,
-    buildLocalFallback,
-    days,
-    transportMode,
-    origin,
-    dayStartMinutes,
-    lunchBreakMinutes,
-    bufferPercent,
-    locale
-  ]);
+  }, [selectedIds, buildLocalFallback, days, transportMode, origin, dayStartMinutes, lunchBreakMinutes, bufferPercent, locale]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -218,9 +195,22 @@ export default function MobileItineraryPlannerScreen() {
   }, [runOptimize]);
 
   const togglePlace = (id: string) => {
+    setActiveRouteId(null);
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 28 ? [...prev, id] : prev
     );
+  };
+
+  const applyExpressRoute = (routeId: string) => {
+    const route = GUANGDONG_SOURCING_ROUTES.find((r) => r.id === routeId);
+    if (!route) return;
+    const ids = resolveRouteMarketIds(routeId);
+    if (ids.length === 0) return;
+    setActiveRouteId(route.id);
+    setSelectedIds(ids);
+    setDays(1);
+    if (route.cityCode) setOriginCity(route.cityCode);
+    setTab('plan');
   };
 
   const filteredListings = useMemo(() => {
@@ -286,21 +276,11 @@ export default function MobileItineraryPlannerScreen() {
     walk: isEn ? 'Walk' : 'Marche'
   };
 
-  const applyExpressRoute = (routeId: string) => {
-    const route = GUANGDONG_SOURCING_ROUTES.find((r) => r.id === routeId);
-    if (!route) return;
-    const ids = resolveRouteMarketIds(routeId);
-    if (ids.length === 0) return;
-    setActiveRouteId(route.id);
-    setSelectedIds(ids);
-    setDays(1);
-    if (route.cityCode) setOriginCity(route.cityCode);
-  };
-
   const activeDay = plan?.days[activeDayIdx] ?? plan?.days[0] ?? null;
 
   return (
     <View style={[styles.root, { backgroundColor: tc.sand }]}>
+      {/* Top Bar */}
       <View
         style={[
           styles.topBar,
@@ -311,194 +291,214 @@ export default function MobileItineraryPlannerScreen() {
           <Ionicons name="chevron-back" size={22} color={tc.ink} />
         </Pressable>
         <Text style={[styles.topTitle, { color: tc.ink }]} numberOfLines={1}>
-          {isEn ? 'Smart Planner (1–7d)' : 'Itinéraire (1–7j)'}
+          {isEn ? `Planner · ${days}d` : `Itinéraire · ${days}j`}
         </Text>
         <Pressable
-          onPress={() => setPickerOpen((v) => !v)}
-          style={[styles.placesBtn, { backgroundColor: colors.emerald }]}
+          onPress={() => setTransportMode(transportMode === 'moto' ? 'metro' : transportMode === 'metro' ? 'taxi' : 'moto')}
+          style={[styles.modeQuickBtn, { backgroundColor: tc.sand, borderColor: tc.line }]}
         >
-          <Ionicons name="add" size={14} color={colors.gold} />
-          <Text style={styles.placesBtnText}>{selectedIds.length}</Text>
+          <Text style={[styles.modeQuickText, { color: colors.emerald }]}>
+            {transportLabels[transportMode]}
+          </Text>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 36 }]}>
-        {/* 1. Compact Parameters Card */}
-        <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
-          <Text style={[styles.kicker, { color: tc.textMuted }]}>
-            {isEn ? 'DAYS (1–7)' : 'JOURS (1–7)'}
-          </Text>
-          <View style={styles.row7}>
-            {DAY_OPTIONS.map((d) => {
-              const active = days === d;
-              return (
-                <Pressable
-                  key={d}
-                  onPress={() => setDays(d)}
-                  style={[
-                    styles.dayPill,
-                    {
-                      backgroundColor: active ? colors.emerald : tc.sand,
-                      borderColor: active ? colors.emerald : tc.line
-                    }
-                  ]}
-                >
-                  <Text style={[styles.dayPillText, { color: active ? colors.white : tc.ink }]}>
-                    {d}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text style={[styles.kicker, { color: tc.textMuted, marginTop: 10 }]}>
-            {isEn ? 'TRANSPORT' : 'TRANSPORT'}
-          </Text>
-          <View style={styles.row4}>
-            {(['moto', 'metro', 'taxi', 'car', 'walk'] as TransportMode[]).map((m) => {
-              const active = transportMode === m;
-              return (
-                <Pressable
-                  key={m}
-                  onPress={() => setTransportMode(m)}
-                  style={[
-                    styles.modePill,
-                    {
-                      backgroundColor: active ? colors.emerald : tc.sand,
-                      borderColor: active ? colors.emerald : tc.line
-                    }
-                  ]}
-                >
-                  <Text
-                    style={[styles.modePillText, { color: active ? colors.white : tc.ink }]}
-                    numberOfLines={1}
-                  >
-                    {transportLabels[m]}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text style={[styles.kicker, { color: tc.textMuted, marginTop: 10 }]}>
-            {isEn ? 'DEPARTURE' : 'DÉPART'}
-          </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
+      {/* Clean 3-Tab Segmented Control (Zero Confusion!) */}
+      <View style={[styles.tabBar, { backgroundColor: tc.white, borderBottomColor: tc.line }]}>
+        {(
+          [
+            { k: 'plan' as const, label: isEn ? 'My Plan' : 'Mon Plan' },
+            { k: 'places' as const, label: `${isEn ? 'Places' : 'Lieux'} (${selectedIds.length})` },
+            { k: 'options' as const, label: isEn ? 'Options' : 'Réglages' }
+          ]
+        ).map((item) => {
+          const active = tab === item.k;
+          return (
             <Pressable
-              onPress={() => {
-                setOriginCity('gps');
-                if (!userLocation) {
-                  void detectMobileCurrentLocation(locale).then((r) => {
-                    if (r.ok) setUserLocation(r.location);
-                  });
-                }
-              }}
+              key={item.k}
+              onPress={() => setTab(item.k)}
               style={[
-                styles.chip,
-                {
-                  backgroundColor: originCity === 'gps' ? colors.gold : tc.sand,
-                  borderColor: originCity === 'gps' ? colors.gold : tc.line
-                }
+                styles.tabBtn,
+                active && { backgroundColor: colors.emerald }
               ]}
             >
-              <Text style={[styles.chipText, { color: originCity === 'gps' ? colors.ink : tc.ink }]}>
-                GPS
+              <Text style={[styles.tabBtnText, { color: active ? colors.white : tc.textSecondary }]}>
+                {item.label}
               </Text>
             </Pressable>
-            {GUANGDONG_CITIES.map((c) => {
-              const active = originCity === c.code;
-              return (
+          );
+        })}
+      </View>
+
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 36 }]}>
+        {/* TAB 1: MY PLAN */}
+        {tab === 'plan' ? (
+          plan && plan.days.length > 0 ? (
+            <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
+              <View style={styles.kpiRow}>
+                {[
+                  { v: String(plan.summary.totalStopsScheduled), l: isEn ? 'Stops' : 'Lieux' },
+                  { v: `${plan.summary.totalDistanceKm} km`, l: 'Distance' },
+                  { v: `${plan.summary.totalTravelMinutes}m`, l: isEn ? 'Transit' : 'Trajet' },
+                  { v: `¥${plan.summary.totalEstimatedCostCny}`, l: isEn ? 'Fare' : 'Coût' }
+                ].map((k) => (
+                  <View key={k.l} style={[styles.kpiTile, { backgroundColor: tc.sand }]}>
+                    <Text style={[styles.kpiVal, { color: tc.ink }]}>{k.v}</Text>
+                    <Text style={[styles.kpiLab, { color: tc.textMuted }]}>{k.l}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
+                {plan.days.map((d, idx) => {
+                  const active = activeDay?.dayNumber === d.dayNumber;
+                  return (
+                    <Pressable
+                      key={d.dayNumber}
+                      onPress={() => setActiveDayIdx(idx)}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: active ? colors.emerald : tc.sand,
+                          borderColor: active ? colors.emerald : tc.line
+                        }
+                      ]}
+                    >
+                      <Text style={[styles.chipText, { color: active ? colors.white : tc.ink }]}>
+                        {isEn ? `Day ${d.dayNumber}` : `Jour ${d.dayNumber}`} · {formatCityLabel(d.primaryCityCode)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              {activeDay ? (
+                <View style={{ gap: 8, marginTop: 10 }}>
+                  {activeDay.stops.map((step) => {
+                    const gcj = wgs84ToGcj02(step.stop.coordinates);
+                    const amapUrl = `https://uri.amap.com/marker?position=${gcj.lng.toFixed(6)},${gcj.lat.toFixed(6)}&name=${encodeURIComponent(step.stop.title)}&coordinate=gaode&callnative=1`;
+                    return (
+                      <View key={step.stop.id} style={{ gap: 5 }}>
+                        {step.lunchBeforeStop ? (
+                          <View style={styles.lunchBanner}>
+                            <Text style={styles.lunchText}>
+                              {isEn ? 'Break' : 'Pause'} · {step.lunchBeforeStop.startTime}–{step.lunchBeforeStop.endTime}
+                            </Text>
+                          </View>
+                        ) : null}
+
+                        <Text style={[styles.legText, { color: tc.textMuted }]}>
+                          ↓ {transportLabels[transportMode]} {step.travelMinutes}m · {step.distanceKm} km · ~¥{step.estimatedCostCny}
+                        </Text>
+
+                        <View
+                          style={[
+                            styles.stopCard,
+                            { backgroundColor: tc.sand, borderColor: tc.line, borderLeftColor: colors.emerald }
+                          ]}
+                        >
+                          <View style={styles.stopHead}>
+                            <View style={styles.orderCircle}>
+                              <Text style={styles.orderText}>{step.order}</Text>
+                            </View>
+                            <Pressable
+                              onPress={() => router.push(`/listings/${step.stop.slug}`)}
+                              style={{ flex: 1 }}
+                            >
+                              <Text style={[styles.stopTitle, { color: tc.ink }]} numberOfLines={1}>
+                                {step.stop.title}
+                              </Text>
+                              <Text style={[styles.stopZh, { color: tc.textMuted }]} numberOfLines={1}>
+                                {step.stop.addressZh}
+                              </Text>
+                            </Pressable>
+                            <Text style={[styles.timeBadge, { backgroundColor: tc.white, color: colors.emerald }]}>
+                              {step.arrivalTime}–{step.departureTime}
+                            </Text>
+                          </View>
+                          <View style={styles.stopFoot}>
+                            <Text style={[styles.stopMeta, { color: tc.textMuted }]}>
+                              {step.visitMinutes} min
+                            </Text>
+                            <Pressable onPress={() => void Linking.openURL(amapUrl)} style={styles.amapPill}>
+                              <Text style={styles.amapPillText}>Amap ↗</Text>
+                            </Pressable>
+                          </View>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
+
+              {saveMsg ? (
+                <Text style={[styles.saveNotice, { color: colors.emerald }]}>{saveMsg}</Text>
+              ) : null}
+
+              <View style={styles.actionRow}>
                 <Pressable
-                  key={c.code}
-                  onPress={() => setOriginCity(c.code)}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: active ? colors.emerald : tc.sand,
-                      borderColor: active ? colors.emerald : tc.line
-                    }
-                  ]}
+                  onPress={() => setTab('places')}
+                  style={[styles.secondaryBtn, { borderColor: tc.line, backgroundColor: tc.sand }]}
                 >
-                  <Text style={[styles.chipText, { color: active ? colors.white : tc.ink }]}>
-                    {c.name}
+                  <Text style={[styles.secondaryBtnText, { color: tc.ink }]}>
+                    {isEn ? 'Edit places' : 'Modifier lieux'}
                   </Text>
                 </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          <View style={styles.miniControls}>
-            <Pressable
-              onPress={() => {
-                const idx = START_OPTIONS.findIndex((o) => o.min === dayStartMinutes);
-                setDayStartMinutes(START_OPTIONS[(idx + 1) % START_OPTIONS.length]!.min);
-              }}
-              style={[styles.miniPill, { backgroundColor: tc.sand, borderColor: tc.line }]}
-            >
-              <Text style={[styles.miniPillText, { color: tc.ink }]}>
-                {START_OPTIONS.find((o) => o.min === dayStartMinutes)?.label ?? '09:00'}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                const idx = LUNCH_OPTIONS.indexOf(lunchBreakMinutes as 0 | 45 | 60);
-                setLunchBreakMinutes(LUNCH_OPTIONS[(idx + 1) % LUNCH_OPTIONS.length]!);
-              }}
-              style={[styles.miniPill, { backgroundColor: tc.sand, borderColor: tc.line }]}
-            >
-              <Text style={[styles.miniPillText, { color: tc.ink }]}>
-                {isEn ? 'Break' : 'Pause'} {lunchBreakMinutes}m
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                const idx = BUFFER_OPTIONS.indexOf(bufferPercent as 10 | 15 | 20);
-                setBufferPercent(BUFFER_OPTIONS[(idx + 1) % BUFFER_OPTIONS.length]!);
-              }}
-              style={[styles.miniPill, { backgroundColor: tc.sand, borderColor: tc.line }]}
-            >
-              <Text style={[styles.miniPillText, { color: tc.ink }]}>+{bufferPercent}%</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* 1b. Quick-Load 11 Express Routes */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
-          {GUANGDONG_SOURCING_ROUTES.map((r) => {
-            const active = activeRouteId === r.id;
-            return (
-              <Pressable
-                key={r.id}
-                onPress={() => applyExpressRoute(r.id)}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active ? colors.gold : tc.white,
-                    borderColor: active ? colors.gold : tc.line
-                  }
-                ]}
-              >
-                <Text style={[styles.chipText, { color: active ? colors.ink : tc.ink }]}>
-                  {isEn ? r.goalEn : r.goalFr} ({r.marketNumbers.length})
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        {/* 2. Collapsible Place Picker */}
-        {pickerOpen ? (
-          <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
-            <View style={styles.pickerHead}>
+                <Pressable
+                  disabled={saving}
+                  onPress={() => void handleSaveTrip()}
+                  style={[styles.saveBtn, { backgroundColor: colors.emerald }]}
+                >
+                  <Text style={styles.saveBtnText}>
+                    {saving ? '…' : isEn ? 'Save Trip' : 'Enregistrer'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, alignItems: 'center', gap: 10 }]}>
               <Text style={[styles.sectionTitle, { color: tc.ink }]}>
-                {isEn ? 'Select places' : 'Choisir les lieux'} ({selectedIds.length})
+                {isEn ? 'No places selected yet' : 'Aucun lieu sélectionné'}
               </Text>
-              <Pressable onPress={() => setPickerOpen(false)}>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.emerald }}>
-                  {isEn ? 'Done' : 'OK'}
-                </Text>
+              <Pressable
+                onPress={() => setTab('places')}
+                style={[styles.saveBtn, { backgroundColor: colors.emerald, paddingHorizontal: 20 }]}
+              >
+                <Text style={styles.saveBtnText}>{isEn ? '+ Choose places' : '+ Choisir des lieux'}</Text>
               </Pressable>
             </View>
+          )
+        ) : null}
+
+        {/* TAB 2: PLACES PICKER + 11 EXPRESS ROUTES */}
+        {tab === 'places' ? (
+          <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
+            <Text style={[styles.kicker, { color: tc.textMuted }]}>
+              {isEn ? '1-TAP EXPRESS ROUTES' : 'ITINÉRAIRES EXPRESS (1 CLIC)'}
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
+              {GUANGDONG_SOURCING_ROUTES.map((r) => {
+                const active = activeRouteId === r.id;
+                return (
+                  <Pressable
+                    key={r.id}
+                    onPress={() => applyExpressRoute(r.id)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: active ? colors.gold : tc.sand,
+                        borderColor: active ? colors.gold : tc.line
+                      }
+                    ]}
+                  >
+                    <Text style={[styles.chipText, { color: active ? colors.ink : tc.ink }]}>
+                      {isEn ? r.goalEn : r.goalFr} ({r.marketNumbers.length})
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
             <TextInput
               value={query}
               onChangeText={setQuery}
@@ -506,6 +506,7 @@ export default function MobileItineraryPlannerScreen() {
               placeholderTextColor={tc.placeholder}
               style={[styles.searchInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
             />
+
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
               <Pressable
                 onPress={() => setCityFilter('')}
@@ -539,8 +540,9 @@ export default function MobileItineraryPlannerScreen() {
                 </Pressable>
               ))}
             </ScrollView>
+
             <View style={{ gap: 6, marginTop: 8 }}>
-              {filteredListings.slice(0, 25).map((item) => {
+              {filteredListings.slice(0, 30).map((item) => {
                 const checked = selectedIds.includes(item.id);
                 return (
                   <Pressable
@@ -571,38 +573,100 @@ export default function MobileItineraryPlannerScreen() {
                 );
               })}
             </View>
+
+            <Pressable
+              onPress={() => setTab('plan')}
+              style={[styles.saveBtn, { backgroundColor: colors.emerald, marginTop: 12 }]}
+            >
+              <Text style={styles.saveBtnText}>
+                {isEn ? `See my plan (${selectedIds.length}) →` : `Voir mon itinéraire (${selectedIds.length}) →`}
+              </Text>
+            </Pressable>
           </View>
         ) : null}
 
-        {/* 3. Optimized Schedule */}
-        {plan && plan.days.length > 0 ? (
+        {/* TAB 3: OPTIONS */}
+        {tab === 'options' ? (
           <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
-            <View style={styles.kpiRow}>
-              <View style={[styles.kpiTile, { backgroundColor: tc.sand }]}>
-                <Text style={[styles.kpiVal, { color: tc.ink }]}>{plan.summary.totalStopsScheduled}</Text>
-                <Text style={[styles.kpiLab, { color: tc.textMuted }]}>{isEn ? 'Stops' : 'Lieux'}</Text>
-              </View>
-              <View style={[styles.kpiTile, { backgroundColor: tc.sand }]}>
-                <Text style={[styles.kpiVal, { color: colors.emerald }]}>{plan.summary.totalDistanceKm} km</Text>
-                <Text style={[styles.kpiLab, { color: tc.textMuted }]}>Distance</Text>
-              </View>
-              <View style={[styles.kpiTile, { backgroundColor: tc.sand }]}>
-                <Text style={[styles.kpiVal, { color: tc.ink }]}>{plan.summary.totalTravelMinutes}m</Text>
-                <Text style={[styles.kpiLab, { color: tc.textMuted }]}>{isEn ? 'Transit' : 'Trajet'}</Text>
-              </View>
-              <View style={[styles.kpiTile, { backgroundColor: tc.sand }]}>
-                <Text style={[styles.kpiVal, { color: colors.emerald }]}>¥{plan.summary.totalEstimatedCostCny}</Text>
-                <Text style={[styles.kpiLab, { color: tc.textMuted }]}>{isEn ? 'Fare' : 'Coût'}</Text>
-              </View>
-            </View>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
-              {plan.days.map((d, idx) => {
-                const active = activeDay?.dayNumber === d.dayNumber;
+            <Text style={[styles.kicker, { color: tc.textMuted }]}>
+              {isEn ? 'DAYS (1–7)' : 'JOURS (1–7)'}
+            </Text>
+            <View style={styles.row7}>
+              {DAY_OPTIONS.map((d) => {
+                const active = days === d;
                 return (
                   <Pressable
-                    key={d.dayNumber}
-                    onPress={() => setActiveDayIdx(idx)}
+                    key={d}
+                    onPress={() => setDays(d)}
+                    style={[
+                      styles.dayPill,
+                      {
+                        backgroundColor: active ? colors.emerald : tc.sand,
+                        borderColor: active ? colors.emerald : tc.line
+                      }
+                    ]}
+                  >
+                    <Text style={[styles.dayPillText, { color: active ? colors.white : tc.ink }]}>{d}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={[styles.kicker, { color: tc.textMuted, marginTop: 12 }]}>
+              {isEn ? 'TRANSPORT' : 'TRANSPORT'}
+            </Text>
+            <View style={styles.row5}>
+              {(['moto', 'metro', 'taxi', 'car', 'walk'] as TransportMode[]).map((m) => {
+                const active = transportMode === m;
+                return (
+                  <Pressable
+                    key={m}
+                    onPress={() => setTransportMode(m)}
+                    style={[
+                      styles.modePill,
+                      {
+                        backgroundColor: active ? colors.emerald : tc.sand,
+                        borderColor: active ? colors.emerald : tc.line
+                      }
+                    ]}
+                  >
+                    <Text style={[styles.modePillText, { color: active ? colors.white : tc.ink }]} numberOfLines={1}>
+                      {transportLabels[m]}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={[styles.kicker, { color: tc.textMuted, marginTop: 12 }]}>
+              {isEn ? 'DEPARTURE' : 'DÉPART'}
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
+              <Pressable
+                onPress={() => {
+                  setOriginCity('gps');
+                  if (!userLocation) {
+                    void detectMobileCurrentLocation(locale).then((r) => {
+                      if (r.ok) setUserLocation(r.location);
+                    });
+                  }
+                }}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: originCity === 'gps' ? colors.gold : tc.sand,
+                    borderColor: originCity === 'gps' ? colors.gold : tc.line
+                  }
+                ]}
+              >
+                <Text style={[styles.chipText, { color: originCity === 'gps' ? colors.ink : tc.ink }]}>GPS</Text>
+              </Pressable>
+              {GUANGDONG_CITIES.map((c) => {
+                const active = originCity === c.code;
+                return (
+                  <Pressable
+                    key={c.code}
+                    onPress={() => setOriginCity(c.code)}
                     style={[
                       styles.chip,
                       {
@@ -611,95 +675,52 @@ export default function MobileItineraryPlannerScreen() {
                       }
                     ]}
                   >
-                    <Text style={[styles.chipText, { color: active ? colors.white : tc.ink }]}>
-                      {isEn ? `Day ${d.dayNumber}` : `Jour ${d.dayNumber}`} · {formatCityLabel(d.primaryCityCode)}
-                    </Text>
+                    <Text style={[styles.chipText, { color: active ? colors.white : tc.ink }]}>{c.name}</Text>
                   </Pressable>
                 );
               })}
             </ScrollView>
 
-            {activeDay ? (
-              <View style={{ gap: 8, marginTop: 10 }}>
-                {activeDay.stops.map((step) => {
-                  const gcj = wgs84ToGcj02(step.stop.coordinates);
-                  const amapUrl = `https://uri.amap.com/marker?position=${gcj.lng.toFixed(6)},${gcj.lat.toFixed(6)}&name=${encodeURIComponent(step.stop.title)}&coordinate=gaode&callnative=1`;
-                  return (
-                    <View key={step.stop.id} style={{ gap: 5 }}>
-                      {step.lunchBeforeStop ? (
-                        <View style={styles.lunchBanner}>
-                          <Text style={styles.lunchText}>
-                            {isEn ? 'Break' : 'Pause'} · {step.lunchBeforeStop.startTime}–{step.lunchBeforeStop.endTime} ({step.lunchBeforeStop.durationMinutes}m)
-                          </Text>
-                        </View>
-                      ) : null}
-
-                      <Text style={[styles.legText, { color: tc.textMuted }]}>
-                        ↓ {transportLabels[transportMode]} {step.travelMinutes}m
-                        {step.bufferMinutes > 0 ? ` (+${step.bufferMinutes}m)` : ''} · {step.distanceKm} km · ~¥{step.estimatedCostCny}
-                        {step.trafficLevel === 'peak' ? (isEn ? ' · Peak' : ' · Pointe') : ''}
-                      </Text>
-
-                      <View
-                        style={[
-                          styles.stopCard,
-                          { backgroundColor: tc.sand, borderColor: tc.line, borderLeftColor: colors.emerald }
-                        ]}
-                      >
-                        <View style={styles.stopHead}>
-                          <View style={styles.orderCircle}>
-                            <Text style={styles.orderText}>{step.order}</Text>
-                          </View>
-                          <Pressable
-                            onPress={() => router.push(`/listings/${step.stop.slug}`)}
-                            style={{ flex: 1 }}
-                          >
-                            <Text style={[styles.stopTitle, { color: tc.ink }]} numberOfLines={1}>
-                              {step.stop.title}
-                            </Text>
-                            <Text style={[styles.stopZh, { color: tc.textMuted }]} numberOfLines={1}>
-                              {step.stop.addressZh}
-                            </Text>
-                          </Pressable>
-                          <Text style={[styles.timeBadge, { backgroundColor: tc.white, color: colors.emerald }]}>
-                            {step.arrivalTime}–{step.departureTime}
-                          </Text>
-                        </View>
-                        <View style={styles.stopFoot}>
-                          <Text style={[styles.stopMeta, { color: tc.textMuted }]}>
-                            {step.visitMinutes} min{step.outsideHoursWarning ? (isEn ? ' · Near close' : ' · Fin proche') : ''}
-                          </Text>
-                          <Pressable
-                            onPress={() => void Linking.openURL(amapUrl)}
-                            style={styles.amapPill}
-                          >
-                            <Text style={styles.amapPillText}>Amap ↗</Text>
-                          </Pressable>
-                        </View>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            ) : null}
-
-            {saveMsg ? (
-              <Text style={[styles.saveNotice, { color: colors.emerald }]}>{saveMsg}</Text>
-            ) : null}
+            <View style={styles.miniControls}>
+              <Pressable
+                onPress={() => {
+                  const idx = START_OPTIONS.findIndex((o) => o.min === dayStartMinutes);
+                  setDayStartMinutes(START_OPTIONS[(idx + 1) % START_OPTIONS.length]!.min);
+                }}
+                style={[styles.miniPill, { backgroundColor: tc.sand, borderColor: tc.line }]}
+              >
+                <Text style={[styles.miniPillText, { color: tc.ink }]}>
+                  {START_OPTIONS.find((o) => o.min === dayStartMinutes)?.label ?? '09:00'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  const idx = LUNCH_OPTIONS.indexOf(lunchBreakMinutes as 0 | 45 | 60);
+                  setLunchBreakMinutes(LUNCH_OPTIONS[(idx + 1) % LUNCH_OPTIONS.length]!);
+                }}
+                style={[styles.miniPill, { backgroundColor: tc.sand, borderColor: tc.line }]}
+              >
+                <Text style={[styles.miniPillText, { color: tc.ink }]}>
+                  {isEn ? 'Break' : 'Pause'} {lunchBreakMinutes}m
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  const idx = BUFFER_OPTIONS.indexOf(bufferPercent as 10 | 15 | 20);
+                  setBufferPercent(BUFFER_OPTIONS[(idx + 1) % BUFFER_OPTIONS.length]!);
+                }}
+                style={[styles.miniPill, { backgroundColor: tc.sand, borderColor: tc.line }]}
+              >
+                <Text style={[styles.miniPillText, { color: tc.ink }]}>+{bufferPercent}%</Text>
+              </Pressable>
+            </View>
 
             <Pressable
-              disabled={saving}
-              onPress={() => void handleSaveTrip()}
-              style={[styles.saveBtn, { backgroundColor: colors.emerald }]}
+              onPress={() => setTab('plan')}
+              style={[styles.saveBtn, { backgroundColor: colors.emerald, marginTop: 14 }]}
             >
               <Text style={styles.saveBtnText}>
-                {saving
-                  ? isEn
-                    ? 'Saving…'
-                    : 'Enregistrement…'
-                  : isEn
-                    ? 'Save as Sourcing Trip'
-                    : 'Enregistrer dans mes voyages'}
+                {isEn ? 'Apply & view plan →' : 'Appliquer et voir le plan →'}
               </Text>
             </Pressable>
           </View>
@@ -721,15 +742,27 @@ const styles = StyleSheet.create({
   },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   topTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '900' },
-  placesBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
+  modeQuickBtn: {
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: radius.pill
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    borderWidth: 1
   },
-  placesBtnText: { color: colors.white, fontSize: 12, fontWeight: '900' },
+  modeQuickText: { fontSize: 11, fontWeight: '900' },
+  tabBar: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1
+  },
+  tabBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: 12
+  },
+  tabBtnText: { fontSize: 12, fontWeight: '800' },
   container: { padding: 12, gap: 12 },
   card: {
     borderRadius: radius.lg,
@@ -742,21 +775,21 @@ const styles = StyleSheet.create({
   dayPill: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1
   },
   dayPillText: { fontSize: 12, fontWeight: '900' },
-  row4: { flexDirection: 'row', gap: 6 },
+  row5: { flexDirection: 'row', gap: 5 },
   modePill: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 7,
-    paddingHorizontal: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 2,
     borderRadius: 10,
     borderWidth: 1
   },
-  modePillText: { fontSize: 11, fontWeight: '800' },
+  modePillText: { fontSize: 10.5, fontWeight: '800' },
   hChips: { flexDirection: 'row', gap: 6, paddingVertical: 2 },
   chip: {
     paddingHorizontal: 11,
@@ -769,17 +802,11 @@ const styles = StyleSheet.create({
   miniPill: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 10,
     borderWidth: 1
   },
   miniPillText: { fontSize: 11, fontWeight: '800' },
-  pickerHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8
-  },
   sectionTitle: { fontSize: 14, fontWeight: '900' },
   searchInput: {
     borderRadius: 12,
@@ -787,6 +814,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontSize: 12,
+    marginTop: 8,
     marginBottom: 8
   },
   pickRow: {
@@ -799,9 +827,9 @@ const styles = StyleSheet.create({
   },
   pickTitle: { fontSize: 12.5, fontWeight: '800' },
   pickSub: { fontSize: 10.5, fontWeight: '600', marginTop: 1 },
-  kpiRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  kpiRow: { flexDirection: 'row', gap: 6, marginBottom: 10 },
   kpiTile: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
-  kpiVal: { fontSize: 16, fontWeight: '900' },
+  kpiVal: { fontSize: 14, fontWeight: '900' },
   kpiLab: { fontSize: 10, fontWeight: '700', marginTop: 1 },
   lunchBanner: {
     backgroundColor: 'rgba(245,158,11,0.14)',
@@ -831,9 +859,9 @@ const styles = StyleSheet.create({
   stopTitle: { fontSize: 13, fontWeight: '900' },
   stopZh: { fontSize: 11, fontWeight: '600', marginTop: 1 },
   timeBadge: {
-    fontSize: 10.5,
+    fontSize: 10,
     fontWeight: '900',
-    paddingHorizontal: 7,
+    paddingHorizontal: 6,
     paddingVertical: 4,
     borderRadius: 8
   },
@@ -847,11 +875,20 @@ const styles = StyleSheet.create({
   },
   amapPillText: { color: colors.white, fontSize: 10.5, fontWeight: '800' },
   saveNotice: { marginTop: 10, textAlign: 'center', fontSize: 12, fontWeight: '800' },
-  saveBtn: {
-    marginTop: 12,
+  actionRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  secondaryBtn: {
+    flex: 1,
     borderRadius: radius.pill,
-    paddingVertical: 12,
+    borderWidth: 1,
+    paddingVertical: 11,
     alignItems: 'center'
   },
-  saveBtnText: { color: colors.white, fontSize: 13, fontWeight: '900' }
+  secondaryBtnText: { fontSize: 12, fontWeight: '800' },
+  saveBtn: {
+    flex: 1,
+    borderRadius: radius.pill,
+    paddingVertical: 11,
+    alignItems: 'center'
+  },
+  saveBtnText: { color: colors.white, fontSize: 12.5, fontWeight: '900' }
 });

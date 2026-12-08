@@ -31,44 +31,47 @@ export function MobileLocationPromptModal() {
     let cancelled = false;
 
     void (async () => {
-      const saved = await loadSavedMobileLocationPref();
-      if (cancelled) return;
+      try {
+        const saved = await loadSavedMobileLocationPref();
+        if (cancelled) return;
 
-      if (saved?.location) {
-        setUserLocation(saved.location);
-        setVisible(false);
-        return;
-      }
-
-      if (saved?.choice === 'disabled') {
-        setVisible(false);
-        return;
-      }
-
-      // On native iOS/Android: if OS permission is already granted, grab single-shot GPS cleanly without extra modal
-      const isOff = await checkMobileLocationOff();
-      if (cancelled) return;
-      setLocationOff(isOff);
-
-      if (!isOff && Platform.OS !== 'web') {
-        const res = await detectMobileCurrentLocation(locale);
-        if (!cancelled && res.ok) {
-          setUserLocation(res.location);
-          await saveMobileLocationPref({
-            choice: 'gps',
-            location: res.location,
-            updatedAt: new Date().toISOString()
-          });
+        if (saved?.location) {
+          setUserLocation(saved.location);
           setVisible(false);
           return;
         }
-      }
 
-      setTimeout(() => {
-        if (!cancelled && !useMobileUiStore.getState().userLocation) {
-          setVisible(true);
+        if (saved?.choice === 'disabled') {
+          setVisible(false);
+          return;
         }
-      }, 650);
+
+        const isOff = await checkMobileLocationOff();
+        if (cancelled) return;
+        setLocationOff(isOff);
+
+        if (!isOff && Platform.OS !== 'web') {
+          const res = await detectMobileCurrentLocation(locale);
+          if (!cancelled && res.ok) {
+            setUserLocation(res.location);
+            await saveMobileLocationPref({
+              choice: 'gps',
+              location: res.location,
+              updatedAt: new Date().toISOString()
+            });
+            setVisible(false);
+            return;
+          }
+        }
+
+        setTimeout(() => {
+          if (!cancelled && !useMobileUiStore.getState().userLocation) {
+            setVisible(true);
+          }
+        }, 650);
+      } catch {
+        // Never allow location hydration to crash app startup
+      }
     })();
 
     return () => {

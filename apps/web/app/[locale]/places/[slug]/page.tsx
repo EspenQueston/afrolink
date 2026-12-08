@@ -11,12 +11,14 @@ import { buildLocalBusinessJsonLd } from '@afrolink/domain';
 import { formatLocalizedDate, getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
+import { AccommodationDetailView } from '@/components/accommodation-detail-view';
 import { LiveDistanceBadge } from '@/components/live-distance-badge';
 import { PlaceAlbumHero } from '@/components/place-album-hero';
 import { PlaceInteractiveActions } from '@/components/place-interactive-actions';
 import { PlaceNearbyProviders } from '@/components/place-nearby-providers';
 import { PlaceReviewsSection } from '@/components/place-reviews-section';
 import { PlaceVisitorGuidance } from '@/components/place-visitor-guidance';
+import { RestaurantDetailView } from '@/components/restaurant-detail-view';
 
 async function resolveOptionalViewer(): Promise<{
   isAuthenticated: boolean;
@@ -148,8 +150,39 @@ export default async function PlaceDetailPage({
         </span>
       </nav>
 
-      {/* Modern 2-Column Bento Architecture */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.45fr_0.95fr] lg:items-start">
+      {/* Dedicated Meituan Hotels / Restaurants Single Pages vs. B2B/Market Bento */}
+      {listing.categoryKey === 'hotels' && listing.accommodationProfile ? (
+        <AccommodationDetailView
+          locale={locale}
+          cityLabel={cityLabel}
+          album={album}
+          profile={listing.accommodationProfile}
+          listing={{
+            ...listing,
+            categoryKey: 'hotels'
+          }}
+          ratingSummary={ratingSummary}
+          whatsappUrl={whatsappUrl}
+          trackingRef={sampleTrackingRef}
+          viewer={viewer}
+        />
+      ) : listing.categoryKey === 'restaurants' && listing.restaurantProfile ? (
+        <RestaurantDetailView
+          locale={locale}
+          cityLabel={cityLabel}
+          album={album}
+          profile={listing.restaurantProfile}
+          listing={{
+            ...listing,
+            categoryKey: 'restaurants'
+          }}
+          ratingSummary={ratingSummary}
+          whatsappUrl={whatsappUrl}
+          trackingRef={sampleTrackingRef}
+          viewer={viewer}
+        />
+      ) : (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.45fr_0.95fr] lg:items-start">
         {/* Left: Interactive Album Hero + Compact Meta + Clickable Chinese Driver Address + Score & Reviews */}
         <div className="min-w-0 space-y-5">
           <div className="overflow-hidden rounded-3xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#12271F] sm:p-5">
@@ -300,6 +333,7 @@ export default async function PlaceDetailPage({
           />
         </aside>
       </div>
+      )}
     </article>
   );
 }

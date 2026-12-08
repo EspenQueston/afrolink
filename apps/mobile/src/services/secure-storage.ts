@@ -31,11 +31,34 @@ const webStorage: SupportedStorage = {
   }
 };
 
+const memoryFallback = new Map<string, string>();
+
 export const expoSecureSessionStorage: SupportedStorage =
   Platform.OS === 'web'
     ? webStorage
     : {
-        getItem: (key: string) => SecureStore.getItemAsync(key),
-        setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
-        removeItem: (key: string) => SecureStore.deleteItemAsync(key)
+        getItem: async (key: string) => {
+          try {
+            const val = await SecureStore.getItemAsync(key);
+            return val ?? memoryFallback.get(key) ?? null;
+          } catch {
+            return memoryFallback.get(key) ?? null;
+          }
+        },
+        setItem: async (key: string, value: string) => {
+          memoryFallback.set(key, value);
+          try {
+            await SecureStore.setItemAsync(key, value);
+          } catch {
+            // Android Keystore can fail on some devices/restores; keep in-memory fallback without crashing.
+          }
+        },
+        removeItem: async (key: string) => {
+          memoryFallback.delete(key);
+          try {
+            await SecureStore.deleteItemAsync(key);
+          } catch {
+            // ignore
+          }
+        }
       };

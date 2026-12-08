@@ -63,12 +63,25 @@ export const VERIFIED_PHOTOS = {
   warehouse3: un('1672552226669-f6c3041972ea'),
   // Hospitality, Workspaces, Business Services & Dining
   hotel1: un('1566073771259-6a8506099945'),
+  hotelRoom1: un('1611892440504-42a792e24d32'),
+  hotelRoom2: un('1590490360182-c33d57733427'),
+  hotelSuite1: un('1582719478250-c89cae4dc85b'),
+  apartment1: un('1522708323590-d24dbb6b0267'),
+  apartment2: un('1502672260266-1c1ef2d93688'),
+  apartment3: un('1560448204-e02f11c3d0e2'),
   coworking1: un('1527192491265-7e15c55b1ed2'),
   office1: un('1497366216548-37526070297c'),
   office2: px(3807693),
   meeting1: un('1517502884422-41eaead166d4'),
   advisory1: px(3807755),
-  restaurant1: un('1517248135467-4c7edcad34c4')
+  restaurant1: un('1517248135467-4c7edcad34c4'),
+  restaurant2: un('1555396273-367ea4eb4db5'),
+  dishGrill1: un('1544025162-d76694265947'),
+  dishStew1: un('1604908176997-125f25cc6f3d'),
+  dishPlatter1: un('1567620905732-2d1ec7ab7445'),
+  dishFeast1: un('1504674900247-0877df9cc836'),
+  dishKebab1: un('1555939594-58d7cb561ad1'),
+  dishBowl1: un('1546069901-ba9599a7e63c')
 } as const;
 
 const MARKET_SUBCATEGORY_PHOTOS: Record<MarketSubCategoryKey, readonly [string, string, string, string]> = {

@@ -28,11 +28,13 @@ import {
 import { pickLocalizedContent, type SupportedLocale } from '@afrolink/i18n';
 import { buildSafeAnalyticsEvent, pseudonymizeUserId } from '@afrolink/observability';
 import type {
+  AccommodationProfile,
   AdminAssignRequestInput,
   AdminCreditTopupInput,
   AdminGuidePatchInput,
   AdminGuideUpsertInput,
   AdminInvalidateRefundInput,
+  RestaurantProfile,
   AdminListingCreateInput,
   AdminListingPatchInput,
   AdminListingStatusActionInput,
@@ -767,6 +769,10 @@ export function createRepositories(ctx: RepositoryContext) {
         hoursConfirmed: stored.hours.length > 0,
         media: stored.media ?? [],
         visitorGuidance,
+        accommodationProfile:
+          (stored.attributes?.accommodationProfile as AccommodationProfile | undefined) ?? null,
+        restaurantProfile:
+          (stored.attributes?.restaurantProfile as RestaurantProfile | undefined) ?? null,
         nearbyProviders,
         trustSignals: stored.trustSignals,
         externalMapLinks: buildExternalMapLinks({
