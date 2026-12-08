@@ -84,6 +84,13 @@ export function CategoryExperienceHub({
   const [minRatingOnly, setMinRatingOnly] = useState(false);
   const [sortNearest, setSortNearest] = useState(false);
   const [sortTopRated, setSortTopRated] = useState(false);
+  // Phase 3 Meituan Hotels & Restaurants 1-click filters
+  const [hotelFilter, setHotelFilter] = useState<
+    'all' | 'hotel' | 'serviced_apartment' | 'foreign_ok' | 'under_300' | 'mid_300_500' | 'monthly'
+  >('all');
+  const [foodFilter, setFoodFilter] = useState<
+    'all' | 'halal' | 'west_african' | 'grill' | 'private_room' | 'delivery'
+  >('all');
   const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
   const [marketTab, setMarketTab] = useState<'directory' | 'routes' | 'keywords'>('directory');
   const [visibleLimit, setVisibleLimit] = useState(24);
@@ -169,6 +176,26 @@ export function CategoryExperienceHub({
         if (minRatingOnly && ((item.averageScore ?? 0) < 4 || (item.reviewCount ?? 0) === 0)) {
           return false;
         }
+        if (categoryKey === 'hotels' && hotelFilter !== 'all') {
+          const acc = item.accommodationSummary;
+          if (!acc) return false;
+          if (hotelFilter === 'hotel' && acc.propertyType !== 'hotel') return false;
+          if (hotelFilter === 'serviced_apartment' && acc.propertyType !== 'serviced_apartment') return false;
+          if (hotelFilter === 'foreign_ok' && !acc.foreignGuestRegistration) return false;
+          if (hotelFilter === 'under_300' && acc.startingPriceCny > 300) return false;
+          if (hotelFilter === 'mid_300_500' && (acc.startingPriceCny < 300 || acc.startingPriceCny > 500)) return false;
+          if (hotelFilter === 'monthly' && !acc.monthlyRateFromCny) return false;
+        }
+        if (categoryKey === 'restaurants' && foodFilter !== 'all') {
+          const rest = item.restaurantSummary;
+          if (!rest) return false;
+          if (foodFilter === 'halal' && !rest.halalCertified) return false;
+          if (foodFilter === 'private_room' && !rest.privateRoomAvailable) return false;
+          if (foodFilter === 'delivery' && !rest.deliveryAvailable) return false;
+          const tagsLower = rest.cuisineTags.join(' ').toLowerCase();
+          if (foodFilter === 'west_african' && !tagsLower.includes('ouest-africain')) return false;
+          if (foodFilter === 'grill' && !tagsLower.includes('grill')) return false;
+        }
         if (q) {
           const hay = `${item.title} ${item.officialName} ${item.districtName} ${item.summary} ${item.addressTranslated}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -191,7 +218,7 @@ export function CategoryExperienceHub({
       );
     }
     return list;
-  }, [isMarkets, initialListings, deferredSearch, city, verifiedOnly, minRatingOnly, sortNearest, sortTopRated, userLocation, distanceTo]);
+  }, [isMarkets, initialListings, deferredSearch, city, verifiedOnly, minRatingOnly, sortNearest, sortTopRated, userLocation, distanceTo, categoryKey, hotelFilter, foodFilter]);
 
   const toggleNearestSort = () => {
     if (sortNearest) {
@@ -812,7 +839,65 @@ export function CategoryExperienceHub({
 
       {/* Non-Markets Verticals Dynamic Grid (4-col desktop, 2-col mobile & tablet) */}
       {!isMarkets ? (
-        filteredListings.length === 0 ? (
+        <div className="space-y-3">
+          {categoryKey === 'hotels' ? (
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+              {(
+                [
+                  { k: 'all', fr: 'Tous', en: 'All' },
+                  { k: 'hotel', fr: 'Hôtels', en: 'Hotels' },
+                  { k: 'serviced_apartment', fr: 'Appartements', en: 'Apartments' },
+                  { k: 'foreign_ok', fr: '✓ Passeport étranger OK', en: '✓ Foreign Passport OK' },
+                  { k: 'under_300', fr: '≤ ¥300/nuit', en: '≤ ¥300/night' },
+                  { k: 'mid_300_500', fr: '¥300–¥500', en: '¥300–¥500' },
+                  { k: 'monthly', fr: 'Tarif mensuel', en: 'Monthly rate' }
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.k}
+                  type="button"
+                  onClick={() => setHotelFilter(f.k)}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
+                    hotelFilter === f.k
+                      ? 'bg-[#064E3B] text-white dark:bg-[#10B981] dark:text-[#04140E]'
+                      : 'border border-[#E2E7DC] bg-white text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#C2D1C9]'
+                  }`}
+                >
+                  {isEn ? f.en : f.fr}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {categoryKey === 'restaurants' ? (
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+              {(
+                [
+                  { k: 'all', fr: 'Tous', en: 'All' },
+                  { k: 'halal', fr: '✓ Halal', en: '✓ Halal' },
+                  { k: 'west_african', fr: 'Ouest-Africain', en: 'West African' },
+                  { k: 'grill', fr: 'Grillades', en: 'Grill' },
+                  { k: 'private_room', fr: 'Salon privé B2B', en: 'Private B2B Room' },
+                  { k: 'delivery', fr: 'Livraison', en: 'Delivery' }
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.k}
+                  type="button"
+                  onClick={() => setFoodFilter(f.k)}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
+                    foodFilter === f.k
+                      ? 'bg-[#064E3B] text-white dark:bg-[#10B981] dark:text-[#04140E]'
+                      : 'border border-[#E2E7DC] bg-white text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#C2D1C9]'
+                  }`}
+                >
+                  {isEn ? f.en : f.fr}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {filteredListings.length === 0 ? (
           <div className="rounded-2xl border border-[#E2E7DC] bg-white p-8 text-center dark:border-[#223D32] dark:bg-[#0D2119]">
             <p className="text-sm font-bold text-[#0B1F17] dark:text-white">
               {isEn ? 'No partner matches this filter yet.' : 'Aucun partenaire sur ce filtre pour le moment.'}
@@ -871,7 +956,8 @@ export function CategoryExperienceHub({
               );
             })}
           </div>
-        )
+        )}
+        </div>
       ) : null}
 
       {pickerTarget && pickerLinks ? (

@@ -783,7 +783,15 @@ export function ListingSummaryCard({
                   </span>
                 </span>
               ) : null}
-              {priceLabel ? (
+              {listing.accommodationSummary ? (
+                <span className="rounded bg-[#064E3B]/90 px-1.5 py-0.5 text-[10px] font-black text-[#F59E0B] backdrop-blur-sm">
+                  ¥{listing.accommodationSummary.startingPriceCny}/{locale === 'en' ? 'n' : 'nuit'}
+                </span>
+              ) : listing.restaurantSummary ? (
+                <span className="rounded bg-[#064E3B]/90 px-1.5 py-0.5 text-[10px] font-black text-[#F59E0B] backdrop-blur-sm">
+                  ¥{listing.restaurantSummary.avgSpendCny}/pers
+                </span>
+              ) : priceLabel ? (
                 <span className="rounded bg-[#0B1F17]/70 px-1.5 py-0.5 text-[10px] font-bold text-[#F59E0B]">
                   {priceLabel}
                 </span>
@@ -794,9 +802,19 @@ export function ListingSummaryCard({
 
         {/* Scannable, Zero-Clutter Body */}
         <div className="p-2.5 sm:p-3.5">
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <TrustBadge trustLevel={listing.trustLevel} locale={locale} compact />
             {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
+            {listing.accommodationSummary?.foreignGuestRegistration ? (
+              <span className="rounded-full bg-[#ECFDF5] px-1.5 py-0.5 text-[9px] font-extrabold text-[#064E3B]">
+                {locale === 'en' ? 'Passport OK' : 'Passeport OK'}
+              </span>
+            ) : null}
+            {listing.restaurantSummary?.halalCertified ? (
+              <span className="rounded-full bg-[#ECFDF5] px-1.5 py-0.5 text-[9px] font-extrabold text-[#064E3B]">
+                ✓ Halal
+              </span>
+            ) : null}
           </div>
 
           <h3 className="mt-1.5 line-clamp-2 text-xs font-bold leading-snug text-[#0B1F17] group-hover:text-[#064E3B] sm:text-sm">

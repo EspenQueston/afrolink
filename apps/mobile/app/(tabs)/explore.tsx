@@ -154,6 +154,12 @@ export default function MobileExploreScreen() {
   const [verifiedOnly, setVerifiedOnly] = useState(params.verified === '1');
   const [openNow, setOpenNow] = useState(false);
   const [language, setLanguage] = useState<LanguageFilter>('');
+  const [hotelFilter, setHotelFilter] = useState<
+    'all' | 'hotel' | 'serviced_apartment' | 'foreign_ok' | 'under_300' | 'monthly'
+  >('all');
+  const [foodFilter, setFoodFilter] = useState<
+    'all' | 'halal' | 'grill' | 'private_room' | 'delivery'
+  >('all');
   const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
   const [preferredMap, setPreferredMap] = useState<PreferredMapApp | null>(null);
 
@@ -282,13 +288,35 @@ export default function MobileExploreScreen() {
     setOpenNow(false);
     setMinRatingOnly(false);
     setLanguage('');
+    setHotelFilter('all');
+    setFoodFilter('all');
     setSortMode('default');
   };
 
   const displayItems = useMemo(() => {
-    const base = minRatingOnly
-      ? items.filter((it) => typeof it.averageScore === 'number' && it.averageScore >= 4 && (it.reviewCount ?? 0) > 0)
-      : items;
+    const base = items.filter((it) => {
+      if (minRatingOnly && !(typeof it.averageScore === 'number' && it.averageScore >= 4 && (it.reviewCount ?? 0) > 0)) {
+        return false;
+      }
+      if (category === 'hotels' && hotelFilter !== 'all') {
+        const acc = it.accommodationSummary;
+        if (!acc) return false;
+        if (hotelFilter === 'hotel' && acc.propertyType !== 'hotel') return false;
+        if (hotelFilter === 'serviced_apartment' && acc.propertyType !== 'serviced_apartment') return false;
+        if (hotelFilter === 'foreign_ok' && !acc.foreignGuestRegistration) return false;
+        if (hotelFilter === 'under_300' && acc.startingPriceCny > 300) return false;
+        if (hotelFilter === 'monthly' && !acc.monthlyRateFromCny) return false;
+      }
+      if (category === 'restaurants' && foodFilter !== 'all') {
+        const rest = it.restaurantSummary;
+        if (!rest) return false;
+        if (foodFilter === 'halal' && !rest.halalCertified) return false;
+        if (foodFilter === 'private_room' && !rest.privateRoomAvailable) return false;
+        if (foodFilter === 'delivery' && !rest.deliveryAvailable) return false;
+        if (foodFilter === 'grill' && !rest.cuisineTags.join(' ').toLowerCase().includes('grill')) return false;
+      }
+      return true;
+    });
     const withDist = base.map((it) => {
       if (!userLocation) return it;
       return { ...it, distanceMeters: approximateDistanceMeters(userLocation, it.coordinatesWgs84) };
@@ -304,7 +332,7 @@ export default function MobileExploreScreen() {
       );
     }
     return withDist;
-  }, [items, userLocation, sortMode, minRatingOnly]);
+  }, [items, userLocation, sortMode, minRatingOnly, category, hotelFilter, foodFilter]);
 
   return (
     <View style={[styles.container, { backgroundColor: tc.sand }]}>
@@ -609,6 +637,80 @@ export default function MobileExploreScreen() {
               })}
             </ScrollView>
 
+            {/* Phase 3 Meituan Hotels / Restaurants 1-Tap Sub-Filters */}
+            {category === 'hotels' ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 8, gap: 6 }}
+              >
+                {(
+                  [
+                    { k: 'all', fr: 'Tous', en: 'All' },
+                    { k: 'hotel', fr: 'Hôtels', en: 'Hotels' },
+                    { k: 'serviced_apartment', fr: 'Appartements', en: 'Apartments' },
+                    { k: 'foreign_ok', fr: '✓ Passeport OK', en: '✓ Passport OK' },
+                    { k: 'under_300', fr: '≤ ¥300/nuit', en: '≤ ¥300/n' },
+                    { k: 'monthly', fr: 'Mensuel', en: 'Monthly' }
+                  ] as const
+                ).map((f) => {
+                  const active = hotelFilter === f.k;
+                  return (
+                    <Pressable
+                      key={`hf-${f.k}`}
+                      onPress={() => setHotelFilter(f.k)}
+                      style={[
+                        styles.nearTogglePill,
+                        active
+                          ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+                          : { backgroundColor: tc.white, borderColor: tc.line }
+                      ]}
+                    >
+                      <Text style={[styles.nearToggleText, { color: active ? '#FFFFFF' : tc.ink }]}>
+                        {isEn ? f.en : f.fr}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+
+            {category === 'restaurants' ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 8, gap: 6 }}
+              >
+                {(
+                  [
+                    { k: 'all', fr: 'Tous', en: 'All' },
+                    { k: 'halal', fr: '✓ Halal', en: '✓ Halal' },
+                    { k: 'grill', fr: 'Grillades', en: 'Grill' },
+                    { k: 'private_room', fr: 'Salon privé', en: 'Private Room' },
+                    { k: 'delivery', fr: 'Livraison', en: 'Delivery' }
+                  ] as const
+                ).map((f) => {
+                  const active = foodFilter === f.k;
+                  return (
+                    <Pressable
+                      key={`ff-${f.k}`}
+                      onPress={() => setFoodFilter(f.k)}
+                      style={[
+                        styles.nearTogglePill,
+                        active
+                          ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+                          : { backgroundColor: tc.white, borderColor: tc.line }
+                      ]}
+                    >
+                      <Text style={[styles.nearToggleText, { color: active ? '#FFFFFF' : tc.ink }]}>
+                        {isEn ? f.en : f.fr}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+
             <View style={styles.summaryStrip}>
               <Text style={[styles.resultCount, { color: tc.textMuted }]}>
                 {(() => {
@@ -706,7 +808,11 @@ export default function MobileExploreScreen() {
                   />
                   <View style={styles.cardImageLabel}>
                     <Text numberOfLines={1} style={styles.cardImageLabelText}>
-                      {dict.categories[item.categoryKey]}
+                      {item.accommodationSummary
+                        ? `¥${item.accommodationSummary.startingPriceCny}/${isEn ? 'n' : 'nuit'}`
+                        : item.restaurantSummary
+                          ? `¥${item.restaurantSummary.avgSpendCny}/pers`
+                          : dict.categories[item.categoryKey]}
                     </Text>
                   </View>
                   {typeof item.distanceMeters === 'number' ? (

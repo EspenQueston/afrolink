@@ -120,7 +120,27 @@ export const listingPublicSummarySchema = z.object({
   servicesTags: z.array(z.string()),
   distanceMeters: z.number().nonnegative().optional(),
   averageScore: z.number().min(0).max(5).nullable().optional(),
-  reviewCount: z.number().int().nonnegative().optional()
+  reviewCount: z.number().int().nonnegative().optional(),
+  accommodationSummary: z
+    .object({
+      propertyType: z.enum(['hotel', 'serviced_apartment', 'residence']),
+      foreignGuestRegistration: z.boolean(),
+      startingPriceCny: z.number().int().positive(),
+      monthlyRateFromCny: z.number().int().positive().optional(),
+      amenities: z.array(z.string()).default([])
+    })
+    .nullable()
+    .optional(),
+  restaurantSummary: z
+    .object({
+      cuisineTags: z.array(z.string()).default([]),
+      halalCertified: z.boolean(),
+      avgSpendCny: z.number().int().positive(),
+      privateRoomAvailable: z.boolean(),
+      deliveryAvailable: z.boolean()
+    })
+    .nullable()
+    .optional()
 });
 export type ListingPublicSummary = z.infer<typeof listingPublicSummarySchema>;
 

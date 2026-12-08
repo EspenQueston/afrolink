@@ -4,7 +4,14 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { GUANGDONG_CITIES } from '@afrolink/config/guangdong';
 import { getListingMedia } from '@afrolink/config/media';
+import type { AccommodationProfile, RestaurantProfile } from '@afrolink/schemas';
 import { AdminCsvPanel } from '@/components/admin-csv-panel';
+import {
+  AdminHotelProfileEditor,
+  AdminRestaurantProfileEditor,
+  createDefaultAccommodationProfile,
+  createDefaultRestaurantProfile
+} from '@/components/admin-meituan-profile-editor';
 
 function idem(prefix: string): string {
   const rand =
@@ -55,6 +62,8 @@ interface AdminListing {
   contacts?: Array<{ channel: 'whatsapp' | 'wechat' | 'phone' | 'email'; contactValue: string }>;
   hours?: Array<{ dayOfWeek: number; opensAt: string | null; closesAt: string | null; isClosed: boolean }>;
   mediaUrls?: string[];
+  accommodationProfile?: AccommodationProfile | null;
+  restaurantProfile?: RestaurantProfile | null;
   translations?: Record<string, TranslationFields>;
   lastCheckedAt?: string | null;
 }
@@ -113,6 +122,8 @@ interface PlaceFormState {
   opensAt: string;
   closesAt: string;
   mediaUrlsText: string;
+  accommodationProfile: AccommodationProfile;
+  restaurantProfile: RestaurantProfile;
   translations: Record<'fr' | 'en' | 'zh-CN', { title: string; summary: string; description: string; addressTranslated: string; tags: string }>;
 }
 
@@ -140,6 +151,8 @@ function createEmptyForm(): PlaceFormState {
     opensAt: '09:00',
     closesAt: '18:00',
     mediaUrlsText: '',
+    accommodationProfile: createDefaultAccommodationProfile(),
+    restaurantProfile: createDefaultRestaurantProfile(),
     translations: {
       fr: { title: '', summary: '', description: '', addressTranslated: '', tags: '' },
       en: { title: '', summary: '', description: '', addressTranslated: '', tags: '' },
@@ -188,6 +201,8 @@ function formFromListing(item: AdminListing): PlaceFormState {
     opensAt: firstOpenHour?.opensAt ?? '09:00',
     closesAt: firstOpenHour?.closesAt ?? '18:00',
     mediaUrlsText: (item.mediaUrls ?? []).join('\n'),
+    accommodationProfile: item.accommodationProfile ?? createDefaultAccommodationProfile(),
+    restaurantProfile: item.restaurantProfile ?? createDefaultRestaurantProfile(),
     translations: {
       fr: tr('fr'),
       en: tr('en'),
@@ -210,7 +225,7 @@ export function AdminListingsManager() {
 
   const [showCsv, setShowCsv] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(searchParams.get('create') === '1');
-  const [drawerTab, setDrawerTab] = useState<'core' | 'translations' | 'media'>('core');
+  const [drawerTab, setDrawerTab] = useState<'core' | 'translations' | 'media' | 'profile'>('core');
   const [trLocale, setTrLocale] = useState<'fr' | 'en' | 'zh-CN'>('en');
   const [form, setForm] = useState<PlaceFormState>(createEmptyForm);
   const [saving, setSaving] = useState(false);
@@ -377,6 +392,8 @@ export function AdminListingsManager() {
             contacts,
             hours,
             mediaUrls,
+            ...(form.categoryKey === 'hotels' ? { accommodationProfile: form.accommodationProfile } : {}),
+            ...(form.categoryKey === 'restaurants' ? { restaurantProfile: form.restaurantProfile } : {}),
             translations
           })
         });
@@ -414,6 +431,8 @@ export function AdminListingsManager() {
             contacts,
             hours,
             mediaUrls,
+            ...(form.categoryKey === 'hotels' ? { accommodationProfile: form.accommodationProfile } : {}),
+            ...(form.categoryKey === 'restaurants' ? { restaurantProfile: form.restaurantProfile } : {}),
             translations
           })
         });
@@ -754,7 +773,12 @@ export function AdminListingsManager() {
                 [
                   { id: 'core' as const, label: '1. Core & Location' },
                   { id: 'translations' as const, label: '2. Translations (FR/EN/ZH)' },
-                  { id: 'media' as const, label: '3. Contacts, Hours & Media' }
+                  { id: 'media' as const, label: '3. Contacts, Hours & Media' },
+                  ...(form.categoryKey === 'hotels'
+                    ? [{ id: 'profile' as const, label: '4. Rooms & Rates' }]
+                    : form.categoryKey === 'restaurants'
+                      ? [{ id: 'profile' as const, label: '4. Menu & Dishes' }]
+                      : [])
                 ] as const
               ).map((t) => (
                 <button
@@ -1129,6 +1153,20 @@ export function AdminListingsManager() {
                     </div>
                   ) : null}
                 </div>
+              ) : null}
+
+              {drawerTab === 'profile' && form.categoryKey === 'hotels' ? (
+                <AdminHotelProfileEditor
+                  value={form.accommodationProfile}
+                  onChange={(next) => setForm((p) => ({ ...p, accommodationProfile: next }))}
+                />
+              ) : null}
+
+              {drawerTab === 'profile' && form.categoryKey === 'restaurants' ? (
+                <AdminRestaurantProfileEditor
+                  value={form.restaurantProfile}
+                  onChange={(next) => setForm((p) => ({ ...p, restaurantProfile: next }))}
+                />
               ) : null}
             </div>
 

@@ -340,7 +340,29 @@ function projectListingSummary(
     distanceMeters,
     averageScore: rating ? rating.averageScore : null,
     reviewCount: rating ? rating.reviewCount : 0,
-    isOpenNow: isListingOpenNow(stored.hours)
+    isOpenNow: isListingOpenNow(stored.hours),
+    accommodationSummary: (() => {
+      const p = stored.attributes?.accommodationProfile as AccommodationProfile | undefined;
+      if (!p) return null;
+      return {
+        propertyType: p.propertyType,
+        foreignGuestRegistration: Boolean(p.foreignGuestRegistration),
+        startingPriceCny: p.startingPriceCny,
+        monthlyRateFromCny: p.monthlyRateFromCny,
+        amenities: p.amenities ?? []
+      };
+    })(),
+    restaurantSummary: (() => {
+      const p = stored.attributes?.restaurantProfile as RestaurantProfile | undefined;
+      if (!p) return null;
+      return {
+        cuisineTags: p.cuisineTags ?? [],
+        halalCertified: Boolean(p.halalCertified),
+        avgSpendCny: p.avgSpendCny,
+        privateRoomAvailable: Boolean(p.privateRoomAvailable),
+        deliveryAvailable: Boolean(p.deliveryAvailable)
+      };
+    })()
   };
 }
 
@@ -837,6 +859,10 @@ export function createRepositories(ctx: RepositoryContext) {
         })),
         hours: l.hours,
         mediaUrls: (l.media ?? []).map((m) => m.url),
+        accommodationProfile:
+          (l.attributes?.accommodationProfile as AccommodationProfile | undefined) ?? null,
+        restaurantProfile:
+          (l.attributes?.restaurantProfile as RestaurantProfile | undefined) ?? null,
         translations: l.translations,
         lastCheckedAt: l.lastCheckedAt,
         verificationExpiresAt: l.verificationExpiresAt
@@ -923,6 +949,10 @@ export function createRepositories(ctx: RepositoryContext) {
           mediaType: 'image',
           creditText: 'Admin upload'
         })),
+        attributes: {
+          ...(input.accommodationProfile ? { accommodationProfile: input.accommodationProfile } : {}),
+          ...(input.restaurantProfile ? { restaurantProfile: input.restaurantProfile } : {})
+        },
         trustSignals: [],
         publishedAt: null,
         createdAt: nowIso,
@@ -1016,6 +1046,22 @@ export function createRepositories(ctx: RepositoryContext) {
             seoDescription: t.seoDescription,
             translationStatus: t.translationStatus ?? 'published'
           };
+        }
+      }
+      if (patch.accommodationProfile !== undefined) {
+        if (!existing.attributes) existing.attributes = {};
+        if (patch.accommodationProfile === null) {
+          delete existing.attributes.accommodationProfile;
+        } else {
+          existing.attributes.accommodationProfile = patch.accommodationProfile;
+        }
+      }
+      if (patch.restaurantProfile !== undefined) {
+        if (!existing.attributes) existing.attributes = {};
+        if (patch.restaurantProfile === null) {
+          delete existing.attributes.restaurantProfile;
+        } else {
+          existing.attributes.restaurantProfile = patch.restaurantProfile;
         }
       }
       existing.updatedAt = new Date().toISOString();

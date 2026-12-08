@@ -8,7 +8,11 @@ import {
   translationStatusSchema,
   trustLevelSchema
 } from './common';
-import { initialCategoryKeySchema } from './catalog';
+import {
+  accommodationProfileSchema,
+  initialCategoryKeySchema,
+  restaurantProfileSchema
+} from './catalog';
 import { creditRefundReasonSchema, MAX_ALLOWED_RECIPIENTS, requestStatusSchema } from './requests';
 
 export const verifyContactRequestSchema = z.union([
@@ -125,6 +129,8 @@ export const adminListingCreateSchema = z.object({
     )
     .optional(),
   mediaUrls: z.array(z.string().url()).max(12).optional(),
+  accommodationProfile: accommodationProfileSchema.nullable().optional(),
+  restaurantProfile: restaurantProfileSchema.nullable().optional(),
   translations: z.record(appLocaleSchema, adminListingTranslationSchema)
 });
 export type AdminListingCreateInput = z.infer<typeof adminListingCreateSchema>;
@@ -168,6 +174,8 @@ export const adminListingPatchSchema = z.object({
     )
     .optional(),
   mediaUrls: z.array(z.string().url()).max(12).optional(),
+  accommodationProfile: accommodationProfileSchema.nullable().optional(),
+  restaurantProfile: restaurantProfileSchema.nullable().optional(),
   translations: z.record(appLocaleSchema, adminListingTranslationSchema).optional()
 });
 export type AdminListingPatchInput = z.infer<typeof adminListingPatchSchema>;
