@@ -16,29 +16,58 @@ import { colors, useAppTheme } from '../theme';
 
 const CNY_PER_USD = 7.2;
 const TIME_SLOTS = ['12:00', '13:00', '14:00', '18:30', '19:30', '20:30', '21:30'] as const;
+const WEEKDAYS_FR = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const WEEKDAYS_EN = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const MONTHS_FR = [
+  'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+  'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+];
+const MONTHS_EN = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
 
-function buildUpcomingDates(count: number, locale: 'fr' | 'en'): Array<{ iso: string; label: string }> {
-  const daysFr = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-  const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const out: Array<{ iso: string; label: string }> = [];
-  const now = new Date();
-  for (let i = 0; i <= count; i++) {
-    const d = new Date(now);
-    d.setDate(now.getDate() + i);
-    const iso = d.toISOString().slice(0, 10);
-    const wd = (locale === 'en' ? daysEn : daysFr)[d.getDay()] ?? '';
-    const dayNum = String(d.getDate()).padStart(2, '0');
-    const monthNum = String(d.getMonth() + 1).padStart(2, '0');
-    out.push({ iso, label: `${wd} ${dayNum}/${monthNum}` });
-  }
-  return out;
+function toIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
-function addDaysIso(iso: string, offset: number): string {
-  const base = new Date(iso);
-  const safe = Number.isNaN(base.getTime()) ? new Date() : base;
-  safe.setDate(safe.getDate() + offset);
-  return safe.toISOString().slice(0, 10);
+function addDaysIso(baseIso: string, offsetDays: number): string {
+  const parts = baseIso.split('-').map(Number);
+  const d =
+    parts.length === 3
+      ? new Date(parts[0]!, parts[1]! - 1, parts[2]!)
+      : new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return toIsoDate(d);
+}
+
+function diffNights(checkIn: string, checkOut: string): number {
+  const s = Date.parse(checkIn);
+  const e = Date.parse(checkOut);
+  if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return 1;
+  return Math.min(60, Math.max(1, Math.round((e - s) / 86_400_000)));
+}
+
+function formatDisplayDate(iso: string): string {
+  const parts = iso.split('-');
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function buildMonthGrid(year: number, monthIdx: number): Array<string | null> {
+  const first = new Date(year, monthIdx, 1);
+  const startOffset = (first.getDay() + 6) % 7; // Monday = 0
+  const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+  const cells: Array<string | null> = [];
+  for (let i = 0; i < startOffset; i++) cells.push(null);
+  for (let day = 1; day <= daysInMonth; day++) {
+    cells.push(toIsoDate(new Date(year, monthIdx, day)));
+  }
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
 }
 
 export interface MobileBookingContact {
@@ -78,21 +107,33 @@ export function MobileDirectBookingModal({
 }: MobileDirectBookingModalProps) {
   const { colors: tc, isDark } = useAppTheme();
   const isEn = locale === 'en';
-  const upcomingDates = useMemo(() => buildUpcomingDates(30, locale), [locale]);
+  const todayIso = useMemo(() => toIsoDate(new Date()), []);
+  const maxRestaurantDateIso = useMemo(() => addDaysIso(todayIso, 30), [todayIso]);
 
   const [guestName, setGuestName] = useState('');
   const [phoneOrWhatsapp, setPhoneOrWhatsapp] = useState('');
+
+  // Hotel state
   const [selectedUnitId, setSelectedUnitId] = useState(initialUnitId ?? units[0]?.id ?? '');
+  const [unitPickerOpen, setUnitPickerOpen] = useState(false);
   const [roomCount, setRoomCount] = useState(1);
-  const [checkIn, setCheckIn] = useState(upcomingDates[1]?.iso ?? upcomingDates[0]!.iso);
-  const [nights, setNights] = useState(Math.max(1, initialNights));
-  // Restaurant
-  const [reservationDate, setReservationDate] = useState(upcomingDates[1]?.iso ?? upcomingDates[0]!.iso);
+  const [checkIn, setCheckIn] = useState(() => addDaysIso(todayIso, 1));
+  const [checkOut, setCheckOut] = useState(() => addDaysIso(todayIso, 1 + Math.max(1, initialNights)));
+
+  // Restaurant state
+  const [reservationDate, setReservationDate] = useState(() => addDaysIso(todayIso, 1));
   const [reservationTime, setReservationTime] = useState<string>('19:30');
+  const [timePickerOpen, setTimePickerOpen] = useState(false);
   const [partySize, setPartySize] = useState(2);
+
+  // Inline PWA-style Month Calendar state
+  const [calendarTarget, setCalendarTarget] = useState<'checkIn' | 'checkOut' | 'restaurant' | null>(null);
+  const [calYear, setCalYear] = useState(() => new Date().getFullYear());
+  const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedVal, setCopiedVal] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<{
     referenceCode: string;
     contacts: MobileBookingContact[];
@@ -102,15 +143,61 @@ export function MobileDirectBookingModal({
     if (visible) {
       setError(null);
       setConfirmed(null);
+      setCalendarTarget(null);
+      setUnitPickerOpen(false);
+      setTimePickerOpen(false);
       if (initialUnitId) setSelectedUnitId(initialUnitId);
-      if (initialNights) setNights(Math.max(1, initialNights));
+      if (initialNights) {
+        const start = addDaysIso(todayIso, 1);
+        setCheckIn(start);
+        setCheckOut(addDaysIso(start, Math.max(1, initialNights)));
+      }
     }
-  }, [visible, initialUnitId, initialNights]);
+  }, [visible, initialUnitId, initialNights, todayIso]);
 
   const selectedUnit = units.find((u) => u.id === selectedUnitId) ?? units[0];
-  const checkOut = useMemo(() => addDaysIso(checkIn, nights), [checkIn, nights]);
+  const nights = diffNights(checkIn, checkOut);
   const totalCny = selectedUnit ? selectedUnit.pricePerNightCny * nights * roomCount : 0;
   const totalUsd = Math.round(totalCny / CNY_PER_USD);
+  const monthCells = useMemo(() => buildMonthGrid(calYear, calMonth), [calYear, calMonth]);
+
+  const openCalendar = (target: 'checkIn' | 'checkOut' | 'restaurant') => {
+    setUnitPickerOpen(false);
+    setTimePickerOpen(false);
+    const refIso =
+      target === 'checkIn' ? checkIn : target === 'checkOut' ? checkOut : reservationDate;
+    const parts = refIso.split('-').map(Number);
+    if (parts.length === 3) {
+      setCalYear(parts[0]!);
+      setCalMonth(parts[1]! - 1);
+    }
+    setCalendarTarget((cur) => (cur === target ? null : target));
+  };
+
+  const shiftMonth = (delta: -1 | 1) => {
+    const d = new Date(calYear, calMonth + delta, 1);
+    setCalYear(d.getFullYear());
+    setCalMonth(d.getMonth());
+  };
+
+  const handleSelectDate = (iso: string) => {
+    if (calendarTarget === 'checkIn') {
+      setCheckIn(iso);
+      if (iso >= checkOut) setCheckOut(addDaysIso(iso, 1));
+      setCalendarTarget('checkOut');
+    } else if (calendarTarget === 'checkOut') {
+      if (iso <= checkIn) {
+        setCheckIn(iso);
+        setCheckOut(addDaysIso(iso, 1));
+      } else {
+        setCheckOut(iso);
+      }
+      setCalendarTarget(null);
+    } else if (calendarTarget === 'restaurant') {
+      setReservationDate(iso);
+      setCalendarTarget(null);
+    }
+  };
 
   const handleSubmit = async () => {
     setError(null);
@@ -119,7 +206,19 @@ export function MobileDirectBookingModal({
       return;
     }
     if (phoneOrWhatsapp.trim().length < 6) {
-      setError(isEn ? 'Enter a valid phone or WhatsApp.' : 'Saisissez un numéro téléphone ou WhatsApp valide.');
+      setError(
+        isEn
+          ? 'Please enter a valid phone or WhatsApp number.'
+          : 'Veuillez saisir un numéro de téléphone ou WhatsApp valide.'
+      );
+      return;
+    }
+    if (mode === 'restaurant' && (reservationDate < todayIso || reservationDate > maxRestaurantDateIso)) {
+      setError(
+        isEn
+          ? 'Reservation date must be within the next 30 days.'
+          : 'La date de réservation ne doit pas dépasser 1 mois.'
+      );
       return;
     }
 
@@ -189,6 +288,17 @@ export function MobileDirectBookingModal({
     }
   };
 
+  const copyContactValue = (val: string) => {
+    try {
+      const nav = globalThis.navigator as { clipboard?: { writeText?: (t: string) => Promise<void> } } | undefined;
+      if (nav?.clipboard?.writeText) void nav.clipboard.writeText(val);
+    } catch {
+      // ignore on native without clipboard
+    }
+    setCopiedVal(val);
+    setTimeout(() => setCopiedVal((cur) => (cur === val ? null : cur)), 2000);
+  };
+
   const channelLabel = (ch: string) => {
     if (ch === 'whatsapp') return 'WhatsApp';
     if (ch === 'wechat') return 'WeChat';
@@ -197,17 +307,23 @@ export function MobileDirectBookingModal({
     return ch;
   };
 
+  const minSelectableDate =
+    calendarTarget === 'checkOut' ? addDaysIso(checkIn, 1) : todayIso;
+  const maxSelectableDate =
+    calendarTarget === 'restaurant' ? maxRestaurantDateIso : addDaysIso(todayIso, 180);
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={[styles.sheet, { backgroundColor: tc.white, borderColor: tc.line }]}>
+        <View style={[styles.dialog, { backgroundColor: tc.white, borderColor: tc.line }]}>
+          {/* PWA-Matching Top Header */}
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.kicker, { color: tc.emerald }]}>
                 {confirmed
                   ? isEn
                     ? 'BOOKING RECEIVED'
-                    : 'RÉSERVATION REÇUE'
+                    : 'RÉSERVATION CONFIRMÉE'
                   : mode === 'hotel'
                     ? isEn
                       ? 'QUICK ROOM BOOKING'
@@ -225,14 +341,14 @@ export function MobileDirectBookingModal({
               style={[styles.closeBtn, { backgroundColor: tc.sand }]}
               hitSlop={10}
             >
-              <Ionicons name="close" size={18} color={tc.ink} />
+              <Ionicons name="close" size={16} color={tc.ink} />
             </Pressable>
           </View>
 
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             {confirmed ? (
-              /* CONGRATULATIONS POPUP */
-              <View style={{ gap: 12 }}>
+              /* CONGRATULATIONS POPUP (Exact PWA Design) */
+              <View style={{ gap: 14 }}>
                 <View
                   style={[
                     styles.congratsBox,
@@ -252,43 +368,61 @@ export function MobileDirectBookingModal({
                   </Text>
                 </View>
 
-                <Text style={[styles.label, { color: tc.textMuted }]}>
-                  {isEn ? 'DIRECT CONTACT DETAILS' : 'COORDONNÉES DE L’ÉTABLISSEMENT'}
-                </Text>
+                <View style={{ gap: 8 }}>
+                  <Text style={[styles.label, { color: tc.textMuted }]}>
+                    {isEn ? 'DIRECT CONTACT DETAILS' : 'COORDONNÉES DE L’ÉTABLISSEMENT'}
+                  </Text>
 
-                {confirmed.contacts.map((c, idx) => (
-                  <View
-                    key={`${c.channel}-${idx}`}
-                    style={[styles.contactRow, { backgroundColor: tc.sand, borderColor: tc.line }]}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.contactChannel, { color: tc.emerald }]}>
-                        {channelLabel(c.channel)}
-                      </Text>
-                      <Text style={[styles.contactVal, { color: tc.ink }]} selectable>
-                        {c.displayValue}
-                      </Text>
-                    </View>
-                    {c.channel !== 'wechat' ? (
-                      <Pressable
-                        onPress={() => openContact(c)}
-                        style={[
-                          styles.contactBtn,
-                          { backgroundColor: isDark ? colors.gold : colors.emerald }
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.contactBtnText,
-                            { color: isDark ? colors.ink : '#FFFFFF' }
-                          ]}
-                        >
-                          {isEn ? 'Contact' : 'Contacter'}
+                  {confirmed.contacts.map((c, idx) => (
+                    <View
+                      key={`${c.channel}-${idx}`}
+                      style={[styles.contactRow, { backgroundColor: tc.sand, borderColor: tc.line }]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.contactChannel, { color: tc.emerald }]}>
+                          {channelLabel(c.channel)}
                         </Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                ))}
+                        <Text style={[styles.contactVal, { color: tc.ink }]} selectable>
+                          {c.displayValue}
+                        </Text>
+                      </View>
+                      <View style={styles.contactActions}>
+                        <Pressable
+                          onPress={() => copyContactValue(c.displayValue)}
+                          style={[styles.copyBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+                        >
+                          <Text style={[styles.copyBtnText, { color: tc.ink }]}>
+                            {copiedVal === c.displayValue
+                              ? isEn
+                                ? 'Copied'
+                                : 'Copié'
+                              : isEn
+                                ? 'Copy'
+                                : 'Copier'}
+                          </Text>
+                        </Pressable>
+                        {c.channel !== 'wechat' ? (
+                          <Pressable
+                            onPress={() => openContact(c)}
+                            style={[
+                              styles.contactBtn,
+                              { backgroundColor: isDark ? colors.gold : colors.emerald }
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.contactBtnText,
+                                { color: isDark ? colors.ink : '#FFFFFF' }
+                              ]}
+                            >
+                              {isEn ? 'Open' : 'Contacter'}
+                            </Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    </View>
+                  ))}
+                </View>
 
                 <Pressable
                   onPress={onClose}
@@ -298,106 +432,82 @@ export function MobileDirectBookingModal({
                 </Pressable>
               </View>
             ) : (
-              /* MINI BOOKING FORM */
+              /* PWA-MATCHING MINI FORM */
               <View style={{ gap: 12 }}>
                 {error ? <Text style={styles.errText}>{error}</Text> : null}
 
-                <View style={{ gap: 6 }}>
-                  <Text style={[styles.label, { color: tc.textMuted }]}>
-                    {isEn ? 'FULL NAME *' : 'NOM COMPLET *'}
-                  </Text>
-                  <TextInput
-                    value={guestName}
-                    onChangeText={setGuestName}
-                    placeholder={isEn ? 'e.g. Moussa Diallo' : 'ex. Moussa Diallo'}
-                    placeholderTextColor={tc.placeholder}
-                    style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
-                  />
-                </View>
-
-                <View style={{ gap: 6 }}>
-                  <Text style={[styles.label, { color: tc.textMuted }]}>
-                    {isEn ? 'PHONE / WHATSAPP *' : 'TÉLÉPHONE / WHATSAPP *'}
-                  </Text>
-                  <TextInput
-                    value={phoneOrWhatsapp}
-                    onChangeText={setPhoneOrWhatsapp}
-                    keyboardType="phone-pad"
-                    placeholder="+221 / +86..."
-                    placeholderTextColor={tc.placeholder}
-                    style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
-                  />
+                {/* Row 1: 2-Column Name + Phone/WhatsApp (Exact PWA layout) */}
+                <View style={styles.twoCol}>
+                  <View style={styles.col}>
+                    <Text style={[styles.label, { color: tc.textMuted }]}>
+                      {isEn ? 'FULL NAME *' : 'NOM COMPLET *'}
+                    </Text>
+                    <TextInput
+                      value={guestName}
+                      onChangeText={setGuestName}
+                      placeholder={isEn ? 'Moussa Diallo' : 'Moussa Diallo'}
+                      placeholderTextColor={tc.placeholder}
+                      style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    />
+                  </View>
+                  <View style={styles.col}>
+                    <Text style={[styles.label, { color: tc.textMuted }]}>
+                      {isEn ? 'PHONE / WHATSAPP *' : 'TÉL / WHATSAPP *'}
+                    </Text>
+                    <TextInput
+                      value={phoneOrWhatsapp}
+                      onChangeText={setPhoneOrWhatsapp}
+                      keyboardType="phone-pad"
+                      placeholder="+221 / +86..."
+                      placeholderTextColor={tc.placeholder}
+                      style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    />
+                  </View>
                 </View>
 
                 {mode === 'hotel' ? (
                   <>
-                    {/* Room Picker */}
-                    <View style={{ gap: 6 }}>
-                      <Text style={[styles.label, { color: tc.textMuted }]}>
-                        {isEn ? 'ROOM / UNIT' : 'CHAMBRE / APPARTEMENT'}
-                      </Text>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-                        {units.map((u) => {
-                          const active = (selectedUnit?.id ?? '') === u.id;
-                          return (
-                            <Pressable
-                              key={u.id}
-                              onPress={() => setSelectedUnitId(u.id)}
-                              style={[
-                                styles.chip,
-                                {
-                                  backgroundColor: active ? colors.emerald : tc.sand,
-                                  borderColor: active ? colors.emerald : tc.line
-                                }
-                              ]}
-                            >
-                              <Text style={[styles.chipText, { color: active ? '#FFFFFF' : tc.ink }]}>
-                                {isEn ? u.nameEn : u.nameFr} · ¥{u.pricePerNightCny}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </ScrollView>
-                    </View>
-
-                    {/* Rooms & Nights Steppers */}
-                    <View style={[styles.stepperRow, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-                      <View style={styles.stepperCell}>
-                        <Text style={[styles.stepperLabel, { color: tc.textSecondary }]}>
-                          {isEn ? 'Rooms' : 'Chambres'}
+                    {/* Row 2: 2-Column Room Selector (1.5fr) + Rooms Counter (0.9fr) */}
+                    <View style={styles.twoCol}>
+                      <View style={{ flex: 1.5, gap: 5 }}>
+                        <Text style={[styles.label, { color: tc.textMuted }]}>
+                          {isEn ? 'ROOM / UNIT' : 'CHAMBRE / APPARTEMENT'}
                         </Text>
-                        <View style={styles.stepperControls}>
+                        <Pressable
+                          onPress={() => {
+                            setCalendarTarget(null);
+                            setUnitPickerOpen((v) => !v);
+                          }}
+                          style={[styles.selectBox, { backgroundColor: tc.sand, borderColor: tc.line }]}
+                        >
+                          <Text numberOfLines={1} style={[styles.selectText, { color: tc.ink }]}>
+                            {selectedUnit
+                              ? `${isEn ? selectedUnit.nameEn : selectedUnit.nameFr} (¥${selectedUnit.pricePerNightCny})`
+                              : 'Standard'}
+                          </Text>
+                          <Ionicons
+                            name={unitPickerOpen ? 'chevron-up' : 'chevron-down'}
+                            size={14}
+                            color={tc.textSecondary}
+                          />
+                        </Pressable>
+                      </View>
+
+                      <View style={{ flex: 0.9, gap: 5 }}>
+                        <Text style={[styles.label, { color: tc.textMuted }]}>
+                          {isEn ? 'ROOMS' : 'CHAMBRES'}
+                        </Text>
+                        <View style={[styles.counterBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
                           <Pressable
                             onPress={() => setRoomCount((r) => Math.max(1, r - 1))}
-                            style={[styles.stepBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+                            style={[styles.stepBtn, { backgroundColor: tc.white }]}
                           >
                             <Text style={[styles.stepBtnText, { color: tc.ink }]}>−</Text>
                           </Pressable>
                           <Text style={[styles.stepVal, { color: tc.emerald }]}>{roomCount}</Text>
                           <Pressable
                             onPress={() => setRoomCount((r) => Math.min(10, r + 1))}
-                            style={[styles.stepBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
-                          >
-                            <Text style={[styles.stepBtnText, { color: tc.ink }]}>+</Text>
-                          </Pressable>
-                        </View>
-                      </View>
-                      <View style={[styles.divider, { backgroundColor: tc.line }]} />
-                      <View style={styles.stepperCell}>
-                        <Text style={[styles.stepperLabel, { color: tc.textSecondary }]}>
-                          {isEn ? 'Nights' : 'Nuits'}
-                        </Text>
-                        <View style={styles.stepperControls}>
-                          <Pressable
-                            onPress={() => setNights((n) => Math.max(1, n - 1))}
-                            style={[styles.stepBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
-                          >
-                            <Text style={[styles.stepBtnText, { color: tc.ink }]}>−</Text>
-                          </Pressable>
-                          <Text style={[styles.stepVal, { color: tc.emerald }]}>{nights}</Text>
-                          <Pressable
-                            onPress={() => setNights((n) => Math.min(30, n + 1))}
-                            style={[styles.stepBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+                            style={[styles.stepBtn, { backgroundColor: tc.white }]}
                           >
                             <Text style={[styles.stepBtnText, { color: tc.ink }]}>+</Text>
                           </Pressable>
@@ -405,126 +515,176 @@ export function MobileDirectBookingModal({
                       </View>
                     </View>
 
-                    {/* Calendar Check-in Strip */}
-                    <View style={{ gap: 6 }}>
-                      <Text style={[styles.label, { color: tc.textMuted }]}>
-                        {isEn
-                          ? `CHECK-IN (≥ ${checkInFrom}) · CHECK-OUT ${checkOut} (≤ ${checkOutUntil})`
-                          : `ENTRÉE (≥ ${checkInFrom}) · SORTIE ${checkOut} (≤ ${checkOutUntil})`}
-                      </Text>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-                        {upcomingDates.map((d) => {
-                          const active = checkIn === d.iso;
+                    {/* Dropdown Room Options */}
+                    {unitPickerOpen ? (
+                      <View style={[styles.dropdownList, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                        {units.map((u) => {
+                          const active = (selectedUnit?.id ?? '') === u.id;
                           return (
                             <Pressable
-                              key={d.iso}
-                              onPress={() => setCheckIn(d.iso)}
+                              key={u.id}
+                              onPress={() => {
+                                setSelectedUnitId(u.id);
+                                setUnitPickerOpen(false);
+                              }}
                               style={[
-                                styles.chip,
-                                {
-                                  backgroundColor: active ? colors.emerald : tc.sand,
-                                  borderColor: active ? colors.emerald : tc.line
-                                }
+                                styles.dropdownItem,
+                                active && { backgroundColor: tc.emeraldSoft }
                               ]}
                             >
-                              <Text style={[styles.chipText, { color: active ? '#FFFFFF' : tc.ink }]}>
-                                {d.label}
+                              <Text
+                                numberOfLines={1}
+                                style={[
+                                  styles.dropdownItemText,
+                                  { color: active ? tc.emerald : tc.ink }
+                                ]}
+                              >
+                                {isEn ? u.nameEn : u.nameFr}
+                              </Text>
+                              <Text style={[styles.dropdownPrice, { color: tc.emerald }]}>
+                                ¥{u.pricePerNightCny}/{isEn ? 'n' : 'nuit'}
                               </Text>
                             </Pressable>
                           );
                         })}
-                      </ScrollView>
-                    </View>
+                      </View>
+                    ) : null}
 
-                    {/* Price Summary */}
-                    <View
-                      style={[
-                        styles.summaryPill,
-                        { backgroundColor: isDark ? '#0B2E22' : '#ECFDF5', borderColor: tc.emerald }
-                      ]}
-                    >
-                      <Text style={[styles.summaryLeft, { color: tc.emerald }]}>
-                        {roomCount} {isEn ? 'rm' : 'ch.'} · {nights} {isEn ? 'n' : 'n'}
-                      </Text>
-                      <Text style={[styles.summaryPrice, { color: tc.emerald }]}>
-                        ¥{totalCny} (~${totalUsd})
-                      </Text>
+                    {/* Row 3: 2-Column Calendar Boxes (Entrée >= 12:00 | Sortie <= 14:00) */}
+                    <View style={styles.twoCol}>
+                      <View style={styles.col}>
+                        <Text style={[styles.label, { color: tc.textMuted }]}>
+                          {isEn ? `CHECK-IN (≥ ${checkInFrom})` : `ENTRÉE (DÈS ${checkInFrom})`}
+                        </Text>
+                        <Pressable
+                          onPress={() => openCalendar('checkIn')}
+                          style={[
+                            styles.selectBox,
+                            {
+                              backgroundColor: tc.sand,
+                              borderColor: calendarTarget === 'checkIn' ? tc.emerald : tc.line
+                            }
+                          ]}
+                        >
+                          <Text style={[styles.selectText, { color: tc.ink }]}>
+                            {formatDisplayDate(checkIn)}
+                          </Text>
+                          <Ionicons name="calendar-outline" size={14} color={tc.emerald} />
+                        </Pressable>
+                      </View>
+
+                      <View style={styles.col}>
+                        <Text style={[styles.label, { color: tc.textMuted }]}>
+                          {isEn ? `CHECK-OUT (≤ ${checkOutUntil})` : `SORTIE (MAX ${checkOutUntil})`}
+                        </Text>
+                        <Pressable
+                          onPress={() => openCalendar('checkOut')}
+                          style={[
+                            styles.selectBox,
+                            {
+                              backgroundColor: tc.sand,
+                              borderColor: calendarTarget === 'checkOut' ? tc.emerald : tc.line
+                            }
+                          ]}
+                        >
+                          <Text style={[styles.selectText, { color: tc.ink }]}>
+                            {formatDisplayDate(checkOut)}
+                          </Text>
+                          <Ionicons name="calendar-outline" size={14} color={tc.emerald} />
+                        </Pressable>
+                      </View>
                     </View>
                   </>
                 ) : (
-                  /* RESTAURANT: DATE <= 1 MONTH + TIME + GUESTS */
+                  /* RESTAURANT: 2-Column Date (<= 1 mois) + Time Dropdown + Guests Bar */
                   <>
-                    <View style={{ gap: 6 }}>
-                      <Text style={[styles.label, { color: tc.textMuted }]}>
-                        {isEn ? 'DATE (MAX 1 MONTH)' : 'DATE (MAX 1 MOIS)'}
-                      </Text>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-                        {upcomingDates.map((d) => {
-                          const active = reservationDate === d.iso;
-                          return (
-                            <Pressable
-                              key={d.iso}
-                              onPress={() => setReservationDate(d.iso)}
-                              style={[
-                                styles.chip,
-                                {
-                                  backgroundColor: active ? colors.emerald : tc.sand,
-                                  borderColor: active ? colors.emerald : tc.line
-                                }
-                              ]}
-                            >
-                              <Text style={[styles.chipText, { color: active ? '#FFFFFF' : tc.ink }]}>
-                                {d.label}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </ScrollView>
+                    <View style={styles.twoCol}>
+                      <View style={{ flex: 1.5, gap: 5 }}>
+                        <Text style={[styles.label, { color: tc.textMuted }]}>
+                          {isEn ? 'DATE (MAX 1 MONTH)' : 'DATE (MAX 1 MOIS)'}
+                        </Text>
+                        <Pressable
+                          onPress={() => openCalendar('restaurant')}
+                          style={[
+                            styles.selectBox,
+                            {
+                              backgroundColor: tc.sand,
+                              borderColor: calendarTarget === 'restaurant' ? tc.emerald : tc.line
+                            }
+                          ]}
+                        >
+                          <Text style={[styles.selectText, { color: tc.ink }]}>
+                            {formatDisplayDate(reservationDate)}
+                          </Text>
+                          <Ionicons name="calendar-outline" size={14} color={tc.emerald} />
+                        </Pressable>
+                      </View>
+
+                      <View style={{ flex: 0.9, gap: 5 }}>
+                        <Text style={[styles.label, { color: tc.textMuted }]}>
+                          {isEn ? 'TIME' : 'HEURE'}
+                        </Text>
+                        <Pressable
+                          onPress={() => {
+                            setCalendarTarget(null);
+                            setTimePickerOpen((v) => !v);
+                          }}
+                          style={[styles.selectBox, { backgroundColor: tc.sand, borderColor: tc.line }]}
+                        >
+                          <Text style={[styles.selectText, { color: tc.ink }]}>{reservationTime}</Text>
+                          <Ionicons
+                            name={timePickerOpen ? 'chevron-up' : 'chevron-down'}
+                            size={14}
+                            color={tc.textSecondary}
+                          />
+                        </Pressable>
+                      </View>
                     </View>
 
-                    <View style={{ gap: 6 }}>
-                      <Text style={[styles.label, { color: tc.textMuted }]}>
-                        {isEn ? 'TIME' : 'HEURE'}
-                      </Text>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+                    {timePickerOpen ? (
+                      <View style={styles.timeGrid}>
                         {TIME_SLOTS.map((t) => {
                           const active = reservationTime === t;
                           return (
                             <Pressable
                               key={t}
-                              onPress={() => setReservationTime(t)}
+                              onPress={() => {
+                                setReservationTime(t);
+                                setTimePickerOpen(false);
+                              }}
                               style={[
-                                styles.chip,
+                                styles.timeChip,
                                 {
                                   backgroundColor: active ? colors.emerald : tc.sand,
                                   borderColor: active ? colors.emerald : tc.line
                                 }
                               ]}
                             >
-                              <Text style={[styles.chipText, { color: active ? '#FFFFFF' : tc.ink }]}>
+                              <Text style={[styles.timeChipText, { color: active ? '#FFFFFF' : tc.ink }]}>
                                 {t}
                               </Text>
                             </Pressable>
                           );
                         })}
-                      </ScrollView>
-                    </View>
+                      </View>
+                    ) : null}
 
-                    <View style={[styles.stepperRow, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-                      <Text style={[styles.stepperLabel, { color: tc.textSecondary }]}>
+                    {/* Guests Bar (Exact PWA Layout) */}
+                    <View style={[styles.guestsBar, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                      <Text style={[styles.guestsLabel, { color: tc.textSecondary }]}>
                         {isEn ? 'Guests' : 'Personnes'}
                       </Text>
-                      <View style={styles.stepperControls}>
+                      <View style={styles.guestsControls}>
                         <Pressable
                           onPress={() => setPartySize((p) => Math.max(1, p - 1))}
-                          style={[styles.stepBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+                          style={[styles.stepBtn, { backgroundColor: tc.white }]}
                         >
                           <Text style={[styles.stepBtnText, { color: tc.ink }]}>−</Text>
                         </Pressable>
                         <Text style={[styles.stepVal, { color: tc.emerald }]}>{partySize}</Text>
                         <Pressable
                           onPress={() => setPartySize((p) => Math.min(30, p + 1))}
-                          style={[styles.stepBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+                          style={[styles.stepBtn, { backgroundColor: tc.white }]}
                         >
                           <Text style={[styles.stepBtnText, { color: tc.ink }]}>+</Text>
                         </Pressable>
@@ -532,6 +692,100 @@ export function MobileDirectBookingModal({
                     </View>
                   </>
                 )}
+
+                {/* Inline Interactive Month Calendar (PWA-Grade) */}
+                {calendarTarget !== null ? (
+                  <View style={[styles.calendarCard, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                    <View style={styles.calHeader}>
+                      <Pressable onPress={() => shiftMonth(-1)} hitSlop={8} style={styles.calNavBtn}>
+                        <Ionicons name="chevron-back" size={16} color={tc.ink} />
+                      </Pressable>
+                      <Text style={[styles.calTitle, { color: tc.ink }]}>
+                        {(isEn ? MONTHS_EN : MONTHS_FR)[calMonth]} {calYear}
+                      </Text>
+                      <Pressable onPress={() => shiftMonth(1)} hitSlop={8} style={styles.calNavBtn}>
+                        <Ionicons name="chevron-forward" size={16} color={tc.ink} />
+                      </Pressable>
+                    </View>
+
+                    <View style={styles.calWeekRow}>
+                      {(isEn ? WEEKDAYS_EN : WEEKDAYS_FR).map((w, i) => (
+                        <Text key={`${w}-${i}`} style={[styles.calWeekText, { color: tc.textMuted }]}>
+                          {w}
+                        </Text>
+                      ))}
+                    </View>
+
+                    <View style={styles.calGrid}>
+                      {monthCells.map((iso, idx) => {
+                        if (!iso) return <View key={`empty-${idx}`} style={styles.calCell} />;
+                        const disabled = iso < minSelectableDate || iso > maxSelectableDate;
+                        const isSelected =
+                          mode === 'hotel'
+                            ? iso === checkIn || iso === checkOut
+                            : iso === reservationDate;
+                        const isInRange =
+                          mode === 'hotel' && iso > checkIn && iso < checkOut;
+
+                        return (
+                          <Pressable
+                            key={iso}
+                            disabled={disabled}
+                            onPress={() => handleSelectDate(iso)}
+                            style={[
+                              styles.calCell,
+                              isInRange && { backgroundColor: tc.emeraldSoft, borderRadius: 8 },
+                              isSelected && { backgroundColor: colors.emerald, borderRadius: 10 }
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.calDayText,
+                                {
+                                  color: disabled
+                                    ? tc.line
+                                    : isSelected
+                                      ? '#FFFFFF'
+                                      : isInRange
+                                        ? tc.emerald
+                                        : tc.ink
+                                }
+                              ]}
+                            >
+                              {Number(iso.slice(-2))}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* Hotel Live Summary Bar (Exact PWA Emerald Pill) */}
+                {mode === 'hotel' ? (
+                  <View
+                    style={[
+                      styles.summaryPill,
+                      { backgroundColor: isDark ? '#0B2E22' : '#ECFDF5', borderColor: tc.emerald }
+                    ]}
+                  >
+                    <Text style={[styles.summaryLeft, { color: tc.emerald }]}>
+                      {roomCount}{' '}
+                      {isEn
+                        ? roomCount > 1
+                          ? 'rooms'
+                          : 'room'
+                        : roomCount > 1
+                          ? 'chambres'
+                          : 'chambre'}{' '}
+                      · {nights} {isEn ? (nights > 1 ? 'nights' : 'night') : nights > 1 ? 'nuits' : 'nuit'}
+                    </Text>
+                    <Text style={[styles.summaryPrice, { color: isDark ? colors.gold : colors.emerald }]}>
+                      ¥{totalCny}{' '}
+                      <Text style={styles.summaryUsd}>(~${totalUsd})</Text>
+                    </Text>
+                  </View>
+                ) : null}
 
                 <Pressable
                   disabled={submitting}
@@ -564,76 +818,128 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(11, 31, 23, 0.72)',
-    justifyContent: 'flex-end'
+    justifyContent: 'center',
+    padding: 14
   },
-  sheet: {
+  dialog: {
     maxHeight: '90%',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderRadius: 24,
     borderWidth: 1,
-    padding: 16
+    padding: 18
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 10,
     paddingBottom: 12
   },
-  kicker: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  kicker: { fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
   title: { fontSize: 16, fontWeight: '900', marginTop: 2 },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center'
   },
-  body: { paddingBottom: 24 },
-  label: { fontSize: 10, fontWeight: '900', letterSpacing: 0.7 },
+  body: { paddingBottom: 6 },
+  twoCol: { flexDirection: 'row', gap: 10 },
+  col: { flex: 1, gap: 5 },
+  label: { fontSize: 9.5, fontWeight: '900', letterSpacing: 0.6 },
   input: {
     borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 13,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    fontSize: 12.5,
     fontWeight: '700'
   },
-  chipRow: { gap: 6 },
-  chip: {
-    borderRadius: 999,
+  selectBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 9.5
+  },
+  selectText: { flex: 1, fontSize: 12, fontWeight: '800' },
+  counterBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 6.5
+  },
+  stepBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  stepBtnText: { fontSize: 14, fontWeight: '900' },
+  stepVal: { fontSize: 13, fontWeight: '900', minWidth: 18, textAlign: 'center' },
+  dropdownList: {
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: 'hidden'
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    gap: 8
+  },
+  dropdownItemText: { flex: 1, fontSize: 12, fontWeight: '800' },
+  dropdownPrice: { fontSize: 12, fontWeight: '900' },
+  timeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  timeChip: {
+    borderRadius: 10,
     borderWidth: 1,
     paddingHorizontal: 11,
-    paddingVertical: 7
+    paddingVertical: 6
   },
-  chipText: { fontSize: 11, fontWeight: '800' },
-  stepperRow: {
+  timeChipText: { fontSize: 11, fontWeight: '800' },
+  guestsBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 9
+    paddingVertical: 8
   },
-  stepperCell: {
-    flex: 1,
+  guestsLabel: { fontSize: 12, fontWeight: '700' },
+  guestsControls: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  calendarCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 10,
+    gap: 6
+  },
+  calHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between'
   },
-  divider: { width: 1, height: 22, marginHorizontal: 10 },
-  stepperLabel: { fontSize: 12, fontWeight: '700' },
-  stepperControls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stepBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
-    borderWidth: 1,
+  calNavBtn: { padding: 4 },
+  calTitle: { fontSize: 12.5, fontWeight: '900' },
+  calWeekRow: { flexDirection: 'row' },
+  calWeekText: { flex: 1, textAlign: 'center', fontSize: 10, fontWeight: '800' },
+  calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  calCell: {
+    width: '14.285%',
+    aspectRatio: 1.15,
     alignItems: 'center',
     justifyContent: 'center'
   },
-  stepBtnText: { fontSize: 14, fontWeight: '900' },
-  stepVal: { fontSize: 14, fontWeight: '900', minWidth: 18, textAlign: 'center' },
+  calDayText: { fontSize: 12, fontWeight: '800' },
   summaryPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -643,13 +949,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10
   },
-  summaryLeft: { fontSize: 12, fontWeight: '800' },
-  summaryPrice: { fontSize: 15, fontWeight: '900' },
+  summaryLeft: { fontSize: 11.5, fontWeight: '800' },
+  summaryPrice: { fontSize: 14, fontWeight: '900' },
+  summaryUsd: { fontSize: 11, fontWeight: '600', opacity: 0.8 },
   submitBtn: {
-    borderRadius: 14,
-    paddingVertical: 13,
+    borderRadius: 12,
+    paddingVertical: 12,
     alignItems: 'center',
-    marginTop: 4
+    marginTop: 2
   },
   submitText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
   errText: {
@@ -663,30 +970,38 @@ const styles = StyleSheet.create({
   congratsBox: {
     borderRadius: 16,
     borderWidth: 1,
-    padding: 16,
+    padding: 15,
     alignItems: 'center',
-    gap: 8
+    gap: 7
   },
   checkCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center'
   },
-  congratsTitle: { fontSize: 17, fontWeight: '900' },
-  congratsText: { fontSize: 12, lineHeight: 18, textAlign: 'center' },
+  congratsTitle: { fontSize: 16, fontWeight: '900' },
+  congratsText: { fontSize: 12, lineHeight: 17, textAlign: 'center' },
   contactRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10
+    paddingHorizontal: 11,
+    paddingVertical: 9
   },
-  contactChannel: { fontSize: 10, fontWeight: '900', textTransform: 'uppercase' },
-  contactVal: { fontSize: 13, fontWeight: '800', marginTop: 1 },
-  contactBtn: { borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7 },
-  contactBtnText: { fontSize: 11, fontWeight: '900' }
+  contactChannel: { fontSize: 9.5, fontWeight: '900', textTransform: 'uppercase' },
+  contactVal: { fontSize: 12, fontWeight: '800', marginTop: 1 },
+  contactActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  copyBtn: {
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 6
+  },
+  copyBtnText: { fontSize: 10.5, fontWeight: '800' },
+  contactBtn: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
+  contactBtnText: { fontSize: 10.5, fontWeight: '900' }
 });
