@@ -3926,6 +3926,106 @@ export function createRepositories(ctx: RepositoryContext) {
     }
   };
 
+  const bookings = {
+    createDirectBooking(input: {
+      referenceCode: string;
+      bookingType: 'hotel' | 'restaurant';
+      listingId: string;
+      listingSlug: string;
+      listingName: string;
+      guestName: string;
+      phoneOrWhatsapp: string;
+      unitId?: string | null;
+      unitName?: string | null;
+      roomCount?: number | null;
+      checkIn?: string | null;
+      checkOut?: string | null;
+      reservationDate?: string | null;
+      reservationTime?: string | null;
+      partySize?: number | null;
+      adminEmailTo: string;
+      adminEmailStatus: 'sent' | 'logged_no_provider' | 'failed';
+    }) {
+      if (!store.directBookings) store.directBookings = new Map();
+      const nowIso = new Date().toISOString();
+      const id = crypto.randomUUID();
+      const record = {
+        id,
+        referenceCode: input.referenceCode,
+        bookingType: input.bookingType,
+        listingId: input.listingId,
+        listingSlug: input.listingSlug,
+        listingName: input.listingName,
+        guestName: input.guestName,
+        phoneOrWhatsapp: input.phoneOrWhatsapp,
+        unitId: input.unitId ?? null,
+        unitName: input.unitName ?? null,
+        roomCount: input.roomCount ?? null,
+        checkIn: input.checkIn ?? null,
+        checkOut: input.checkOut ?? null,
+        reservationDate: input.reservationDate ?? null,
+        reservationTime: input.reservationTime ?? null,
+        partySize: input.partySize ?? null,
+        status: 'new' as const,
+        adminEmailTo: input.adminEmailTo,
+        adminEmailStatus: input.adminEmailStatus,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+      store.directBookings.set(id, record);
+      recordAuditEntry({
+        actorId: ctx.actor?.userId ?? null,
+        actorRole: ctx.actor ? 'user' : 'guest',
+        action: 'booking.created',
+        resourceType: 'booking',
+        resourceId: id,
+        after: {
+          referenceCode: record.referenceCode,
+          bookingType: record.bookingType,
+          listingSlug: record.listingSlug,
+          adminEmailStatus: record.adminEmailStatus
+        }
+      });
+      return record;
+    },
+
+    adminListBookings(filters?: { bookingType?: 'hotel' | 'restaurant'; status?: string }) {
+      requireStaff(store, ctx.actor, 'requests:read');
+      const all = Array.from((store.directBookings ?? new Map()).values()).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      );
+      return all.filter((b) => {
+        if (filters?.bookingType && b.bookingType !== filters.bookingType) return false;
+        if (filters?.status && b.status !== filters.status) return false;
+        return true;
+      });
+    },
+
+    adminUpdateBookingStatus(
+      bookingId: string,
+      status: 'new' | 'contacted' | 'confirmed' | 'cancelled'
+    ) {
+      const actor = requireStaff(store, ctx.actor, 'requests:write');
+      const existing = store.directBookings?.get(bookingId);
+      if (!existing) {
+        throw new DomainError('NOT_FOUND', 404, `Booking ${bookingId} not found.`);
+      }
+      const prevStatus = existing.status;
+      existing.status = status;
+      existing.updatedAt = new Date().toISOString();
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: actor.staffRoles[0] ?? 'ops',
+        action: 'booking.status_updated',
+        resourceType: 'booking',
+        resourceId: bookingId,
+        before: { status: prevStatus },
+        after: { status }
+      });
+      return existing;
+    }
+  };
+
   const auth = {
     requireStaffPermission(permission: string) {
       return requireStaff(store, ctx.actor, permission);
@@ -3944,6 +4044,7 @@ export function createRepositories(ctx: RepositoryContext) {
     audit,
     analytics,
     maintenance,
-    idempotency
+    idempotency,
+    bookings
   };
 }

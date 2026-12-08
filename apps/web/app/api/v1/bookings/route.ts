@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { directBookingRequestSchema } from '@afrolink/schemas';
 import { generateTrackingReference } from '@afrolink/utils';
+import { notifyAdminOfBooking } from '@/lib/booking-email';
 
 export const dynamic = 'force-dynamic';
 
@@ -118,15 +119,44 @@ export async function POST(request: Request) {
   }
 
   const referenceCode = generateTrackingReference('BK');
+  const listingName = listing.commonName ?? listing.title;
+
+  const emailResult = await notifyAdminOfBooking({
+    referenceCode,
+    listingName,
+    input
+  });
+
+  const stored = await repos.bookings.createDirectBooking({
+    referenceCode,
+    bookingType: input.bookingType,
+    listingId: listing.id,
+    listingSlug: listing.slug,
+    listingName,
+    guestName: input.guestName,
+    phoneOrWhatsapp: input.phoneOrWhatsapp,
+    unitId: input.bookingType === 'hotel' ? input.unitId : null,
+    unitName: input.bookingType === 'hotel' ? input.unitName : null,
+    roomCount: input.bookingType === 'hotel' ? input.roomCount : null,
+    checkIn: input.bookingType === 'hotel' ? input.checkIn : null,
+    checkOut: input.bookingType === 'hotel' ? input.checkOut : null,
+    reservationDate: input.bookingType === 'restaurant' ? input.reservationDate : null,
+    reservationTime: input.bookingType === 'restaurant' ? input.reservationTime : null,
+    partySize: input.bookingType === 'restaurant' ? input.partySize : null,
+    adminEmailTo: emailResult.to,
+    adminEmailStatus: emailResult.status
+  });
 
   return NextResponse.json(
     {
       ok: true,
+      id: stored.id,
       referenceCode,
       bookingType: input.bookingType,
-      listingName: listing.commonName ?? listing.title,
+      listingName,
       contacts: listing.contacts,
-      receivedAt: new Date().toISOString()
+      adminEmailStatus: emailResult.status,
+      receivedAt: stored.createdAt
     },
     { status: 201, headers: { 'Cache-Control': 'no-store' } }
   );

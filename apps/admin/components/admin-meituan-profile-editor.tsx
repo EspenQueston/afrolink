@@ -44,6 +44,7 @@ export function createDefaultRestaurantProfile(): RestaurantProfile {
     privateRoomAvailable: false,
     deliveryAvailable: true,
     seatingCapacity: 50,
+    reservationTimeSlots: ['12:00', '13:00', '14:00', '18:30', '19:30', '20:30', '21:30'],
     dishes: []
   };
 }
@@ -397,6 +398,22 @@ export function AdminRestaurantProfileEditor({
     onChange({ ...value, dishes: value.dishes.filter((_, i) => i !== idx) });
   };
 
+  const [newSlot, setNewSlot] = React.useState('19:00');
+  const slots =
+    value.reservationTimeSlots && value.reservationTimeSlots.length > 0
+      ? value.reservationTimeSlots
+      : ['12:00', '13:00', '14:00', '18:30', '19:30', '20:30', '21:30'];
+
+  const addSlot = () => {
+    if (!/^\d{2}:\d{2}$/.test(newSlot) || slots.includes(newSlot) || slots.length >= 24) return;
+    onChange({ ...value, reservationTimeSlots: [...slots, newSlot].sort() });
+  };
+
+  const removeSlot = (slot: string) => {
+    const next = slots.filter((s) => s !== slot);
+    onChange({ ...value, reservationTimeSlots: next.length > 0 ? next : ['19:00'] });
+  };
+
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -458,6 +475,74 @@ export function AdminRestaurantProfileEditor({
           />
           <span>Delivery Available</span>
         </label>
+      </div>
+
+      {/* Configurable Reservation Time Slots Editor */}
+      <div className="space-y-2.5 rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3.5 dark:border-[#223D32] dark:bg-[#12271F]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-black uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
+            Reservation Time Slots ({slots.length})
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...value,
+                  reservationTimeSlots: ['11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:30']
+                })
+              }
+              className="rounded-full border border-[#E2E7DC] bg-white px-2.5 py-1 text-[10px] font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            >
+              Lunch + Dinner
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...value,
+                  reservationTimeSlots: ['18:00', '19:00', '20:00', '21:00', '22:00']
+                })
+              }
+              className="rounded-full border border-[#E2E7DC] bg-white px-2.5 py-1 text-[10px] font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            >
+              Dinner only
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {slots.map((slot) => (
+            <span
+              key={slot}
+              className="inline-flex items-center gap-1 rounded-full bg-[#064E3B] px-2.5 py-1 font-mono text-[11px] font-bold text-white"
+            >
+              {slot}
+              <button
+                type="button"
+                onClick={() => removeSlot(slot)}
+                className="ml-0.5 text-[#F59E0B] hover:text-white"
+                aria-label={`Remove ${slot}`}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="time"
+            value={newSlot}
+            onChange={(e) => setNewSlot(e.target.value)}
+            className="rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1 font-mono text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+          />
+          <button
+            type="button"
+            onClick={addSlot}
+            className="rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-extrabold text-white"
+          >
+            + Add Slot
+          </button>
+        </div>
       </div>
 
       <div className="space-y-2">

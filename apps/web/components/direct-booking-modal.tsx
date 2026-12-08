@@ -41,6 +41,8 @@ export interface DirectBookingModalProps {
   initialCheckOut?: string;
   checkInFrom?: string;
   checkOutUntil?: string;
+  // Restaurant props
+  timeSlots?: string[];
   // Viewer defaults
   defaultGuestName?: string | null;
 }
@@ -61,9 +63,11 @@ export function DirectBookingModal({
   initialCheckOut,
   checkInFrom = '12:00',
   checkOutUntil = '14:00',
+  timeSlots,
   defaultGuestName
 }: DirectBookingModalProps) {
   const isEn = locale === 'en';
+  const availableSlots = timeSlots && timeSlots.length > 0 ? timeSlots : [...TIME_SLOTS];
   const todayIso = useMemo(() => addDaysIso(new Date(), 0), []);
   const maxRestaurantDateIso = useMemo(() => addDaysIso(new Date(), 30), []);
 
@@ -76,7 +80,7 @@ export function DirectBookingModal({
   const [checkOut, setCheckOut] = useState(initialCheckOut ?? addDaysIso(new Date(), 4));
   // Restaurant state
   const [reservationDate, setReservationDate] = useState(addDaysIso(new Date(), 1));
-  const [reservationTime, setReservationTime] = useState<string>('19:30');
+  const [reservationTime, setReservationTime] = useState<string>(availableSlots[0] ?? '19:30');
   const [partySize, setPartySize] = useState(2);
 
   const [submitting, setSubmitting] = useState(false);
@@ -481,7 +485,7 @@ export function DirectBookingModal({
                     onChange={(e) => setReservationTime(e.target.value)}
                     className="w-full rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-2 py-2 font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
                   >
-                    {TIME_SLOTS.map((t) => (
+                    {availableSlots.map((t) => (
                       <option key={t} value={t}>
                         {t}
                       </option>

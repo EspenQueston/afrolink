@@ -124,6 +124,10 @@ export const restaurantProfileSchema = z
     privateRoomAvailable: z.boolean().default(false),
     deliveryAvailable: z.boolean().default(false),
     seatingCapacity: z.number().int().min(1).max(2000).optional(),
+    reservationTimeSlots: z
+      .array(z.string().regex(/^\d{2}:\d{2}$/))
+      .max(24)
+      .default(['12:00', '13:00', '14:00', '18:30', '19:30', '20:30', '21:30']),
     dishes: z.array(restaurantDishSchema).max(60).default([])
   })
   .strict();

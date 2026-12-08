@@ -89,6 +89,7 @@ export interface MobileDirectBookingModalProps {
   initialNights?: number;
   checkInFrom?: string;
   checkOutUntil?: string;
+  timeSlots?: string[];
 }
 
 export function MobileDirectBookingModal({
@@ -103,10 +104,12 @@ export function MobileDirectBookingModal({
   initialUnitId,
   initialNights = 3,
   checkInFrom = '12:00',
-  checkOutUntil = '14:00'
+  checkOutUntil = '14:00',
+  timeSlots
 }: MobileDirectBookingModalProps) {
   const { colors: tc, isDark } = useAppTheme();
   const isEn = locale === 'en';
+  const availableSlots = timeSlots && timeSlots.length > 0 ? timeSlots : [...TIME_SLOTS];
   const todayIso = useMemo(() => toIsoDate(new Date()), []);
   const maxRestaurantDateIso = useMemo(() => addDaysIso(todayIso, 30), [todayIso]);
 
@@ -122,7 +125,7 @@ export function MobileDirectBookingModal({
 
   // Restaurant state
   const [reservationDate, setReservationDate] = useState(() => addDaysIso(todayIso, 1));
-  const [reservationTime, setReservationTime] = useState<string>('19:30');
+  const [reservationTime, setReservationTime] = useState<string>(availableSlots[0] ?? '19:30');
   const [timePickerOpen, setTimePickerOpen] = useState(false);
   const [partySize, setPartySize] = useState(2);
 
@@ -643,7 +646,7 @@ export function MobileDirectBookingModal({
 
                     {timePickerOpen ? (
                       <View style={styles.timeGrid}>
-                        {TIME_SLOTS.map((t) => {
+                        {availableSlots.map((t) => {
                           const active = reservationTime === t;
                           return (
                             <Pressable

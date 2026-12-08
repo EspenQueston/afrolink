@@ -247,6 +247,30 @@ export interface StoredAuditLog {
   createdAt: string;
 }
 
+export interface StoredDirectBooking {
+  id: string;
+  referenceCode: string;
+  bookingType: 'hotel' | 'restaurant';
+  listingId: string;
+  listingSlug: string;
+  listingName: string;
+  guestName: string;
+  phoneOrWhatsapp: string;
+  unitId?: string | null;
+  unitName?: string | null;
+  roomCount?: number | null;
+  checkIn?: string | null;
+  checkOut?: string | null;
+  reservationDate?: string | null;
+  reservationTime?: string | null;
+  partySize?: number | null;
+  status: 'new' | 'contacted' | 'confirmed' | 'cancelled';
+  adminEmailTo: string;
+  adminEmailStatus: 'sent' | 'logged_no_provider' | 'failed';
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface StoredIdempotencyRecord {
   scopeKey: string;
   payloadHash: string;
@@ -299,6 +323,7 @@ export interface MemoryDatabaseState {
     }
   >;
   idempotencyRecords: Map<string, StoredIdempotencyRecord>;
+  directBookings: Map<string, StoredDirectBooking>;
   refundedAssignmentIds: Set<string>;
   refundReasonsByRequest: Map<string, CreditRefundReason>;
 }
@@ -339,6 +364,7 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
     analyticsEvents: [],
     contactEvents: new Map(),
     idempotencyRecords: new Map(),
+    directBookings: new Map(),
     refundedAssignmentIds: new Set(),
     refundReasonsByRequest: new Map()
   };
@@ -638,6 +664,7 @@ function createFreshMemoryState(): MemoryDatabaseState {
     analyticsEvents: [],
     contactEvents: new Map(),
     idempotencyRecords: new Map(),
+    directBookings: new Map(),
     refundedAssignmentIds: new Set(),
     refundReasonsByRequest: new Map()
   };

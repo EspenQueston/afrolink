@@ -663,6 +663,7 @@ export default function MobileListingDetailScreen() {
             listing.accommodationProfile?.checkOutTime ??
             '14:00'
           }
+          timeSlots={listing.restaurantProfile?.reservationTimeSlots}
         />
 
         {/* 3. Clickable Chinese Driver Card -> Fullscreen Taxi Mode */}

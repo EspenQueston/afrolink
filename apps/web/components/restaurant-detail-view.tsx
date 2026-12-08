@@ -278,6 +278,7 @@ export function RestaurantDetailView({
           listingSlug={listing.slug}
           listingName={displayName}
           contacts={listing.contacts}
+          timeSlots={profile.reservationTimeSlots}
           defaultGuestName={viewer.displayName}
         />
 
