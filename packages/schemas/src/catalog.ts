@@ -33,59 +33,87 @@ export const listingContactPublicSchema = z.object({
   isVerified: z.boolean()
 });
 
-export const accommodationUnitSchema = z.object({
-  id: z.string().min(1).max(80),
-  nameFr: z.string().min(2).max(160),
-  nameEn: z.string().min(2).max(160),
-  areaSqm: z.number().int().positive(),
-  bedConfigFr: z.string().min(2).max(120),
-  bedConfigEn: z.string().min(2).max(120),
-  maxGuests: z.number().int().min(1).max(12),
-  hasWindow: z.boolean().default(true),
-  breakfastIncluded: z.boolean().default(false),
-  freeCancellation: z.boolean().default(true),
-  pricePerNightCny: z.number().int().positive(),
-  monthlyRateCny: z.number().int().positive().optional(),
-  imageUrl: z.string().url()
-});
+const PRIVATE_HOST_RE =
+  /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[?::1\]?|172\.(1[6-9]|2\d|3[01])\.)/i;
+
+export const safeHttpsImageUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .url()
+  .refine(
+    (raw) => {
+      try {
+        const u = new URL(raw);
+        return u.protocol === 'https:' && !PRIVATE_HOST_RE.test(u.hostname);
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Image URL must use https:// and a public host.' }
+  );
+
+export const accommodationUnitSchema = z
+  .object({
+    id: z.string().trim().min(1).max(80),
+    nameFr: z.string().trim().min(2).max(160),
+    nameEn: z.string().trim().min(2).max(160),
+    areaSqm: z.number().int().min(8).max(2000),
+    bedConfigFr: z.string().trim().min(2).max(120),
+    bedConfigEn: z.string().trim().min(2).max(120),
+    maxGuests: z.number().int().min(1).max(12),
+    hasWindow: z.boolean().default(true),
+    breakfastIncluded: z.boolean().default(false),
+    freeCancellation: z.boolean().default(true),
+    pricePerNightCny: z.number().int().min(20).max(100_000),
+    monthlyRateCny: z.number().int().min(500).max(500_000).optional(),
+    imageUrl: safeHttpsImageUrlSchema
+  })
+  .strict();
 export type AccommodationUnit = z.infer<typeof accommodationUnitSchema>;
 
-export const accommodationProfileSchema = z.object({
-  propertyType: z.enum(['hotel', 'serviced_apartment', 'residence']),
-  foreignGuestRegistration: z.boolean().default(true),
-  checkInTime: z.string().default('14:00'),
-  checkOutTime: z.string().default('12:00'),
-  startingPriceCny: z.number().int().positive(),
-  monthlyRateFromCny: z.number().int().positive().optional(),
-  depositPolicyFr: z.string().max(240),
-  depositPolicyEn: z.string().max(240),
-  amenities: z.array(z.string()).default([]),
-  units: z.array(accommodationUnitSchema).default([])
-});
+export const accommodationProfileSchema = z
+  .object({
+    propertyType: z.enum(['hotel', 'serviced_apartment', 'residence']),
+    foreignGuestRegistration: z.boolean().default(true),
+    checkInTime: z.string().regex(/^\d{2}:\d{2}$/).default('14:00'),
+    checkOutTime: z.string().regex(/^\d{2}:\d{2}$/).default('12:00'),
+    startingPriceCny: z.number().int().min(20).max(100_000),
+    monthlyRateFromCny: z.number().int().min(500).max(500_000).optional(),
+    depositPolicyFr: z.string().trim().max(240),
+    depositPolicyEn: z.string().trim().max(240),
+    amenities: z.array(z.string().trim().min(1).max(48)).max(20).default([]),
+    units: z.array(accommodationUnitSchema).max(30).default([])
+  })
+  .strict();
 export type AccommodationProfile = z.infer<typeof accommodationProfileSchema>;
 
-export const restaurantDishSchema = z.object({
-  id: z.string().min(1).max(80),
-  nameFr: z.string().min(2).max(160),
-  nameEn: z.string().min(2).max(160),
-  nameZh: z.string().min(1).max(120),
-  category: z.enum(['signature', 'set_menu', 'grill', 'drink']),
-  priceCny: z.number().int().positive(),
-  isSignature: z.boolean().default(false),
-  servesCount: z.number().int().min(1).max(12).optional(),
-  imageUrl: z.string().url()
-});
+export const restaurantDishSchema = z
+  .object({
+    id: z.string().trim().min(1).max(80),
+    nameFr: z.string().trim().min(2).max(160),
+    nameEn: z.string().trim().min(2).max(160),
+    nameZh: z.string().trim().min(1).max(120),
+    category: z.enum(['signature', 'set_menu', 'grill', 'drink']),
+    priceCny: z.number().int().min(1).max(50_000),
+    isSignature: z.boolean().default(false),
+    servesCount: z.number().int().min(1).max(20).optional(),
+    imageUrl: safeHttpsImageUrlSchema
+  })
+  .strict();
 export type RestaurantDish = z.infer<typeof restaurantDishSchema>;
 
-export const restaurantProfileSchema = z.object({
-  cuisineTags: z.array(z.string()).default([]),
-  halalCertified: z.boolean().default(false),
-  avgSpendCny: z.number().int().positive(),
-  privateRoomAvailable: z.boolean().default(false),
-  deliveryAvailable: z.boolean().default(false),
-  seatingCapacity: z.number().int().positive().optional(),
-  dishes: z.array(restaurantDishSchema).default([])
-});
+export const restaurantProfileSchema = z
+  .object({
+    cuisineTags: z.array(z.string().trim().min(1).max(40)).max(15).default([]),
+    halalCertified: z.boolean().default(false),
+    avgSpendCny: z.number().int().min(5).max(50_000),
+    privateRoomAvailable: z.boolean().default(false),
+    deliveryAvailable: z.boolean().default(false),
+    seatingCapacity: z.number().int().min(1).max(2000).optional(),
+    dishes: z.array(restaurantDishSchema).max(60).default([])
+  })
+  .strict();
 export type RestaurantProfile = z.infer<typeof restaurantProfileSchema>;
 
 export const listingPublicSummarySchema = z.object({

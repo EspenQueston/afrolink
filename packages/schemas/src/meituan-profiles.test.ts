@@ -149,4 +149,52 @@ describe('Meituan Hotels, Apartments & Restaurants Schemas (Phase 5)', () => {
     });
     expect(createResto.success).toBe(true);
   });
+
+  it('blocks XSS protocols, HTTP cleartext, SSRF private IPs and extra unknown keys (security hardening)', () => {
+    const xssUnit = accommodationProfileSchema.safeParse({
+      propertyType: 'hotel',
+      foreignGuestRegistration: true,
+      startingPriceCny: 280,
+      depositPolicyFr: 'ok',
+      depositPolicyEn: 'ok',
+      units: [
+        {
+          id: 'xss',
+          nameFr: 'Room',
+          nameEn: 'Room',
+          areaSqm: 25,
+          bedConfigFr: 'King',
+          bedConfigEn: 'King',
+          maxGuests: 2,
+          pricePerNightCny: 280,
+          imageUrl: 'javascript:alert(1)'
+        }
+      ]
+    });
+    expect(xssUnit.success).toBe(false);
+
+    const ssrfDish = restaurantProfileSchema.safeParse({
+      halalCertified: true,
+      avgSpendCny: 65,
+      dishes: [
+        {
+          id: 'ssrf',
+          nameFr: 'Plat',
+          nameEn: 'Dish',
+          nameZh: '菜',
+          category: 'signature',
+          priceCny: 50,
+          imageUrl: 'https://169.254.169.254/latest/meta-data/'
+        }
+      ]
+    });
+    expect(ssrfDish.success).toBe(false);
+
+    const extraKey = restaurantProfileSchema.safeParse({
+      halalCertified: true,
+      avgSpendCny: 65,
+      injectedField: 'evil'
+    });
+    expect(extraKey.success).toBe(false);
+  });
 });

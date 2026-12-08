@@ -200,11 +200,15 @@ export function buildPostgresWorkflowRepositories(
         const status = 'draft' as const;
         const trustStatus: TrustLevel = input.trustLevel ?? 'unclaimed';
 
+        const initialAttributes: Record<string, unknown> = {
+          ...(input.accommodationProfile ? { accommodationProfile: input.accommodationProfile } : {}),
+          ...(input.restaurantProfile ? { restaurantProfile: input.restaurantProfile } : {})
+        };
         await tx`
           insert into public.listings (
             id, organization_id, primary_category_id, slug, official_name, common_name,
             status, trust_status, city_code, district_id, address_zh, nearest_metro_or_landmark,
-            location, gcj02_lat, gcj02_lng, spoken_languages, price_band, published_at
+            location, gcj02_lat, gcj02_lng, spoken_languages, price_band, published_at, attributes
           ) values (
             ${listingId}::uuid,
             ${input.organizationId ?? null}::uuid,
@@ -223,7 +227,8 @@ export function buildPostgresWorkflowRepositories(
             ${gcj.lng},
             ${input.spokenLanguages}::public.app_locale[],
             ${input.priceBand ?? null},
-            null
+            null,
+            ${JSON.stringify(initialAttributes)}::jsonb
           )
         `;
 
@@ -313,6 +318,42 @@ export function buildPostgresWorkflowRepositories(
               updated_at = now()
           where id = ${listingId}::uuid
         `;
+
+        if (patch.accommodationProfile !== undefined) {
+          if (patch.accommodationProfile === null) {
+            await tx`
+              update public.listings
+              set attributes = coalesce(attributes, '{}'::jsonb) - 'accommodationProfile',
+                  updated_at = now()
+              where id = ${listingId}::uuid
+            `;
+          } else {
+            await tx`
+              update public.listings
+              set attributes = coalesce(attributes, '{}'::jsonb) || jsonb_build_object('accommodationProfile', ${JSON.stringify(patch.accommodationProfile)}::jsonb),
+                  updated_at = now()
+              where id = ${listingId}::uuid
+            `;
+          }
+        }
+
+        if (patch.restaurantProfile !== undefined) {
+          if (patch.restaurantProfile === null) {
+            await tx`
+              update public.listings
+              set attributes = coalesce(attributes, '{}'::jsonb) - 'restaurantProfile',
+                  updated_at = now()
+              where id = ${listingId}::uuid
+            `;
+          } else {
+            await tx`
+              update public.listings
+              set attributes = coalesce(attributes, '{}'::jsonb) || jsonb_build_object('restaurantProfile', ${JSON.stringify(patch.restaurantProfile)}::jsonb),
+                  updated_at = now()
+              where id = ${listingId}::uuid
+            `;
+          }
+        }
 
         if (patch.translations) {
           for (const [loc, t] of Object.entries(patch.translations)) {

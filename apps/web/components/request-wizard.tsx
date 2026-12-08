@@ -48,12 +48,24 @@ export function RequestWizard({
   locale,
   initialCity,
   initialType,
-  initialPlace
+  initialPlace,
+  initialUnit,
+  initialCheckIn,
+  initialCheckOut,
+  initialGuests,
+  initialMode,
+  initialSubject
 }: {
   locale: SupportedLocale;
   initialCity?: string;
   initialType?: string;
   initialPlace?: string;
+  initialUnit?: string;
+  initialCheckIn?: string;
+  initialCheckOut?: string;
+  initialGuests?: string;
+  initialMode?: 'nightly' | 'monthly';
+  initialSubject?: string;
 }) {
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
@@ -72,19 +84,39 @@ export function RequestWizard({
     initialCity && VALID_CITIES.has(initialCity) ? (initialCity as GuangdongCityKey) : 'guangzhou'
   );
   const [targetDateStart, setTargetDateStart] = useState(() => {
+    if (initialCheckIn) return initialCheckIn;
     const d = new Date(Date.now() + 7 * 86400_000);
     return d.toISOString().slice(0, 10);
   });
   const [preferredChannel, setPreferredChannel] = useState<'whatsapp' | 'wechat' | 'phone' | 'email'>('whatsapp');
   const [urgencyDays, setUrgencyDays] = useState('7');
   const [budgetMaxUsd, setBudgetMaxUsd] = useState('');
-  const [summaryNeed, setSummaryNeed] = useState(
-    initialPlace
+  const [summaryNeed, setSummaryNeed] = useState(() => {
+    if (initialPlace && initialUnit) {
+      const dates =
+        initialCheckIn && initialCheckOut ? ` (${initialCheckIn} → ${initialCheckOut})` : '';
+      const pax = initialGuests ? ` · ${initialGuests} pers.` : '';
+      const modeLabel =
+        initialMode === 'monthly'
+          ? isEn
+            ? ' · Monthly stay'
+            : ' · Séjour mensuel'
+          : '';
+      return isEn
+        ? `Booking request at ${initialPlace} — ${initialUnit}${dates}${pax}${modeLabel}. Please confirm availability and foreign passport registration.`
+        : `Demande de réservation chez ${initialPlace} — ${initialUnit}${dates}${pax}${modeLabel}. Merci de confirmer la disponibilité et l’accueil passeport étranger.`;
+    }
+    if (initialPlace && initialSubject) {
+      return isEn
+        ? `${initialSubject} at ${initialPlace} — please confirm availability and group menu options.`
+        : `${initialSubject} chez ${initialPlace} — merci de confirmer la disponibilité et les options de table/groupe.`;
+    }
+    return initialPlace
       ? isEn
         ? `Quote request regarding ${initialPlace} — please provide availability, timeline, and pricing.`
         : `Demande de devis concernant ${initialPlace} — merci de préciser disponibilité, délai et tarif.`
-      : ''
-  );
+      : '';
+  });
 
   // Vertical-specific structured fields (100% aligned with createQualifiedRequestSchema)
   // Freight

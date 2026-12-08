@@ -196,7 +196,7 @@ export function RestaurantDetailView({
               {isEn ? 'Signature Dishes & Set Menus' : 'Plats Phares & Menus'}
             </h2>
             <Link
-              href={`/${locale}/request?listing=${encodeURIComponent(listing.slug)}&subject=${encodeURIComponent(isEn ? 'Table / Group Booking' : 'Réservation Table / Groupe')}`}
+              href={`/${locale}/request?type=business_support&city=${encodeURIComponent(listing.cityCode)}&place=${encodeURIComponent(displayName)}&subject=${encodeURIComponent(isEn ? 'Table / Group Booking' : 'Réservation Table / Groupe')}`}
               className="rounded-xl bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-[#053D2E] dark:bg-[#F59E0B] dark:text-[#0B1F17]"
             >
               {isEn ? 'Reserve Table' : 'Réserver une table'}

@@ -25,7 +25,8 @@ import {
 const CNY_PER_USD = 7.2;
 
 function addDaysIso(baseDate: Date, offsetDays: number): string {
-  const d = new Date(baseDate);
+  const safeBase = Number.isNaN(baseDate.getTime()) ? new Date() : baseDate;
+  const d = new Date(safeBase);
   d.setDate(d.getDate() + offsetDays);
   return d.toISOString().slice(0, 10);
 }
@@ -121,7 +122,9 @@ export function AccommodationDetailView({
   const buildBookingHref = (unit: AccommodationUnit) => {
     const unitLabel = isEn ? unit.nameEn : unit.nameFr;
     const params = new URLSearchParams({
-      listing: listing.slug,
+      type: 'accommodation',
+      city: listing.cityCode,
+      place: displayName,
       unit: unitLabel,
       checkIn,
       checkOut,
@@ -255,6 +258,7 @@ export function AccommodationDetailView({
                 value={checkIn}
                 onChange={(e) => {
                   const next = e.target.value;
+                  if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) return;
                   setCheckIn(next);
                   if (next >= checkOut) {
                     const d = new Date(next);
