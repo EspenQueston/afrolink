@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -11,6 +11,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { getDictionary } from '@afrolink/i18n';
+import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
 import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
@@ -28,21 +29,30 @@ interface TripRow {
   title: string;
   startDate?: string | null;
   endDate?: string | null;
-  items: Array<{ id: string }>;
+  items: Array<{ id: string; listingId?: string }>;
 }
 
 export default function MobileSavedTripsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const locale = useMobileUiStore((s) => s.locale);
-  const { colors: tc } = useAppTheme();
+  const { colors: tc, isDark } = useAppTheme();
   const dict = getDictionary(locale);
   const isEn = locale === 'en';
 
+  const [tab, setTab] = useState<'trips' | 'favorites'>('trips');
   const [favorites, setFavorites] = useState<FavRow[]>([]);
   const [trips, setTrips] = useState<TripRow[]>([]);
   const [needsAuth, setNeedsAuth] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const listingNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of PILOT_LISTINGS_SNAPSHOT[isEn ? 'en' : 'fr']) {
+      map.set(item.id, item.commonName ?? item.title);
+    }
+    return map;
+  }, [isEn]);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -92,18 +102,23 @@ export default function MobileSavedTripsScreen() {
         styles.container,
         { backgroundColor: tc.sand, paddingTop: insets.top + 12, paddingBottom: 40 }
       ]}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={tc.emerald} />}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={tc.emerald} />
+      }
     >
+      {/* Clean Header — Single Primary CTA */}
       <View style={styles.headerRow}>
         <Text style={[styles.title, { color: tc.ink }]}>{dict.nav.saved}</Text>
         {!needsAuth ? (
           <Pressable
-            onPress={() => router.push('/trips/new')}
-            style={[styles.newBtn, { backgroundColor: colors.emerald }]}
+            onPress={() => router.push('/planner')}
+            style={[styles.newBtn, { backgroundColor: isDark ? colors.gold : colors.emerald }]}
             accessibilityRole="button"
           >
-            <Ionicons name="add" size={16} color="#FFFFFF" />
-            <Text style={styles.primaryText}>{isEn ? 'New Trip' : 'Nouveau Trip'}</Text>
+            <Ionicons name="navigate" size={14} color={isDark ? colors.ink : '#FFFFFF'} />
+            <Text style={[styles.primaryText, { color: isDark ? colors.ink : '#FFFFFF' }]}>
+              {isEn ? 'Plan 1–7d' : 'Planifier 1–7j'}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -112,8 +127,8 @@ export default function MobileSavedTripsScreen() {
         <View style={[styles.authBox, { backgroundColor: tc.white, borderColor: tc.line }]}>
           <Text style={[styles.body, { color: tc.textSecondary }]}>
             {isEn
-              ? 'Sign in to sync your favorites and offline Sourcing Trips.'
-              : 'Connectez-vous pour synchroniser vos favoris et parcours Sourcing Trip.'}
+              ? 'Sign in to sync your saved places and itineraries.'
+              : 'Connectez-vous pour synchroniser vos favoris et itinéraires.'}
           </Text>
           <Pressable
             onPress={() => router.push('/(auth)/sign-in')}
@@ -124,13 +139,100 @@ export default function MobileSavedTripsScreen() {
         </View>
       ) : (
         <>
-          <Text style={[styles.sectionTitle, { color: tc.ink }]}>
-            {isEn ? `Favorites (${favorites.length})` : `Favoris (${favorites.length})`}
-          </Text>
-          {favorites.length === 0 ? (
+          {/* Clean 2-Tab Segmented Switcher */}
+          <View style={[styles.tabBar, { backgroundColor: tc.white, borderColor: tc.line }]}>
+            <Pressable
+              onPress={() => setTab('trips')}
+              style={[styles.tabBtn, tab === 'trips' && { backgroundColor: tc.emerald }]}
+            >
+              <Text style={[styles.tabText, { color: tab === 'trips' ? '#FFFFFF' : tc.textSecondary }]}>
+                {isEn ? `Itineraries (${trips.length})` : `Itinéraires (${trips.length})`}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setTab('favorites')}
+              style={[styles.tabBtn, tab === 'favorites' && { backgroundColor: tc.emerald }]}
+            >
+              <Text style={[styles.tabText, { color: tab === 'favorites' ? '#FFFFFF' : tc.textSecondary }]}>
+                {isEn ? `Favorites (${favorites.length})` : `Favoris (${favorites.length})`}
+              </Text>
+            </Pressable>
+          </View>
+
+          {tab === 'trips' ? (
+            trips.length === 0 ? (
+              <Pressable
+                onPress={() => router.push('/planner')}
+                style={[styles.emptyCard, { backgroundColor: tc.white, borderColor: tc.line }]}
+              >
+                <Ionicons name="map-outline" size={24} color={tc.emerald} />
+                <Text style={[styles.favTitle, { color: tc.ink }]}>
+                  {isEn ? 'Create your first itinerary' : 'Créez votre premier itinéraire'}
+                </Text>
+                <Text style={[styles.body, { color: tc.textMuted }]}>
+                  {isEn
+                    ? 'Generate a 1–7 day optimized route with Amap links and Chinese driver cards.'
+                    : 'Générez un parcours 1–7 jours optimisé avec liens Amap et adresses chauffeur.'}
+                </Text>
+              </Pressable>
+            ) : (
+              <View style={{ gap: 10 }}>
+                {trips.map((t) => {
+                  const previewNames = t.items
+                    .map((it) => (it.listingId ? listingNameById.get(it.listingId) : undefined))
+                    .filter((n): n is string => Boolean(n))
+                    .slice(0, 3);
+                  return (
+                    <Pressable
+                      key={t.id}
+                      onPress={() => router.push(`/trips/${t.id}`)}
+                      style={[
+                        styles.tripCard,
+                        { backgroundColor: tc.white, borderColor: tc.line }
+                      ]}
+                    >
+                      <View style={[styles.tripIconBox, { backgroundColor: tc.emeraldSoft }]}>
+                        <Ionicons name="map" size={18} color={tc.emerald} />
+                      </View>
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <View style={styles.tripTitleRow}>
+                          <Text numberOfLines={1} style={[styles.favTitle, { color: tc.ink, flex: 1 }]}>
+                            {t.title}
+                          </Text>
+                          <View style={[styles.countPill, { backgroundColor: tc.sand }]}>
+                            <Text style={[styles.countPillText, { color: tc.emerald }]}>
+                              {t.items.length} {isEn ? 'stops' : 'étapes'}
+                            </Text>
+                          </View>
+                        </View>
+                        {previewNames.length > 0 ? (
+                          <Text numberOfLines={1} style={[styles.previewText, { color: tc.textSecondary }]}>
+                            {previewNames.join(' · ')}
+                            {t.items.length > previewNames.length ? '…' : ''}
+                          </Text>
+                        ) : (
+                          <Text style={[styles.previewText, { color: tc.textMuted }]}>
+                            {isEn ? 'Offline ready' : 'Prêt hors ligne'}
+                            {t.startDate ? ` · ${t.startDate}` : ''}
+                          </Text>
+                        )}
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={tc.textMuted} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )
+          ) : favorites.length === 0 ? (
             <View style={[styles.emptyCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+              <Ionicons name="heart-outline" size={22} color={tc.emerald} />
+              <Text style={[styles.favTitle, { color: tc.ink }]}>
+                {isEn ? 'No favorites yet' : 'Aucun favori'}
+              </Text>
               <Text style={[styles.body, { color: tc.textMuted }]}>
-                {isEn ? 'No saved places yet. Explore markets and tap Save.' : 'Aucun favori pour le moment. Enregistrez vos adresses depuis Explorer.'}
+                {isEn
+                  ? 'Tap the heart on any market, hotel or restaurant to save it here.'
+                  : 'Appuyez sur le cœur d’un marché, hôtel ou restaurant pour le retrouver ici.'}
               </Text>
             </View>
           ) : (
@@ -140,7 +242,7 @@ export default function MobileSavedTripsScreen() {
                   key={fav.listingId}
                   style={[
                     styles.favCard,
-                    { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }
+                    { backgroundColor: tc.white, borderColor: tc.line }
                   ]}
                 >
                   <View style={styles.favCardHead}>
@@ -158,67 +260,12 @@ export default function MobileSavedTripsScreen() {
                   </View>
                   <Pressable onPress={() => router.push(`/listings/${fav.slug ?? fav.listingId}`)}>
                     <Text numberOfLines={2} style={[styles.favTitle, { color: tc.ink }]}>
-                      {fav.title ?? fav.slug}
+                      {fav.title ?? listingNameById.get(fav.listingId) ?? fav.slug}
                     </Text>
                   </Pressable>
                 </View>
               ))}
             </View>
-          )}
-
-          <View style={styles.sectionHead}>
-            <Text style={[styles.sectionTitle, { color: tc.ink }]}>
-              Sourcing Trips ({trips.length})
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Pressable onPress={() => router.push('/planner')}>
-                <Text style={[styles.linkText, { color: colors.gold }]}>
-                  {isEn ? 'Auto 1–7d' : 'Auto 1–7j'}
-                </Text>
-              </Pressable>
-              <Pressable onPress={() => router.push('/trips/new')}>
-                <Text style={[styles.linkText, { color: tc.emerald }]}>
-                  {isEn ? '+ Create' : '+ Créer'}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          {trips.length === 0 ? (
-            <Pressable
-              onPress={() => router.push('/trips/new')}
-              style={[styles.emptyCard, { backgroundColor: tc.white, borderColor: tc.line }]}
-            >
-              <Ionicons name="map-outline" size={24} color={tc.emerald} />
-              <Text style={[styles.favTitle, { color: tc.ink }]}>
-                {isEn ? 'Plan your Guangdong Sourcing Trip' : 'Planifiez votre Sourcing Trip Guangdong'}
-              </Text>
-              <Text style={[styles.body, { color: tc.textMuted }]}>
-                {isEn
-                  ? 'Order your market stops, access Chinese driver cards offline, and share read-only.'
-                  : 'Ordonnez vos arrêts marchés, embarquez les fiches chauffeur hors ligne et partagez en lecture seule.'}
-              </Text>
-            </Pressable>
-          ) : (
-            trips.map((t) => (
-              <Pressable
-                key={t.id}
-                onPress={() => router.push(`/trips/${t.id}`)}
-                style={[
-                  styles.tripCard,
-                  { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }
-                ]}
-              >
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={[styles.favTitle, { color: tc.ink }]}>{t.title}</Text>
-                  <Text style={[styles.body, { color: tc.textMuted }]}>
-                    {t.items.length} {isEn ? 'stop(s) · offline ready' : 'étape(s) · prêt hors ligne'}
-                    {t.startDate ? ` · ${t.startDate}` : ''}
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={tc.textMuted} />
-              </Pressable>
-            ))
           )}
         </>
       )}
@@ -233,26 +280,36 @@ const styles = StyleSheet.create({
   newBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
+    gap: 5,
+    paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 999
   },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
-  sectionTitle: { fontSize: 15, fontWeight: '800' },
-  linkText: { fontSize: 13, fontWeight: '800' },
+  tabBar: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4
+  },
+  tabBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
+    alignItems: 'center'
+  },
+  tabText: { fontSize: 12, fontWeight: '800' },
   body: { fontSize: 12, lineHeight: 18 },
-  authBox: { padding: 16, borderRadius: 14, borderWidth: 1, gap: 12 },
-  emptyCard: { padding: 16, borderRadius: 14, borderWidth: 1, gap: 6 },
+  authBox: { padding: 16, borderRadius: 16, borderWidth: 1, gap: 12 },
+  emptyCard: { padding: 18, borderRadius: 16, borderWidth: 1, gap: 6, alignItems: 'flex-start' },
   primaryBtn: { paddingVertical: 11, borderRadius: 10, alignItems: 'center' },
   primaryText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   twoCol: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   favCard: {
-    width: '48%',
-    borderRadius: 12,
-    padding: 10,
+    width: '48.5%',
+    borderRadius: 14,
+    padding: 12,
     borderWidth: 1,
-    borderTopWidth: 3,
     gap: 6
   },
   favCardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
@@ -261,10 +318,28 @@ const styles = StyleSheet.create({
   tripCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderTopWidth: 3,
-    gap: 10
-  }
+    gap: 12,
+    borderRadius: 16,
+    padding: 13,
+    borderWidth: 1
+  },
+  tripIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  tripTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6
+  },
+  countPill: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2
+  },
+  countPillText: { fontSize: 10, fontWeight: '800' },
+  previewText: { fontSize: 12, fontWeight: '500' }
 });

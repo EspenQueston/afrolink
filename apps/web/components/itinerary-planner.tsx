@@ -379,39 +379,49 @@ export function ItineraryPlanner({
                 </div>
               </div>
 
-              <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
-                  {isEn ? 'Start · Break · Buffer' : 'Heure · Pause · Marge'}
-                </p>
-                <div className="mt-1.5 grid grid-cols-3 gap-1">
+              <div className="grid grid-cols-3 gap-1.5">
+                <label className="block min-w-0">
+                  <span className="block truncate text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
+                    {isEn ? 'Start' : 'Heure'}
+                  </span>
                   <select
                     value={dayStartMinutes}
                     onChange={(e) => setDayStartMinutes(Number(e.target.value))}
-                    className="rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-1 py-1.5 text-[10px] font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    className="mt-1.5 w-full rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-1.5 py-1.5 text-[11px] font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
                   >
                     {START_OPTIONS.map((o) => (
                       <option key={o.min} value={o.min}>{o.label}</option>
                     ))}
                   </select>
+                </label>
+                <label className="block min-w-0">
+                  <span className="block truncate text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
+                    {isEn ? 'Break' : 'Pause'}
+                  </span>
                   <select
                     value={lunchBreakMinutes}
                     onChange={(e) => setLunchBreakMinutes(Number(e.target.value))}
-                    className="rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-1 py-1.5 text-[10px] font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    className="mt-1.5 w-full rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-1.5 py-1.5 text-[11px] font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
                   >
                     {LUNCH_OPTIONS.map((o) => (
                       <option key={o.min} value={o.min}>{o.label}</option>
                     ))}
                   </select>
+                </label>
+                <label className="block min-w-0">
+                  <span className="block truncate text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
+                    {isEn ? 'Buffer' : 'Marge'}
+                  </span>
                   <select
                     value={bufferPercent}
                     onChange={(e) => setBufferPercent(Number(e.target.value))}
-                    className="rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-1 py-1.5 text-[10px] font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    className="mt-1.5 w-full rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-1.5 py-1.5 text-[11px] font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
                   >
                     {BUFFER_OPTIONS.map((b) => (
                       <option key={b} value={b}>+{b}%</option>
                     ))}
                   </select>
-                </div>
+                </label>
               </div>
             </div>
 
