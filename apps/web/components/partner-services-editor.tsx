@@ -77,6 +77,7 @@ export function PartnerServicesEditor({
   const [tagsText, setTagsText] = useState('');
   const [mediaText, setMediaText] = useState('');
   const [wechatQrUrl, setWechatQrUrl] = useState('');
+  const [qrUploading, setQrUploading] = useState(false);
 
   // Vertical-specific quick editors
   const [freightCurrency, setFreightCurrency] = useState<FreightCurrency>('USD');
@@ -304,18 +305,43 @@ export function PartnerServicesEditor({
           />
         </label>
 
-        <label className="block space-y-1">
+        <div className="space-y-1">
           <span className="text-[10px] font-extrabold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
-            {isEn ? 'WeChat QR Image URL (https://…)' : 'URL image QR WeChat (https://…)'}
+            {isEn ? 'WeChat QR Image (upload or URL)' : 'QR WeChat (importer photo ou URL)'}
           </span>
-          <input
-            type="url"
-            value={wechatQrUrl}
-            onChange={(e) => setWechatQrUrl(e.target.value)}
-            placeholder="https://…/wechat-qr.png"
-            className="w-full rounded-xl border border-[#DCE5DD] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-          />
-        </label>
+          <div className="flex items-center gap-2">
+            <input
+              type="url"
+              value={wechatQrUrl}
+              onChange={(e) => setWechatQrUrl(e.target.value)}
+              placeholder="https://…/wechat-qr.png"
+              className="min-w-0 flex-1 rounded-xl border border-[#DCE5DD] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+            <label className="shrink-0 cursor-pointer rounded-xl bg-[#064E3B] px-3 py-2 text-[11px] font-extrabold text-[#F59E0B]">
+              {qrUploading ? '…' : isEn ? 'Upload QR' : 'Importer QR'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setQrUploading(true);
+                  try {
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('purpose', 'wechat_qr');
+                    const res = await fetch('/api/v1/partner/upload', { method: 'POST', body: fd });
+                    const data = (await res.json().catch(() => ({}))) as { url?: string };
+                    if (res.ok && data.url) setWechatQrUrl(data.url);
+                  } finally {
+                    setQrUploading(false);
+                  }
+                }}
+              />
+            </label>
+          </div>
+        </div>
 
         {/* Freight Tariff Grid Self-Editor */}
         {current.categoryKey === 'freight' && (

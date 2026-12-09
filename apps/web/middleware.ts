@@ -12,7 +12,7 @@ import {
 } from '@afrolink/config/security';
 import { parseViewMode, PATH_HEADER, resolveViewMode, VIEW_COOKIE, VIEW_HEADER } from './lib/device';
 
-const LOCALE_ROOT = /^\/(fr|en|zh-CN)\/?$/;
+const LOCALE_ROOT = /^\/(fr|en)\/?$/;
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 const IS_DEV = process.env.NODE_ENV !== 'production';
 const rateLimitStore = createRateLimitStoreFromEnv(process.env);

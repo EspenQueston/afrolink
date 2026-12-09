@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { AlbumCategoryKey, ListingAlbum, ListingAlbumPhoto } from '@afrolink/config/media';
@@ -318,14 +319,15 @@ export function PlaceAlbumHero({
         </div>
       </div>
 
-      {/* Full-Screen Editorial Album Modal (matching Image 3 layout: category pills + 1+2 alternating grid) */}
-      {albumOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={isEn ? 'Photo album' : 'Album photos'}
-          className="fixed inset-0 z-50 flex flex-col bg-white dark:bg-[#07140F]"
-        >
+      {/* Full-Screen Editorial Album Modal rendered via Portal to escape any transform stacking context */}
+      {albumOpen && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={isEn ? 'Photo album' : 'Album photos'}
+              className="fixed inset-0 z-[9998] flex flex-col bg-white dark:bg-[#07140F]"
+            >
           {/* Top sticky gallery header */}
           <div className="border-b border-[#E2E7DC] bg-white/95 px-4 py-3 backdrop-blur-md dark:border-[#223D32] dark:bg-[#0B1D16]/95">
             <div className="mx-auto flex max-w-4xl items-center justify-between">
@@ -416,16 +418,19 @@ export function PlaceAlbumHero({
               </div>
             </div>
           </div>
-        </div>
-      ) : null}
+        </div>,
+            document.body
+          )
+        : null}
 
-      {/* Fullscreen Lightbox when tapping a photo inside the Album */}
-      {lightboxIndex !== null && filteredAlbumPhotos[lightboxIndex] ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#0B1F17]/95 p-4 backdrop-blur-md"
-        >
+      {/* Fullscreen Lightbox rendered via Portal */}
+      {lightboxIndex !== null && filteredAlbumPhotos[lightboxIndex] && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#0B1F17]/95 p-4 backdrop-blur-md"
+            >
           <div className="flex w-full max-w-4xl items-center justify-between pb-3 text-white">
             <span className="text-xs font-bold text-white/80">
               {lightboxIndex + 1} / {filteredAlbumPhotos.length} ·{' '}
@@ -474,8 +479,10 @@ export function PlaceAlbumHero({
               ›
             </button>
           </div>
-        </div>
-      ) : null}
+        </div>,
+            document.body
+          )
+        : null}
     </>
   );
 }

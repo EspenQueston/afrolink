@@ -37,7 +37,7 @@ const fr = {
     requests: 'Mes demandes',
     all: 'Tout',
     status: { open: 'En attente', active: 'En cours', done: 'Terminées', all: 'Toutes' },
-    tools: { profile: 'Mes infos', security: 'Sécurité', language: 'English', help: 'Aide', partner: 'Partenaire', legal: 'Vie privée' },
+    tools: { profile: 'Mes infos', security: 'Sécurité', notifications: 'Alertes', language: 'English', help: 'Aide', partner: 'Partenaire', legal: 'Vie privée' },
     phoneMissing: 'Ajoutez votre numéro de téléphone',
     signOut: 'Se déconnecter'
   }
@@ -82,56 +82,12 @@ const en: AppDictionary = {
     requests: 'My requests',
     all: 'All',
     status: { open: 'Pending', active: 'In progress', done: 'Completed', all: 'All' },
-    tools: { profile: 'My details', security: 'Security', language: '中文', help: 'Help', partner: 'Partner', legal: 'Privacy' },
+    tools: { profile: 'My details', security: 'Security', notifications: 'Alerts', language: 'Français', help: 'Help', partner: 'Partner', legal: 'Privacy' },
     phoneMissing: 'Add your phone number',
     signOut: 'Sign out'
   }
 };
 
-const zh: AppDictionary = {
-  tabs: { home: '首页', guides: '指南', quote: '报价', saved: '收藏', me: '我的' },
-  home: {
-    search: '批发市场、货代、商务酒店…',
-    searchCta: '搜索',
-    popular: ['迦南服装城', '华强北', '乐从家具', '非洲货代'],
-    quick: { verified: '已核验', open: '营业中', quote: '24h 报价', map: '行程' },
-    more: '查看全部',
-    forYou: '精选推荐',
-    guide: '指南',
-    askQuote: '提交报价需求'
-  },
-  tiles: {
-    markets: '批发市场',
-    freight: '国际货代',
-    sourcing: '采购代理',
-    interpreters: '商务翻译',
-    hotels: '商务酒店',
-    offices: '办公空间',
-    restaurants: '餐饮',
-    business_services: '商事服务',
-    guides: '指南',
-    trips: '采购行程'
-  },
-  guides: { title: '广东商贸实用指南', subtitle: '广东省 · 6 大商贸城市', all: '全广东', read: '阅读', empty: '暂无指南。' },
-  me: {
-    guest: '欢迎使用 AfroLink',
-    guestHint: '登录以管理您的询盘与收藏',
-    signIn: '登录',
-    signUp: '注册账号',
-    member: '会员',
-    secured: '账号已保护',
-    unsecured: '开启安全验证',
-    stats: { favorites: '收藏', requests: '询盘', trips: '行程', reviews: '评价' },
-    requests: '我的询盘',
-    all: '全部',
-    status: { open: '待处理', active: '进行中', done: '已完成', all: '全部' },
-    tools: { profile: '个人资料', security: '账号安全', language: 'Français', help: '帮助', partner: '合作商', legal: '隐私合规' },
-    phoneMissing: '请补充您的联系电话',
-    signOut: '退出登录'
-  }
-};
-
 export function getAppDictionary(locale: PublicLocale): AppDictionary {
-  if (locale === 'zh-CN') return zh;
   return locale === 'en' ? en : fr;
 }

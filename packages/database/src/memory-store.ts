@@ -324,6 +324,11 @@ export interface MemoryDatabaseState {
   >;
   idempotencyRecords: Map<string, StoredIdempotencyRecord>;
   directBookings: Map<string, StoredDirectBooking>;
+  pushTokens: Map<string, Array<{ token: string; platform: string; updatedAt: string }>>;
+  notificationPrefs: Map<
+    string,
+    { transactionalEnabled: boolean; promotionalEnabled: boolean; updatedAt: string }
+  >;
   refundedAssignmentIds: Set<string>;
   refundReasonsByRequest: Map<string, CreditRefundReason>;
 }
@@ -365,6 +370,8 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
     contactEvents: new Map(),
     idempotencyRecords: new Map(),
     directBookings: new Map(),
+    pushTokens: new Map(),
+    notificationPrefs: new Map(),
     refundedAssignmentIds: new Set(),
     refundReasonsByRequest: new Map()
   };
@@ -665,6 +672,8 @@ function createFreshMemoryState(): MemoryDatabaseState {
     contactEvents: new Map(),
     idempotencyRecords: new Map(),
     directBookings: new Map(),
+    pushTokens: new Map(),
+    notificationPrefs: new Map(),
     refundedAssignmentIds: new Set(),
     refundReasonsByRequest: new Map()
   };

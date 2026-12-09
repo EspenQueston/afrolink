@@ -19,28 +19,17 @@ export function MobileBottomNav({
   isAuthenticated?: boolean;
 }) {
   const isEn = locale === 'en';
-  const isZh = locale === 'zh-CN';
   const homeHref = `/${locale}`;
   const appHome = `/${locale}/app`;
   const pathname = usePathname() ?? homeHref;
   const accountHref = isAuthenticated ? `/${locale}/account` : `/${locale}/auth/sign-in`;
-  const accountLabel = isZh
-    ? isAuthenticated
-      ? '我的'
-      : '登录'
-    : isAuthenticated
-      ? isEn
-        ? 'Me'
-        : 'Moi'
-      : isEn
-        ? 'Sign in'
-        : 'Moi';
+  const accountLabel = isAuthenticated ? (isEn ? 'Me' : 'Moi') : isEn ? 'Sign in' : 'Moi';
 
   const tabs: Array<{ href: string; label: string; icon: IconName; centre?: boolean }> = [
-    { href: homeHref, label: isZh ? '首页' : isEn ? 'Home' : 'Accueil', icon: 'compass' },
-    { href: `/${locale}/guides`, label: isZh ? '指南' : 'Guides', icon: 'book' },
-    { href: `/${locale}/request`, label: isZh ? '报价' : isEn ? 'Quote' : 'Devis', icon: 'plus', centre: true },
-    { href: `/${locale}/saved`, label: isZh ? '收藏' : isEn ? 'Saved' : 'Favoris', icon: 'heart' },
+    { href: homeHref, label: isEn ? 'Home' : 'Accueil', icon: 'compass' },
+    { href: `/${locale}/guides`, label: 'Guides', icon: 'book' },
+    { href: `/${locale}/request`, label: isEn ? 'Quote' : 'Devis', icon: 'plus', centre: true },
+    { href: `/${locale}/saved`, label: isEn ? 'Saved' : 'Favoris', icon: 'heart' },
     { href: accountHref, label: accountLabel, icon: 'user' }
   ];
 

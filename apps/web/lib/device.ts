@@ -12,9 +12,9 @@ export const VIEW_HEADER = 'x-afl-view';
 /** Request header set by middleware.ts with the pathname (layouts cannot read it otherwise). */
 export const PATH_HEADER = 'x-afl-path';
 
-/** True for the information-site home page (/fr, /en, /zh-CN), which uses full-width sections. */
+/** True for the information-site home page (/fr, /en), which uses full-width sections. */
 export function isLocaleHomePath(pathname: string | null | undefined): boolean {
-  return Boolean(pathname && /^\/(fr|en|zh-CN)\/?$/.test(pathname));
+  return Boolean(pathname && /^\/(fr|en)\/?$/.test(pathname));
 }
 
 /** Phones only: tablets (iPad, Android tablets without "Mobile") get the website. */

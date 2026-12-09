@@ -1,6 +1,6 @@
 export const DICTIONARY_VERSION = '2026.11.2' as const;
 
-export const PUBLIC_LOCALES = ['fr', 'en', 'zh-CN'] as const;
+export const PUBLIC_LOCALES = ['fr', 'en'] as const;
 export const ALL_SUPPORTED_LOCALES = ['fr', 'en', 'pt', 'zh-CN'] as const;
 
 export type PublicLocale = (typeof PUBLIC_LOCALES)[number];
@@ -309,7 +309,6 @@ const dictionaries: Partial<Record<SupportedLocale, TranslationDictionary>> = {
 
 export function resolvePublicLocale(candidate: string | null | undefined): PublicLocale {
   if (candidate === 'en') return 'en';
-  if (candidate === 'zh-CN' || candidate === 'zh' || candidate === 'zh-cn') return 'zh-CN';
   return 'fr';
 }
 

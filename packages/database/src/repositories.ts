@@ -486,19 +486,100 @@ export function createRepositories(ctx: RepositoryContext) {
     });
   }
 
+  function formatPushCopy(
+    notificationType: string,
+    payload: Record<string, unknown>
+  ): { title: string; body: string } {
+    const ref = typeof payload.referenceCode === 'string' ? payload.referenceCode : '';
+    const status = typeof payload.status === 'string' ? payload.status : '';
+    switch (notificationType) {
+      case 'request_accepted':
+      case 'assignment_accepted':
+        return {
+          title: 'AfroLink · Demande prise en charge',
+          body: ref ? `Un partenaire vérifié a accepté ${ref}.` : 'Un partenaire vérifié a accepté votre demande.'
+        };
+      case 'request_status_updated':
+      case 'assignment_status_updated':
+        return {
+          title: 'AfroLink · Mise à jour de votre demande',
+          body: ref ? `${ref} est passé au statut : ${status || 'mis à jour'}.` : 'Votre demande a évolué.'
+        };
+      case 'booking_status_updated':
+        return {
+          title: 'AfroLink · Réservation mise à jour',
+          body: ref ? `Votre réservation ${ref} est maintenant : ${status || 'confirmée'}.` : 'Statut de réservation mis à jour.'
+        };
+      default:
+        return {
+          title: 'AfroLink',
+          body: ref ? `Nouvelle activité sur ${ref}.` : 'Nouvelle mise à jour sur votre compte AfroLink.'
+        };
+    }
+  }
+
   function enqueueNotification(
     recipientUserId: string,
     notificationType: string,
     payload: Record<string, unknown>
   ) {
+    const isPromo = notificationType.startsWith('promo');
+    const prefs = store.notificationPrefs?.get(recipientUserId) ?? {
+      transactionalEnabled: true,
+      promotionalEnabled: false,
+      updatedAt: new Date().toISOString()
+    };
+    if (isPromo && !prefs.promotionalEnabled) return;
+
+    const refKey = typeof payload.referenceCode === 'string' ? payload.referenceCode : '';
+    const statusKey = typeof payload.status === 'string' ? payload.status : '';
+    const nowMs = Date.now();
+    const dup = store.notifications.find(
+      (n) =>
+        n.recipientUserId === recipientUserId &&
+        n.notificationType === notificationType &&
+        !n.readAt &&
+        String(n.payload.referenceCode ?? '') === refKey &&
+        String(n.payload.status ?? '') === statusKey &&
+        nowMs - Date.parse(n.createdAt) < 60_000
+    );
+    if (dup) return;
+
+    const cleanPayload = redactSensitiveRecord(payload);
     store.notifications.unshift({
       id: crypto.randomUUID(),
       recipientUserId,
       notificationType,
-      payload: redactSensitiveRecord(payload),
+      payload: cleanPayload,
       readAt: null,
       createdAt: new Date().toISOString()
     });
+
+    // Non-blocking Expo Push Fan-Out (Transactional Outbox: in-app row is already persisted)
+    const tokens = (store.pushTokens?.get(recipientUserId) ?? []).filter((t) =>
+      t.token.startsWith('ExponentPushToken[') || t.token.startsWith('ExpoPushToken[')
+    );
+    if (tokens.length > 0 && prefs.transactionalEnabled && typeof fetch === 'function') {
+      const { title, body } = formatPushCopy(notificationType, cleanPayload);
+      const messages = tokens.map((t) => ({
+        to: t.token,
+        sound: 'default',
+        title,
+        body,
+        data: { notificationType, ...cleanPayload }
+      }));
+      void fetch('https://exp.host/--/api/v2/push/send', {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(messages),
+        signal: AbortSignal.timeout(3000)
+      }).catch(() => {
+        // Silent fallback: in-app notification persists for foreground sync
+      });
+    }
   }
 
   function ensureProfileRecord(actor: RepositoryActor, displayNameHint?: string, phoneHint?: string) {
@@ -3665,6 +3746,54 @@ export function createRepositories(ctx: RepositoryContext) {
         }
       }
       return { updated };
+    },
+
+    registerPushToken(token: string, platform: 'android' | 'ios' | 'web' = 'android') {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const cleanToken = token.trim();
+      if (!cleanToken || cleanToken.length > 255) {
+        throw new DomainError('VALIDATION_ERROR', 400, 'Invalid push token.');
+      }
+      if (!store.pushTokens) store.pushTokens = new Map();
+      const existing = store.pushTokens.get(actor.userId) ?? [];
+      const nowIso = new Date().toISOString();
+      const filtered = existing.filter((e) => e.token !== cleanToken);
+      filtered.unshift({ token: cleanToken, platform, updatedAt: nowIso });
+      store.pushTokens.set(actor.userId, filtered.slice(0, 5));
+      return { registered: true, count: Math.min(filtered.length, 5) };
+    },
+
+    getPreferences() {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const prefs = store.notificationPrefs?.get(actor.userId);
+      return {
+        transactionalEnabled: prefs?.transactionalEnabled ?? true,
+        promotionalEnabled: prefs?.promotionalEnabled ?? false,
+        updatedAt: prefs?.updatedAt ?? null
+      };
+    },
+
+    updatePreferences(input: { transactionalEnabled?: boolean; promotionalEnabled?: boolean }) {
+      const actor = ensureActiveActor(store, ctx.actor);
+      if (!store.notificationPrefs) store.notificationPrefs = new Map();
+      const current = store.notificationPrefs.get(actor.userId) ?? {
+        transactionalEnabled: true,
+        promotionalEnabled: false,
+        updatedAt: new Date().toISOString()
+      };
+      const next = {
+        transactionalEnabled:
+          typeof input.transactionalEnabled === 'boolean'
+            ? input.transactionalEnabled
+            : current.transactionalEnabled,
+        promotionalEnabled:
+          typeof input.promotionalEnabled === 'boolean'
+            ? input.promotionalEnabled
+            : current.promotionalEnabled,
+        updatedAt: new Date().toISOString()
+      };
+      store.notificationPrefs.set(actor.userId, next);
+      return next;
     },
 
     enqueueNotification

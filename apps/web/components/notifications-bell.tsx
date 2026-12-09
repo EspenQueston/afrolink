@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import type { SupportedLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
 
@@ -20,18 +21,43 @@ function idem(prefix: string): string {
   return `${prefix}-${rand}`;
 }
 
+function formatNotifLabel(type: string, isEn: boolean): string {
+  switch (type) {
+    case 'request_accepted':
+    case 'assignment_accepted':
+      return isEn ? 'Partner accepted your request' : 'Demande prise en charge';
+    case 'request_status_updated':
+    case 'assignment_status_updated':
+      return isEn ? 'Request status updated' : 'Statut de demande mis à jour';
+    case 'booking_status_updated':
+      return isEn ? 'Booking status updated' : 'Réservation mise à jour';
+    default:
+      return type.replace(/_/g, ' ');
+  }
+}
+
 export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
+  const isEn = locale === 'en';
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
+  const [promoEnabled, setPromoEnabled] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/v1/notifications', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = (await res.json()) as { items?: NotificationItem[]; unreadCount?: number };
-      setItems(data.items ?? []);
-      setUnread(data.unreadCount ?? 0);
+      const [nRes, pRes] = await Promise.all([
+        fetch('/api/v1/notifications', { cache: 'no-store' }),
+        fetch('/api/v1/notifications/preferences', { cache: 'no-store' })
+      ]);
+      if (nRes.ok) {
+        const data = (await nRes.json()) as { items?: NotificationItem[]; unreadCount?: number };
+        setItems(data.items ?? []);
+        setUnread(data.unreadCount ?? 0);
+      }
+      if (pRes.ok) {
+        const prefs = (await pRes.json()) as { promotionalEnabled?: boolean };
+        setPromoEnabled(Boolean(prefs.promotionalEnabled));
+      }
     } catch {
       // ignore unauthenticated / offline
     }
@@ -55,6 +81,16 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
     }
   };
 
+  const togglePromo = async () => {
+    const next = !promoEnabled;
+    setPromoEnabled(next);
+    await fetch('/api/v1/notifications/preferences', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ promotionalEnabled: next })
+    }).catch(() => {});
+  };
+
   return (
     <div className="relative">
       <button
@@ -64,7 +100,7 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
           void load();
         }}
         aria-label="Notifications"
-        className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E7DC] bg-white text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B]"
+        className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E7DC] bg-white text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
       >
         <Icon name="bell" className="h-4 w-4" />
         {unread > 0 ? (
@@ -75,39 +111,64 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
       </button>
 
       {open ? (
-        <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-[#F3F5EE] px-3 py-2 text-xs">
-            <span className="font-bold text-[#0B1F17]">Notifications ({unread})</span>
+        <div className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white shadow-xl dark:border-[#223D32] dark:bg-[#0D2119]">
+          <div className="flex items-center justify-between border-b border-[#F3F5EE] px-3 py-2.5 text-xs dark:border-[#223D32]">
+            <span className="font-extrabold text-[#0B1F17] dark:text-white">
+              Notifications ({unread})
+            </span>
             {unread > 0 ? (
               <button
                 type="button"
                 onClick={() => void markAllRead()}
-                className="font-semibold text-[#064E3B] hover:underline"
+                className="font-bold text-[#064E3B] hover:underline dark:text-[#34D399]"
               >
-                {locale === 'en' ? 'Read all' : 'Tout lire'}
+                {isEn ? 'Read all' : 'Tout lire'}
               </button>
             ) : null}
           </div>
-          <div className="max-h-56 divide-y divide-[#F3F5EE] overflow-y-auto text-xs">
+          <div className="max-h-60 divide-y divide-[#F3F5EE] overflow-y-auto text-xs dark:divide-[#223D32]">
             {items.length === 0 ? (
-              <p className="p-4 text-center text-slate-500">
-                {locale === 'en' ? 'No alerts' : 'Aucune alerte'}
+              <p className="p-4 text-center text-[#5F6E66] dark:text-[#8FA49A]">
+                {isEn ? 'No alerts yet' : 'Aucune alerte'}
               </p>
             ) : (
               items.slice(0, 10).map((n) => (
-                <div
+                <Link
                   key={n.id}
-                  className={`p-3 ${n.readAt ? 'bg-white text-slate-500' : 'bg-[#ECFDF5]/60 text-[#0B1F17]'}`}
+                  href={`/${locale}/account`}
+                  onClick={() => setOpen(false)}
+                  className={`block p-3 transition hover:bg-[#F3F5EE] dark:hover:bg-[#12271F] ${
+                    n.readAt
+                      ? 'bg-white text-[#5F6E66] dark:bg-[#0D2119] dark:text-[#8FA49A]'
+                      : 'bg-[#ECFDF5]/60 text-[#0B1F17] dark:bg-[#064E3B]/25 dark:text-white'
+                  }`}
                 >
-                  <p className="font-semibold">{n.notificationType}</p>
+                  <p className="font-bold">{formatNotifLabel(n.notificationType, isEn)}</p>
                   {n.payload?.referenceCode ? (
-                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                    <p className="mt-0.5 font-mono text-[11px] text-[#064E3B] dark:text-[#34D399]">
                       {String(n.payload.referenceCode)}
+                      {n.payload?.status ? ` · ${String(n.payload.status)}` : ''}
                     </p>
                   ) : null}
-                </div>
+                </Link>
               ))
             )}
+          </div>
+          <div className="flex items-center justify-between border-t border-[#E2E7DC] bg-[#F3F5EE]/70 px-3 py-2 text-[11px] dark:border-[#223D32] dark:bg-[#091812]">
+            <span className="font-semibold text-[#4B5B53] dark:text-[#C2D1C9]">
+              {isEn ? 'Promo alerts' : 'Alertes promo'}
+            </span>
+            <button
+              type="button"
+              onClick={() => void togglePromo()}
+              className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold transition ${
+                promoEnabled
+                  ? 'bg-[#064E3B] text-white'
+                  : 'border border-[#E2E7DC] bg-white text-[#5F6E66] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#8FA49A]'
+              }`}
+            >
+              {promoEnabled ? (isEn ? 'ON' : 'OUI') : (isEn ? 'OFF' : 'NON')}
+            </button>
           </div>
         </div>
       ) : null}

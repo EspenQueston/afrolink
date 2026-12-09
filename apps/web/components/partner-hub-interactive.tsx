@@ -69,6 +69,31 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   const [kybOfficeUrl, setKybOfficeUrl] = useState('');
   const [kybNotes, setKybNotes] = useState('');
   const [kybBusy, setKybBusy] = useState(false);
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
+
+  const uploadPartnerFile = async (
+    file: File,
+    purpose: 'kyb_license' | 'kyb_office',
+    onUrl: (url: string) => void
+  ) => {
+    setUploadingField(purpose);
+    setToast(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('purpose', purpose);
+      const res = await fetch('/api/v1/partner/upload', { method: 'POST', body: fd });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+      if (!res.ok || !data.url) {
+        setToast(data.message ?? (locale === 'en' ? 'Upload failed.' : 'Échec du téléversement.'));
+        return;
+      }
+      onUrl(data.url);
+      setToast(locale === 'en' ? 'Document uploaded securely.' : 'Document téléversé en sécurité ✓');
+    } finally {
+      setUploadingField(null);
+    }
+  };
 
   const loadData = useCallback(async () => {
     const [aRes, mRes, cRes, lRes] = await Promise.all([
@@ -359,22 +384,50 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
               placeholder={locale === 'en' ? 'Chinese Business License No. (USCC)' : 'N° Licence commerciale (营业执照)'}
               className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
             />
-            <input
-              type="url"
-              required
-              value={kybLicenseUrl}
-              onChange={(e) => setKybLicenseUrl(e.target.value)}
-              placeholder={locale === 'en' ? 'License photo URL (https://…)' : 'URL photo licence (https://…)'}
-              className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-            />
-            <input
-              type="url"
-              required
-              value={kybOfficeUrl}
-              onChange={(e) => setKybOfficeUrl(e.target.value)}
-              placeholder={locale === 'en' ? 'Office / warehouse photo URL (https://…)' : 'URL photo bureau / entrepôt (https://…)'}
-              className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-            />
+            <div className="flex items-center gap-1.5">
+              <input
+                type="url"
+                required
+                value={kybLicenseUrl}
+                onChange={(e) => setKybLicenseUrl(e.target.value)}
+                placeholder={locale === 'en' ? 'License photo URL or upload →' : 'Photo licence (ou importer →)'}
+                className="min-w-0 flex-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+              />
+              <label className="shrink-0 cursor-pointer rounded-xl bg-[#064E3B] px-2.5 py-2 text-[11px] font-extrabold text-[#F59E0B]">
+                {uploadingField === 'kyb_license' ? '…' : locale === 'en' ? 'Upload' : 'Photo'}
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void uploadPartnerFile(f, 'kyb_license', setKybLicenseUrl);
+                  }}
+                />
+              </label>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="url"
+                required
+                value={kybOfficeUrl}
+                onChange={(e) => setKybOfficeUrl(e.target.value)}
+                placeholder={locale === 'en' ? 'Office photo URL or upload →' : 'Photo bureau (ou importer →)'}
+                className="min-w-0 flex-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+              />
+              <label className="shrink-0 cursor-pointer rounded-xl bg-[#064E3B] px-2.5 py-2 text-[11px] font-extrabold text-[#F59E0B]">
+                {uploadingField === 'kyb_office' ? '…' : locale === 'en' ? 'Upload' : 'Photo'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void uploadPartnerFile(f, 'kyb_office', setKybOfficeUrl);
+                  }}
+                />
+              </label>
+            </div>
             <input
               type="text"
               value={kybNotes}

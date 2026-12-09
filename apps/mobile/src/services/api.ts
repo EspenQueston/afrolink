@@ -145,3 +145,38 @@ export async function clearMobileSessionCookie(): Promise<void> {
     expoSecureSessionStorage.removeItem(REFRESH_TOKEN_STORE_KEY)
   ]);
 }
+
+export async function mobileUploadPartnerFile(params: {
+  uri: string;
+  mimeType?: string;
+  fileName?: string;
+  purpose: 'kyb_license' | 'kyb_office' | 'wechat_qr';
+}): Promise<{ ok: boolean; url?: string; message?: string }> {
+  assertTransportSecurity();
+  const storedCookie =
+    Platform.OS === 'web'
+      ? null
+      : await expoSecureSessionStorage.getItem(SESSION_COOKIE_STORE_KEY);
+  const fd = new FormData();
+  const type = params.mimeType ?? 'image/jpeg';
+  const name = params.fileName ?? `${params.purpose}.jpg`;
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(params.uri)).blob();
+    fd.append('file', new File([blob], name, { type }));
+  } else {
+    fd.append('file', { uri: params.uri, type, name } as unknown as Blob);
+  }
+  fd.append('purpose', params.purpose);
+
+  const headers: Record<string, string> = { 'X-AfroLink-Client': 'mobile' };
+  if (storedCookie) headers.Cookie = storedCookie;
+
+  const res = await fetch(`${MOBILE_API_BASE_URL}/partner/upload`, {
+    method: 'POST',
+    headers,
+    credentials: Platform.OS === 'web' ? 'include' : 'omit',
+    body: fd
+  });
+  const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+  return { ok: res.ok, url: data.url, message: data.message };
+}

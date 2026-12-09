@@ -57,10 +57,7 @@ export function SiteHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
-  const otherLocale: PublicLocale =
-    locale === 'fr' ? 'en' : locale === 'en' ? 'zh-CN' : 'fr';
-  const otherLocaleLabel =
-    otherLocale === 'zh-CN' ? '中文' : otherLocale.toUpperCase();
+  const otherLocale: PublicLocale = locale === 'fr' ? 'en' : 'fr';
   const home = `/${locale}`;
   const webAppHref = appHomePath(locale);
   const isHome = pathname === home || pathname === `${home}/`;
@@ -68,30 +65,7 @@ export function SiteHeader({
   const localeSwitchHref = switchLocalePath(pathname, locale, otherLocale);
 
   const labels =
-    locale === 'zh-CN'
-      ? {
-          signIn: '登录',
-          signUp: '注册',
-          createAccount: '创建账号',
-          account: '我的账号',
-          signOut: '退出',
-          signingOut: '退出中…',
-          admin: '管理后台',
-          menu: '导航菜单',
-          closeMenu: '关闭菜单',
-          home: '首页',
-          explore: '探索',
-          planner: '行程',
-          guides: '指南',
-          quotes: '报价',
-          saved: '收藏',
-          partners: '合作商',
-          about: '关于',
-          signedInAs: '当前账号',
-          webAppShort: '网页版',
-          downloadShort: '下载 App'
-        }
-      : locale === 'en'
+    locale === 'en'
       ? {
           signIn: 'Sign in',
           signUp: 'Sign up',
@@ -229,7 +203,7 @@ export function SiteHeader({
             hrefLang={otherLocale}
             className="hidden rounded-lg border border-[#E2E7DC] px-2 py-2 text-[11px] font-bold uppercase text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:text-[#F3F6F1] dark:hover:border-[#34D399] lg:inline-flex"
           >
-            {otherLocaleLabel}
+            {otherLocale.toUpperCase()}
           </Link>
 
           {/* Live Auth Controls — visible on BOTH desktop & phone */}

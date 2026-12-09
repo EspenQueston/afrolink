@@ -13,9 +13,10 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as ImagePicker from 'expo-image-picker';
 import { formatCityLabel } from '@afrolink/config/guangdong';
 import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
-import { mobileApiRequest } from '../../src/services/api';
+import { mobileApiRequest, mobileUploadPartnerFile } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
@@ -111,6 +112,38 @@ export default function MobilePartnerDashboardScreen() {
   const [kybLicenseUrl, setKybLicenseUrl] = useState('');
   const [kybOfficeUrl, setKybOfficeUrl] = useState('');
   const [kybBusy, setKybBusy] = useState(false);
+  const [uploadingPurpose, setUploadingPurpose] = useState<string | null>(null);
+
+  const pickAndUpload = async (
+    purpose: 'kyb_license' | 'kyb_office' | 'wechat_qr',
+    onUrl: (url: string) => void
+  ) => {
+    setUploadingPurpose(purpose);
+    setNotice(null);
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.78,
+        allowsEditing: false
+      });
+      if (picked.canceled || !picked.assets?.[0]) return;
+      const asset = picked.assets[0];
+      const up = await mobileUploadPartnerFile({
+        uri: asset.uri,
+        mimeType: asset.mimeType ?? 'image/jpeg',
+        fileName: asset.fileName ?? `${purpose}.jpg`,
+        purpose
+      });
+      if (up.ok && up.url) {
+        onUrl(up.url);
+        setNotice(isEn ? 'Photo uploaded securely ✓' : 'Photo téléversée en sécurité ✓');
+      } else {
+        setNotice(up.message ?? (isEn ? 'Upload failed.' : 'Échec du téléversement.'));
+      }
+    } finally {
+      setUploadingPurpose(null);
+    }
+  };
   const [credits, setCredits] = useState<number>(0);
   const [metrics, setMetrics] = useState<PartnerMetrics>({});
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -376,22 +409,42 @@ export default function MobilePartnerDashboardScreen() {
                     placeholderTextColor={tc.placeholder}
                     style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
                   />
-                  <TextInput
-                    value={kybLicenseUrl}
-                    onChangeText={setKybLicenseUrl}
-                    autoCapitalize="none"
-                    placeholder={isEn ? 'License photo URL (https://…)' : 'URL photo licence (https://…)'}
-                    placeholderTextColor={tc.placeholder}
-                    style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
-                  />
-                  <TextInput
-                    value={kybOfficeUrl}
-                    onChangeText={setKybOfficeUrl}
-                    autoCapitalize="none"
-                    placeholder={isEn ? 'Office / warehouse photo URL (https://…)' : 'URL photo bureau / entrepôt (https://…)'}
-                    placeholderTextColor={tc.placeholder}
-                    style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
-                  />
+                  <View style={styles.btnRow}>
+                    <TextInput
+                      value={kybLicenseUrl}
+                      onChangeText={setKybLicenseUrl}
+                      autoCapitalize="none"
+                      placeholder={isEn ? 'License photo URL or pick →' : 'Photo licence (ou galerie →)'}
+                      placeholderTextColor={tc.placeholder}
+                      style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    />
+                    <Pressable
+                      onPress={() => void pickAndUpload('kyb_license', setKybLicenseUrl)}
+                      style={[styles.primaryBtn, { paddingHorizontal: 12, backgroundColor: colors.emerald }]}
+                    >
+                      <Text style={styles.primaryText}>
+                        {uploadingPurpose === 'kyb_license' ? '…' : isEn ? 'Photo' : 'Photo'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                  <View style={styles.btnRow}>
+                    <TextInput
+                      value={kybOfficeUrl}
+                      onChangeText={setKybOfficeUrl}
+                      autoCapitalize="none"
+                      placeholder={isEn ? 'Office photo URL or pick →' : 'Photo bureau (ou galerie →)'}
+                      placeholderTextColor={tc.placeholder}
+                      style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                    />
+                    <Pressable
+                      onPress={() => void pickAndUpload('kyb_office', setKybOfficeUrl)}
+                      style={[styles.primaryBtn, { paddingHorizontal: 12, backgroundColor: colors.emerald }]}
+                    >
+                      <Text style={styles.primaryText}>
+                        {uploadingPurpose === 'kyb_office' ? '…' : isEn ? 'Photo' : 'Photo'}
+                      </Text>
+                    </Pressable>
+                  </View>
                   <Pressable
                     disabled={kybBusy}
                     onPress={async () => {
@@ -541,14 +594,24 @@ export default function MobilePartnerDashboardScreen() {
                   placeholderTextColor={tc.placeholder}
                   style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
                 />
-                <TextInput
-                  value={editWechatQr}
-                  onChangeText={setEditWechatQr}
-                  autoCapitalize="none"
-                  placeholder={isEn ? 'WeChat QR Image URL (https://…)' : 'URL image QR WeChat (https://…)'}
-                  placeholderTextColor={tc.placeholder}
-                  style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
-                />
+                <View style={styles.btnRow}>
+                  <TextInput
+                    value={editWechatQr}
+                    onChangeText={setEditWechatQr}
+                    autoCapitalize="none"
+                    placeholder={isEn ? 'WeChat QR Image (pick or URL)' : 'QR WeChat (galerie ou URL)'}
+                    placeholderTextColor={tc.placeholder}
+                    style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
+                  <Pressable
+                    onPress={() => void pickAndUpload('wechat_qr', setEditWechatQr)}
+                    style={[styles.primaryBtn, { paddingHorizontal: 12, backgroundColor: colors.gold }]}
+                  >
+                    <Text style={[styles.primaryText, { color: colors.ink }]}>
+                      {uploadingPurpose === 'wechat_qr' ? '…' : 'QR'}
+                    </Text>
+                  </Pressable>
+                </View>
                 <Pressable
                   disabled={savingListing || !editListingId}
                   onPress={async () => {
