@@ -222,7 +222,10 @@ export function FreightDetailView({
                 <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
                   {isEn ? 'Warehouse' : 'Entrepôt'}
                 </p>
-                <p className="mt-0.5 font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
+                <p
+                  title={profile.warehouseCity}
+                  className="mt-0.5 line-clamp-2 font-extrabold leading-snug text-[#0B1F17] dark:text-[#F3F6F1]"
+                >
                   {profile.warehouseCity}
                 </p>
               </div>

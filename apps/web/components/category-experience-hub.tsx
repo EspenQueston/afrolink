@@ -701,105 +701,82 @@ export function CategoryExperienceHub({
             ) : null}
           </>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setVerifiedOnly((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
-                  verifiedOnly
-                    ? 'bg-[#064E3B] text-white'
-                    : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
-                }`}
-              >
-                <Icon name="check" className="h-3.5 w-3.5" />
-                <span>{isEn ? 'Verified KYB' : 'Vérifiés KYB'}</span>
-              </button>
-              <button
-                type="button"
-                disabled={locStatus === 'locating'}
-                onClick={toggleNearestSort}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
-                  sortNearest
-                    ? 'bg-[#064E3B] text-white'
-                    : 'bg-[#F3F5EE] text-[#064E3B] dark:bg-[#091812] dark:text-[#34D399]'
-                }`}
-              >
-                <Icon name="compass" className="h-3.5 w-3.5 text-[#F59E0B]" />
-                <span>{locStatus === 'locating' ? 'GPS…' : isEn ? 'Nearest' : 'Plus proches'}</span>
-              </button>
-              {(categoryKey === 'freight' ||
-                categoryKey === 'sourcing' ||
-                categoryKey === 'interpreters') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSortBestMatch((v) => !v);
-                    setSortNearest(false);
-                    setSortTopRated(false);
-                  }}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
-                    sortBestMatch
-                      ? 'bg-[#064E3B] text-[#F59E0B]'
-                      : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
-                  }`}
-                >
-                  <span aria-hidden="true">✦</span>
-                  <span>{isEn ? 'Best Match' : 'Meilleur Match'}</span>
-                </button>
-              )}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setVerifiedOnly((v) => !v)}
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-bold transition ${
+                verifiedOnly
+                  ? 'bg-[#064E3B] text-white'
+                  : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
+              }`}
+            >
+              <Icon name="check" className="h-3.5 w-3.5 shrink-0" />
+              <span>{isEn ? 'Verified KYB' : 'Vérifiés KYB'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={locStatus === 'locating'}
+              onClick={toggleNearestSort}
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-bold transition ${
+                sortNearest
+                  ? 'bg-[#064E3B] text-white'
+                  : 'bg-[#F3F5EE] text-[#064E3B] dark:bg-[#091812] dark:text-[#34D399]'
+              }`}
+            >
+              <Icon name="compass" className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+              <span>{locStatus === 'locating' ? 'GPS…' : isEn ? 'Nearest' : 'Plus proches'}</span>
+            </button>
+            {(categoryKey === 'freight' ||
+              categoryKey === 'sourcing' ||
+              categoryKey === 'interpreters') && (
               <button
                 type="button"
                 onClick={() => {
-                  setSortTopRated((v) => !v);
+                  setSortBestMatch((v) => !v);
                   setSortNearest(false);
-                  setSortBestMatch(false);
+                  setSortTopRated(false);
                 }}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
-                  sortTopRated
-                    ? 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-[#F59E0B]'
+                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-bold transition ${
+                  sortBestMatch
+                    ? 'bg-[#064E3B] text-[#F59E0B]'
                     : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
                 }`}
               >
-                <span aria-hidden="true" className="text-[#F59E0B]">★</span>
-                <span>{isEn ? 'Top rated' : 'Mieux notés'}</span>
+                <span aria-hidden="true">✦</span>
+                <span>{isEn ? 'Best Match' : 'Meilleur Match'}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setMinRatingOnly((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
-                  minRatingOnly
-                    ? 'bg-[#064E3B] text-white'
-                    : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
-                }`}
-              >
-                <span>4★+</span>
-              </button>
-              <span className="font-bold text-[#0B1F17] dark:text-white">
-                {filteredListings.length} {isEn ? 'places' : 'adresses'}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {EXTERNAL_MAP_APPS.map((app) => (
-                <button
-                  key={app.id}
-                  type="button"
-                  onClick={() => {
-                    setPreferredMap(app.id);
-                    setStoredPreferredMapApp(app.id);
-                    notify(`GPS : ${app.label}`);
-                  }}
-                  className={`rounded-lg px-2 py-1 text-[11px] font-bold transition ${
-                    activeMapApp === app.id
-                      ? 'bg-[#064E3B] text-white'
-                      : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
-                  }`}
-                >
-                  {app.shortLabel}
-                </button>
-              ))}
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setSortTopRated((v) => !v);
+                setSortNearest(false);
+                setSortBestMatch(false);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-bold transition ${
+                sortTopRated
+                  ? 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-[#F59E0B]'
+                  : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
+              }`}
+            >
+              <span aria-hidden="true" className="text-[#F59E0B]">★</span>
+              <span>{isEn ? 'Top rated' : 'Mieux notés'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMinRatingOnly((v) => !v)}
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-bold transition ${
+                minRatingOnly
+                  ? 'bg-[#064E3B] text-white'
+                  : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
+              }`}
+            >
+              <span>4★+</span>
+            </button>
+            <span className="ml-auto whitespace-nowrap font-bold text-[#0B1F17] dark:text-white">
+              {filteredListings.length} {isEn ? 'places' : 'adresses'}
+            </span>
           </div>
         )}
       </section>

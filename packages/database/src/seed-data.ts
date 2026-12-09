@@ -2074,7 +2074,7 @@ export function createInitialSeedListings(): StoredListing[] {
           minWeightKg: 1,
           minVolumeCbm: 0.1,
           docFeeUsd: 0,
-          warehouseCity: 'Guangzhou (Avion) & Foshan Nanhai (Bateau)',
+          warehouseCity: 'Guangzhou & Foshan Nanhai',
           secondaryWarehouseZh: '佛山市南海区里水镇二纵路洲村远华仓储 (入仓号: KRICHDA-B1)',
           roundingRulesFr: 'Poids < 1 kg facturé 1 kg · 1,10–1,34 kg → 1,5 kg · 1,35–1,99 kg → 2 kg · Volume < 0,1 m³ facturé 0,1 m³.',
           roundingRulesEn: 'Weight < 1 kg billed 1 kg · 1.10–1.34 kg → 1.5 kg · 1.35–1.99 kg → 2 kg · Volume < 0.1 CBM billed 0.1 CBM.',

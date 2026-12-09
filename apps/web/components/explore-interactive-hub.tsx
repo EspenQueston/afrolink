@@ -804,40 +804,6 @@ export function ExploreInteractiveHub({
                 ) : null}
               </select>
             </div>
-
-            {/* Column 4: Preferred Maps App */}
-            <div className="space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {isEn ? 'Preferred Maps app' : 'App GPS préférée'}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {EXTERNAL_MAP_APPS.map((app) => {
-                  const selected = activeMapApp === app.id;
-                  return (
-                    <button
-                      key={app.id}
-                      type="button"
-                      onClick={() => {
-                        setPreferredMapApp(app.id);
-                        setStoredPreferredMapApp(app.id);
-                        showToast(
-                          isEn
-                            ? `Addresses will open in ${app.label}`
-                            : `Adresses ouvertes avec ${app.label}`
-                        );
-                      }}
-                      className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                        selected
-                          ? 'bg-[#064E3B] text-white'
-                          : 'bg-white text-slate-700 ring-1 ring-[#E2E7DC] dark:bg-[#0D2119] dark:text-slate-200 dark:ring-[#223D32]'
-                      }`}
-                    >
-                      {app.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
         ) : null}
 

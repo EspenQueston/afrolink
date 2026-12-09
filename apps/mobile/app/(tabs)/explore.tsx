@@ -1205,33 +1205,6 @@ export default function MobileExploreScreen() {
               })}
             </View>
 
-            <Text style={[styles.sheetLabel, { color: tc.textMuted }]}>
-              {isEn ? 'Preferred Maps App (clickable addresses)' : 'Application GPS par défaut (adresses cliquables)'}
-            </Text>
-            <View style={styles.wrapRow}>
-              {EXTERNAL_MAP_APPS.map((app) => {
-                const active = (preferredMap ?? 'amap') === app.id;
-                return (
-                  <Pressable
-                    key={app.id}
-                    onPress={() => {
-                      setPreferredMap(app.id);
-                      void setStoredMobileMapApp(app.id);
-                    }}
-                    style={[
-                      styles.sheetChip,
-                      { borderColor: active ? colors.emerald : tc.line },
-                      active && { backgroundColor: colors.emerald }
-                    ]}
-                  >
-                    <Text style={[styles.sheetChipText, { color: active ? '#FFFFFF' : tc.ink }]}>
-                      {app.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
             <View style={styles.sheetActions}>
               <Pressable
                 onPress={() => {
