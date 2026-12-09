@@ -50,6 +50,7 @@ import type {
   ListingPublicSummary,
   OrgMemberRole,
   PartnerAssignmentStatusUpdateInput,
+  PartnerKybSubmissionInput,
   RequestFeedbackInput,
   StaffRoleKey,
   SubmitRequestSharingConsentInput,
@@ -861,6 +862,8 @@ export function createRepositories(ctx: RepositoryContext) {
           (stored.attributes?.sourcingProfile as SourcingProfile | undefined) ?? null,
         interpreterProfile:
           (stored.attributes?.interpreterProfile as InterpreterProfile | undefined) ?? null,
+        wechatQrUrl:
+          (stored.attributes?.wechatQrUrl as string | undefined) ?? null,
         nearbyProviders,
         trustSignals: stored.trustSignals,
         externalMapLinks: buildExternalMapLinks({
@@ -935,6 +938,7 @@ export function createRepositories(ctx: RepositoryContext) {
           (l.attributes?.sourcingProfile as SourcingProfile | undefined) ?? null,
         interpreterProfile:
           (l.attributes?.interpreterProfile as InterpreterProfile | undefined) ?? null,
+        wechatQrUrl: (l.attributes?.wechatQrUrl as string | undefined) ?? null,
         translations: l.translations,
         lastCheckedAt: l.lastCheckedAt,
         verificationExpiresAt: l.verificationExpiresAt
@@ -1026,7 +1030,8 @@ export function createRepositories(ctx: RepositoryContext) {
           ...(input.restaurantProfile ? { restaurantProfile: input.restaurantProfile } : {}),
           ...(input.freightProfile ? { freightProfile: input.freightProfile } : {}),
           ...(input.sourcingProfile ? { sourcingProfile: input.sourcingProfile } : {}),
-          ...(input.interpreterProfile ? { interpreterProfile: input.interpreterProfile } : {})
+          ...(input.interpreterProfile ? { interpreterProfile: input.interpreterProfile } : {}),
+          ...(input.wechatQrUrl ? { wechatQrUrl: input.wechatQrUrl } : {})
         },
         trustSignals: [],
         publishedAt: null,
@@ -1161,6 +1166,14 @@ export function createRepositories(ctx: RepositoryContext) {
           delete existing.attributes.interpreterProfile;
         } else {
           existing.attributes.interpreterProfile = patch.interpreterProfile;
+        }
+      }
+      if (patch.wechatQrUrl !== undefined) {
+        if (!existing.attributes) existing.attributes = {};
+        if (patch.wechatQrUrl === null) {
+          delete existing.attributes.wechatQrUrl;
+        } else {
+          existing.attributes.wechatQrUrl = patch.wechatQrUrl;
         }
       }
       existing.updatedAt = new Date().toISOString();
@@ -2786,6 +2799,37 @@ export function createRepositories(ctx: RepositoryContext) {
         .filter((e) => e.organizationId === targetOrgId && e.delta < 0)
         .reduce((sum, e) => sum + Math.abs(e.delta), 0);
 
+      const orgListings = Array.from(store.listings.values()).filter(
+        (l) => l.organizationId === targetOrgId
+      );
+      const orgListingIds = new Set(orgListings.map((l) => l.id));
+      const profileViews = store.analyticsEvents.filter((ev) => {
+        const lid = typeof ev.properties.listingId === 'string' ? ev.properties.listingId : null;
+        return ev.event === 'listing_viewed' && lid !== null && orgListingIds.has(lid);
+      }).length;
+      const contactClicks = store.analyticsEvents.filter((ev) => {
+        const lid = typeof ev.properties.listingId === 'string' ? ev.properties.listingId : null;
+        return ev.event === 'contact_action_clicked' && lid !== null && orgListingIds.has(lid);
+      }).length;
+      const directBookingsCount = Array.from(store.directBookings.values()).filter((b) =>
+        orgListingIds.has(b.listingId)
+      ).length;
+      const latestKyb = Array.from(store.verificationCases.values())
+        .filter((vc) => vc.organizationId === targetOrgId)
+        .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1))[0];
+      const org = store.organizations.get(targetOrgId);
+
+      const mappedKybStatus: 'not_submitted' | 'pending' | 'approved' | 'rejected' =
+        latestKyb?.status === 'approved'
+          ? 'approved'
+          : latestKyb?.status === 'open' || latestKyb?.status === 'pending_supplement'
+            ? 'pending'
+            : latestKyb?.status === 'rejected' || latestKyb?.status === 'expired'
+              ? 'rejected'
+              : org?.trustStatus === 'identity_checked' || org?.trustStatus === 'performance_observed'
+                ? 'approved'
+                : 'not_submitted';
+
       return {
         organizationId: targetOrgId,
         leadsReceived: assignments.length,
@@ -2793,7 +2837,76 @@ export function createRepositories(ctx: RepositoryContext) {
         quotesSent: quoted.length,
         dealsWon: won.length,
         creditsSpent,
-        currentBalance: store.creditWallets.get(targetOrgId) ?? 0
+        currentBalance: store.creditWallets.get(targetOrgId) ?? 0,
+        profileViews,
+        contactClicks,
+        directBookingsCount,
+        kybStatus: mappedKybStatus,
+        kybSubmittedAt: latestKyb?.createdAt ?? null,
+        kybReviewNote: null
+      };
+    },
+
+    submitKyb(input: PartnerKybSubmissionInput, organizationId?: string) {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const targetOrgId = organizationId ?? actor.orgMemberships[0]?.organizationId;
+      if (!targetOrgId) {
+        throw new DomainError('FORBIDDEN', 403, 'Partner organization membership required.');
+      }
+      requireOrgMember(store, actor, targetOrgId, ['owner', 'manager']);
+      const nowIso = new Date().toISOString();
+      const caseId = crypto.randomUUID();
+      const orgListings = Array.from(store.listings.values()).filter(
+        (l) => l.organizationId === targetOrgId
+      );
+      const primaryListingId = orgListings[0]?.id ?? null;
+      const retentionUntil = new Date(Date.now() + 365 * 86_400_000).toISOString();
+
+      const licDocId = crypto.randomUUID();
+      const officeDocId = crypto.randomUUID();
+      store.verificationDocuments.set(licDocId, {
+        id: licDocId,
+        caseId,
+        uploadedBy: actor.userId,
+        privateStoragePath: `kyb/${targetOrgId}/${input.businessLicenseNo}|${input.licenseDocUrl}`,
+        documentType: 'business_license',
+        mimeType: 'image/jpeg',
+        byteSize: 1024,
+        antivirusScanStatus: 'clean',
+        retentionUntil,
+        createdAt: nowIso
+      });
+      store.verificationDocuments.set(officeDocId, {
+        id: officeDocId,
+        caseId,
+        uploadedBy: actor.userId,
+        privateStoragePath: input.officePhotoUrl,
+        documentType: 'office_photo',
+        mimeType: 'image/jpeg',
+        byteSize: 1024,
+        antivirusScanStatus: 'clean',
+        retentionUntil,
+        createdAt: nowIso
+      });
+
+      store.verificationCases.set(caseId, {
+        id: caseId,
+        organizationId: targetOrgId,
+        listingId: primaryListingId,
+        claimId: null,
+        targetTrustLevel: 'identity_checked',
+        status: 'open',
+        documentIds: [licDocId, officeDocId],
+        expiresAt: null,
+        decidedAt: null,
+        createdAt: nowIso
+      });
+
+      return {
+        id: caseId,
+        organizationId: targetOrgId,
+        status: 'pending' as const,
+        submittedAt: nowIso
       };
     },
 
@@ -2837,7 +2950,8 @@ export function createRepositories(ctx: RepositoryContext) {
           freightProfile: (l.attributes?.freightProfile as FreightProfile | undefined) ?? null,
           sourcingProfile: (l.attributes?.sourcingProfile as SourcingProfile | undefined) ?? null,
           interpreterProfile:
-            (l.attributes?.interpreterProfile as InterpreterProfile | undefined) ?? null
+            (l.attributes?.interpreterProfile as InterpreterProfile | undefined) ?? null,
+          wechatQrUrl: (l.attributes?.wechatQrUrl as string | undefined) ?? null
         }));
       const listingIds = new Set(items.map((i) => i.id));
       const directBookings = Array.from(store.directBookings.values())
@@ -2856,6 +2970,7 @@ export function createRepositories(ctx: RepositoryContext) {
       summaryEn?: string;
       servicesTagsFr?: string[];
       mediaUrls?: string[];
+      wechatQrUrl?: string | null;
       accommodationProfile?: AccommodationProfile | null;
       restaurantProfile?: RestaurantProfile | null;
       freightProfile?: FreightProfile | null;
@@ -2902,7 +3017,8 @@ export function createRepositories(ctx: RepositoryContext) {
         ['restaurantProfile', input.restaurantProfile],
         ['freightProfile', input.freightProfile],
         ['sourcingProfile', input.sourcingProfile],
-        ['interpreterProfile', input.interpreterProfile]
+        ['interpreterProfile', input.interpreterProfile],
+        ['wechatQrUrl', input.wechatQrUrl]
       ] as const) {
         if (val !== undefined) {
           if (!listing.attributes) listing.attributes = {};
@@ -4092,7 +4208,7 @@ export function createRepositories(ctx: RepositoryContext) {
   const bookings = {
     createDirectBooking(input: {
       referenceCode: string;
-      bookingType: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter';
+      bookingType: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter' | 'office';
       listingId: string;
       listingSlug: string;
       listingName: string;
@@ -4153,7 +4269,7 @@ export function createRepositories(ctx: RepositoryContext) {
     },
 
     adminListBookings(filters?: {
-      bookingType?: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter';
+      bookingType?: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter' | 'office';
       status?: string;
     }) {
       requireStaff(store, ctx.actor, 'requests:read');

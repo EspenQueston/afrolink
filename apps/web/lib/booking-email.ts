@@ -39,7 +39,8 @@ export async function notifyAdminOfBooking(params: {
     restaurant: 'Restaurant',
     freight: 'Fret & Cargo',
     sourcing: 'Sourcing & QC',
-    interpreter: 'Interprète'
+    interpreter: 'Interprète',
+    office: 'Bureau / Conseil'
   };
   const subject = `[AfroLink] Nouvelle demande ${typeLabels[input.bookingType]} — ${listingName} (${referenceCode})`;
 
@@ -72,13 +73,20 @@ export async function notifyAdminOfBooking(params: {
                 ...(input.estimatedBudgetUsd ? [`Budget commande : $${input.estimatedBudgetUsd}`] : []),
                 ...(input.notes ? [`Note : ${input.notes}`] : [])
               ]
-            : [
-                `Langues : ${input.languagePair}`,
-                `Mission : ${input.missionType}`,
-                `Ville : ${input.targetCity}`,
-                `Début : ${input.startDate} (${input.days} jour(s))`,
-                ...(input.estimatedCostCny ? [`Estimation : ~¥${input.estimatedCostCny}`] : [])
-              ];
+            : input.bookingType === 'office'
+              ? [
+                  `Type : ${input.visitType}`,
+                  `Date souhaitée : ${input.visitDate}`,
+                  `Équipe / Personnes : ${input.teamSize}`,
+                  ...(input.notes ? [`Note : ${input.notes}`] : [])
+                ]
+              : [
+                  `Langues : ${input.languagePair}`,
+                  `Mission : ${input.missionType}`,
+                  `Ville : ${input.targetCity}`,
+                  `Début : ${input.startDate} (${input.days} jour(s))`,
+                  ...(input.estimatedCostCny ? [`Estimation : ~¥${input.estimatedCostCny}`] : [])
+                ];
 
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;padding:20px;border:1px solid #E2E7DC;border-radius:16px;">

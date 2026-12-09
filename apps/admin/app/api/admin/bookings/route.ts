@@ -14,7 +14,8 @@ export async function GET(request: Request) {
       typeParam === 'restaurant' ||
       typeParam === 'freight' ||
       typeParam === 'sourcing' ||
-      typeParam === 'interpreter'
+      typeParam === 'interpreter' ||
+      typeParam === 'office'
         ? typeParam
         : undefined;
     const status = url.searchParams.get('status') ?? undefined;

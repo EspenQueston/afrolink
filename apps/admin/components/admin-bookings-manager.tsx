@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 interface AdminBookingItem {
   id: string;
   referenceCode: string;
-  bookingType: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter';
+  bookingType: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter' | 'office';
   listingSlug: string;
   listingName: string;
   guestName: string;
@@ -27,7 +27,7 @@ export function AdminBookingsManager() {
   const [items, setItems] = useState<AdminBookingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState<
-    '' | 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter'
+    '' | 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter' | 'office'
   >('');
   const [statusFilter, setStatusFilter] = useState<'' | 'new' | 'contacted' | 'confirmed' | 'cancelled'>('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -131,7 +131,8 @@ export function AdminBookingsManager() {
             { k: 'restaurant', label: 'Restaurants' },
             { k: 'freight', label: 'Freight' },
             { k: 'sourcing', label: 'Sourcing' },
-            { k: 'interpreter', label: 'Interpreters' }
+            { k: 'interpreter', label: 'Interpreters' },
+            { k: 'office', label: 'Offices / Advisory' }
           ] as const
         ).map((t) => (
           <button

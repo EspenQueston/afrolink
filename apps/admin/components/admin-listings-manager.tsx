@@ -76,6 +76,7 @@ interface AdminListing {
   contacts?: Array<{ channel: 'whatsapp' | 'wechat' | 'phone' | 'email'; contactValue: string }>;
   hours?: Array<{ dayOfWeek: number; opensAt: string | null; closesAt: string | null; isClosed: boolean }>;
   mediaUrls?: string[];
+  wechatQrUrl?: string | null;
   accommodationProfile?: AccommodationProfile | null;
   restaurantProfile?: RestaurantProfile | null;
   freightProfile?: FreightProfile | null;
@@ -133,6 +134,7 @@ interface PlaceFormState {
   spokenLanguages: LocaleKey[];
   whatsapp: string;
   wechat: string;
+  wechatQrUrl: string;
   phone: string;
   email: string;
   hasConfirmedHours: boolean;
@@ -165,6 +167,7 @@ function createEmptyForm(): PlaceFormState {
     spokenLanguages: ['fr', 'en', 'zh-CN'],
     whatsapp: '',
     wechat: '',
+    wechatQrUrl: '',
     phone: '',
     email: '',
     hasConfirmedHours: true,
@@ -218,6 +221,7 @@ function formFromListing(item: AdminListing): PlaceFormState {
     spokenLanguages: item.spokenLanguages?.length ? item.spokenLanguages : ['fr', 'en'],
     whatsapp: getContact('whatsapp'),
     wechat: getContact('wechat'),
+    wechatQrUrl: item.wechatQrUrl ?? '',
     phone: getContact('phone'),
     email: getContact('email'),
     hasConfirmedHours: (item.hours?.length ?? 0) > 0,
@@ -418,6 +422,7 @@ export function AdminListingsManager() {
             contacts,
             hours,
             mediaUrls,
+            wechatQrUrl: form.wechatQrUrl.trim() || null,
             ...(form.categoryKey === 'hotels' ? { accommodationProfile: form.accommodationProfile } : {}),
             ...(form.categoryKey === 'restaurants' ? { restaurantProfile: form.restaurantProfile } : {}),
             ...(form.categoryKey === 'freight' ? { freightProfile: form.freightProfile } : {}),
@@ -460,6 +465,7 @@ export function AdminListingsManager() {
             contacts,
             hours,
             mediaUrls,
+            wechatQrUrl: form.wechatQrUrl.trim() || null,
             ...(form.categoryKey === 'hotels' ? { accommodationProfile: form.accommodationProfile } : {}),
             ...(form.categoryKey === 'restaurants' ? { restaurantProfile: form.restaurantProfile } : {}),
             ...(form.categoryKey === 'freight' ? { freightProfile: form.freightProfile } : {}),
@@ -1126,6 +1132,16 @@ export function AdminListingsManager() {
                         onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                         placeholder="contact@partner.com"
                         className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+                      />
+                    </label>
+                    <label className="space-y-1 sm:col-span-2">
+                      <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">WeChat QR Image URL (real scannable QR, https://…)</span>
+                      <input
+                        type="url"
+                        value={form.wechatQrUrl}
+                        onChange={(e) => setForm((p) => ({ ...p, wechatQrUrl: e.target.value }))}
+                        placeholder="https://…/wechat-qr.png"
+                        className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 font-mono text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
                       />
                     </label>
                   </div>

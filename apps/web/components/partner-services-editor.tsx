@@ -25,6 +25,7 @@ export interface PartnerEditableListing {
   summaryFr: string;
   servicesTagsFr: string[];
   mediaUrls: string[];
+  wechatQrUrl?: string | null;
   accommodationProfile?: AccommodationProfile | null;
   restaurantProfile?: RestaurantProfile | null;
   freightProfile?: FreightProfile | null;
@@ -75,6 +76,7 @@ export function PartnerServicesEditor({
   const [summaryFr, setSummaryFr] = useState('');
   const [tagsText, setTagsText] = useState('');
   const [mediaText, setMediaText] = useState('');
+  const [wechatQrUrl, setWechatQrUrl] = useState('');
 
   // Vertical-specific quick editors
   const [freightCurrency, setFreightCurrency] = useState<FreightCurrency>('USD');
@@ -94,6 +96,7 @@ export function PartnerServicesEditor({
     setSummaryFr(current.summaryFr);
     setTagsText(current.servicesTagsFr.join(', '));
     setMediaText(current.mediaUrls.join('\n'));
+    setWechatQrUrl(current.wechatQrUrl ?? '');
     if (current.freightProfile) {
       setFreightCurrency(current.freightProfile.currency ?? 'USD');
       setTariffs(current.freightProfile.tariffGrid ?? []);
@@ -151,7 +154,8 @@ export function PartnerServicesEditor({
         mediaUrls: mediaText
           .split('\n')
           .map((s) => s.trim())
-          .filter((s) => s.startsWith('https://'))
+          .filter((s) => s.startsWith('https://')),
+        wechatQrUrl: wechatQrUrl.trim() || null
       };
 
       if (current.categoryKey === 'freight' && current.freightProfile) {
@@ -296,6 +300,19 @@ export function PartnerServicesEditor({
             rows={2}
             value={summaryFr}
             onChange={(e) => setSummaryFr(e.target.value)}
+            className="w-full rounded-xl border border-[#DCE5DD] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+          />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-[10px] font-extrabold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+            {isEn ? 'WeChat QR Image URL (https://…)' : 'URL image QR WeChat (https://…)'}
+          </span>
+          <input
+            type="url"
+            value={wechatQrUrl}
+            onChange={(e) => setWechatQrUrl(e.target.value)}
+            placeholder="https://…/wechat-qr.png"
             className="w-full rounded-xl border border-[#DCE5DD] bg-white px-3 py-2 text-xs font-semibold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
           />
         </label>

@@ -514,13 +514,29 @@ export const directInterpreterBookingSchema = z
   })
   .strict();
 
+export const directOfficeBookingSchema = z
+  .object({
+    bookingType: z.literal('office'),
+    listingSlug: z.string().trim().min(2).max(140),
+    guestName: z.string().trim().min(2).max(100),
+    phoneOrWhatsapp: z.string().trim().min(6).max(32),
+    visitType: z
+      .enum(['private_office', 'meeting_room', 'coworking_desk', 'advisory_consultation'])
+      .default('private_office'),
+    visitDate: isoDateString,
+    teamSize: z.number().int().min(1).max(50).default(2),
+    notes: z.string().trim().max(300).optional()
+  })
+  .strict();
+
 export const directBookingRequestSchema = z
   .discriminatedUnion('bookingType', [
     directHotelBookingSchema,
     directRestaurantBookingSchema,
     directFreightBookingSchema,
     directSourcingBookingSchema,
-    directInterpreterBookingSchema
+    directInterpreterBookingSchema,
+    directOfficeBookingSchema
   ])
   .refine(
     (d) => (d.bookingType === 'hotel' ? d.checkOut > d.checkIn : true),

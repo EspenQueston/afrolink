@@ -38,6 +38,12 @@ interface PartnerMetrics {
   dealsWon: number;
   creditsSpent: number;
   currentBalance: number;
+  profileViews?: number;
+  contactClicks?: number;
+  directBookingsCount?: number;
+  kybStatus?: 'not_submitted' | 'pending' | 'approved' | 'rejected';
+  kybSubmittedAt?: string | null;
+  kybReviewNote?: string | null;
 }
 
 export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
@@ -57,6 +63,12 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   const [unauth, setUnauth] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [kybOpen, setKybOpen] = useState(false);
+  const [kybLicenseNo, setKybLicenseNo] = useState('');
+  const [kybLicenseUrl, setKybLicenseUrl] = useState('');
+  const [kybOfficeUrl, setKybOfficeUrl] = useState('');
+  const [kybNotes, setKybNotes] = useState('');
+  const [kybBusy, setKybBusy] = useState(false);
 
   const loadData = useCallback(async () => {
     const [aRes, mRes, cRes, lRes] = await Promise.all([
@@ -149,6 +161,41 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
     }
   };
 
+  const submitKyb = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setKybBusy(true);
+    setToast(null);
+    try {
+      const res = await fetch('/api/v1/partner/kyb', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idem('partner-kyb')
+        },
+        body: JSON.stringify({
+          businessLicenseNo: kybLicenseNo.trim(),
+          licenseDocUrl: kybLicenseUrl.trim(),
+          officePhotoUrl: kybOfficeUrl.trim(),
+          notes: kybNotes.trim() || undefined
+        })
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        setToast(data.message ?? (locale === 'en' ? 'KYB submission failed.' : 'Échec de soumission KYB.'));
+        return;
+      }
+      setKybOpen(false);
+      setToast(
+        locale === 'en'
+          ? 'KYB dossier submitted for AfroLink verification.'
+          : 'Dossier KYB transmis à l’équipe de vérification AfroLink.'
+      );
+      await loadData();
+    } finally {
+      setKybBusy(false);
+    }
+  };
+
   if (unauth) {
     return (
       <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-5 text-xs">
@@ -196,6 +243,160 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
             {metrics?.dealsWon ?? 0}
           </p>
         </div>
+      </div>
+
+      {/* Platform Visibility Activity Metrics (Spec §4.6 — distinct from qualified leads & sales) */}
+      <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3.5 dark:border-[#223D32] dark:bg-[#091812]">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
+            {locale === 'en' ? 'Visibility & Activity' : 'Visibilité & Activité'}
+          </p>
+          <p className="text-[10px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+            {locale === 'en'
+              ? 'Platform activity — separate from qualified leads & off-platform sales'
+              : 'Activité plateforme — distincte des leads qualifiés et ventes hors AfroLink'}
+          </p>
+        </div>
+        <div className="grid grid-cols-3 gap-2.5">
+          <div className="rounded-xl border border-[#E2E7DC] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D2119]">
+            <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+              {locale === 'en' ? 'Profile views' : 'Vues fiche'}
+            </p>
+            <p className="mt-0.5 text-lg font-black text-[#0B1F17] dark:text-white">
+              {metrics?.profileViews ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#E2E7DC] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D2119]">
+            <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+              {locale === 'en' ? 'Contact clicks' : 'Clics contact'}
+            </p>
+            <p className="mt-0.5 text-lg font-black text-[#064E3B] dark:text-[#34D399]">
+              {metrics?.contactClicks ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#E2E7DC] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D2119]">
+            <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+              {locale === 'en' ? 'Direct inquiries' : 'Demandes directes'}
+            </p>
+            <p className="mt-0.5 text-lg font-black text-[#F59E0B]">
+              {metrics?.directBookingsCount ?? directBookings.length}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Self-Service KYB Verification Card (Spec §4.3 — independent of paid promotion) */}
+      <div className="rounded-2xl border border-[#E2E7DC] border-l-4 border-l-[#064E3B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
+              {locale === 'en' ? 'KYB Verification' : 'Vérification KYB'}
+            </h3>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                metrics?.kybStatus === 'approved'
+                  ? 'bg-[#ECFDF5] text-[#064E3B]'
+                  : metrics?.kybStatus === 'pending'
+                    ? 'bg-[#FEF3C7] text-[#92400E]'
+                    : metrics?.kybStatus === 'rejected'
+                      ? 'bg-red-50 text-red-700'
+                      : 'bg-[#F3F5EE] text-[#5F6E66]'
+              }`}
+            >
+              {metrics?.kybStatus === 'approved'
+                ? locale === 'en'
+                  ? 'Verified'
+                  : 'Vérifié'
+                : metrics?.kybStatus === 'pending'
+                  ? locale === 'en'
+                    ? 'Pending review'
+                    : 'En attente'
+                  : metrics?.kybStatus === 'rejected'
+                    ? locale === 'en'
+                      ? 'Rejected'
+                      : 'Refusé'
+                    : locale === 'en'
+                      ? 'Not submitted'
+                      : 'Non soumis'}
+            </span>
+          </div>
+          {metrics?.kybStatus !== 'approved' ? (
+            <button
+              type="button"
+              onClick={() => setKybOpen((v) => !v)}
+              className="rounded-xl bg-[#064E3B] px-3 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
+            >
+              {kybOpen
+                ? locale === 'en'
+                  ? 'Hide form'
+                  : 'Fermer'
+                : metrics?.kybStatus === 'pending'
+                  ? locale === 'en'
+                    ? 'Update dossier'
+                    : 'Mettre à jour'
+                  : locale === 'en'
+                    ? 'Submit KYB'
+                    : 'Déposer mon dossier KYB'}
+            </button>
+          ) : null}
+        </div>
+        <p className="mt-1 text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
+          {metrics?.kybReviewNote
+            ? metrics.kybReviewNote
+            : locale === 'en'
+              ? 'Chinese business license + office photo check. Independent from sponsored plans.'
+              : 'Contrôle licence commerciale chinoise + photo bureau/entrepôt. Indépendant des abonnements.'}
+        </p>
+
+        {kybOpen ? (
+          <form onSubmit={submitKyb} className="mt-3 grid gap-2.5 border-t border-[#E2E7DC] pt-3 text-xs sm:grid-cols-2 dark:border-[#223D32]">
+            <input
+              type="text"
+              required
+              minLength={5}
+              value={kybLicenseNo}
+              onChange={(e) => setKybLicenseNo(e.target.value)}
+              placeholder={locale === 'en' ? 'Chinese Business License No. (USCC)' : 'N° Licence commerciale (营业执照)'}
+              className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+            <input
+              type="url"
+              required
+              value={kybLicenseUrl}
+              onChange={(e) => setKybLicenseUrl(e.target.value)}
+              placeholder={locale === 'en' ? 'License photo URL (https://…)' : 'URL photo licence (https://…)'}
+              className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+            <input
+              type="url"
+              required
+              value={kybOfficeUrl}
+              onChange={(e) => setKybOfficeUrl(e.target.value)}
+              placeholder={locale === 'en' ? 'Office / warehouse photo URL (https://…)' : 'URL photo bureau / entrepôt (https://…)'}
+              className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+            <input
+              type="text"
+              value={kybNotes}
+              onChange={(e) => setKybNotes(e.target.value)}
+              placeholder={locale === 'en' ? 'Notes (optional)' : 'Précisions (optionnel)'}
+              className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                disabled={kybBusy}
+                className="w-full rounded-xl bg-[#064E3B] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
+              >
+                {kybBusy
+                  ? '…'
+                  : locale === 'en'
+                    ? 'Submit for verification'
+                    : 'Envoyer pour vérification'}
+              </button>
+            </div>
+          </form>
+        ) : null}
       </div>
 
       <div className="space-y-3">

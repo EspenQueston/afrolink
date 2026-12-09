@@ -205,7 +205,8 @@ export function buildPostgresWorkflowRepositories(
           ...(input.restaurantProfile ? { restaurantProfile: input.restaurantProfile } : {}),
           ...(input.freightProfile ? { freightProfile: input.freightProfile } : {}),
           ...(input.sourcingProfile ? { sourcingProfile: input.sourcingProfile } : {}),
-          ...(input.interpreterProfile ? { interpreterProfile: input.interpreterProfile } : {})
+          ...(input.interpreterProfile ? { interpreterProfile: input.interpreterProfile } : {}),
+          ...(input.wechatQrUrl ? { wechatQrUrl: input.wechatQrUrl } : {})
         };
         await tx`
           insert into public.listings (
@@ -361,7 +362,8 @@ export function buildPostgresWorkflowRepositories(
         for (const [key, val] of [
           ['freightProfile', patch.freightProfile],
           ['sourcingProfile', patch.sourcingProfile],
-          ['interpreterProfile', patch.interpreterProfile]
+          ['interpreterProfile', patch.interpreterProfile],
+          ['wechatQrUrl', patch.wechatQrUrl]
         ] as const) {
           if (val !== undefined) {
             if (val === null) {

@@ -14,6 +14,7 @@ import {
   initialCategoryKeySchema,
   interpreterProfileSchema,
   restaurantProfileSchema,
+  safeHttpsImageUrlSchema,
   sourcingProfileSchema
 } from './catalog';
 import { creditRefundReasonSchema, MAX_ALLOWED_RECIPIENTS, requestStatusSchema } from './requests';
@@ -71,6 +72,7 @@ export const partnerListingUpdateSchema = z.object({
   summaryEn: z.string().trim().min(10).max(600).optional(),
   servicesTagsFr: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
   mediaUrls: z.array(z.string().url()).max(12).optional(),
+  wechatQrUrl: safeHttpsImageUrlSchema.nullable().optional(),
   accommodationProfile: accommodationProfileSchema.nullable().optional(),
   restaurantProfile: restaurantProfileSchema.nullable().optional(),
   freightProfile: freightProfileSchema.nullable().optional(),
@@ -139,6 +141,7 @@ export const adminListingCreateSchema = z.object({
     )
     .optional(),
   mediaUrls: z.array(z.string().url()).max(12).optional(),
+  wechatQrUrl: safeHttpsImageUrlSchema.nullable().optional(),
   accommodationProfile: accommodationProfileSchema.nullable().optional(),
   restaurantProfile: restaurantProfileSchema.nullable().optional(),
   freightProfile: freightProfileSchema.nullable().optional(),
@@ -187,6 +190,7 @@ export const adminListingPatchSchema = z.object({
     )
     .optional(),
   mediaUrls: z.array(z.string().url()).max(12).optional(),
+  wechatQrUrl: safeHttpsImageUrlSchema.nullable().optional(),
   accommodationProfile: accommodationProfileSchema.nullable().optional(),
   restaurantProfile: restaurantProfileSchema.nullable().optional(),
   freightProfile: freightProfileSchema.nullable().optional(),
@@ -195,6 +199,16 @@ export const adminListingPatchSchema = z.object({
   translations: z.record(appLocaleSchema, adminListingTranslationSchema).optional()
 });
 export type AdminListingPatchInput = z.infer<typeof adminListingPatchSchema>;
+
+export const partnerKybSubmissionSchema = z
+  .object({
+    businessLicenseNo: z.string().trim().min(4).max(80),
+    licenseDocUrl: safeHttpsImageUrlSchema,
+    officePhotoUrl: safeHttpsImageUrlSchema,
+    notes: z.string().trim().max(400).optional()
+  })
+  .strict();
+export type PartnerKybSubmissionInput = z.infer<typeof partnerKybSubmissionSchema>;
 
 export const adminListingStatusActionSchema = z.object({
   action: z.enum(['publish', 'suspend', 'expire', 'archive', 'draft']),

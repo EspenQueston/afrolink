@@ -48,7 +48,12 @@ interface PartnerMetrics {
   creditsSpent?: number;
   currentBalance?: number;
   assignedLeads?: number;
+  profileViews?: number;
   contactClicks?: number;
+  directBookingsCount?: number;
+  kybStatus?: 'not_submitted' | 'pending' | 'approved' | 'rejected';
+  kybSubmittedAt?: string | null;
+  kybReviewNote?: string | null;
 }
 
 interface PartnerQrResponse {
@@ -67,6 +72,7 @@ interface PartnerListingSummary {
   commonName?: string | null;
   summaryFr?: string;
   servicesTagsFr?: string[];
+  wechatQrUrl?: string | null;
   trustLevel?: string;
   trustStatus?: string;
 }
@@ -98,7 +104,13 @@ export default function MobilePartnerDashboardScreen() {
   const [editListingId, setEditListingId] = useState<string>('');
   const [editSummary, setEditSummary] = useState('');
   const [editTags, setEditTags] = useState('');
+  const [editWechatQr, setEditWechatQr] = useState('');
   const [savingListing, setSavingListing] = useState(false);
+  const [kybOpen, setKybOpen] = useState(false);
+  const [kybLicenseNo, setKybLicenseNo] = useState('');
+  const [kybLicenseUrl, setKybLicenseUrl] = useState('');
+  const [kybOfficeUrl, setKybOfficeUrl] = useState('');
+  const [kybBusy, setKybBusy] = useState(false);
   const [credits, setCredits] = useState<number>(0);
   const [metrics, setMetrics] = useState<PartnerMetrics>({});
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -140,6 +152,7 @@ export default function MobilePartnerDashboardScreen() {
         setEditListingId(listItems[0].id);
         setEditSummary(listItems[0].summaryFr ?? '');
         setEditTags((listItems[0].servicesTagsFr ?? []).join(', '));
+        setEditWechatQr(listItems[0].wechatQrUrl ?? '');
       }
     } catch {
       setNotice(isEn ? 'Offline — pull to refresh when connected.' : 'Hors ligne — tirez pour rafraîchir.');
@@ -274,9 +287,149 @@ export default function MobilePartnerDashboardScreen() {
               <View style={[styles.kpiCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
                 <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Accepted' : 'Acceptés'}</Text>
                 <Text style={[styles.kpiValue, { color: tc.ink }]}>
-                  {metrics.leadsAccepted ?? metrics.contactClicks ?? 0}
+                  {metrics.leadsAccepted ?? 0}
                 </Text>
               </View>
+            </View>
+
+            {/* Platform Visibility Activity KPIs (Spec §4.6) */}
+            <View style={styles.kpiRow}>
+              <View style={[styles.kpiCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+                <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Views' : 'Vues'}</Text>
+                <Text style={[styles.kpiValue, { color: tc.ink }]}>{metrics.profileViews ?? 0}</Text>
+              </View>
+              <View style={[styles.kpiCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+                <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Clicks' : 'Clics'}</Text>
+                <Text style={[styles.kpiValue, { color: tc.emerald }]}>{metrics.contactClicks ?? 0}</Text>
+              </View>
+              <View style={[styles.kpiCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+                <Text style={[styles.kpiLabel, { color: tc.textMuted }]}>{isEn ? 'Direct' : 'Demandes'}</Text>
+                <Text style={[styles.kpiValue, { color: colors.gold }]}>
+                  {metrics.directBookingsCount ?? directBookings.length}
+                </Text>
+              </View>
+            </View>
+
+            {/* Self-Service KYB Verification Card (Spec §4.3) */}
+            <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.cardTitle, { color: tc.ink }]}>
+                  {isEn ? 'KYB Verification' : 'Vérification KYB'}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '800',
+                    color:
+                      metrics.kybStatus === 'approved'
+                        ? tc.emerald
+                        : metrics.kybStatus === 'pending'
+                          ? colors.gold
+                          : tc.textMuted
+                  }}
+                >
+                  {metrics.kybStatus === 'approved'
+                    ? isEn
+                      ? 'VERIFIED ✓'
+                      : 'VÉRIFIÉ ✓'
+                    : metrics.kybStatus === 'pending'
+                      ? isEn
+                        ? 'PENDING'
+                        : 'EN ATTENTE'
+                      : metrics.kybStatus === 'rejected'
+                        ? isEn
+                          ? 'REJECTED'
+                          : 'REFUSÉ'
+                        : isEn
+                          ? 'NOT SUBMITTED'
+                          : 'NON SOUMIS'}
+                </Text>
+              </View>
+              <Text style={[styles.body, { color: tc.textSecondary }]}>
+                {metrics.kybReviewNote ??
+                  (isEn
+                    ? 'Chinese license + office photo check. Independent from paid promotion.'
+                    : 'Contrôle licence chinoise + photo bureau. Indépendant de la promotion payante.')}
+              </Text>
+              {metrics.kybStatus !== 'approved' ? (
+                <Pressable
+                  onPress={() => setKybOpen((v) => !v)}
+                  style={[styles.primaryBtn, { backgroundColor: colors.emerald }]}
+                >
+                  <Text style={styles.primaryText}>
+                    {kybOpen
+                      ? isEn
+                        ? 'Hide KYB form'
+                        : 'Fermer'
+                      : isEn
+                        ? 'Submit KYB dossier'
+                        : 'Déposer mon dossier KYB'}
+                  </Text>
+                </Pressable>
+              ) : null}
+              {kybOpen ? (
+                <View style={{ gap: 8, marginTop: 4 }}>
+                  <TextInput
+                    value={kybLicenseNo}
+                    onChangeText={setKybLicenseNo}
+                    placeholder={isEn ? 'Chinese Business License No.' : 'N° Licence commerciale (营业执照)'}
+                    placeholderTextColor={tc.placeholder}
+                    style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
+                  <TextInput
+                    value={kybLicenseUrl}
+                    onChangeText={setKybLicenseUrl}
+                    autoCapitalize="none"
+                    placeholder={isEn ? 'License photo URL (https://…)' : 'URL photo licence (https://…)'}
+                    placeholderTextColor={tc.placeholder}
+                    style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
+                  <TextInput
+                    value={kybOfficeUrl}
+                    onChangeText={setKybOfficeUrl}
+                    autoCapitalize="none"
+                    placeholder={isEn ? 'Office / warehouse photo URL (https://…)' : 'URL photo bureau / entrepôt (https://…)'}
+                    placeholderTextColor={tc.placeholder}
+                    style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
+                  <Pressable
+                    disabled={kybBusy}
+                    onPress={async () => {
+                      setKybBusy(true);
+                      try {
+                        const res = await mobileApiRequest<{ message?: string }>('/partner/kyb', {
+                          method: 'POST',
+                          idempotencyPrefix: 'mob-kyb',
+                          body: {
+                            businessLicenseNo: kybLicenseNo.trim(),
+                            licenseDocUrl: kybLicenseUrl.trim(),
+                            officePhotoUrl: kybOfficeUrl.trim()
+                          }
+                        });
+                        if (res.ok) {
+                          setKybOpen(false);
+                          setNotice(
+                            isEn ? 'KYB dossier submitted!' : 'Dossier KYB transmis pour vérification !'
+                          );
+                          await load();
+                        } else {
+                          setNotice(
+                            res.data.message ??
+                              (isEn ? 'Check license & HTTPS image URLs.' : 'Vérifiez la licence et les URLs HTTPS.')
+                          );
+                        }
+                      } finally {
+                        setKybBusy(false);
+                      }
+                    }}
+                    style={[styles.primaryBtn, { backgroundColor: colors.gold }]}
+                  >
+                    <Text style={[styles.primaryText, { color: colors.ink }]}>
+                      {kybBusy ? '…' : isEn ? 'Send for verification' : 'Envoyer pour vérification'}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
 
             {partnerListings.length > 0 ? (
@@ -388,6 +541,14 @@ export default function MobilePartnerDashboardScreen() {
                   placeholderTextColor={tc.placeholder}
                   style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
                 />
+                <TextInput
+                  value={editWechatQr}
+                  onChangeText={setEditWechatQr}
+                  autoCapitalize="none"
+                  placeholder={isEn ? 'WeChat QR Image URL (https://…)' : 'URL image QR WeChat (https://…)'}
+                  placeholderTextColor={tc.placeholder}
+                  style={[styles.qrInput, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                />
                 <Pressable
                   disabled={savingListing || !editListingId}
                   onPress={async () => {
@@ -401,7 +562,8 @@ export default function MobilePartnerDashboardScreen() {
                           servicesTagsFr: editTags
                             .split(',')
                             .map((s) => s.trim())
-                            .filter(Boolean)
+                            .filter(Boolean),
+                          wechatQrUrl: editWechatQr.trim() || null
                         }
                       });
                       setNotice(

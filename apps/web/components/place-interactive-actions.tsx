@@ -42,6 +42,7 @@ export function PlaceInteractiveActions({
   addressZh,
   addressTranslated,
   whatsappUrl,
+  wechatQrUrl,
   contacts,
   hours,
   hoursConfirmed = true,
@@ -61,6 +62,7 @@ export function PlaceInteractiveActions({
   addressZh: string;
   addressTranslated: string;
   whatsappUrl: string | null;
+  wechatQrUrl?: string | null;
   contacts: PlacePublicContact[];
   hours?: PlaceHourRow[];
   hoursConfirmed?: boolean;
@@ -376,21 +378,25 @@ export function PlaceInteractiveActions({
       ) : null}
 
       {/* Direct verified channels (only rendered when available on this place) */}
-      {wechatHandle || phoneValue || emailValue ? (
+      {wechatHandle || wechatQrUrl || phoneValue || emailValue ? (
         <div className="space-y-1.5 rounded-2xl border border-[#E2E7DC] bg-white p-3 dark:border-[#223D32] dark:bg-[#091812]">
-          {wechatHandle ? (
+          {wechatHandle || wechatQrUrl ? (
             <div className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs transition hover:bg-[#F3F5EE] dark:hover:bg-[#12271F]">
               <button
                 type="button"
                 onClick={() => {
                   void logContactClick('wechat');
-                  void handleCopy(wechatHandle, `WeChat copié : ${wechatHandle}`);
+                  if (wechatHandle) {
+                    void handleCopy(wechatHandle, `WeChat copié : ${wechatHandle}`);
+                  } else {
+                    setWechatQrOpen(true);
+                  }
                 }}
                 className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
               >
                 <span className="font-bold text-[#064E3B] dark:text-[#34D399]">WeChat</span>
                 <span className="truncate font-mono text-[11px] font-semibold text-[#0B1F17] dark:text-white">
-                  {wechatHandle}
+                  {wechatHandle ?? (isEn ? 'Scan QR' : 'Scanner QR')}
                 </span>
               </button>
               <button
@@ -401,7 +407,7 @@ export function PlaceInteractiveActions({
                 }}
                 className="shrink-0 rounded-md bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B] transition hover:bg-[#053F30]"
               >
-                QR
+                {wechatQrUrl ? 'QR ✓' : 'QR'}
               </button>
             </div>
           ) : null}
@@ -676,13 +682,16 @@ export function PlaceInteractiveActions({
           </div>
         </div>
       ) : null}
-      {wechatHandle ? (
+      {wechatHandle || wechatQrUrl ? (
         <WeChatQrModal
           open={wechatQrOpen}
           locale={locale}
           title={title}
           wechatId={wechatHandle}
-          onCopy={() => void handleCopy(wechatHandle, `WeChat copié : ${wechatHandle}`)}
+          wechatQrUrl={wechatQrUrl}
+          onCopy={() => {
+            if (wechatHandle) void handleCopy(wechatHandle, `WeChat copié : ${wechatHandle}`);
+          }}
           onClose={() => setWechatQrOpen(false)}
         />
       ) : null}

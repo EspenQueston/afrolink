@@ -250,7 +250,7 @@ export interface StoredAuditLog {
 export interface StoredDirectBooking {
   id: string;
   referenceCode: string;
-  bookingType: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter';
+  bookingType: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter' | 'office';
   listingId: string;
   listingSlug: string;
   listingName: string;

@@ -15,6 +15,7 @@ import { AccommodationDetailView } from '@/components/accommodation-detail-view'
 import { FreightDetailView } from '@/components/freight-detail-view';
 import { InterpreterDetailView } from '@/components/interpreter-detail-view';
 import { LiveDistanceBadge } from '@/components/live-distance-badge';
+import { OfficeAdvisoryCta } from '@/components/office-advisory-cta';
 import { PlaceAlbumHero } from '@/components/place-album-hero';
 import { PlaceInteractiveActions } from '@/components/place-interactive-actions';
 import { PlaceNearbyProviders } from '@/components/place-nearby-providers';
@@ -352,6 +353,16 @@ export default async function PlaceDetailPage({
               </span>
             ) : null}
           </div>
+          {listing.categoryKey === 'offices' || listing.categoryKey === 'business_services' ? (
+            <OfficeAdvisoryCta
+              locale={locale}
+              categoryKey={listing.categoryKey}
+              listingSlug={listing.slug}
+              listingName={listing.commonName ?? listing.title}
+              contacts={listing.contacts}
+              viewerName={viewer.displayName}
+            />
+          ) : null}
           <PlaceInteractiveActions
             locale={locale}
             listingId={listing.id}
@@ -362,6 +373,7 @@ export default async function PlaceDetailPage({
             addressZh={listing.addressZh}
             addressTranslated={listing.addressTranslated}
             whatsappUrl={whatsappUrl}
+            wechatQrUrl={listing.wechatQrUrl}
             contacts={listing.contacts}
             hours={listing.hours}
             hoursConfirmed={listing.hoursConfirmed}

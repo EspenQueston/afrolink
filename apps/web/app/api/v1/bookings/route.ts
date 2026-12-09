@@ -114,6 +114,13 @@ export async function POST(request: Request) {
         { status: 400, headers: { 'Cache-Control': 'no-store' } }
       );
     }
+  } else if (input.bookingType === 'office') {
+    if (input.visitDate < today) {
+      return NextResponse.json(
+        { code: 'INVALID_DATE', message: 'Visit date cannot be in the past.' },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
   }
 
   const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
@@ -143,7 +150,9 @@ export async function POST(request: Request) {
           ? `${input.productCategory} · ${input.serviceType}${input.estimatedBudgetUsd ? ` · Budget $${input.estimatedBudgetUsd}` : ''}`
           : input.bookingType === 'interpreter'
             ? `${input.languagePair} · ${input.targetCity} · ${input.days}j (${input.missionType})${input.estimatedCostCny ? ` · ~¥${input.estimatedCostCny}` : ''}`
-            : null;
+            : input.bookingType === 'office'
+              ? `${input.visitType} · ${input.teamSize} pers. · ${input.visitDate}${input.notes ? ` · ${input.notes}` : ''}`
+              : null;
 
   const stored = await repos.bookings.createDirectBooking({
     referenceCode,
@@ -160,13 +169,17 @@ export async function POST(request: Request) {
         ? input.roomCount
         : input.bookingType === 'interpreter'
           ? input.days
-          : null,
+          : input.bookingType === 'office'
+            ? input.teamSize
+            : null,
     checkIn:
       input.bookingType === 'hotel'
         ? input.checkIn
         : input.bookingType === 'interpreter'
           ? input.startDate
-          : null,
+          : input.bookingType === 'office'
+            ? input.visitDate
+            : null,
     checkOut: input.bookingType === 'hotel' ? input.checkOut : null,
     reservationDate: input.bookingType === 'restaurant' ? input.reservationDate : null,
     reservationTime: input.bookingType === 'restaurant' ? input.reservationTime : null,

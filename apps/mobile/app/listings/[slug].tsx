@@ -55,6 +55,7 @@ import { MobileB2BInquiryModal } from '../../src/components/mobile-b2b-inquiry-m
 import { MobileDirectBookingModal } from '../../src/components/mobile-direct-booking-modal';
 import { MobileFreightSection } from '../../src/components/mobile-freight-section';
 import { MobileInterpreterSection } from '../../src/components/mobile-interpreter-section';
+import { MobileOfficeCta } from '../../src/components/mobile-office-cta';
 import { MobileRestaurantSection } from '../../src/components/mobile-restaurant-section';
 import { MobileSourcingSection } from '../../src/components/mobile-sourcing-section';
 import { MobileTrustExplainer } from '../../src/components/mobile-trust-explainer';
@@ -105,6 +106,7 @@ type ListingDetail = ListingPublicSummary & {
   interpreterProfile?: InterpreterProfile | null;
   nearbyProviders?: ListingPublicSummary[];
   contacts?: Array<{ channel: string; displayValue: string; isVerified?: boolean }>;
+  wechatQrUrl?: string | null;
   reviews?: ReviewItem[];
   ratingSummary?: RatingSummary;
 };
@@ -769,6 +771,16 @@ export default function MobileListingDetailScreen() {
           timeSlots={listing.restaurantProfile?.reservationTimeSlots}
         />
 
+        {listing.categoryKey === 'offices' || listing.categoryKey === 'business_services' ? (
+          <MobileOfficeCta
+            locale={locale}
+            categoryKey={listing.categoryKey}
+            listingSlug={listing.slug}
+            listingName={listing.commonName ?? listing.title}
+            contacts={listing.contacts ?? []}
+          />
+        ) : null}
+
         {/* 3. Clickable Chinese Driver Card -> Fullscreen Taxi Mode */}
         <MobileDriverAddressBox
           addressZh={listing.addressZh}
@@ -906,12 +918,12 @@ export default function MobileListingDetailScreen() {
           )}
 
           {/* WeChat ID + QR Card Trigger (only when supplied) */}
-          {wechatHandle ? (
+          {wechatHandle || listing.wechatQrUrl ? (
             <View style={[styles.wechatBar, { backgroundColor: tc.sand, borderColor: tc.line }]}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.wechatLabel, { color: tc.emerald }]}>WeChat</Text>
                 <Text selectable style={[styles.wechatValue, { color: tc.ink }]}>
-                  {wechatHandle}
+                  {wechatHandle ?? (isEn ? 'Scan official QR' : 'Scanner le QR officiel')}
                 </Text>
               </View>
               <Pressable
@@ -920,7 +932,9 @@ export default function MobileListingDetailScreen() {
                 accessibilityRole="button"
               >
                 <Ionicons name="qr-code-outline" size={14} color={colors.gold} />
-                <Text style={styles.wechatQrBtnText}>QR</Text>
+                <Text style={styles.wechatQrBtnText}>
+                  {listing.wechatQrUrl ? 'QR ✓' : 'QR'}
+                </Text>
               </Pressable>
             </View>
           ) : null}
@@ -1507,8 +1521,8 @@ export default function MobileListingDetailScreen() {
         </View>
       </Modal>
 
-      {/* WeChat QR Code Modal (offline matrix — works inside China) */}
-      {wechatHandle ? (
+      {/* WeChat QR Code Modal (real uploaded QR image when available, honest ID card otherwise) */}
+      {wechatHandle || listing.wechatQrUrl ? (
         <Modal
           visible={wechatQrOpen}
           transparent
@@ -1529,34 +1543,75 @@ export default function MobileListingDetailScreen() {
                 </Pressable>
               </View>
               <View style={styles.qrBody}>
-                <View style={styles.qrBox}>
-                  {qrMatrix.map((row, r) => (
-                    <View key={`qr-r-${r}`} style={{ flexDirection: 'row' }}>
-                      {row.map((on, c) => (
-                        <View
-                          key={`qr-${r}-${c}`}
-                          style={{
-                            width: 8,
-                            height: 8,
-                            backgroundColor: on ? '#0B1F17' : '#FFFFFF'
-                          }}
-                        />
-                      ))}
+                {listing.wechatQrUrl ? (
+                  <View style={{ alignItems: 'center', gap: 6 }}>
+                    <View style={styles.qrBox}>
+                      <Image
+                        source={{ uri: listing.wechatQrUrl }}
+                        style={{ width: 200, height: 200, borderRadius: 10 }}
+                        resizeMode="contain"
+                      />
                     </View>
-                  ))}
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: tc.emerald }}>
+                      {isEn ? 'Official QR · Scan in WeChat' : 'QR officiel · Scannez dans WeChat'}
+                    </Text>
+                  </View>
+                ) : (
+                  <View
+                    style={[
+                      styles.qrIdBox,
+                      { backgroundColor: tc.sand, borderColor: tc.line, borderStyle: 'dashed' }
+                    ]}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: tc.emerald }}>
+                      {isEn ? 'Add via WeChat ID' : 'Ajouter par ID WeChat'}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: tc.textMuted, textAlign: 'center', marginTop: 2 }}>
+                      {isEn
+                        ? 'Copy the ID below, open WeChat → + → Add Contacts.'
+                        : 'Copiez l’ID ci-dessous, ouvrez WeChat → + → Ajouter.'}
+                    </Text>
+                  </View>
+                )}
+                {wechatHandle ? (
+                  <View style={[styles.qrIdBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                    <Text style={[styles.specLabel, { color: tc.textMuted }]}>WECHAT ID</Text>
+                    <Text selectable style={[styles.qrIdText, { color: tc.ink }]}>
+                      {wechatHandle}
+                    </Text>
+                  </View>
+                ) : null}
+                <View style={{ flexDirection: 'row', gap: 8, width: '100%' }}>
+                  {wechatHandle ? (
+                    <Pressable
+                      onPress={() => {
+                        const nav = (globalThis as { navigator?: { clipboard?: { writeText?: (t: string) => Promise<void> } } }).navigator;
+                        if (nav?.clipboard?.writeText) {
+                          void nav.clipboard.writeText(wechatHandle);
+                        } else {
+                          void Share.share({ message: wechatHandle });
+                        }
+                        setToast(isEn ? `Copied: ${wechatHandle}` : `Copié : ${wechatHandle}`);
+                      }}
+                      style={[styles.sendBtn, { flex: 1 }]}
+                    >
+                      <Text style={styles.sendBtnText}>
+                        {isEn ? 'Copy ID' : 'Copier l’ID'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    onPress={() => setWechatQrOpen(false)}
+                    style={[
+                      styles.sendBtn,
+                      { flex: wechatHandle ? 0.7 : 1, backgroundColor: tc.sand, borderWidth: 1, borderColor: tc.line }
+                    ]}
+                  >
+                    <Text style={[styles.sendBtnText, { color: tc.ink }]}>
+                      {isEn ? 'Close' : 'Fermer'}
+                    </Text>
+                  </Pressable>
                 </View>
-                <View style={[styles.qrIdBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-                  <Text style={[styles.specLabel, { color: tc.textMuted }]}>WECHAT ID</Text>
-                  <Text selectable style={[styles.qrIdText, { color: tc.ink }]}>
-                    {wechatHandle}
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() => setWechatQrOpen(false)}
-                  style={[styles.sendBtn, { width: '100%' }]}
-                >
-                  <Text style={styles.sendBtnText}>{isEn ? 'Close' : 'Fermer'}</Text>
-                </Pressable>
               </View>
             </View>
           </View>
