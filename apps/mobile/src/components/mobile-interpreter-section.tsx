@@ -26,6 +26,9 @@ export function MobileInterpreterSection({
 
   const [days, setDays] = useState(2);
   const [targetCity, setTargetCity] = useState(profile.baseCity);
+  const [selectedLangPair, setSelectedLangPair] = useState(
+    profile.languagePairs[0] ?? 'FR ↔ 中文'
+  );
   const [selectedMission, setSelectedMission] = useState<InterpreterMissionKey>(
     profile.missions[0]?.key ?? 'market_tour'
   );
@@ -52,11 +55,27 @@ export function MobileInterpreterSection({
       {/* Language Pairs & Base Rate */}
       <View style={[styles.card, { backgroundColor: cardBg, borderColor: borderCol }]}>
         <View style={styles.chipRow}>
-          {profile.languagePairs.map((pair) => (
-            <View key={pair} style={styles.langPill}>
-              <Text style={styles.langPillTxt}>{pair}</Text>
-            </View>
-          ))}
+          {profile.languagePairs.map((pair) => {
+            const active = selectedLangPair === pair;
+            return (
+              <Pressable
+                key={pair}
+                onPress={() => setSelectedLangPair(pair)}
+                style={[
+                  styles.langPill,
+                  {
+                    backgroundColor: active ? '#064E3B' : subtleBg,
+                    borderWidth: 1,
+                    borderColor: active ? '#064E3B' : borderCol
+                  }
+                ]}
+              >
+                <Text style={[styles.langPillTxt, { color: active ? '#FFFFFF' : textCol }]}>
+                  {pair}
+                </Text>
+              </Pressable>
+            );
+          })}
           {profile.cantonFairExperienced && (
             <View style={[styles.langPill, { backgroundColor: 'rgba(245,158,11,0.18)' }]}>
               <Text style={[styles.langPillTxt, { color: isDark ? '#FBBF24' : '#B45309' }]}>
@@ -64,6 +83,13 @@ export function MobileInterpreterSection({
               </Text>
             </View>
           )}
+          {profile.yearsExperience ? (
+            <View style={[styles.langPill, { backgroundColor: subtleBg }]}>
+              <Text style={[styles.langPillTxt, { color: textCol }]}>
+                {profile.yearsExperience}+ {isEn ? 'yrs' : 'ans'}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -180,7 +206,7 @@ export function MobileInterpreterSection({
               missionKey: selectedMission,
               city: targetCity,
               days,
-              languagePair: profile.languagePairs[0] ?? 'FR ↔ 中文',
+              languagePair: selectedLangPair,
               estimatedCny: estimate.totalCny
             })
           }
@@ -196,8 +222,8 @@ export function MobileInterpreterSection({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 12 },
-  card: { borderRadius: 20, borderWidth: 1, padding: 14, gap: 10 },
+  wrap: { gap: 10 },
+  card: { borderRadius: 16, borderWidth: 1, padding: 12, gap: 10 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   langPill: { backgroundColor: '#064E3B', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
   langPillTxt: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },

@@ -145,6 +145,8 @@ export type FreightUnit = z.infer<typeof freightUnitSchema>;
 export const freightTariffItemSchema = z
   .object({
     id: z.string().trim().min(1).max(60),
+    countryCode: z.string().trim().min(2).max(4).optional(),
+    city: z.string().trim().min(2).max(80).optional(),
     productCategoryFr: z.string().trim().min(2).max(120),
     productCategoryEn: z.string().trim().min(2).max(120),
     mode: freightModeSchema,

@@ -434,8 +434,42 @@ export function AdminFreightProfileEditor({
         {(value.tariffGrid ?? []).map((t: FreightTariffItem, idx: number) => (
           <div
             key={t.id}
-            className="grid grid-cols-2 gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-6"
+            className="grid grid-cols-2 gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-8"
           >
+            <label className="space-y-0.5">
+              <span className={LABEL_CLS}>Country ISO</span>
+              <input
+                value={t.countryCode ?? ''}
+                placeholder="CD / CG / TG"
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
+                      i === idx
+                        ? { ...row, countryCode: e.target.value.trim().toUpperCase() || undefined }
+                        : row
+                    )
+                  })
+                }
+                className={INPUT_CLS}
+              />
+            </label>
+            <label className="space-y-0.5">
+              <span className={LABEL_CLS}>City</span>
+              <input
+                value={t.city ?? ''}
+                placeholder="Kinshasa…"
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
+                      i === idx ? { ...row, city: e.target.value.trim() || undefined } : row
+                    )
+                  })
+                }
+                className={INPUT_CLS}
+              />
+            </label>
             <label className="space-y-0.5">
               <span className={LABEL_CLS}>Product</span>
               <input

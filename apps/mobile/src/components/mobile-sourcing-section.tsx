@@ -22,16 +22,19 @@ export function MobileSourcingSection({
   const { isDark } = useAppTheme();
   const isEn = locale === 'en';
   const [orderValueUsd, setOrderValueUsd] = useState(String(Math.max(profile.minOrderUsd, 5000)));
+  const [selectedSector, setSelectedSector] = useState(profile.sectors[0] ?? 'Sourcing');
   const [includeQc, setIncludeQc] = useState(true);
+  const [includeLoading, setIncludeLoading] = useState(false);
 
   const estimate = useMemo(
     () =>
       estimateSourcingCost({
         profile,
         orderValueUsd: Number(orderValueUsd) || profile.minOrderUsd,
-        includeQcInspection: includeQc
+        includeQcInspection: includeQc,
+        includeContainerLoading: includeLoading
       }),
-    [profile, orderValueUsd, includeQc]
+    [profile, orderValueUsd, includeQc, includeLoading]
   );
 
   const cardBg = isDark ? '#0D1E17' : '#FFFFFF';
@@ -89,11 +92,24 @@ export function MobileSourcingSection({
         </View>
 
         <View style={styles.chipRow}>
-          {profile.sectors.map((s) => (
-            <View key={s} style={[styles.sectorChip, { borderColor: borderCol, backgroundColor: cardBg }]}>
-              <Text style={[styles.sectorTxt, { color: textCol }]}>{s}</Text>
-            </View>
-          ))}
+          {profile.sectors.map((s) => {
+            const active = selectedSector === s;
+            return (
+              <Pressable
+                key={s}
+                onPress={() => setSelectedSector(s)}
+                style={[
+                  styles.sectorChip,
+                  {
+                    borderColor: active ? '#064E3B' : borderCol,
+                    backgroundColor: active ? '#064E3B' : cardBg
+                  }
+                ]}
+              >
+                <Text style={[styles.sectorTxt, { color: active ? '#FFFFFF' : textCol }]}>{s}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 
@@ -126,6 +142,21 @@ export function MobileSourcingSection({
           </Text>
         </Pressable>
 
+        {profile.containerLoadingFeeCny ? (
+          <Pressable
+            onPress={() => setIncludeLoading((v) => !v)}
+            style={[styles.toggleRow, { backgroundColor: cardBg, borderColor: borderCol }]}
+          >
+            <Text style={[styles.toggleTxt, { color: textCol }]}>
+              {isEn ? 'Container loading supervision' : 'Supervision chargement conteneur'} (¥
+              {profile.containerLoadingFeeCny})
+            </Text>
+            <Text style={{ color: '#064E3B', fontWeight: '900', fontSize: 14 }}>
+              {includeLoading ? '☑' : '☐'}
+            </Text>
+          </Pressable>
+        ) : null}
+
         <View style={styles.estimateBox}>
           <Text style={styles.estimateEyebrow}>
             {isEn ? 'INDICATIVE AGENCY FEE' : 'BUDGET AGENCE INDICATIF'}
@@ -133,12 +164,17 @@ export function MobileSourcingSection({
           <Text style={styles.estimateAmount}>
             ${estimate.estimatedTotalMinUsd} – ${estimate.estimatedTotalMaxUsd}
           </Text>
+          <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, marginTop: 2 }}>
+            Commission ${estimate.commissionMinUsd}–${estimate.commissionMaxUsd}
+            {estimate.qcFeeCny > 0 ? ` + QC ¥${estimate.qcFeeCny}` : ''}
+            {estimate.loadingFeeCny > 0 ? ` + Loading ¥${estimate.loadingFeeCny}` : ''}
+          </Text>
         </View>
 
         <Pressable
           onPress={() =>
             onStartInquiry({
-              sector: profile.sectors[0] ?? 'Sourcing',
+              sector: selectedSector,
               serviceKey: 'factory_search',
               budgetUsd: Number(orderValueUsd) || profile.minOrderUsd
             })
@@ -155,12 +191,12 @@ export function MobileSourcingSection({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 12 },
+  wrap: { gap: 10 },
   kpiRow: { flexDirection: 'row', gap: 8 },
   kpiBox: { flex: 1, borderRadius: 14, borderWidth: 1, padding: 10 },
   kpiLbl: { fontSize: 9, fontWeight: '800' },
   kpiVal: { fontSize: 15, fontWeight: '900', color: '#064E3B', marginTop: 2 },
-  card: { borderRadius: 20, borderWidth: 1, padding: 14, gap: 10 },
+  card: { borderRadius: 16, borderWidth: 1, padding: 12, gap: 10 },
   sectionTitle: { fontSize: 15, fontWeight: '900' },
   serviceGrid: { gap: 8 },
   serviceCard: { borderRadius: 12, borderWidth: 1, padding: 11, gap: 4 },

@@ -4,8 +4,12 @@ import React, { useMemo, useState } from 'react';
 import type { ListingAlbum } from '@afrolink/config/media';
 import {
   estimateFreightQuote,
+  formatFreightMoney,
+  formatFreightUnit,
+  getFreightCurrencyLabel,
   resolveCorridorCities,
   resolveCorridorCurrency,
+  resolveTariffsForSelection,
   type ExternalMapLinks
 } from '@afrolink/domain';
 import { formatLocalizedDate, type PublicLocale } from '@afrolink/i18n';
@@ -111,19 +115,6 @@ export function FreightDetailView({
   const [tariffQty, setTariffQty] = useState('2');
   const [modalOpen, setModalOpen] = useState(false);
 
-  const tariffItems = profile.tariffGrid ?? [];
-  const filteredTariffs = useMemo(
-    () =>
-      tariffModeFilter === 'all'
-        ? tariffItems
-        : tariffItems.filter((t) => t.mode === tariffModeFilter),
-    [tariffItems, tariffModeFilter]
-  );
-  const activeTariff = useMemo(
-    () => tariffItems.find((t) => t.id === selectedTariffId) ?? tariffItems[0] ?? null,
-    [tariffItems, selectedTariffId]
-  );
-
   const activeCorridor = useMemo(
     () =>
       profile.corridors.find((c) => c.countryCode === selectedCountry) ?? profile.corridors[0],
@@ -144,6 +135,21 @@ export function FreightDetailView({
     if (corridorCities.length === 0) return null;
     return corridorCities.find((c) => c.city === selectedCity) ?? corridorCities[0]!;
   }, [corridorCities, selectedCity]);
+
+  const tariffResult = useMemo(
+    () =>
+      resolveTariffsForSelection(profile, {
+        countryCode: activeCorridor?.countryCode ?? selectedCountry,
+        city: activeCity?.city,
+        mode: tariffModeFilter
+      }),
+    [profile, activeCorridor, selectedCountry, activeCity, tariffModeFilter]
+  );
+  const filteredTariffs = tariffResult.items;
+  const activeTariff = useMemo(
+    () => filteredTariffs.find((t) => t.id === selectedTariffId) ?? filteredTariffs[0] ?? null,
+    [filteredTariffs, selectedTariffId]
+  );
 
   const isAirMode = selectedMode === 'air_cargo' || selectedMode === 'express';
 
@@ -272,36 +278,93 @@ export function FreightDetailView({
         </div>
       </div>
 
-      {/* Product × Mode × Unit × Currency Tariff Grid (when configured) */}
-      {tariffItems.length > 0 && (
-        <section className="rounded-3xl border border-[#DCE5DD] bg-white p-5 dark:border-[#1E3B2E] dark:bg-[#0D1E17]">
+      {/* Unified Country → City → Mode Tariff Grid (Single Currency per Country) */}
+      {(profile.tariffGrid?.length ?? 0) > 0 && (
+        <section className="rounded-2xl border border-[#DCE5DD] bg-white p-3.5 dark:border-[#1E3B2E] dark:bg-[#0D1E17] sm:rounded-3xl sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
-                {isEn
-                  ? `Tariff Grid by Product & Mode (${profile.currency ?? 'USD'})`
-                  : `Grille Tarifaire par Produit & Mode (${profile.currency === 'XAF' || profile.currency === 'XOF' ? 'FCFA' : profile.currency ?? 'USD'})`}
-              </h2>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(['all', ...profile.modes] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setTariffModeFilter(m)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
-                    tariffModeFilter === m
-                      ? 'bg-[#064E3B] text-white'
-                      : 'bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#132A20] dark:text-[#F3F6F1]'
-                  }`}
-                >
-                  {m === 'all' ? (isEn ? 'All' : 'Tous') : isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
-                </button>
-              ))}
-            </div>
+            <h2 className="text-sm font-extrabold text-[#0B1F17] dark:text-[#F3F6F1] sm:text-base">
+              {isEn ? 'Tariff Grid' : 'Grille Tarifaire'}
+            </h2>
+            <span className="rounded-full bg-[#064E3B]/10 px-2.5 py-0.5 text-[11px] font-extrabold text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#34D399]">
+              {activeCorridor
+                ? `${isEn ? activeCorridor.countryNameEn : activeCorridor.countryNameFr} · ${tariffResult.currencyLabel}`
+                : tariffResult.currencyLabel}
+            </span>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-12">
+          {/* Country Filter Pills (auto-switches currency) */}
+          {profile.corridors.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {profile.corridors.map((c) => {
+                const isActive = c.countryCode === activeCorridor?.countryCode;
+                const cCur = resolveCorridorCurrency(c, profile.currency);
+                return (
+                  <button
+                    key={`tg-c-${c.countryCode}`}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCountry(c.countryCode);
+                      setSelectedCity(resolveCorridorCities(c)[0]?.city ?? '');
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                      isActive
+                        ? 'bg-[#064E3B] text-white'
+                        : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]'
+                    }`}
+                  >
+                    <span>{isEn ? c.countryNameEn : c.countryNameFr}</span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[9px] font-black ${
+                        isActive
+                          ? 'bg-white/15 text-[#F59E0B]'
+                          : 'bg-white text-[#5F6E66] dark:bg-[#0D1E17] dark:text-[#8FA49A]'
+                      }`}
+                    >
+                      {getFreightCurrencyLabel(cCur)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* City + Mode Filter Strip */}
+          <div className="mb-3 flex flex-wrap items-center gap-1.5">
+            {corridorCities.length > 1 &&
+              corridorCities.map((cityItem) => {
+                const isCitySel = activeCity?.city === cityItem.city;
+                return (
+                  <button
+                    key={`tg-city-${cityItem.city}`}
+                    type="button"
+                    onClick={() => setSelectedCity(cityItem.city)}
+                    className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                      isCitySel
+                        ? 'bg-[#F59E0B] text-[#0B1F17]'
+                        : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]'
+                    }`}
+                  >
+                    {cityItem.city}
+                  </button>
+                );
+              })}
+            {(['all', ...profile.modes] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setTariffModeFilter(m)}
+                className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                  tariffModeFilter === m
+                    ? 'bg-[#064E3B] text-white'
+                    : 'bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#132A20] dark:text-[#F3F6F1]'
+                }`}
+              >
+                {m === 'all' ? (isEn ? 'All' : 'Tous') : isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-3.5 lg:grid-cols-12">
             <div className="overflow-x-auto lg:col-span-8">
               <table className="w-full text-left text-xs">
                 <thead>
@@ -327,19 +390,15 @@ export function FreightDetailView({
                       >
                         <td className="py-2.5 pr-2 font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
                           {isEn ? t.productCategoryEn : t.productCategoryFr}
-                          {t.destinationNote ? (
-                            <span className="ml-1.5 text-[10px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
-                              · {t.destinationNote}
-                            </span>
-                          ) : null}
                         </td>
                         <td className="py-2.5 pr-2">
-                          <span className="rounded bg-[#F3F5EE] px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#132A20] dark:text-[#34D399]">
+                          <span className="whitespace-nowrap rounded bg-[#F3F5EE] px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#132A20] dark:text-[#34D399]">
                             {isEn ? MODE_LABELS[t.mode].en : MODE_LABELS[t.mode].fr}
                           </span>
                         </td>
-                        <td className="py-2.5 pr-2 font-extrabold text-[#064E3B] dark:text-[#34D399]">
-                          {formatMoney(t.price, t.currency)} / {formatUnit(t.unit, isEn)}
+                        <td className="whitespace-nowrap py-2.5 pr-2 font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                          {formatFreightMoney(t.displayPrice, t.displayCurrency)} /{' '}
+                          {formatFreightUnit(t.unit, isEn)}
                         </td>
                         <td className="py-2.5 font-semibold text-[#B45309] dark:text-[#FBBF24]">
                           {t.transitDays}
@@ -352,17 +411,57 @@ export function FreightDetailView({
             </div>
 
             {activeTariff && (
-              <div className="flex flex-col justify-between gap-3 rounded-2xl bg-[#F3F5EE] p-4 dark:bg-[#132A20] lg:col-span-4">
+              <div className="flex flex-col justify-between gap-3 rounded-2xl bg-[#F3F5EE] p-3.5 dark:bg-[#132A20] lg:col-span-4">
                 <div className="space-y-2.5">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
-                    {isEn ? 'Quick Product Estimate' : 'Simulateur Produit'}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
+                      {isEn ? 'Quick Product Estimate' : 'Simulateur Produit'}
+                    </p>
+                    <span className="text-[10px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+                      {activeCity?.city ?? activeCorridor?.portOrHub} ·{' '}
+                      {isEn ? MODE_LABELS[activeTariff.mode].en : MODE_LABELS[activeTariff.mode].fr}
+                    </span>
+                  </div>
+
+                  {/* Quick Country / City / Mode Selectors inside Product Estimator */}
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <select
+                      aria-label={isEn ? 'Country' : 'Pays'}
+                      value={activeCorridor?.countryCode ?? selectedCountry}
+                      onChange={(e) => {
+                        const nextCode = e.target.value;
+                        setSelectedCountry(nextCode);
+                        const nextC = profile.corridors.find((c) => c.countryCode === nextCode);
+                        setSelectedCity(nextC ? resolveCorridorCities(nextC)[0]?.city ?? '' : '');
+                      }}
+                      className="rounded-xl border border-[#DCE5DD] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#0D1E17] dark:text-[#F3F6F1]"
+                    >
+                      {profile.corridors.map((c) => (
+                        <option key={`qe-c-${c.countryCode}`} value={c.countryCode}>
+                          {isEn ? c.countryNameEn : c.countryNameFr}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label={isEn ? 'City' : 'Ville'}
+                      value={activeCity?.city ?? ''}
+                      onChange={(e) => setSelectedCity(e.target.value)}
+                      className="rounded-xl border border-[#DCE5DD] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#0D1E17] dark:text-[#F3F6F1]"
+                    >
+                      {corridorCities.map((c) => (
+                        <option key={`qe-city-${c.city}`} value={c.city}>
+                          {c.city}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
                   <p className="text-xs font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
                     {isEn ? activeTariff.productCategoryEn : activeTariff.productCategoryFr}
                   </p>
                   <label className="block space-y-1">
                     <span className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
-                      {isEn ? 'Quantity' : 'Quantité'} ({formatUnit(activeTariff.unit, isEn)})
+                      {isEn ? 'Quantity' : 'Quantité'} ({formatFreightUnit(activeTariff.unit, isEn)})
                     </span>
                     <input
                       type="number"
@@ -378,7 +477,10 @@ export function FreightDetailView({
                       {activeTariff.transitDays}
                     </p>
                     <p className="mt-0.5 text-xl font-extrabold">
-                      {formatMoney((Number(tariffQty) || 1) * activeTariff.price, activeTariff.currency)}
+                      {formatFreightMoney(
+                        (Number(tariffQty) || 1) * activeTariff.displayPrice,
+                        activeTariff.displayCurrency
+                      )}
                     </p>
                   </div>
                 </div>

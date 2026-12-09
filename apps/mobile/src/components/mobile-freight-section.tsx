@@ -2,8 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   estimateFreightQuote,
+  formatFreightMoney,
+  formatFreightUnit,
+  getFreightCurrencyLabel,
   resolveCorridorCities,
-  resolveCorridorCurrency
+  resolveCorridorCurrency,
+  resolveTariffsForSelection
 } from '@afrolink/domain';
 import type { FreightMode, FreightProfile } from '@afrolink/schemas';
 import { useAppTheme } from '../theme';
@@ -14,20 +18,6 @@ const MODE_LABELS: Record<FreightMode, { fr: string; en: string }> = {
   air_cargo: { fr: 'Avion', en: 'Air Cargo' },
   express: { fr: 'Express', en: 'Express' }
 };
-
-function fmtMoney(amount: number, currency: string): string {
-  if (currency === 'XAF' || currency === 'XOF') return `${Math.round(amount).toLocaleString('fr-FR')} FCFA`;
-  if (currency === 'CNY') return `¥${amount}`;
-  if (currency === 'EUR') return `€${amount}`;
-  return `$${amount}`;
-}
-
-function fmtUnit(unit: string, isEn: boolean): string {
-  if (unit === 'cbm') return 'CBM';
-  if (unit === 'piece') return isEn ? 'unit' : 'pièce';
-  if (unit === 'carton') return 'carton';
-  return 'kg';
-}
 
 export interface MobileFreightSectionProps {
   locale: 'fr' | 'en' | 'zh-CN';
@@ -56,14 +46,8 @@ export function MobileFreightSection({
   const [volumeCbm, setVolumeCbm] = useState('1.5');
   const [weightKg, setWeightKg] = useState('50');
   const [tariffModeFilter, setTariffModeFilter] = useState<'all' | FreightMode>('all');
-  const tariffItems = profile.tariffGrid ?? [];
-  const filteredTariffs = useMemo(
-    () =>
-      tariffModeFilter === 'all'
-        ? tariffItems
-        : tariffItems.filter((t) => t.mode === tariffModeFilter),
-    [tariffItems, tariffModeFilter]
-  );
+  const [selectedTariffId, setSelectedTariffId] = useState(profile.tariffGrid?.[0]?.id ?? '');
+  const [tariffQty, setTariffQty] = useState('2');
 
   const activeCorridor = useMemo(
     () => profile.corridors.find((c) => c.countryCode === selectedCountry) ?? profile.corridors[0],
@@ -71,7 +55,10 @@ export function MobileFreightSection({
   );
 
   const activeCurrency = useMemo(
-    () => (activeCorridor ? resolveCorridorCurrency(activeCorridor, profile.currency) : profile.currency ?? 'USD'),
+    () =>
+      activeCorridor
+        ? resolveCorridorCurrency(activeCorridor, profile.currency)
+        : (profile.currency ?? 'USD'),
     [activeCorridor, profile.currency]
   );
 
@@ -84,6 +71,22 @@ export function MobileFreightSection({
     if (corridorCities.length === 0) return null;
     return corridorCities.find((c) => c.city === selectedCity) ?? corridorCities[0]!;
   }, [corridorCities, selectedCity]);
+
+  const tariffResult = useMemo(
+    () =>
+      resolveTariffsForSelection(profile, {
+        countryCode: activeCorridor?.countryCode ?? selectedCountry,
+        city: activeCity?.city,
+        mode: tariffModeFilter
+      }),
+    [profile, activeCorridor, selectedCountry, activeCity, tariffModeFilter]
+  );
+
+  const filteredTariffs = tariffResult.items;
+  const activeTariff = useMemo(
+    () => filteredTariffs.find((t) => t.id === selectedTariffId) ?? filteredTariffs[0] ?? null,
+    [filteredTariffs, selectedTariffId]
+  );
 
   const isAir = selectedMode === 'air_cargo' || selectedMode === 'express';
 
@@ -108,6 +111,12 @@ export function MobileFreightSection({
   const textCol = isDark ? '#F3F6F1' : '#0B1F17';
   const mutedCol = isDark ? '#8FA49A' : '#5F6E66';
 
+  const selectCountry = (code: string) => {
+    setSelectedCountry(code);
+    const nextCorridor = profile.corridors.find((c) => c.countryCode === code);
+    setSelectedCity(nextCorridor ? (resolveCorridorCities(nextCorridor)[0]?.city ?? '') : '');
+  };
+
   const handleOpenQuote = () => {
     const dest = activeCorridor
       ? `${isEn ? activeCorridor.countryNameEn : activeCorridor.countryNameFr} — ${activeCity?.city ?? activeCorridor.portOrHub}`
@@ -120,9 +129,11 @@ export function MobileFreightSection({
     });
   };
 
+  const hasTariffs = (profile.tariffGrid?.length ?? 0) > 0;
+
   return (
     <View style={styles.wrap}>
-      {/* Modes & Warehouse Strip */}
+      {/* 1. Identity & Warehouse Strip (PWA 1:1 parity, warehouse clamped to max 2 lines) */}
       <View style={[styles.card, { backgroundColor: cardBg, borderColor: borderCol }]}>
         <View style={styles.chipRow}>
           {profile.modes.map((m) => (
@@ -139,101 +150,103 @@ export function MobileFreightSection({
           )}
           <View style={[styles.badge, { backgroundColor: subtleBg }]}>
             <Text style={[styles.badgeTxt, { color: textCol }]}>
-              {profile.freeStorageDays}j {isEn ? 'free storage' : 'stockage offert'}
+              {profile.freeStorageDays}j {isEn ? 'storage' : 'stockage'}
             </Text>
           </View>
         </View>
 
-        {/* Destinations & City Rates (Single Currency per Country) */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={[styles.sectionTitle, { color: textCol }]}>
-            {isEn ? 'Destinations & Rates' : 'Destinations & Tarifs'}
-          </Text>
-          <View style={[styles.badge, { backgroundColor: 'rgba(6,78,59,0.14)' }]}>
-            <Text style={styles.badgeTxt}>
-              {activeCurrency === 'XAF' || activeCurrency === 'XOF' ? 'FCFA' : activeCurrency}
+        <View style={styles.twoColGrid}>
+          <View style={[styles.metaTile, { backgroundColor: subtleBg }]}>
+            <Text style={[styles.metaLabel, { color: mutedCol }]}>
+              {isEn ? 'WAREHOUSE' : 'ENTREPÔT'}
+            </Text>
+            <Text
+              style={[styles.metaValue, { color: textCol }]}
+              numberOfLines={2}
+              ellipsizeMode="tail"
+            >
+              {profile.warehouseCity}
             </Text>
           </View>
-        </View>
-
-        {/* Country selector pills */}
-        <View style={styles.chipRow}>
-          {profile.corridors.map((c) => {
-            const active = c.countryCode === activeCorridor?.countryCode;
-            const cCur = resolveCorridorCurrency(c, profile.currency);
-            return (
-              <Pressable
-                key={c.countryCode}
-                onPress={() => {
-                  setSelectedCountry(c.countryCode);
-                  setSelectedCity(resolveCorridorCities(c)[0]?.city ?? '');
-                }}
-                style={[
-                  styles.modePill,
-                  {
-                    backgroundColor: active ? '#064E3B' : subtleBg,
-                    borderWidth: 1,
-                    borderColor: active ? '#064E3B' : borderCol
-                  }
-                ]}
-              >
-                <Text style={[styles.modePillTxt, { color: active ? '#FFFFFF' : textCol }]}>
-                  {isEn ? c.countryNameEn : c.countryNameFr} ·{' '}
-                  {cCur === 'XAF' || cCur === 'XOF' ? 'FCFA' : cCur}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* City selector cards (single currency for active country) */}
-        <View style={styles.table}>
-          {corridorCities.map((cityItem) => {
-            const isCitySel = activeCity?.city === cityItem.city;
-            return (
-              <Pressable
-                key={cityItem.city}
-                onPress={() => setSelectedCity(cityItem.city)}
-                style={[
-                  styles.corridorRow,
-                  {
-                    backgroundColor: isCitySel ? 'rgba(6,78,59,0.12)' : subtleBg,
-                    borderColor: isCitySel ? '#064E3B' : borderCol
-                  }
-                ]}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.corridorName, { color: textCol }]}>{cityItem.city}</Text>
-                  <Text style={[styles.corridorMeta, { color: mutedCol }]}>
-                    {cityItem.airTransitDays ?? activeCorridor?.airTransitDays ?? '7–14j'}
-                  </Text>
-                </View>
-                <View style={styles.rateCol}>
-                  {cityItem.seaRatePerCbm ? (
-                    <Text style={styles.seaPrice}>
-                      {fmtMoney(cityItem.seaRatePerCbm, activeCurrency)}/CBM
-                    </Text>
-                  ) : null}
-                  {cityItem.airRatePerKg ? (
-                    <Text style={styles.airPrice}>
-                      {fmtMoney(cityItem.airRatePerKg, activeCurrency)}/kg
-                    </Text>
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })}
+          <View style={[styles.metaTile, { backgroundColor: subtleBg }]}>
+            <Text style={[styles.metaLabel, { color: mutedCol }]}>
+              {isEn ? 'MIN. SHIPMENT' : 'MINIMUM ENVOI'}
+            </Text>
+            <Text style={[styles.metaValue, { color: textCol }]} numberOfLines={2}>
+              {profile.minVolumeCbm} CBM · {profile.minWeightKg} kg
+            </Text>
+          </View>
         </View>
       </View>
 
-      {/* Product × Mode × Unit × Currency Tariff Grid */}
-      {tariffItems.length > 0 && (
+      {/* 2. Unified Country → City → Mode Tariff Grid + Quick Product Estimate (Single Currency) */}
+      {hasTariffs && (
         <View style={[styles.card, { backgroundColor: cardBg, borderColor: borderCol }]}>
-          <Text style={[styles.sectionTitle, { color: textCol }]}>
-            {isEn
-              ? `Tariff Grid (${profile.currency ?? 'USD'})`
-              : `Grille Tarifaire (${profile.currency === 'XAF' || profile.currency === 'XOF' ? 'FCFA' : profile.currency ?? 'USD'})`}
-          </Text>
+          <View style={styles.rowBetween}>
+            <Text style={[styles.sectionTitle, { color: textCol }]}>
+              {isEn ? 'Tariff Grid' : 'Grille Tarifaire'}
+            </Text>
+            <View style={[styles.badge, { backgroundColor: 'rgba(6,78,59,0.14)' }]}>
+              <Text style={styles.badgeTxt}>{tariffResult.currencyLabel}</Text>
+            </View>
+          </View>
+
+          {/* Country Filter Pills (auto-switches currency) */}
+          {profile.corridors.length > 0 && (
+            <View style={styles.chipRow}>
+              {profile.corridors.map((c) => {
+                const active = c.countryCode === activeCorridor?.countryCode;
+                const cCur = resolveCorridorCurrency(c, profile.currency);
+                return (
+                  <Pressable
+                    key={`tg-c-${c.countryCode}`}
+                    onPress={() => selectCountry(c.countryCode)}
+                    style={[
+                      styles.modePill,
+                      {
+                        backgroundColor: active ? '#064E3B' : subtleBg,
+                        borderWidth: 1,
+                        borderColor: active ? '#064E3B' : borderCol
+                      }
+                    ]}
+                  >
+                    <Text style={[styles.modePillTxt, { color: active ? '#FFFFFF' : textCol }]}>
+                      {isEn ? c.countryNameEn : c.countryNameFr} · {getFreightCurrencyLabel(cCur)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          {/* City Filter Pills */}
+          {corridorCities.length > 1 && (
+            <View style={styles.chipRow}>
+              {corridorCities.map((cityItem) => {
+                const active = activeCity?.city === cityItem.city;
+                return (
+                  <Pressable
+                    key={`tg-city-${cityItem.city}`}
+                    onPress={() => setSelectedCity(cityItem.city)}
+                    style={[
+                      styles.modePill,
+                      {
+                        backgroundColor: active ? '#F59E0B' : subtleBg,
+                        borderWidth: 1,
+                        borderColor: active ? '#F59E0B' : borderCol
+                      }
+                    ]}
+                  >
+                    <Text style={[styles.modePillTxt, { color: active ? '#0B1F17' : textCol }]}>
+                      {cityItem.city}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          {/* Mode Filter Pills */}
           <View style={styles.chipRow}>
             {(['all', ...profile.modes] as const).map((m) => (
               <Pressable
@@ -250,44 +263,117 @@ export function MobileFreightSection({
                     { color: tariffModeFilter === m ? '#FFFFFF' : textCol }
                   ]}
                 >
-                  {m === 'all' ? (isEn ? 'All' : 'Tous') : isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.table}>
-            {filteredTariffs.map((t) => (
-              <Pressable
-                key={t.id}
-                onPress={() =>
-                  onRequestQuote({
-                    destination: t.destinationNote ?? activeCorridor?.portOrHub ?? 'Afrique',
-                    mode: t.mode,
-                    volumeOrWeight: `1 ${fmtUnit(t.unit, isEn)} (${isEn ? t.productCategoryEn : t.productCategoryFr})`
-                  })
-                }
-                style={[styles.corridorRow, { backgroundColor: subtleBg, borderColor: borderCol }]}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.corridorName, { color: textCol }]}>
-                    {isEn ? t.productCategoryEn : t.productCategoryFr}
-                  </Text>
-                  <Text style={[styles.corridorMeta, { color: mutedCol }]}>
-                    {isEn ? MODE_LABELS[t.mode].en : MODE_LABELS[t.mode].fr} · {t.transitDays}
-                    {t.destinationNote ? ` · ${t.destinationNote}` : ''}
-                  </Text>
-                </View>
-                <Text style={styles.seaPrice}>
-                  {fmtMoney(t.price, t.currency)}/{fmtUnit(t.unit, isEn)}
+                  {m === 'all'
+                    ? isEn
+                      ? 'All'
+                      : 'Tous'
+                    : isEn
+                      ? MODE_LABELS[m].en
+                      : MODE_LABELS[m].fr}
                 </Text>
               </Pressable>
             ))}
           </View>
 
+          {/* Filtered Tariff Rows (strictly in active country currency) */}
+          <View style={styles.table}>
+            {filteredTariffs.map((t) => {
+              const isSel = activeTariff?.id === t.id;
+              return (
+                <Pressable
+                  key={t.id}
+                  onPress={() => setSelectedTariffId(t.id)}
+                  style={[
+                    styles.corridorRow,
+                    {
+                      backgroundColor: isSel ? 'rgba(6,78,59,0.14)' : subtleBg,
+                      borderColor: isSel ? '#064E3B' : borderCol
+                    }
+                  ]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.corridorName, { color: textCol }]}>
+                      {isEn ? t.productCategoryEn : t.productCategoryFr}
+                    </Text>
+                    <Text style={[styles.corridorMeta, { color: mutedCol }]}>
+                      {isEn ? MODE_LABELS[t.mode].en : MODE_LABELS[t.mode].fr} · {t.transitDays}
+                    </Text>
+                  </View>
+                  <Text style={styles.seaPrice}>
+                    {formatFreightMoney(t.displayPrice, t.displayCurrency)}/
+                    {formatFreightUnit(t.unit, isEn)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* Quick Product Estimate Card (Country + City + Mode + Product aware) */}
+          {activeTariff && (
+            <View style={[styles.quickEstBox, { backgroundColor: subtleBg, borderColor: borderCol }]}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.quickEstKicker}>
+                  {isEn ? 'QUICK PRODUCT ESTIMATE' : 'SIMULATEUR PRODUIT'}
+                </Text>
+                <Text style={[styles.quickEstCtx, { color: mutedCol }]}>
+                  {activeCity?.city ?? activeCorridor?.portOrHub} ·{' '}
+                  {isEn ? MODE_LABELS[activeTariff.mode].en : MODE_LABELS[activeTariff.mode].fr}
+                </Text>
+              </View>
+              <Text style={[styles.corridorName, { color: textCol }]}>
+                {isEn ? activeTariff.productCategoryEn : activeTariff.productCategoryFr}
+              </Text>
+              <View style={styles.calcInputRow}>
+                <Text style={[styles.calcLabel, { color: mutedCol }]}>
+                  {isEn ? 'Qty' : 'Qté'} ({formatFreightUnit(activeTariff.unit, isEn)})
+                </Text>
+                <TextInput
+                  value={tariffQty}
+                  onChangeText={setTariffQty}
+                  keyboardType="decimal-pad"
+                  style={[
+                    styles.calcInput,
+                    { backgroundColor: cardBg, borderColor: borderCol, color: textCol }
+                  ]}
+                />
+              </View>
+              <View style={styles.estimateBox}>
+                <View style={styles.estimateTop}>
+                  <Text style={styles.estimateEyebrow}>{activeTariff.transitDays}</Text>
+                  <View style={styles.transitPill}>
+                    <Text style={styles.transitTxt}>{tariffResult.currencyLabel}</Text>
+                  </View>
+                </View>
+                <Text style={styles.estimateAmount}>
+                  {formatFreightMoney(
+                    (Number(tariffQty) || 1) * activeTariff.displayPrice,
+                    activeTariff.displayCurrency
+                  )}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() =>
+                  onRequestQuote({
+                    destination: `${isEn ? activeCorridor?.countryNameEn : activeCorridor?.countryNameFr} — ${activeCity?.city ?? activeCorridor?.portOrHub ?? ''}`,
+                    mode: activeTariff.mode,
+                    volumeOrWeight: `${tariffQty || '1'} ${formatFreightUnit(activeTariff.unit, isEn)} (${isEn ? activeTariff.productCategoryEn : activeTariff.productCategoryFr})`
+                  })
+                }
+                style={styles.ctaBtn}
+              >
+                <Text style={styles.ctaTxt}>
+                  {isEn ? 'Book this shipment' : 'Expédier ce colis'}
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
           {(profile.paymentTermsFr || profile.roundingRulesFr) ? (
             <View style={{ gap: 4, paddingTop: 4 }}>
               {(isEn ? profile.paymentTermsEn : profile.paymentTermsFr) ? (
-                <Text style={{ fontSize: 11, fontWeight: '700', color: isDark ? '#FBBF24' : '#B45309' }}>
+                <Text
+                  style={{ fontSize: 11, fontWeight: '700', color: isDark ? '#FBBF24' : '#B45309' }}
+                >
                   • {isEn ? profile.paymentTermsEn : profile.paymentTermsFr}
                 </Text>
               ) : null}
@@ -317,7 +403,57 @@ export function MobileFreightSection({
         </View>
       )}
 
-        {/* Interactive Calculator (Country + City + Single Currency) */}
+      {/* 3. Destinations & City Rates (Single Currency per Country) */}
+      <View style={[styles.card, { backgroundColor: cardBg, borderColor: borderCol }]}>
+        <View style={styles.rowBetween}>
+          <Text style={[styles.sectionTitle, { color: textCol }]}>
+            {isEn ? 'Destinations & Rates' : 'Destinations & Tarifs'}
+          </Text>
+          <View style={[styles.badge, { backgroundColor: 'rgba(6,78,59,0.14)' }]}>
+            <Text style={styles.badgeTxt}>{getFreightCurrencyLabel(activeCurrency)}</Text>
+          </View>
+        </View>
+
+        <View style={styles.table}>
+          {corridorCities.map((cityItem) => {
+            const isCitySel = activeCity?.city === cityItem.city;
+            return (
+              <Pressable
+                key={cityItem.city}
+                onPress={() => setSelectedCity(cityItem.city)}
+                style={[
+                  styles.corridorRow,
+                  {
+                    backgroundColor: isCitySel ? 'rgba(6,78,59,0.12)' : subtleBg,
+                    borderColor: isCitySel ? '#064E3B' : borderCol
+                  }
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.corridorName, { color: textCol }]}>{cityItem.city}</Text>
+                  <Text style={[styles.corridorMeta, { color: mutedCol }]}>
+                    {cityItem.airTransitDays ?? activeCorridor?.airTransitDays ?? '7–14j'}
+                  </Text>
+                </View>
+                <View style={styles.rateCol}>
+                  {cityItem.seaRatePerCbm ? (
+                    <Text style={styles.seaPrice}>
+                      {formatFreightMoney(cityItem.seaRatePerCbm, activeCurrency)}/CBM
+                    </Text>
+                  ) : null}
+                  {cityItem.airRatePerKg ? (
+                    <Text style={styles.airPrice}>
+                      {formatFreightMoney(cityItem.airRatePerKg, activeCurrency)}/kg
+                    </Text>
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* 4. Interactive Calculator (Country + City + Mode + Single Currency) */}
       <View style={[styles.card, { backgroundColor: subtleBg, borderColor: borderCol }]}>
         <Text style={[styles.sectionTitle, { color: textCol }]}>
           {isEn ? 'Freight Estimator' : 'Estimateur Fret'}
@@ -344,32 +480,6 @@ export function MobileFreightSection({
           ))}
         </View>
 
-        {corridorCities.length > 1 ? (
-          <View style={styles.chipRow}>
-            {corridorCities.map((cityItem) => {
-              const sel = activeCity?.city === cityItem.city;
-              return (
-                <Pressable
-                  key={`calc-${cityItem.city}`}
-                  onPress={() => setSelectedCity(cityItem.city)}
-                  style={[
-                    styles.modePill,
-                    {
-                      backgroundColor: sel ? '#F59E0B' : cardBg,
-                      borderWidth: 1,
-                      borderColor: sel ? '#F59E0B' : borderCol
-                    }
-                  ]}
-                >
-                  <Text style={[styles.modePillTxt, { color: sel ? '#0B1F17' : textCol }]}>
-                    {cityItem.city}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
-
         <View style={styles.calcInputRow}>
           <Text style={[styles.calcLabel, { color: mutedCol }]}>
             {isAir ? (isEn ? 'Weight (kg)' : 'Poids (kg)') : 'Volume (CBM)'}
@@ -393,92 +503,77 @@ export function MobileFreightSection({
               </View>
             </View>
             <Text style={styles.estimateAmount}>
-              {fmtMoney(estimate.estimatedTotal, estimate.currency)}
+              {formatFreightMoney(estimate.estimatedTotal, estimate.currency)}
             </Text>
             <Text style={styles.estimateDetail}>
               {estimate.billableUnits} {estimate.unitLabel} ×{' '}
-              {fmtMoney(estimate.unitRate, estimate.currency)}
-              {estimate.docFee > 0 ? ` + ${fmtMoney(estimate.docFee, estimate.currency)}` : ''}
+              {formatFreightMoney(estimate.unitRate, estimate.currency)}
+              {estimate.docFee > 0 ? ` + ${formatFreightMoney(estimate.docFee, estimate.currency)}` : ''}
             </Text>
           </View>
         ) : null}
 
         <Pressable onPress={handleOpenQuote} style={styles.ctaBtn}>
           <Text style={styles.ctaTxt}>
-            {isEn ? 'Request exact cargo quote' : 'Demander un devis exact'}
+            {isEn ? 'Confirm exact quote' : 'Obtenir le devis exact'}
           </Text>
         </Pressable>
-      </View>
-
-      {/* Cargo Rules */}
-      <View style={[styles.card, { backgroundColor: cardBg, borderColor: borderCol }]}>
-        <Text style={[styles.sectionTitle, { color: textCol }]}>
-          {isEn ? 'Cargo Rules' : 'Marchandises acceptées / interdites'}
-        </Text>
-        <View style={styles.rulesGrid}>
-          {profile.acceptedGoods.map((g) => (
-            <Text key={g} style={[styles.ruleLine, { color: textCol }]}>
-              <Text style={{ color: '#064E3B', fontWeight: '900' }}>✓ </Text>
-              {g}
-            </Text>
-          ))}
-          {profile.restrictedGoods.map((g) => (
-            <Text key={g} style={[styles.ruleLine, { color: mutedCol }]}>
-              <Text style={{ color: '#DC2626', fontWeight: '900' }}>✕ </Text>
-              {g}
-            </Text>
-          ))}
-        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 12 },
-  card: { borderRadius: 20, borderWidth: 1, padding: 14, gap: 10 },
+  wrap: { gap: 10 },
+  card: { borderRadius: 16, borderWidth: 1, padding: 12, gap: 10 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   badgeTxt: { fontSize: 11, fontWeight: '800', color: '#064E3B' },
-  sectionTitle: { fontSize: 15, fontWeight: '900' },
-  table: { gap: 8 },
+  twoColGrid: { flexDirection: 'row', gap: 8 },
+  metaTile: { flex: 1, borderRadius: 12, padding: 10, gap: 2 },
+  metaLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  metaValue: { fontSize: 12, fontWeight: '900', lineHeight: 16 },
+  sectionTitle: { fontSize: 14, fontWeight: '900' },
+  table: { gap: 7 },
   corridorRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: 1,
     borderRadius: 12,
+    borderWidth: 1,
     padding: 10,
     gap: 8
   },
-  corridorName: { fontSize: 13, fontWeight: '800' },
+  corridorName: { fontSize: 12, fontWeight: '800' },
   corridorMeta: { fontSize: 11, marginTop: 2 },
-  rateCol: { alignItems: 'flex-end' },
-  seaPrice: { fontSize: 13, fontWeight: '900', color: '#064E3B' },
+  rateCol: { alignItems: 'flex-end', gap: 2 },
+  seaPrice: { fontSize: 12, fontWeight: '900', color: '#064E3B' },
   airPrice: { fontSize: 11, fontWeight: '800', color: '#B45309' },
-  modePill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  modePill: { borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
   modePillTxt: { fontSize: 11, fontWeight: '800' },
+  quickEstBox: { borderRadius: 14, borderWidth: 1, padding: 11, gap: 8 },
+  quickEstKicker: { fontSize: 10, fontWeight: '900', color: '#064E3B', letterSpacing: 0.6 },
+  quickEstCtx: { fontSize: 10, fontWeight: '700' },
   calcInputRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   calcLabel: { fontSize: 12, fontWeight: '800' },
   calcInput: {
     width: 110,
-    borderWidth: 1,
     borderRadius: 10,
+    borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 7,
-    textAlign: 'right',
-    fontSize: 14,
-    fontWeight: '900'
+    fontSize: 13,
+    fontWeight: '800',
+    textAlign: 'right'
   },
-  estimateBox: { backgroundColor: '#064E3B', borderRadius: 16, padding: 14 },
+  estimateBox: { borderRadius: 14, backgroundColor: '#064E3B', padding: 12, gap: 3 },
   estimateTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  estimateEyebrow: { color: 'rgba(255,255,255,0.8)', fontSize: 10, fontWeight: '800' },
-  transitPill: { backgroundColor: '#F59E0B', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  transitTxt: { color: '#0B1F17', fontSize: 10, fontWeight: '900' },
-  estimateAmount: { color: '#FFFFFF', fontSize: 24, fontWeight: '900', marginTop: 4 },
-  estimateDetail: { color: 'rgba(255,255,255,0.8)', fontSize: 11, marginTop: 2 },
-  ctaBtn: { backgroundColor: '#F59E0B', borderRadius: 14, paddingVertical: 12, alignItems: 'center' },
-  ctaTxt: { color: '#0B1F17', fontSize: 14, fontWeight: '900' },
-  rulesGrid: { gap: 4 },
-  ruleLine: { fontSize: 12, fontWeight: '600' }
+  estimateEyebrow: { fontSize: 10, fontWeight: '800', color: 'rgba(255,255,255,0.8)' },
+  transitPill: { borderRadius: 999, backgroundColor: '#F59E0B', paddingHorizontal: 8, paddingVertical: 2 },
+  transitTxt: { fontSize: 10, fontWeight: '900', color: '#0B1F17' },
+  estimateAmount: { fontSize: 22, fontWeight: '900', color: '#FFFFFF' },
+  estimateDetail: { fontSize: 11, color: 'rgba(255,255,255,0.8)' },
+  ctaBtn: { borderRadius: 12, backgroundColor: '#F59E0B', paddingVertical: 11, alignItems: 'center' },
+  ctaTxt: { fontSize: 13, fontWeight: '900', color: '#0B1F17' }
 });

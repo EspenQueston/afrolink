@@ -8,3 +8,4 @@ export * from './trip-privacy';
 export * from './lead-projection';
 export * from './itinerary-optimizer';
 export * from './b2b-matching';
+export * from './freight-pricing';
