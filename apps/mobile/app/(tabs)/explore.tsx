@@ -22,7 +22,12 @@ import {
   type GuangdongCityKey
 } from '@afrolink/config/guangdong';
 import { getListingMedia } from '@afrolink/config/media';
-import { EXTERNAL_MAP_APPS, type PreferredMapApp } from '@afrolink/domain';
+import {
+  computeBayesianRatingScore,
+  computeTrustScore,
+  EXTERNAL_MAP_APPS,
+  type PreferredMapApp
+} from '@afrolink/domain';
 import { getDictionary } from '@afrolink/i18n';
 import type { InitialCategoryKey, ListingPublicSummary } from '@afrolink/schemas';
 import {
@@ -382,6 +387,24 @@ export default function MobileExploreScreen() {
       return [...withDist].sort(
         (a, b) => (b.averageScore ?? -1) - (a.averageScore ?? -1) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
       );
+    }
+    if (
+      sortMode === 'default' &&
+      (category === 'freight' || category === 'sourcing' || category === 'interpreters')
+    ) {
+      const wsm = (it: ListingPublicSummary): number => {
+        const trust = computeTrustScore(it.trustLevel);
+        const rating = computeBayesianRatingScore(it.averageScore, it.reviewCount);
+        const fit =
+          it.freightSummary?.ddpAvailable ||
+          it.sourcingSummary?.factoryAuditAvailable ||
+          it.interpreterSummary?.cantonFairExperienced
+            ? 0.95
+            : 0.7;
+        const price = it.priceBand ? Math.max(0.3, (5 - it.priceBand) / 4) : 0.7;
+        return 0.35 * trust + 0.3 * fit + 0.2 * rating + 0.15 * price;
+      };
+      return [...withDist].sort((a, b) => wsm(b) - wsm(a));
     }
     return withDist;
   }, [items, userLocation, sortMode, minRatingOnly, category, hotelFilter, foodFilter, freightFilter, sourcingFilter, interpreterFilter]);

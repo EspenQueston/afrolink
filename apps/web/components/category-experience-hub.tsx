@@ -18,6 +18,8 @@ import {
 import { getListingMedia } from '@afrolink/config/media';
 import {
   buildExternalMapLinks,
+  computeBayesianRatingScore,
+  computeTrustScore,
   EXTERNAL_MAP_APPS,
   getPreferredMapUrl,
   type PreferredMapApp
@@ -84,6 +86,9 @@ export function CategoryExperienceHub({
   const [minRatingOnly, setMinRatingOnly] = useState(false);
   const [sortNearest, setSortNearest] = useState(false);
   const [sortTopRated, setSortTopRated] = useState(false);
+  const [sortBestMatch, setSortBestMatch] = useState(
+    categoryKey === 'freight' || categoryKey === 'sourcing' || categoryKey === 'interpreters'
+  );
   // Phase 3 Meituan Hotels & Restaurants 1-click filters
   const [hotelFilter, setHotelFilter] = useState<
     'all' | 'hotel' | 'serviced_apartment' | 'foreign_ok' | 'under_300' | 'mid_300_500' | 'monthly'
@@ -267,8 +272,26 @@ export function CategoryExperienceHub({
         (a, b) => (b.averageScore ?? -1) - (a.averageScore ?? -1) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
       );
     }
+    if (
+      sortBestMatch &&
+      (categoryKey === 'freight' || categoryKey === 'sourcing' || categoryKey === 'interpreters')
+    ) {
+      const wsmScore = (it: ListingPublicSummary): number => {
+        const trust = computeTrustScore(it.trustLevel);
+        const rating = computeBayesianRatingScore(it.averageScore, it.reviewCount);
+        const fit =
+          it.freightSummary?.ddpAvailable ||
+          it.sourcingSummary?.factoryAuditAvailable ||
+          it.interpreterSummary?.cantonFairExperienced
+            ? 0.95
+            : 0.7;
+        const price = it.priceBand ? Math.max(0.3, (5 - it.priceBand) / 4) : 0.7;
+        return 0.35 * trust + 0.3 * fit + 0.2 * rating + 0.15 * price;
+      };
+      return [...list].sort((a, b) => wsmScore(b) - wsmScore(a));
+    }
     return list;
-  }, [isMarkets, initialListings, deferredSearch, city, verifiedOnly, minRatingOnly, sortNearest, sortTopRated, userLocation, distanceTo, categoryKey, hotelFilter, foodFilter, freightFilter, sourcingFilter, interpreterFilter]);
+  }, [isMarkets, initialListings, deferredSearch, city, verifiedOnly, minRatingOnly, sortNearest, sortTopRated, sortBestMatch, userLocation, distanceTo, categoryKey, hotelFilter, foodFilter, freightFilter, sourcingFilter, interpreterFilter]);
 
   const toggleNearestSort = () => {
     if (sortNearest) {
@@ -695,11 +718,32 @@ export function CategoryExperienceHub({
                 <Icon name="compass" className="h-3.5 w-3.5 text-[#F59E0B]" />
                 <span>{locStatus === 'locating' ? 'GPS…' : isEn ? 'Nearest' : 'Plus proches'}</span>
               </button>
+              {(categoryKey === 'freight' ||
+                categoryKey === 'sourcing' ||
+                categoryKey === 'interpreters') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSortBestMatch((v) => !v);
+                    setSortNearest(false);
+                    setSortTopRated(false);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
+                    sortBestMatch
+                      ? 'bg-[#064E3B] text-[#F59E0B]'
+                      : 'bg-[#F3F5EE] text-[#4B5B53] dark:bg-[#091812] dark:text-[#C2D1C9]'
+                  }`}
+                >
+                  <span aria-hidden="true">✦</span>
+                  <span>{isEn ? 'Best Match' : 'Meilleur Match'}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setSortTopRated((v) => !v);
                   setSortNearest(false);
+                  setSortBestMatch(false);
                 }}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
                   sortTopRated

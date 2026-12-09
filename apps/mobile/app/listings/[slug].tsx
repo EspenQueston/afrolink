@@ -57,6 +57,7 @@ import { MobileFreightSection } from '../../src/components/mobile-freight-sectio
 import { MobileInterpreterSection } from '../../src/components/mobile-interpreter-section';
 import { MobileRestaurantSection } from '../../src/components/mobile-restaurant-section';
 import { MobileSourcingSection } from '../../src/components/mobile-sourcing-section';
+import { MobileTrustExplainer } from '../../src/components/mobile-trust-explainer';
 import { hasStoredSession, mobileApiRequest } from '../../src/services/api';
 import { detectMobileCurrentLocation } from '../../src/services/location';
 import {
@@ -550,6 +551,7 @@ export default function MobileListingDetailScreen() {
           </Text>
           <View style={styles.badgeRow}>
             <MobileTrustBadge trustLevel={listing.trustLevel} locale={locale} />
+            <MobileTrustExplainer trustLevel={listing.trustLevel} locale={locale} />
             {listing.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
             {hoursConfirmed ? (
               <View

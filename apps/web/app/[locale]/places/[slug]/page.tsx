@@ -22,6 +22,7 @@ import { PlaceReviewsSection } from '@/components/place-reviews-section';
 import { PlaceVisitorGuidance } from '@/components/place-visitor-guidance';
 import { RestaurantDetailView } from '@/components/restaurant-detail-view';
 import { SourcingDetailView } from '@/components/sourcing-detail-view';
+import { TrustExplainerPill } from '@/components/trust-explainer-pill';
 
 async function resolveOptionalViewer(): Promise<{
   isAuthenticated: boolean;
@@ -246,6 +247,7 @@ export default async function PlaceDetailPage({
               {/* Trust, Score, Open/Closed & Last Checked Row (no grey subtitle or EN-FR-ZH chip) */}
               <div className="flex flex-wrap items-center gap-2">
                 <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
+                <TrustExplainerPill trustLevel={listing.trustLevel} locale={locale} />
                 {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
                 <LiveDistanceBadge
                   coords={listing.coordinatesWgs84}

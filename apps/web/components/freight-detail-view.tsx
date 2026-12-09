@@ -12,6 +12,7 @@ import type {
 } from '@afrolink/schemas';
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { B2BInquiryModal } from './b2b-inquiry-modal';
+import { TrustExplainerPill } from './trust-explainer-pill';
 import { PlaceAlbumHero } from './place-album-hero';
 import { PlaceInteractiveActions } from './place-interactive-actions';
 import { PlaceNearbyProviders } from './place-nearby-providers';
@@ -160,6 +161,7 @@ export function FreightDetailView({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
+              <TrustExplainerPill trustLevel={listing.trustLevel} locale={locale} />
               {listing.isSponsoredPlacement && <SponsoredBadge locale={locale} />}
               {profile.ddpAvailable && (
                 <span className="rounded-full bg-[#F59E0B]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309] dark:text-[#FBBF24]">
