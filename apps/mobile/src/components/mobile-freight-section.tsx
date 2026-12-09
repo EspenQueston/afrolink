@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   estimateFreightQuote,
   formatFreightMoney,
@@ -45,7 +45,13 @@ export function MobileFreightSection({
   const [selectedMode, setSelectedMode] = useState<FreightMode>(profile.modes[0] ?? 'sea_lcl');
   const [volumeCbm, setVolumeCbm] = useState('1.5');
   const [weightKg, setWeightKg] = useState('50');
-  const [tariffModeFilter, setTariffModeFilter] = useState<'all' | FreightMode>('all');
+  const visibleTariffModes = useMemo(
+    () => profile.modes.filter((m) => m !== 'sea_fcl'),
+    [profile.modes]
+  );
+  const [tariffModeFilter, setTariffModeFilter] = useState<FreightMode>(
+    profile.modes.find((m) => m !== 'sea_fcl') ?? profile.modes[0] ?? 'air_cargo'
+  );
   const [selectedTariffId, setSelectedTariffId] = useState(profile.tariffGrid?.[0]?.id ?? '');
   const [tariffQty, setTariffQty] = useState('2');
 
@@ -191,12 +197,15 @@ export function MobileFreightSection({
             </View>
           </View>
 
-          {/* Country Filter Pills (auto-switches currency) */}
+          {/* Line 1: Countries (single horizontal line, no currency mention next to country name) */}
           {profile.corridors.length > 0 && (
-            <View style={styles.chipRow}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalRow}
+            >
               {profile.corridors.map((c) => {
                 const active = c.countryCode === activeCorridor?.countryCode;
-                const cCur = resolveCorridorCurrency(c, profile.currency);
                 return (
                   <Pressable
                     key={`tg-c-${c.countryCode}`}
@@ -211,17 +220,21 @@ export function MobileFreightSection({
                     ]}
                   >
                     <Text style={[styles.modePillTxt, { color: active ? '#FFFFFF' : textCol }]}>
-                      {isEn ? c.countryNameEn : c.countryNameFr} · {getFreightCurrencyLabel(cCur)}
+                      {isEn ? c.countryNameEn : c.countryNameFr}
                     </Text>
                   </Pressable>
                 );
               })}
-            </View>
+            </ScrollView>
           )}
 
-          {/* City Filter Pills */}
+          {/* Line 2: Cities (single horizontal line) */}
           {corridorCities.length > 1 && (
-            <View style={styles.chipRow}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalRow}
+            >
               {corridorCities.map((cityItem) => {
                 const active = activeCity?.city === cityItem.city;
                 return (
@@ -243,12 +256,16 @@ export function MobileFreightSection({
                   </Pressable>
                 );
               })}
-            </View>
+            </ScrollView>
           )}
 
-          {/* Mode Filter Pills */}
-          <View style={styles.chipRow}>
-            {(['all', ...profile.modes] as const).map((m) => (
+          {/* Line 3: Shipping Modes (single horizontal line — no All, no Sea FCL) */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.horizontalRow}
+          >
+            {visibleTariffModes.map((m) => (
               <Pressable
                 key={`tm-${m}`}
                 onPress={() => setTariffModeFilter(m)}
@@ -263,17 +280,11 @@ export function MobileFreightSection({
                     { color: tariffModeFilter === m ? '#FFFFFF' : textCol }
                   ]}
                 >
-                  {m === 'all'
-                    ? isEn
-                      ? 'All'
-                      : 'Tous'
-                    : isEn
-                      ? MODE_LABELS[m].en
-                      : MODE_LABELS[m].fr}
+                  {isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
                 </Text>
               </Pressable>
             ))}
-          </View>
+          </ScrollView>
 
           {/* Filtered Tariff Rows (strictly in active country currency) */}
           <View style={styles.table}>
@@ -528,6 +539,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 16, borderWidth: 1, padding: 12, gap: 10 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  horizontalRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   badgeTxt: { fontSize: 11, fontWeight: '800', color: '#064E3B' },
   twoColGrid: { flexDirection: 'row', gap: 8 },

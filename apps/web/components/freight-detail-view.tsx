@@ -110,7 +110,13 @@ export function FreightDetailView({
   const [selectedMode, setSelectedMode] = useState<FreightMode>(profile.modes[0] ?? 'sea_lcl');
   const [volumeCbm, setVolumeCbm] = useState('1.5');
   const [weightKg, setWeightKg] = useState('50');
-  const [tariffModeFilter, setTariffModeFilter] = useState<'all' | FreightMode>('all');
+  const visibleTariffModes = useMemo(
+    () => profile.modes.filter((m) => m !== 'sea_fcl'),
+    [profile.modes]
+  );
+  const [tariffModeFilter, setTariffModeFilter] = useState<FreightMode>(
+    profile.modes.find((m) => m !== 'sea_fcl') ?? profile.modes[0] ?? 'air_cargo'
+  );
   const [selectedTariffId, setSelectedTariffId] = useState(profile.tariffGrid?.[0]?.id ?? '');
   const [tariffQty, setTariffQty] = useState('2');
   const [modalOpen, setModalOpen] = useState(false);
@@ -292,12 +298,11 @@ export function FreightDetailView({
             </span>
           </div>
 
-          {/* Country Filter Pills (auto-switches currency) */}
+          {/* Line 1: Countries (single horizontal line, no currency badge next to country name) */}
           {profile.corridors.length > 0 && (
-            <div className="mb-2 flex flex-wrap gap-1.5">
+            <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
               {profile.corridors.map((c) => {
                 const isActive = c.countryCode === activeCorridor?.countryCode;
-                const cCur = resolveCorridorCurrency(c, profile.currency);
                 return (
                   <button
                     key={`tg-c-${c.countryCode}`}
@@ -306,39 +311,30 @@ export function FreightDetailView({
                       setSelectedCountry(c.countryCode);
                       setSelectedCity(resolveCorridorCities(c)[0]?.city ?? '');
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold transition ${
                       isActive
                         ? 'bg-[#064E3B] text-white'
                         : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]'
                     }`}
                   >
-                    <span>{isEn ? c.countryNameEn : c.countryNameFr}</span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[9px] font-black ${
-                        isActive
-                          ? 'bg-white/15 text-[#F59E0B]'
-                          : 'bg-white text-[#5F6E66] dark:bg-[#0D1E17] dark:text-[#8FA49A]'
-                      }`}
-                    >
-                      {getFreightCurrencyLabel(cCur)}
-                    </span>
+                    {isEn ? c.countryNameEn : c.countryNameFr}
                   </button>
                 );
               })}
             </div>
           )}
 
-          {/* City + Mode Filter Strip */}
-          <div className="mb-3 flex flex-wrap items-center gap-1.5">
-            {corridorCities.length > 1 &&
-              corridorCities.map((cityItem) => {
+          {/* Line 2: Cities (single horizontal line) */}
+          {corridorCities.length > 1 && (
+            <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {corridorCities.map((cityItem) => {
                 const isCitySel = activeCity?.city === cityItem.city;
                 return (
                   <button
                     key={`tg-city-${cityItem.city}`}
                     type="button"
                     onClick={() => setSelectedCity(cityItem.city)}
-                    className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
                       isCitySel
                         ? 'bg-[#F59E0B] text-[#0B1F17]'
                         : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]'
@@ -348,18 +344,23 @@ export function FreightDetailView({
                   </button>
                 );
               })}
-            {(['all', ...profile.modes] as const).map((m) => (
+            </div>
+          )}
+
+          {/* Line 3: Shipping Modes (single horizontal line — no All, no Sea FCL) */}
+          <div className="no-scrollbar mb-3 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {visibleTariffModes.map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setTariffModeFilter(m)}
-                className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
                   tariffModeFilter === m
                     ? 'bg-[#064E3B] text-white'
                     : 'bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#132A20] dark:text-[#F3F6F1]'
                 }`}
               >
-                {m === 'all' ? (isEn ? 'All' : 'Tous') : isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
+                {isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
               </button>
             ))}
           </div>
@@ -567,11 +568,10 @@ export function FreightDetailView({
             </span>
           </div>
 
-          {/* Country Pills */}
-          <div className="mb-3 flex flex-wrap gap-1.5">
+          {/* Country Pills (single horizontal line, no currency badge) */}
+          <div className="no-scrollbar mb-3 flex items-center gap-1.5 overflow-x-auto pb-0.5">
             {profile.corridors.map((c) => {
               const isActive = c.countryCode === activeCorridor?.countryCode;
-              const cCur = resolveCorridorCurrency(c, profile.currency);
               return (
                 <button
                   key={c.countryCode}
@@ -581,20 +581,13 @@ export function FreightDetailView({
                     const nextCities = resolveCorridorCities(c);
                     setSelectedCity(nextCities[0]?.city ?? '');
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
                     isActive
                       ? 'bg-[#064E3B] text-white'
                       : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]'
                   }`}
                 >
-                  <span>{isEn ? c.countryNameEn : c.countryNameFr}</span>
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-[9px] font-black ${
-                      isActive ? 'bg-white/15 text-[#F59E0B]' : 'bg-white text-[#5F6E66] dark:bg-[#0D1E17] dark:text-[#8FA49A]'
-                    }`}
-                  >
-                    {cCur === 'XAF' || cCur === 'XOF' ? 'FCFA' : cCur}
-                  </span>
+                  {isEn ? c.countryNameEn : c.countryNameFr}
                 </button>
               );
             })}
