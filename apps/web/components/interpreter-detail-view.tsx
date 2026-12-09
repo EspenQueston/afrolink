@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ListingAlbum } from '@afrolink/config/media';
 import { estimateInterpreterCost, type ExternalMapLinks } from '@afrolink/domain';
-import type { PublicLocale } from '@afrolink/i18n';
+import { formatLocalizedDate, type PublicLocale } from '@afrolink/i18n';
 import type {
   InterpreterMissionKey,
   InterpreterProfile,
@@ -39,6 +39,7 @@ export interface InterpreterDetailViewProps {
     nearestMetroOrLandmark: string | null;
     trustLevel: TrustLevel;
     isSponsoredPlacement: boolean;
+    lastCheckedAt?: string | null;
     spokenLanguages: string[];
     hoursConfirmed: boolean;
     isOpenNow: boolean;
@@ -115,6 +116,12 @@ export function InterpreterDetailView({
               {profile.cantonFairExperienced && (
                 <span className="rounded-full bg-[#F59E0B]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309] dark:text-[#FBBF24]">
                   Canton Fair
+                </span>
+              )}
+              {listing.lastCheckedAt && (
+                <span className="text-[11px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'Last checked' : 'Dernier contrôle'} ·{' '}
+                  {formatLocalizedDate(listing.lastCheckedAt, locale)}
                 </span>
               )}
             </div>

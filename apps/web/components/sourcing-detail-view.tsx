@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ListingAlbum } from '@afrolink/config/media';
 import { estimateSourcingCost, type ExternalMapLinks } from '@afrolink/domain';
-import type { PublicLocale } from '@afrolink/i18n';
+import { formatLocalizedDate, type PublicLocale } from '@afrolink/i18n';
 import type {
   ListingPublicSummary,
   SourcingProfile,
@@ -39,6 +39,7 @@ export interface SourcingDetailViewProps {
     nearestMetroOrLandmark: string | null;
     trustLevel: TrustLevel;
     isSponsoredPlacement: boolean;
+    lastCheckedAt?: string | null;
     spokenLanguages: string[];
     hoursConfirmed: boolean;
     isOpenNow: boolean;
@@ -112,6 +113,12 @@ export function SourcingDetailView({
               {profile.factoryAuditAvailable && (
                 <span className="rounded-full bg-[#F59E0B]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309] dark:text-[#FBBF24]">
                   {isEn ? 'On-site QC Audit' : 'Inspection QC Usine'}
+                </span>
+              )}
+              {listing.lastCheckedAt && (
+                <span className="text-[11px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'Last checked' : 'Dernier contrôle'} ·{' '}
+                  {formatLocalizedDate(listing.lastCheckedAt, locale)}
                 </span>
               )}
             </div>

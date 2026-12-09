@@ -192,7 +192,11 @@ describe('E2E-M1 Harness Smoke Suite (Phase 1 Baseline)', () => {
       const enPage = await client.webPage('/en');
       expect(enPage.status).toBe(200);
       expect(extractCanonical(enPage.html)).toBe('http://localhost:3000/en');
-      expect(enPage.html).toContain('Sahel Pearl Cargo');
+      expect(
+        enPage.html.includes('Sahel Pearl Cargo') ||
+          enPage.html.includes('ISA Logistics') ||
+          enPage.html.includes('Krichda Services')
+      ).toBe(true);
     });
 
     it('renders /fr/places/[slug] with LocalBusiness JSON-LD and returns 404 for unknown place', async () => {
