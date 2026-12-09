@@ -399,7 +399,6 @@ export function PartnerServicesEditor({
                   <option value="air_cargo">Avion</option>
                   <option value="express">Express</option>
                   <option value="sea_lcl">Bateau LCL</option>
-                  <option value="sea_fcl">Conteneur FCL</option>
                 </select>
                 <select
                   value={t.unit}

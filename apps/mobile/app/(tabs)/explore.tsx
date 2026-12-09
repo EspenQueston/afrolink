@@ -166,7 +166,7 @@ export default function MobileExploreScreen() {
     'all' | 'halal' | 'grill' | 'private_room' | 'delivery'
   >('all');
   const [freightFilter, setFreightFilter] = useState<
-    'all' | 'ddp' | 'sea_lcl' | 'sea_fcl' | 'air_cargo' | 'express' | 'CG' | 'CD' | 'TG' | 'SN' | 'CI' | 'CM' | 'NG' | 'KE'
+    'all' | 'ddp' | 'sea_lcl' | 'air_cargo' | 'express' | 'CG' | 'CD' | 'TG' | 'SN' | 'CI' | 'CM' | 'NG' | 'KE'
   >('all');
   const [sourcingFilter, setSourcingFilter] = useState<
     'all' | 'qc' | 'furniture' | 'apparel' | 'electronics'
@@ -338,7 +338,6 @@ export default function MobileExploreScreen() {
         if (freightFilter === 'ddp' && !fr.ddpAvailable) return false;
         if (
           (freightFilter === 'sea_lcl' ||
-            freightFilter === 'sea_fcl' ||
             freightFilter === 'air_cargo' ||
             freightFilter === 'express') &&
           !fr.modes.includes(freightFilter)
@@ -798,7 +797,6 @@ export default function MobileExploreScreen() {
                     { k: 'air_cargo', fr: 'Avion', en: 'Air' },
                     { k: 'express', fr: 'Express', en: 'Express' },
                     { k: 'sea_lcl', fr: 'Bateau LCL', en: 'Sea LCL' },
-                    { k: 'sea_fcl', fr: 'FCL', en: 'Sea FCL' },
                     { k: 'CG', fr: 'CG · Congo', en: 'CG · Congo' },
                     { k: 'CD', fr: 'CD · Kinshasa', en: 'CD · Kinshasa' },
                     { k: 'TG', fr: 'TG · Lomé', en: 'TG · Lomé' },

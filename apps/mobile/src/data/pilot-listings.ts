@@ -36,7 +36,7 @@ const SEEDED_MEITUAN_OFFLINE_SUMMARIES: Record<
 > = {
   '33333333-3333-4333-8333-333333333301': {
     freightSummary: {
-      modes: ['sea_lcl', 'sea_fcl', 'air_cargo'],
+      modes: ['sea_lcl', 'air_cargo'],
       ddpAvailable: true,
       startingSeaUsdPerCbm: 225,
       startingAirUsdPerKg: 10.5,
@@ -54,7 +54,7 @@ const SEEDED_MEITUAN_OFFLINE_SUMMARIES: Record<
   },
   '33333333-3333-4333-8333-333333333314': {
     freightSummary: {
-      modes: ['sea_lcl', 'sea_fcl'],
+      modes: ['sea_lcl', 'air_cargo'],
       currency: 'USD',
       ddpAvailable: true,
       startingSeaUsdPerCbm: 220,
@@ -75,7 +75,7 @@ const SEEDED_MEITUAN_OFFLINE_SUMMARIES: Record<
   },
   '33333333-3333-4333-8333-333333333320': {
     freightSummary: {
-      modes: ['air_cargo', 'express', 'sea_lcl', 'sea_fcl'],
+      modes: ['air_cargo', 'express', 'sea_lcl'],
       currency: 'USD',
       ddpAvailable: true,
       startingSeaUsdPerCbm: 260,

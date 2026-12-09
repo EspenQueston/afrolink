@@ -133,7 +133,7 @@ export const restaurantProfileSchema = z
   .strict();
 export type RestaurantProfile = z.infer<typeof restaurantProfileSchema>;
 
-export const freightModeSchema = z.enum(['sea_lcl', 'sea_fcl', 'air_cargo', 'express']);
+export const freightModeSchema = z.enum(['sea_lcl', 'air_cargo', 'express']);
 export type FreightMode = z.infer<typeof freightModeSchema>;
 
 export const freightCurrencySchema = z.enum(['USD', 'XAF', 'XOF', 'CNY', 'EUR']);

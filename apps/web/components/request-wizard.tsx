@@ -122,7 +122,7 @@ export function RequestWizard({
   // Freight
   const [destinationCountryCode, setDestinationCountryCode] = useState('SN');
   const [destinationCity, setDestinationCity] = useState('Dakar');
-  const [transportMode, setTransportMode] = useState<'sea_lcl' | 'sea_fcl' | 'air' | 'express'>('sea_lcl');
+  const [transportMode, setTransportMode] = useState<'sea_lcl' | 'air' | 'express'>('sea_lcl');
   const [volumeCbm, setVolumeCbm] = useState('4.5');
   const [weightKg, setWeightKg] = useState('450');
   const [hasBatteriesOrLiquids, setHasBatteriesOrLiquids] = useState(false);
@@ -697,7 +697,6 @@ export function RequestWizard({
                         className={inputCls}
                       >
                         <option value="sea_lcl">{isEn ? 'Sea LCL' : 'Maritime LCL'}</option>
-                        <option value="sea_fcl">{isEn ? 'Sea FCL' : 'Conteneur FCL'}</option>
                         <option value="air">{isEn ? 'Air Freight' : 'Fret Aérien'}</option>
                         <option value="express">Express</option>
                       </select>

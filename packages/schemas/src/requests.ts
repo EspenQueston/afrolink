@@ -50,7 +50,7 @@ export const freightDetailsSchema = z.object({
     volumeCbm: z.number().positive().max(5_000),
     destinationCountryCode: z.string().length(2),
     destinationCity: z.string().trim().min(2).max(100),
-    transportMode: z.enum(['air', 'sea_fcl', 'sea_lcl', 'express']),
+    transportMode: z.enum(['air', 'sea_lcl', 'express']),
     hasBatteriesOrLiquids: z.boolean().default(false)
   })
 });

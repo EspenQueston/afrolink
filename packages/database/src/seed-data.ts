@@ -309,7 +309,7 @@ export function createInitialSeedListings(): StoredListing[] {
       ],
       attributes: {
         freightProfile: {
-          modes: ['sea_lcl', 'sea_fcl', 'air_cargo'],
+          modes: ['sea_lcl', 'air_cargo'],
           ddpAvailable: true,
           freeStorageDays: 15,
           minWeightKg: 5,
@@ -1664,7 +1664,7 @@ export function createInitialSeedListings(): StoredListing[] {
       ],
       attributes: {
         freightProfile: {
-          modes: ['sea_lcl', 'sea_fcl'],
+          modes: ['sea_lcl', 'air_cargo'],
           ddpAvailable: true,
           freeStorageDays: 21,
           minWeightKg: 30,
@@ -2183,7 +2183,7 @@ export function createInitialSeedListings(): StoredListing[] {
       ],
       attributes: {
         freightProfile: {
-          modes: ['air_cargo', 'express', 'sea_lcl', 'sea_fcl'],
+          modes: ['air_cargo', 'express', 'sea_lcl'],
           currency: 'USD',
           ddpAvailable: true,
           freeStorageDays: 15,

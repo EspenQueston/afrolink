@@ -23,7 +23,6 @@ const LABEL_CLS =
 
 const ALL_FREIGHT_MODES: ReadonlyArray<{ key: FreightMode; label: string }> = [
   { key: 'sea_lcl', label: 'Maritime LCL' },
-  { key: 'sea_fcl', label: 'Conteneur FCL' },
   { key: 'air_cargo', label: 'Air Cargo' },
   { key: 'express', label: 'Express' }
 ];
@@ -504,7 +503,6 @@ export function AdminFreightProfileEditor({
                 <option value="air_cargo">Avion</option>
                 <option value="express">Express</option>
                 <option value="sea_lcl">Bateau LCL</option>
-                <option value="sea_fcl">Conteneur FCL</option>
               </select>
             </label>
             <label className="space-y-0.5">

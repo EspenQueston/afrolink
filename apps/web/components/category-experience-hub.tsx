@@ -108,7 +108,7 @@ export function CategoryExperienceHub({
   >('all');
   // Phase 3 B2B 1-click filters (Freight, Sourcing, Interpreters)
   const [freightFilter, setFreightFilter] = useState<
-    'all' | 'sea_lcl' | 'sea_fcl' | 'air_cargo' | 'express' | 'ddp' | 'CG' | 'CD' | 'TG' | 'SN' | 'CI' | 'CM' | 'NG' | 'KE'
+    'all' | 'sea_lcl' | 'air_cargo' | 'express' | 'ddp' | 'CG' | 'CD' | 'TG' | 'SN' | 'CI' | 'CM' | 'NG' | 'KE'
   >('all');
   const [sourcingFilter, setSourcingFilter] = useState<
     'all' | 'qc' | 'furniture' | 'apparel' | 'electronics'
@@ -227,7 +227,6 @@ export function CategoryExperienceHub({
           if (freightFilter === 'ddp' && !fr.ddpAvailable) return false;
           if (
             (freightFilter === 'sea_lcl' ||
-              freightFilter === 'sea_fcl' ||
               freightFilter === 'air_cargo' ||
               freightFilter === 'express') &&
             !fr.modes.includes(freightFilter)
@@ -991,7 +990,6 @@ export function CategoryExperienceHub({
                   { k: 'air_cargo', fr: 'Avion', en: 'Air' },
                   { k: 'express', fr: 'Express', en: 'Express' },
                   { k: 'sea_lcl', fr: 'Bateau LCL', en: 'Sea LCL' },
-                  { k: 'sea_fcl', fr: 'Conteneur FCL', en: 'Sea FCL' },
                   { k: 'ddp', fr: '✓ DDP', en: '✓ DDP' },
                   { k: 'CG', fr: 'CG · Congo', en: 'CG · Congo' },
                   { k: 'CD', fr: 'CD · RD Congo', en: 'CD · DR Congo' },

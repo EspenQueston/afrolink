@@ -14,7 +14,6 @@ import { useAppTheme } from '../theme';
 
 const MODE_LABELS: Record<FreightMode, { fr: string; en: string }> = {
   sea_lcl: { fr: 'Bateau LCL', en: 'Sea LCL' },
-  sea_fcl: { fr: 'Conteneur FCL', en: 'Sea FCL' },
   air_cargo: { fr: 'Avion', en: 'Air Cargo' },
   express: { fr: 'Express', en: 'Express' }
 };
@@ -45,12 +44,8 @@ export function MobileFreightSection({
   const [selectedMode, setSelectedMode] = useState<FreightMode>(profile.modes[0] ?? 'sea_lcl');
   const [volumeCbm, setVolumeCbm] = useState('1.5');
   const [weightKg, setWeightKg] = useState('50');
-  const visibleTariffModes = useMemo(
-    () => profile.modes.filter((m) => m !== 'sea_fcl'),
-    [profile.modes]
-  );
   const [tariffModeFilter, setTariffModeFilter] = useState<FreightMode>(
-    profile.modes.find((m) => m !== 'sea_fcl') ?? profile.modes[0] ?? 'air_cargo'
+    profile.modes[0] ?? 'air_cargo'
   );
   const [selectedTariffId, setSelectedTariffId] = useState(profile.tariffGrid?.[0]?.id ?? '');
   const [tariffQty, setTariffQty] = useState('2');
@@ -259,13 +254,13 @@ export function MobileFreightSection({
             </ScrollView>
           )}
 
-          {/* Line 3: Shipping Modes (single horizontal line — no All, no Sea FCL) */}
+          {/* Line 3: Shipping Modes (single horizontal line) */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.horizontalRow}
           >
-            {visibleTariffModes.map((m) => (
+            {profile.modes.map((m) => (
               <Pressable
                 key={`tm-${m}`}
                 onPress={() => setTariffModeFilter(m)}
