@@ -22,7 +22,7 @@ export interface MobileB2BContact {
 export interface MobileB2BInquiryModalProps {
   visible: boolean;
   onClose: () => void;
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
   mode: 'freight' | 'sourcing' | 'interpreter';
   listingSlug: string;
   listingName: string;

@@ -27,7 +27,7 @@ interface UserLocationContextValue {
   hydrated: boolean;
   status: LocationStatus;
   errorMessage: string | null;
-  locateMe: (locale?: 'fr' | 'en') => Promise<UserLocationState | null>;
+  locateMe: (locale?: string) => Promise<UserLocationState | null>;
   setPresetCity: (cityCode: GuangdongCityKey) => void;
   clearLocation: () => void;
   distanceTo: (point: GeoPoint | null | undefined) => number | null;
@@ -112,7 +112,7 @@ export function UserLocationProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const locateMe = useCallback(
-    async (locale: 'fr' | 'en' = 'fr'): Promise<UserLocationState | null> => {
+    async (locale: string = 'fr'): Promise<UserLocationState | null> => {
       if (typeof navigator === 'undefined' || !navigator.geolocation) {
         setStatus('error');
         setErrorMessage(
@@ -140,7 +140,7 @@ export function UserLocationProvider({ children }: { children: React.ReactNode }
               accuracyMeters: Number.isFinite(pos.coords.accuracy)
                 ? Math.round(pos.coords.accuracy)
                 : null,
-              label: resolveLocationLabel(point, locale),
+              label: resolveLocationLabel(point, locale === 'en' ? 'en' : 'fr'),
               source: 'gps',
               updatedAt: new Date().toISOString()
             };

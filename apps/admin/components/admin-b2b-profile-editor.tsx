@@ -315,7 +315,7 @@ export function AdminFreightProfileEditor({
         {value.corridors.map((c, idx) => (
           <div
             key={`${c.countryCode}-${idx}`}
-            className="grid grid-cols-2 gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-6"
+            className="grid grid-cols-2 gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-7"
           >
             <label className="space-y-0.5">
               <span className={LABEL_CLS}>ISO</span>
@@ -326,7 +326,7 @@ export function AdminFreightProfileEditor({
               />
             </label>
             <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Country FR</span>
+              <span className={LABEL_CLS}>Country</span>
               <input
                 value={c.countryNameFr}
                 onChange={(e) =>
@@ -336,7 +336,7 @@ export function AdminFreightProfileEditor({
               />
             </label>
             <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Port / Hub</span>
+              <span className={LABEL_CLS}>Cities (e.g. A & B)</span>
               <input
                 value={c.portOrHub}
                 onChange={(e) => updateCorridor(idx, { portOrHub: e.target.value })}
@@ -344,27 +344,43 @@ export function AdminFreightProfileEditor({
               />
             </label>
             <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Sea $/CBM</span>
+              <span className={LABEL_CLS}>Currency</span>
+              <select
+                value={c.currency ?? value.currency ?? 'USD'}
+                onChange={(e) =>
+                  updateCorridor(idx, { currency: e.target.value as FreightCurrency })
+                }
+                className={INPUT_CLS}
+              >
+                <option value="USD">USD</option>
+                <option value="XAF">XAF (FCFA)</option>
+                <option value="XOF">XOF (FCFA)</option>
+                <option value="CNY">CNY</option>
+                <option value="EUR">EUR</option>
+              </select>
+            </label>
+            <label className="space-y-0.5">
+              <span className={LABEL_CLS}>Sea / CBM</span>
               <input
                 type="number"
-                value={c.seaUsdPerCbm ?? ''}
+                value={c.seaRatePerCbm ?? c.seaUsdPerCbm ?? ''}
                 onChange={(e) =>
                   updateCorridor(idx, {
-                    seaUsdPerCbm: e.target.value ? Number(e.target.value) : undefined
+                    seaRatePerCbm: e.target.value ? Number(e.target.value) : undefined
                   })
                 }
                 className={INPUT_CLS}
               />
             </label>
             <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Air $/kg</span>
+              <span className={LABEL_CLS}>Air / kg</span>
               <input
                 type="number"
                 step="0.5"
-                value={c.airUsdPerKg ?? ''}
+                value={c.airRatePerKg ?? c.airUsdPerKg ?? ''}
                 onChange={(e) =>
                   updateCorridor(idx, {
-                    airUsdPerKg: e.target.value ? Number(e.target.value) : undefined
+                    airRatePerKg: e.target.value ? Number(e.target.value) : undefined
                   })
                 }
                 className={INPUT_CLS}

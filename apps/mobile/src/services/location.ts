@@ -66,7 +66,7 @@ export interface MobileUserLocation {
   updatedAt: string;
 }
 
-function resolveLabel(point: GeoPoint, locale: 'fr' | 'en'): string {
+function resolveLabel(point: GeoPoint, locale: 'fr' | 'en' | 'zh-CN'): string {
   let nearest: string | null = null;
   let nearestDist = Infinity;
   for (const c of GUANGDONG_CITIES) {
@@ -106,7 +106,7 @@ function getWebNavigator(): WebNavigatorLike | undefined {
  * Single-shot foreground GPS detection (privacy compliant — never continuous tracking).
  */
 export async function detectMobileCurrentLocation(
-  locale: 'fr' | 'en' = 'fr'
+  locale: 'fr' | 'en' | 'zh-CN' = 'fr'
 ): Promise<
   | { ok: true; location: MobileUserLocation }
   | { ok: false; message: string; canAskAgain?: boolean }

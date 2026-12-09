@@ -5,7 +5,7 @@ import type { InterpreterMissionKey, InterpreterProfile } from '@afrolink/schema
 import { useAppTheme } from '../theme';
 
 export interface MobileInterpreterSectionProps {
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
   profile: InterpreterProfile;
   onReserveInterpreter: (params: {
     missionKey: InterpreterMissionKey;

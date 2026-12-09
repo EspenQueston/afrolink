@@ -2,7 +2,12 @@
 
 import React, { useMemo, useState } from 'react';
 import type { ListingAlbum } from '@afrolink/config/media';
-import { estimateFreightQuote, type ExternalMapLinks } from '@afrolink/domain';
+import {
+  estimateFreightQuote,
+  resolveCorridorCities,
+  resolveCorridorCurrency,
+  type ExternalMapLinks
+} from '@afrolink/domain';
 import { formatLocalizedDate, type PublicLocale } from '@afrolink/i18n';
 import type {
   FreightMode,
@@ -97,6 +102,7 @@ export function FreightDetailView({
   const [selectedCountry, setSelectedCountry] = useState(
     profile.corridors[0]?.countryCode ?? 'SN'
   );
+  const [selectedCity, setSelectedCity] = useState<string>('');
   const [selectedMode, setSelectedMode] = useState<FreightMode>(profile.modes[0] ?? 'sea_lcl');
   const [volumeCbm, setVolumeCbm] = useState('1.5');
   const [weightKg, setWeightKg] = useState('50');
@@ -124,6 +130,21 @@ export function FreightDetailView({
     [profile.corridors, selectedCountry]
   );
 
+  const activeCorridorCurrency = useMemo(
+    () => (activeCorridor ? resolveCorridorCurrency(activeCorridor, profile.currency) : profile.currency ?? 'USD'),
+    [activeCorridor, profile.currency]
+  );
+
+  const corridorCities = useMemo(
+    () => (activeCorridor ? resolveCorridorCities(activeCorridor) : []),
+    [activeCorridor]
+  );
+
+  const activeCity = useMemo(() => {
+    if (corridorCities.length === 0) return null;
+    return corridorCities.find((c) => c.city === selectedCity) ?? corridorCities[0]!;
+  }, [corridorCities, selectedCity]);
+
   const isAirMode = selectedMode === 'air_cargo' || selectedMode === 'express';
 
   const estimate = useMemo(() => {
@@ -131,13 +152,15 @@ export function FreightDetailView({
     return estimateFreightQuote({
       corridor: activeCorridor,
       mode: selectedMode,
+      city: activeCity?.city,
+      currency: activeCorridorCurrency,
       volumeCbm: Number(volumeCbm) || 1,
       weightKg: Number(weightKg) || 10,
       minVolumeCbm: profile.minVolumeCbm,
       minWeightKg: profile.minWeightKg,
       docFeeUsd: profile.docFeeUsd
     });
-  }, [activeCorridor, selectedMode, volumeCbm, weightKg, profile]);
+  }, [activeCorridor, activeCity, activeCorridorCurrency, selectedMode, volumeCbm, weightKg, profile]);
 
   const titleName = listing.commonName ?? listing.title;
 
@@ -425,76 +448,109 @@ export function FreightDetailView({
         </section>
       )}
 
-      {/* Corridors Table + Interactive CBM/kg Estimator */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <section className="rounded-3xl border border-[#DCE5DD] bg-white p-5 dark:border-[#1E3B2E] dark:bg-[#0D1E17] lg:col-span-7">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
-              {isEn ? 'Africa Corridors & Indicative Rates' : 'Corridors Afrique & Tarifs Indicatifs'}
+      {/* Corridors & City Rates (Single Currency per Country) + Interactive Estimator */}
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-12">
+        <section className="rounded-2xl border border-[#DCE5DD] bg-white p-3.5 dark:border-[#1E3B2E] dark:bg-[#0D1E17] sm:rounded-3xl sm:p-5 lg:col-span-7">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-[#0B1F17] dark:text-[#F3F6F1] sm:text-base">
+              {isEn ? 'Destinations & Rates' : 'Destinations & Tarifs'}
             </h2>
-            <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
-              {profile.corridors.length} {isEn ? 'destinations' : 'destinations'}
+            <span className="rounded-full bg-[#064E3B]/10 px-2.5 py-0.5 text-[11px] font-extrabold text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#34D399]">
+              {activeCorridorCurrency === 'XAF' || activeCorridorCurrency === 'XOF'
+                ? 'FCFA'
+                : activeCorridorCurrency}
             </span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#DCE5DD] text-[10px] uppercase tracking-wider text-[#5F6E66] dark:border-[#1E3B2E] dark:text-[#8FA49A]">
-                  <th className="pb-2 font-bold">{isEn ? 'Country / Hub' : 'Pays / Port'}</th>
-                  <th className="pb-2 font-bold">{isEn ? 'Sea ($/CBM)' : 'Mer ($/CBM)'}</th>
-                  <th className="pb-2 font-bold">{isEn ? 'Air ($/kg)' : 'Air ($/kg)'}</th>
-                  <th className="pb-2 font-bold">{isEn ? 'Transit' : 'Délai'}</th>
-                  <th className="pb-2 font-bold">{isEn ? 'Freq.' : 'Fréq.'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EDF2EE] dark:divide-[#183026]">
-                {profile.corridors.map((c) => {
-                  const isActive = c.countryCode === selectedCountry;
-                  return (
-                    <tr
-                      key={c.countryCode}
-                      onClick={() => setSelectedCountry(c.countryCode)}
-                      className={`cursor-pointer transition ${
-                        isActive
-                          ? 'bg-[#064E3B]/8 dark:bg-[#064E3B]/25'
-                          : 'hover:bg-[#F3F5EE] dark:hover:bg-[#132A20]'
-                      }`}
-                    >
-                      <td className="py-2.5 pr-2 font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
-                        <span className="mr-1.5 rounded bg-[#F3F5EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#132A20] dark:text-[#34D399]">
-                          {c.countryCode}
-                        </span>
-                        {isEn ? c.countryNameEn : c.countryNameFr}{' '}
-                        <span className="font-normal text-[#5F6E66] dark:text-[#8FA49A]">
-                          · {c.portOrHub}
-                        </span>
-                      </td>
-                      <td className="py-2.5 pr-2 font-extrabold text-[#064E3B] dark:text-[#34D399]">
-                        {c.seaUsdPerCbm ? `$${c.seaUsdPerCbm}` : '—'}
-                      </td>
-                      <td className="py-2.5 pr-2 font-extrabold text-[#B45309] dark:text-[#FBBF24]">
-                        {c.airUsdPerKg ? `$${c.airUsdPerKg}` : '—'}
-                      </td>
-                      <td className="py-2.5 pr-2 text-[#4B5B53] dark:text-[#A3B8AE]">
-                        {c.seaTransitDays ?? c.airTransitDays ?? '—'}
-                      </td>
-                      <td className="py-2.5 text-[#4B5B53] dark:text-[#A3B8AE]">
-                        {isEn ? c.frequencyEn : c.frequencyFr}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          {/* Country Pills */}
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {profile.corridors.map((c) => {
+              const isActive = c.countryCode === activeCorridor?.countryCode;
+              const cCur = resolveCorridorCurrency(c, profile.currency);
+              return (
+                <button
+                  key={c.countryCode}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCountry(c.countryCode);
+                    const nextCities = resolveCorridorCities(c);
+                    setSelectedCity(nextCities[0]?.city ?? '');
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
+                    isActive
+                      ? 'bg-[#064E3B] text-white'
+                      : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]'
+                  }`}
+                >
+                  <span>{isEn ? c.countryNameEn : c.countryNameFr}</span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[9px] font-black ${
+                      isActive ? 'bg-white/15 text-[#F59E0B]' : 'bg-white text-[#5F6E66] dark:bg-[#0D1E17] dark:text-[#8FA49A]'
+                    }`}
+                  >
+                    {cCur === 'XAF' || cCur === 'XOF' ? 'FCFA' : cCur}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* City Rate Cards (100% responsive, zero horizontal overflow, single currency) */}
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {corridorCities.map((cityItem) => {
+              const isCitySel = activeCity?.city === cityItem.city;
+              return (
+                <button
+                  key={cityItem.city}
+                  type="button"
+                  onClick={() => setSelectedCity(cityItem.city)}
+                  className={`rounded-2xl border p-3 text-left transition ${
+                    isCitySel
+                      ? 'border-[#064E3B] bg-[#064E3B]/8 ring-1 ring-[#064E3B]/30 dark:bg-[#064E3B]/25'
+                      : 'border-[#DCE5DD] bg-[#F3F5EE]/70 hover:border-[#064E3B]/50 dark:border-[#1E3B2E] dark:bg-[#132A20]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-black text-[#0B1F17] dark:text-[#F3F6F1]">
+                      {cityItem.city}
+                    </span>
+                    <span className="rounded-full bg-[#F59E0B]/15 px-2 py-0.5 text-[10px] font-extrabold text-[#B45309] dark:text-[#FBBF24]">
+                      {cityItem.airTransitDays ?? activeCorridor?.airTransitDays ?? '7–14j'}
+                    </span>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
+                    {cityItem.seaRatePerCbm ? (
+                      <div className="rounded-xl bg-white px-2.5 py-1.5 dark:bg-[#0D1E17]">
+                        <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                          {isEn ? 'Sea / CBM' : 'Bateau / CBM'}
+                        </p>
+                        <p className="mt-0.5 font-black text-[#064E3B] dark:text-[#34D399]">
+                          {formatMoney(cityItem.seaRatePerCbm, activeCorridorCurrency)}
+                        </p>
+                      </div>
+                    ) : null}
+                    {cityItem.airRatePerKg ? (
+                      <div className="rounded-xl bg-white px-2.5 py-1.5 dark:bg-[#0D1E17]">
+                        <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                          {isEn ? 'Air / kg' : 'Avion / kg'}
+                        </p>
+                        <p className="mt-0.5 font-black text-[#B45309] dark:text-[#FBBF24]">
+                          {formatMoney(cityItem.airRatePerKg, activeCorridorCurrency)}
+                        </p>
+                      </div>
+                    ) : null}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        {/* Interactive CBM / kg Calculator */}
-        <section className="flex flex-col justify-between gap-4 rounded-3xl border border-[#DCE5DD] bg-[#F3F5EE] p-5 dark:border-[#1E3B2E] dark:bg-[#132A20] lg:col-span-5">
+        {/* Interactive CBM / kg Calculator (Country + City + Single Currency) */}
+        <section className="flex flex-col justify-between gap-3.5 rounded-2xl border border-[#DCE5DD] bg-[#F3F5EE] p-3.5 dark:border-[#1E3B2E] dark:bg-[#132A20] sm:rounded-3xl sm:p-5 lg:col-span-5">
           <div className="space-y-3">
-            <h2 className="text-base font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
-              {isEn ? 'Instant Freight Estimator' : 'Calculateur Fret Indicatif'}
+            <h2 className="text-sm font-extrabold text-[#0B1F17] dark:text-[#F3F6F1] sm:text-base">
+              {isEn ? 'Freight Estimator' : 'Estimateur Fret'}
             </h2>
 
             <div className="flex flex-wrap gap-1.5">
@@ -514,32 +570,54 @@ export function FreightDetailView({
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <label className="block space-y-1">
-                <span className="text-[11px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
-                  {isEn ? 'Destination' : 'Destination'}
+                <span className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'Country' : 'Pays'}
                 </span>
                 <select
-                  value={selectedCountry}
-                  onChange={(e) => setSelectedCountry(e.target.value)}
+                  value={activeCorridor?.countryCode ?? selectedCountry}
+                  onChange={(e) => {
+                    const nextCode = e.target.value;
+                    setSelectedCountry(nextCode);
+                    const nextCorridor = profile.corridors.find((c) => c.countryCode === nextCode);
+                    setSelectedCity(nextCorridor ? resolveCorridorCities(nextCorridor)[0]?.city ?? '' : '');
+                  }}
                   className="w-full rounded-xl border border-[#DCE5DD] bg-white px-2.5 py-2 text-xs font-bold text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#0D1E17] dark:text-[#F3F6F1]"
                 >
                   {profile.corridors.map((c) => (
                     <option key={c.countryCode} value={c.countryCode}>
-                      {c.countryCode} — {isEn ? c.countryNameEn : c.countryNameFr}
+                      {isEn ? c.countryNameEn : c.countryNameFr}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="block space-y-1">
-                <span className="text-[11px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
-                  {isAirMode ? 'Poids (kg)' : 'Volume (CBM)'}
+                <span className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'City' : 'Ville'}
+                </span>
+                <select
+                  value={activeCity?.city ?? ''}
+                  onChange={(e) => setSelectedCity(e.target.value)}
+                  className="w-full rounded-xl border border-[#DCE5DD] bg-white px-2.5 py-2 text-xs font-bold text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#0D1E17] dark:text-[#F3F6F1]"
+                >
+                  {corridorCities.map((c) => (
+                    <option key={c.city} value={c.city}>
+                      {c.city}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="col-span-2 block space-y-1">
+                <span className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isAirMode ? (isEn ? 'Weight (kg)' : 'Poids (kg)') : 'Volume (CBM)'}
                 </span>
                 <input
                   type="number"
-                  min={isAirMode ? 1 : 0.5}
-                  step={isAirMode ? 5 : 0.5}
+                  min={isAirMode ? 1 : 0.1}
+                  step={isAirMode ? 5 : 0.1}
                   value={isAirMode ? weightKg : volumeCbm}
                   onChange={(e) =>
                     isAirMode ? setWeightKg(e.target.value) : setVolumeCbm(e.target.value)
@@ -550,38 +628,36 @@ export function FreightDetailView({
             </div>
 
             {estimate && (
-              <div className="rounded-2xl bg-[#064E3B] p-4 text-white">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-white/80">
-                    {isEn ? 'Indicative total' : 'Estimation indicative'}
+              <div className="rounded-2xl bg-[#064E3B] p-3.5 text-white">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+                    {estimate.cityLabel} · {isEn ? 'Total' : 'Estimation'}
                   </span>
                   <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#0B1F17]">
                     {estimate.transitDays}
                   </span>
                 </div>
-                <p className="mt-1 text-2xl font-extrabold">${estimate.estimatedTotalUsd}</p>
-                <p className="mt-1 text-[11px] text-white/80">
-                  {estimate.billableUnits} {estimate.unitLabel} × ${estimate.unitRateUsd} + $
-                  {estimate.docFeeUsd} {isEn ? 'doc fee' : 'dossier'}
+                <p className="mt-1 text-2xl font-black">
+                  {formatMoney(estimate.estimatedTotal, estimate.currency)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-white/80">
+                  {estimate.billableUnits} {estimate.unitLabel} ×{' '}
+                  {formatMoney(estimate.unitRate, estimate.currency)}
+                  {estimate.docFee > 0
+                    ? ` + ${formatMoney(estimate.docFee, estimate.currency)}`
+                    : ''}
                 </p>
               </div>
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="w-full rounded-xl bg-[#F59E0B] py-2.5 text-sm font-extrabold text-[#0B1F17] transition hover:bg-[#D97706] hover:text-white"
-            >
-              {isEn ? 'Confirm exact quote' : 'Obtenir le devis exact'}
-            </button>
-            <p className="text-center text-[10px] text-[#5F6E66] dark:text-[#8FA49A]">
-              {isEn
-                ? 'Indicative estimate — final weight & customs confirmed at warehouse.'
-                : 'Tarif indicatif — pesée finale et douane confirmées à l’entrepôt.'}
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="w-full rounded-xl bg-[#F59E0B] py-2.5 text-sm font-extrabold text-[#0B1F17] transition hover:bg-[#D97706] hover:text-white"
+          >
+            {isEn ? 'Confirm exact quote' : 'Obtenir le devis exact'}
+          </button>
         </section>
       </div>
 

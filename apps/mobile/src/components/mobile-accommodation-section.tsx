@@ -6,7 +6,7 @@ import { colors, useAppTheme } from '../theme';
 const CNY_PER_USD = 7.2;
 
 export interface MobileAccommodationSectionProps {
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
   profile: AccommodationProfile;
   onBookUnit: (unit: AccommodationUnit, nights: number, guests: number, mode: 'nightly' | 'monthly') => void;
 }

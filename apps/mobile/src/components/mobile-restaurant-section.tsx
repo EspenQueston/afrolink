@@ -6,7 +6,7 @@ import { colors, useAppTheme } from '../theme';
 type DishTab = 'all' | 'signature' | 'grill' | 'set_menu';
 
 export interface MobileRestaurantSectionProps {
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
   profile: RestaurantProfile;
   onReserveTable: () => void;
 }

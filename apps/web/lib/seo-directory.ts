@@ -16,15 +16,18 @@ export function isSeoCategoryKey(value: string): value is InitialCategoryKey {
   return (SEO_CATEGORY_KEYS as readonly string[]).includes(value);
 }
 
+type BilingualText = { fr: string; en: string; 'zh-CN'?: string };
+type BilingualList = { fr: string[]; en: string[]; 'zh-CN'?: string[] };
+
 export interface SeoCityConfig {
   cityCode: PilotCityCode;
   name: string;
   zhName: string;
-  eyebrow: Record<PublicLocale, string>;
-  title: Record<PublicLocale, string>;
-  metaTitle: Record<PublicLocale, string>;
-  description: Record<PublicLocale, string>;
-  highlights: Record<PublicLocale, string[]>;
+  eyebrow: BilingualText;
+  title: BilingualText;
+  metaTitle: BilingualText;
+  description: BilingualText;
+  highlights: BilingualList;
   districts: string[];
   siblingCity: PilotCityCode;
 }
@@ -184,10 +187,10 @@ export const SEO_CITY_CONFIGS: Record<PilotCityCode, SeoCityConfig> = {
 
 export interface SeoCategoryConfig {
   key: InitialCategoryKey;
-  eyebrow: Record<PublicLocale, string>;
-  title: Record<PublicLocale, string>;
-  metaTitle: Record<PublicLocale, string>;
-  description: Record<PublicLocale, string>;
+  eyebrow: BilingualText;
+  title: BilingualText;
+  metaTitle: BilingualText;
+  description: BilingualText;
 }
 
 export const SEO_CATEGORY_CONFIGS: Record<InitialCategoryKey, SeoCategoryConfig> = {

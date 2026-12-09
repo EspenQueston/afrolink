@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { LiveDistanceBadge } from '@/components/live-distance-badge';
-
-type PublicLocale = 'fr' | 'en';
+import type { PublicLocale } from '@afrolink/i18n';
 
 function ChevronIcon({ direction }: { direction: 'left' | 'right' }) {
   return (

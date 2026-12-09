@@ -167,19 +167,36 @@ export const freightAfricaOfficeSchema = z
   .strict();
 export type FreightAfricaOffice = z.infer<typeof freightAfricaOfficeSchema>;
 
+export const freightCityRateSchema = z
+  .object({
+    city: z.string().trim().min(2).max(80),
+    seaRatePerCbm: z.number().positive().max(10_000_000).optional(),
+    airRatePerKg: z.number().positive().max(1_000_000).optional(),
+    expressRatePerKg: z.number().positive().max(1_000_000).optional(),
+    seaTransitDays: z.string().trim().max(32).optional(),
+    airTransitDays: z.string().trim().max(32).optional()
+  })
+  .strict();
+export type FreightCityRate = z.infer<typeof freightCityRateSchema>;
+
 export const freightCorridorSchema = z
   .object({
     countryCode: z.string().trim().min(2).max(4),
     countryNameFr: z.string().trim().min(2).max(80),
     countryNameEn: z.string().trim().min(2).max(80),
     portOrHub: z.string().trim().min(2).max(80),
+    currency: freightCurrencySchema.optional(),
+    seaRatePerCbm: z.number().positive().max(10_000_000).optional(),
+    airRatePerKg: z.number().positive().max(1_000_000).optional(),
+    expressRatePerKg: z.number().positive().max(1_000_000).optional(),
     seaUsdPerCbm: z.number().min(10).max(10_000).optional(),
     airUsdPerKg: z.number().min(1).max(200).optional(),
     seaTransitDays: z.string().trim().max(32).optional(),
     airTransitDays: z.string().trim().max(32).optional(),
     frequencyFr: z.string().trim().max(60).default('Hebdomadaire'),
     frequencyEn: z.string().trim().max(60).default('Weekly'),
-    directRoute: z.boolean().default(true)
+    directRoute: z.boolean().default(true),
+    cityRates: z.array(freightCityRateSchema).max(20).optional()
   })
   .strict();
 export type FreightCorridor = z.infer<typeof freightCorridorSchema>;

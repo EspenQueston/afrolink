@@ -5,7 +5,7 @@ import type { SourcingProfile, SourcingServiceKey } from '@afrolink/schemas';
 import { useAppTheme } from '../theme';
 
 export interface MobileSourcingSectionProps {
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
   profile: SourcingProfile;
   onStartInquiry: (params: {
     sector: string;

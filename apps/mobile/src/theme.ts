@@ -71,6 +71,8 @@ export function useAppTheme(): {
 
 export const radius = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const;
 
+export const spacing = { screenX: 10, cardPad: 12, cardGap: 10 } as const;
+
 export const shadow = {
   card: {
     shadowColor: '#0B1F17',

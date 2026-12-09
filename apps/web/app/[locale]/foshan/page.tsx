@@ -55,14 +55,14 @@ export default async function FoshanLandingPage({
       locale={locale}
       baseUrl={baseUrl}
       canonicalPath={`/${locale}/foshan`}
-      eyebrow={config.eyebrow[locale]}
-      title={config.title[locale]}
-      description={config.description[locale]}
+      eyebrow={config.eyebrow[locale] ?? config.eyebrow.en}
+      title={config.title[locale] ?? config.title.en}
+      description={config.description[locale] ?? config.description.en}
       breadcrumbName="Foshan"
       listings={listingsRes.items}
       guides={relevantGuides}
       activeCity="foshan"
-      highlights={config.highlights[locale]}
+      highlights={config.highlights[locale] ?? config.highlights.en}
       appFilterQuery="?city=foshan"
     />
   );

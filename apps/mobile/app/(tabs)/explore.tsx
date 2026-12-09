@@ -428,11 +428,13 @@ export default function MobileExploreScreen() {
           <Text style={styles.brand}>{dict.nav.explore}</Text>
           <View style={styles.headerActions}>
             <Pressable
-              onPress={() => setLocale(isEn ? 'fr' : 'en')}
+              onPress={() => setLocale(locale === 'fr' ? 'en' : locale === 'en' ? 'zh-CN' : 'fr')}
               style={styles.pillBtn}
               accessibilityRole="button"
             >
-              <Text style={styles.pillBtnText}>{isEn ? 'FR' : 'EN'}</Text>
+              <Text style={styles.pillBtnText}>
+                {locale === 'fr' ? 'EN' : locale === 'en' ? '中文' : 'FR'}
+              </Text>
             </Pressable>
           </View>
         </View>

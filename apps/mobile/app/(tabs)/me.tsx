@@ -232,7 +232,11 @@ export default function MeScreen() {
       onPress: () => (email ? openProfileEditor() : router.push('/(auth)/sign-in'))
     },
     { key: 'security', icon: 'shield-checkmark-outline', onPress: () => router.push('/account/security') },
-    { key: 'language', icon: 'language-outline', onPress: () => setLocale(locale === 'fr' ? 'en' : 'fr') },
+    {
+      key: 'language',
+      icon: 'language-outline',
+      onPress: () => setLocale(locale === 'fr' ? 'en' : locale === 'en' ? 'zh-CN' : 'fr')
+    },
     { key: 'partner', icon: 'storefront-outline', onPress: () => router.push('/partner/dashboard') },
     { key: 'legal', icon: 'lock-closed-outline', onPress: () => router.push('/settings/privacy') }
   ];

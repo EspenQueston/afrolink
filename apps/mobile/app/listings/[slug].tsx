@@ -1623,7 +1623,7 @@ export default function MobileListingDetailScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: { paddingHorizontal: 14, gap: 12, flexGrow: 1 },
+  container: { paddingHorizontal: 10, gap: 10, flexGrow: 1 },
   unavailable: { flex: 1, padding: 24, gap: 12, justifyContent: 'center', alignItems: 'center' },
   taxiFullRoot: {
     flex: 1,

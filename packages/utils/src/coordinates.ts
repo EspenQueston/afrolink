@@ -96,7 +96,7 @@ export function approximateDistanceMeters(a: GeoPoint, b: GeoPoint): number {
 /**
  * Formats a distance in meters for crisp UI display (e.g. "350 m", "2,4 km", "18 km").
  */
-export function formatDistanceLabel(meters: number, locale: 'fr' | 'en' = 'fr'): string {
+export function formatDistanceLabel(meters: number, locale: string = 'fr'): string {
   if (!Number.isFinite(meters) || meters < 0) return '';
   if (meters < 1000) {
     const rounded = Math.max(10, Math.round(meters / 10) * 10);
@@ -118,7 +118,7 @@ export function formatDistanceLabel(meters: number, locale: 'fr' | 'en' = 'fr'):
  * Estimates practical urban/inter-city travel time within Guangdong (< 260 km).
  * Returns null for intercontinental distances where driving time isn't meaningful.
  */
-export function estimateTravelLabel(meters: number, locale: 'fr' | 'en' = 'fr'): string | null {
+export function estimateTravelLabel(meters: number, locale: string = 'fr'): string | null {
   if (!Number.isFinite(meters) || meters < 0 || meters > 260_000) return null;
   // ~28 km/h average urban traffic in Pearl River Delta; ~65 km/h inter-city highway
   const avgKmh = meters < 15_000 ? 26 : 62;

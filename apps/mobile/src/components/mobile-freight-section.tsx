@@ -1,6 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { estimateFreightQuote } from '@afrolink/domain';
+import {
+  estimateFreightQuote,
+  resolveCorridorCities,
+  resolveCorridorCurrency
+} from '@afrolink/domain';
 import type { FreightMode, FreightProfile } from '@afrolink/schemas';
 import { useAppTheme } from '../theme';
 
@@ -26,7 +30,7 @@ function fmtUnit(unit: string, isEn: boolean): string {
 }
 
 export interface MobileFreightSectionProps {
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
   profile: FreightProfile;
   onRequestQuote: (params: {
     destination: string;
@@ -47,6 +51,7 @@ export function MobileFreightSection({
   const [selectedCountry, setSelectedCountry] = useState(
     profile.corridors[0]?.countryCode ?? 'SN'
   );
+  const [selectedCity, setSelectedCity] = useState<string>('');
   const [selectedMode, setSelectedMode] = useState<FreightMode>(profile.modes[0] ?? 'sea_lcl');
   const [volumeCbm, setVolumeCbm] = useState('1.5');
   const [weightKg, setWeightKg] = useState('50');
@@ -65,6 +70,21 @@ export function MobileFreightSection({
     [profile.corridors, selectedCountry]
   );
 
+  const activeCurrency = useMemo(
+    () => (activeCorridor ? resolveCorridorCurrency(activeCorridor, profile.currency) : profile.currency ?? 'USD'),
+    [activeCorridor, profile.currency]
+  );
+
+  const corridorCities = useMemo(
+    () => (activeCorridor ? resolveCorridorCities(activeCorridor) : []),
+    [activeCorridor]
+  );
+
+  const activeCity = useMemo(() => {
+    if (corridorCities.length === 0) return null;
+    return corridorCities.find((c) => c.city === selectedCity) ?? corridorCities[0]!;
+  }, [corridorCities, selectedCity]);
+
   const isAir = selectedMode === 'air_cargo' || selectedMode === 'express';
 
   const estimate = useMemo(() => {
@@ -72,13 +92,15 @@ export function MobileFreightSection({
     return estimateFreightQuote({
       corridor: activeCorridor,
       mode: selectedMode,
+      city: activeCity?.city,
+      currency: activeCurrency,
       volumeCbm: Number(volumeCbm) || 1,
       weightKg: Number(weightKg) || 10,
       minVolumeCbm: profile.minVolumeCbm,
       minWeightKg: profile.minWeightKg,
       docFeeUsd: profile.docFeeUsd
     });
-  }, [activeCorridor, selectedMode, volumeCbm, weightKg, profile]);
+  }, [activeCorridor, activeCity, activeCurrency, selectedMode, volumeCbm, weightKg, profile]);
 
   const cardBg = isDark ? '#0D1E17' : '#FFFFFF';
   const subtleBg = isDark ? '#132A20' : '#F3F5EE';
@@ -88,7 +110,7 @@ export function MobileFreightSection({
 
   const handleOpenQuote = () => {
     const dest = activeCorridor
-      ? `${isEn ? activeCorridor.countryNameEn : activeCorridor.countryNameFr} (${activeCorridor.portOrHub})`
+      ? `${isEn ? activeCorridor.countryNameEn : activeCorridor.countryNameFr} — ${activeCity?.city ?? activeCorridor.portOrHub}`
       : 'Afrique';
     onRequestQuote({
       destination: dest,
@@ -122,40 +144,80 @@ export function MobileFreightSection({
           </View>
         </View>
 
-        {/* Corridors Table */}
-        <Text style={[styles.sectionTitle, { color: textCol }]}>
-          {isEn ? 'Africa Corridors & Indicative Rates' : 'Corridors Afrique & Tarifs Indicatifs'}
-        </Text>
-        <View style={styles.table}>
+        {/* Destinations & City Rates (Single Currency per Country) */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={[styles.sectionTitle, { color: textCol }]}>
+            {isEn ? 'Destinations & Rates' : 'Destinations & Tarifs'}
+          </Text>
+          <View style={[styles.badge, { backgroundColor: 'rgba(6,78,59,0.14)' }]}>
+            <Text style={styles.badgeTxt}>
+              {activeCurrency === 'XAF' || activeCurrency === 'XOF' ? 'FCFA' : activeCurrency}
+            </Text>
+          </View>
+        </View>
+
+        {/* Country selector pills */}
+        <View style={styles.chipRow}>
           {profile.corridors.map((c) => {
-            const active = c.countryCode === selectedCountry;
+            const active = c.countryCode === activeCorridor?.countryCode;
+            const cCur = resolveCorridorCurrency(c, profile.currency);
             return (
               <Pressable
                 key={c.countryCode}
-                onPress={() => setSelectedCountry(c.countryCode)}
+                onPress={() => {
+                  setSelectedCountry(c.countryCode);
+                  setSelectedCity(resolveCorridorCities(c)[0]?.city ?? '');
+                }}
                 style={[
-                  styles.corridorRow,
+                  styles.modePill,
                   {
-                    backgroundColor: active ? 'rgba(6,78,59,0.12)' : subtleBg,
+                    backgroundColor: active ? '#064E3B' : subtleBg,
+                    borderWidth: 1,
                     borderColor: active ? '#064E3B' : borderCol
                   }
                 ]}
               >
+                <Text style={[styles.modePillTxt, { color: active ? '#FFFFFF' : textCol }]}>
+                  {isEn ? c.countryNameEn : c.countryNameFr} ·{' '}
+                  {cCur === 'XAF' || cCur === 'XOF' ? 'FCFA' : cCur}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* City selector cards (single currency for active country) */}
+        <View style={styles.table}>
+          {corridorCities.map((cityItem) => {
+            const isCitySel = activeCity?.city === cityItem.city;
+            return (
+              <Pressable
+                key={cityItem.city}
+                onPress={() => setSelectedCity(cityItem.city)}
+                style={[
+                  styles.corridorRow,
+                  {
+                    backgroundColor: isCitySel ? 'rgba(6,78,59,0.12)' : subtleBg,
+                    borderColor: isCitySel ? '#064E3B' : borderCol
+                  }
+                ]}
+              >
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.corridorName, { color: textCol }]}>
-                    {c.countryCode} · {isEn ? c.countryNameEn : c.countryNameFr}
-                  </Text>
+                  <Text style={[styles.corridorName, { color: textCol }]}>{cityItem.city}</Text>
                   <Text style={[styles.corridorMeta, { color: mutedCol }]}>
-                    {c.portOrHub} · {c.seaTransitDays ?? c.airTransitDays} ·{' '}
-                    {isEn ? c.frequencyEn : c.frequencyFr}
+                    {cityItem.airTransitDays ?? activeCorridor?.airTransitDays ?? '7–14j'}
                   </Text>
                 </View>
                 <View style={styles.rateCol}>
-                  {c.seaUsdPerCbm ? (
-                    <Text style={styles.seaPrice}>${c.seaUsdPerCbm}/CBM</Text>
+                  {cityItem.seaRatePerCbm ? (
+                    <Text style={styles.seaPrice}>
+                      {fmtMoney(cityItem.seaRatePerCbm, activeCurrency)}/CBM
+                    </Text>
                   ) : null}
-                  {c.airUsdPerKg ? (
-                    <Text style={styles.airPrice}>${c.airUsdPerKg}/kg</Text>
+                  {cityItem.airRatePerKg ? (
+                    <Text style={styles.airPrice}>
+                      {fmtMoney(cityItem.airRatePerKg, activeCurrency)}/kg
+                    </Text>
                   ) : null}
                 </View>
               </Pressable>
@@ -255,10 +317,10 @@ export function MobileFreightSection({
         </View>
       )}
 
-      {/* Interactive Calculator */}
+        {/* Interactive Calculator (Country + City + Single Currency) */}
       <View style={[styles.card, { backgroundColor: subtleBg, borderColor: borderCol }]}>
         <Text style={[styles.sectionTitle, { color: textCol }]}>
-          {isEn ? 'Instant Freight Estimator' : 'Calculateur Fret Indicatif'}
+          {isEn ? 'Freight Estimator' : 'Estimateur Fret'}
         </Text>
         <View style={styles.chipRow}>
           {profile.modes.map((m) => (
@@ -282,6 +344,32 @@ export function MobileFreightSection({
           ))}
         </View>
 
+        {corridorCities.length > 1 ? (
+          <View style={styles.chipRow}>
+            {corridorCities.map((cityItem) => {
+              const sel = activeCity?.city === cityItem.city;
+              return (
+                <Pressable
+                  key={`calc-${cityItem.city}`}
+                  onPress={() => setSelectedCity(cityItem.city)}
+                  style={[
+                    styles.modePill,
+                    {
+                      backgroundColor: sel ? '#F59E0B' : cardBg,
+                      borderWidth: 1,
+                      borderColor: sel ? '#F59E0B' : borderCol
+                    }
+                  ]}
+                >
+                  <Text style={[styles.modePillTxt, { color: sel ? '#0B1F17' : textCol }]}>
+                    {cityItem.city}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
         <View style={styles.calcInputRow}>
           <Text style={[styles.calcLabel, { color: mutedCol }]}>
             {isAir ? (isEn ? 'Weight (kg)' : 'Poids (kg)') : 'Volume (CBM)'}
@@ -298,16 +386,19 @@ export function MobileFreightSection({
           <View style={styles.estimateBox}>
             <View style={styles.estimateTop}>
               <Text style={styles.estimateEyebrow}>
-                {isEn ? 'INDICATIVE TOTAL' : 'ESTIMATION INDICATIVE'}
+                {estimate.cityLabel.toUpperCase()} · {isEn ? 'TOTAL' : 'ESTIMATION'}
               </Text>
               <View style={styles.transitPill}>
                 <Text style={styles.transitTxt}>{estimate.transitDays}</Text>
               </View>
             </View>
-            <Text style={styles.estimateAmount}>${estimate.estimatedTotalUsd}</Text>
+            <Text style={styles.estimateAmount}>
+              {fmtMoney(estimate.estimatedTotal, estimate.currency)}
+            </Text>
             <Text style={styles.estimateDetail}>
-              {estimate.billableUnits} {estimate.unitLabel} × ${estimate.unitRateUsd} + $
-              {estimate.docFeeUsd} {isEn ? 'doc fee' : 'dossier'}
+              {estimate.billableUnits} {estimate.unitLabel} ×{' '}
+              {fmtMoney(estimate.unitRate, estimate.currency)}
+              {estimate.docFee > 0 ? ` + ${fmtMoney(estimate.docFee, estimate.currency)}` : ''}
             </Text>
           </View>
         ) : null}

@@ -1,5 +1,7 @@
 import type {
+  FreightCityRate,
   FreightCorridor,
+  FreightCurrency,
   FreightMode,
   FreightProfile,
   InterpreterMissionKey,
@@ -278,9 +280,72 @@ export function rankB2BProviders<T extends B2BProviderCandidate>(
 
 /* ──────────────────────── Deterministic B2B Estimators ──────────────────────── */
 
+const COUNTRY_DEFAULT_CURRENCY: Record<string, FreightCurrency> = {
+  CG: 'XAF',
+  CM: 'XAF',
+  GA: 'XAF',
+  TD: 'XAF',
+  CF: 'XAF',
+  GQ: 'XAF',
+  CI: 'XOF',
+  SN: 'XOF',
+  ML: 'XOF',
+  BF: 'XOF',
+  BJ: 'XOF',
+  TG: 'XOF',
+  NE: 'XOF',
+  GW: 'XOF',
+  CD: 'USD',
+  AO: 'USD',
+  NG: 'USD',
+  GH: 'USD',
+  KE: 'USD',
+  TZ: 'USD'
+};
+
+/** Always returns ONE canonical currency for a given country corridor (never 2 currencies per country). */
+export function resolveCorridorCurrency(
+  corridor: FreightCorridor,
+  profileCurrency?: FreightCurrency
+): FreightCurrency {
+  if (corridor.currency) return corridor.currency;
+  if (profileCurrency) return profileCurrency;
+  const hasNativeRates =
+    corridor.seaRatePerCbm !== undefined ||
+    corridor.airRatePerKg !== undefined ||
+    corridor.expressRatePerKg !== undefined ||
+    (corridor.cityRates?.length ?? 0) > 0;
+  if (!hasNativeRates && (corridor.seaUsdPerCbm !== undefined || corridor.airUsdPerKg !== undefined)) {
+    return 'USD';
+  }
+  return COUNTRY_DEFAULT_CURRENCY[corridor.countryCode.toUpperCase()] ?? 'USD';
+}
+
+/** Extracts selectable cities for a corridor (from cityRates or by splitting portOrHub). */
+export function resolveCorridorCities(corridor: FreightCorridor): FreightCityRate[] {
+  if (corridor.cityRates && corridor.cityRates.length > 0) {
+    return corridor.cityRates;
+  }
+  const names = corridor.portOrHub
+    .split(/&|\/|,|\bet\b/i)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 2);
+  const unique = names.length > 0 ? Array.from(new Set(names)) : [corridor.portOrHub];
+  return unique.map((city) => ({
+    city,
+    seaRatePerCbm: corridor.seaRatePerCbm ?? corridor.seaUsdPerCbm,
+    airRatePerKg: corridor.airRatePerKg ?? corridor.airUsdPerKg,
+    expressRatePerKg: corridor.expressRatePerKg ?? corridor.airRatePerKg ?? corridor.airUsdPerKg,
+    seaTransitDays: corridor.seaTransitDays,
+    airTransitDays: corridor.airTransitDays
+  }));
+}
+
 export interface FreightEstimateInput {
   corridor: FreightCorridor;
   mode: FreightMode;
+  city?: string;
+  currency?: FreightCurrency;
   weightKg?: number;
   volumeCbm?: number;
   dimensionsCm?: { length: number; width: number; height: number };
@@ -292,6 +357,11 @@ export interface FreightEstimateInput {
 export interface FreightEstimateResult {
   billableUnits: number;
   unitLabel: 'CBM' | 'kg';
+  currency: FreightCurrency;
+  cityLabel: string;
+  unitRate: number;
+  docFee: number;
+  estimatedTotal: number;
   unitRateUsd: number;
   docFeeUsd: number;
   estimatedTotalUsd: number;
@@ -301,7 +371,18 @@ export interface FreightEstimateResult {
 
 export function estimateFreightQuote(input: FreightEstimateInput): FreightEstimateResult {
   const isAir = input.mode === 'air_cargo' || input.mode === 'express';
-  const docFeeUsd = input.docFeeUsd ?? 35;
+  const isExpress = input.mode === 'express';
+  const currency = resolveCorridorCurrency(input.corridor, input.currency);
+  const cities = resolveCorridorCities(input.corridor);
+  const selectedCity =
+    (input.city
+      ? cities.find((c) => normalizeToken(c.city) === normalizeToken(input.city!))
+      : undefined) ?? cities[0];
+  const cityLabel = selectedCity?.city ?? input.corridor.portOrHub;
+
+  const rawDocFee = input.docFeeUsd ?? 35;
+  const isXafXof = currency === 'XAF' || currency === 'XOF';
+  const docFee = rawDocFee === 0 ? 0 : isXafXof ? Math.round(rawDocFee * 600) : rawDocFee;
 
   if (isAir) {
     const actualKg = Math.max(0, input.weightKg ?? 0);
@@ -310,15 +391,32 @@ export function estimateFreightQuote(input: FreightEstimateInput): FreightEstima
       : 0;
     const minKg = input.minWeightKg ?? 1;
     const billableKg = Math.max(minKg, actualKg, volumetricKg);
-    const rate = input.corridor.airUsdPerKg ?? 11;
-    const total = Math.round((billableKg * rate + docFeeUsd) * 100) / 100;
+    const rate = isExpress
+      ? (selectedCity?.expressRatePerKg ??
+        input.corridor.expressRatePerKg ??
+        selectedCity?.airRatePerKg ??
+        input.corridor.airRatePerKg ??
+        input.corridor.airUsdPerKg ??
+        11)
+      : (selectedCity?.airRatePerKg ??
+        input.corridor.airRatePerKg ??
+        input.corridor.airUsdPerKg ??
+        11);
+    const total = Math.round((billableKg * rate + docFee) * 100) / 100;
+    const usdRate = isXafXof ? Math.round((rate / 600) * 100) / 100 : rate;
+    const usdTotal = isXafXof ? Math.round((total / 600) * 100) / 100 : total;
     return {
       billableUnits: Math.round(billableKg * 100) / 100,
       unitLabel: 'kg',
-      unitRateUsd: rate,
-      docFeeUsd,
-      estimatedTotalUsd: total,
-      transitDays: input.corridor.airTransitDays ?? '7–10j',
+      currency,
+      cityLabel,
+      unitRate: rate,
+      docFee,
+      estimatedTotal: total,
+      unitRateUsd: usdRate,
+      docFeeUsd: rawDocFee,
+      estimatedTotalUsd: usdTotal,
+      transitDays: selectedCity?.airTransitDays ?? input.corridor.airTransitDays ?? '7–10j',
       volumetricApplied: volumetricKg > actualKg
     };
   }
@@ -326,15 +424,26 @@ export function estimateFreightQuote(input: FreightEstimateInput): FreightEstima
   const rawCbm = Math.max(0, input.volumeCbm ?? 1);
   const minCbm = input.minVolumeCbm ?? 0.5;
   const billableCbm = Math.max(minCbm, rawCbm);
-  const rate = input.corridor.seaUsdPerCbm ?? 260;
-  const total = Math.round((billableCbm * rate + docFeeUsd) * 100) / 100;
+  const rate =
+    selectedCity?.seaRatePerCbm ??
+    input.corridor.seaRatePerCbm ??
+    input.corridor.seaUsdPerCbm ??
+    260;
+  const total = Math.round((billableCbm * rate + docFee) * 100) / 100;
+  const usdRate = isXafXof ? Math.round((rate / 600) * 100) / 100 : rate;
+  const usdTotal = isXafXof ? Math.round((total / 600) * 100) / 100 : total;
   return {
     billableUnits: Math.round(billableCbm * 100) / 100,
     unitLabel: 'CBM',
-    unitRateUsd: rate,
-    docFeeUsd,
-    estimatedTotalUsd: total,
-    transitDays: input.corridor.seaTransitDays ?? '35–45j',
+    currency,
+    cityLabel,
+    unitRate: rate,
+    docFee,
+    estimatedTotal: total,
+    unitRateUsd: usdRate,
+    docFeeUsd: rawDocFee,
+    estimatedTotalUsd: usdTotal,
+    transitDays: selectedCity?.seaTransitDays ?? input.corridor.seaTransitDays ?? '35–45j',
     volumetricApplied: false
   };
 }

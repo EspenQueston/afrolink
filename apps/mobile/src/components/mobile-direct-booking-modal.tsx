@@ -79,7 +79,7 @@ export interface MobileBookingContact {
 export interface MobileDirectBookingModalProps {
   visible: boolean;
   onClose: () => void;
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
   mode: 'hotel' | 'restaurant';
   listingSlug: string;
   listingName: string;

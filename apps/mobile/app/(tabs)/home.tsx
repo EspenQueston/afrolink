@@ -94,8 +94,9 @@ export default function HomeScreen() {
     setCity(order[nextIdx] ?? '');
   };
   const [query, setQuery] = useState('');
-  const [listings, setListings] = useState<ListingPublicSummary[]>(PILOT_LISTINGS_SNAPSHOT[locale]);
-  const [totalCount, setTotalCount] = useState<number>(PILOT_LISTINGS_SNAPSHOT[locale].length);
+  const snapLoc = locale === 'en' ? 'en' : 'fr';
+  const [listings, setListings] = useState<ListingPublicSummary[]>(PILOT_LISTINGS_SNAPSHOT[snapLoc]);
+  const [totalCount, setTotalCount] = useState<number>(PILOT_LISTINGS_SNAPSHOT[snapLoc].length);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [guides, setGuides] = useState<GuideItem[]>([]);
@@ -124,7 +125,7 @@ export default function HomeScreen() {
       setOffline(false);
     } catch {
       setOffline(true);
-      const fallback = PILOT_LISTINGS_SNAPSHOT[locale].filter((x) => !city || x.cityCode === city);
+      const fallback = PILOT_LISTINGS_SNAPSHOT[snapLoc].filter((x) => !city || x.cityCode === city);
       setListings(fallback);
       setTotalCount(fallback.length);
       setNextCursor(null);
@@ -502,7 +503,7 @@ export default function HomeScreen() {
                     key={item.listing.id}
                     listing={item.listing}
                     tall={(i + ci) % 2 === 0}
-                    locale={locale}
+                    locale={snapLoc}
                     tc={tc}
                     distanceLabel={
                       userLocation

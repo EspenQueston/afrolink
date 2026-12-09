@@ -39,7 +39,7 @@ export interface AddressMapTarget {
  */
 export async function openAddressInPreferredMap(
   target: AddressMapTarget,
-  locale: 'fr' | 'en' = 'fr',
+  locale: 'fr' | 'en' | 'zh-CN' = 'fr',
   options?: { forcePicker?: boolean; onPreferredChange?: (app: PreferredMapApp) => void }
 ): Promise<void> {
   const fallbackPoint: GeoPoint = target.wgs84 ?? target.gcj02 ?? { lat: 23.1291, lng: 113.2644 };

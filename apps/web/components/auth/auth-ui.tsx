@@ -156,17 +156,18 @@ export function PhoneInput({
 }: {
   id: string;
   invalid?: boolean;
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
   country: string;
   number: string;
   onCountry: (iso: string) => void;
   onNumber: (value: string) => void;
 }) {
+  const countryLoc: 'fr' | 'en' = locale === 'en' ? 'en' : 'fr';
   const options = useMemo(() => {
     const [china, ...africa] = PHONE_COUNTRIES;
-    const sorted = [...africa].sort((a, b) => a[locale].localeCompare(b[locale], locale));
+    const sorted = [...africa].sort((a, b) => a[countryLoc].localeCompare(b[countryLoc], countryLoc));
     return [china!, ...sorted];
-  }, [locale]);
+  }, [countryLoc]);
   const selected = options.find((c) => c.iso === country) ?? options[0]!;
   return (
     <div
@@ -187,7 +188,7 @@ export function PhoneInput({
         >
           {options.map((c) => (
             <option key={c.iso} value={c.iso}>
-              {c[locale]} (+{c.dial})
+              {c[countryLoc]} (+{c.dial})
             </option>
           ))}
         </select>

@@ -68,8 +68,8 @@ export default async function CategoryLandingPage({
     baseUrl,
     locale,
     pageUrl: `${baseUrl}/${locale}/categories/${slug}`,
-    pageName: config.title[locale],
-    pageDescription: config.description[locale],
+    pageName: config.title[locale] ?? config.title.en,
+    pageDescription: config.description[locale] ?? config.description.en,
     breadcrumbName: dict.categories[slug],
     listings: listingsRes.items
   });
@@ -83,7 +83,7 @@ export default async function CategoryLandingPage({
       <CategoryExperienceHub
         locale={locale}
         categoryKey={slug}
-        title={config.title[locale]}
+        title={config.title[locale] ?? config.title.en}
         initialListings={listingsRes.items}
       />
     </>

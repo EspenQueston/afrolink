@@ -39,7 +39,7 @@ export function MobileTrustExplainer({
   locale
 }: {
   trustLevel: TrustLevel;
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
 }) {
   const [open, setOpen] = useState(false);
   const { isDark } = useAppTheme();

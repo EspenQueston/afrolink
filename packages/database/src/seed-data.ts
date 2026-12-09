@@ -2083,7 +2083,25 @@ export function createInitialSeedListings(): StoredListing[] {
           acceptedGoods: ['Produits ordinaires & Mode', 'Produits à batterie (Express)', 'Liquides & Médicaments (Express)', 'Téléphones & Ordinateurs', 'Colis lourds Bateau (CBM)'],
           restrictedGoods: ['Colis en port dû (拒收到付件)', 'Colis sans marque client (nom + tél étranger)'],
           corridors: [
-            { countryCode: 'CG', countryNameFr: 'Congo-Brazzaville', countryNameEn: 'Congo-Brazzaville', portOrHub: 'Brazzaville & Pointe-Noire', seaUsdPerCbm: 365, airUsdPerKg: 17.5, seaTransitDays: '45–60j', airTransitDays: '10–14j (Express 2–3j)', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true }
+            {
+              countryCode: 'CG',
+              countryNameFr: 'Congo-Brazzaville',
+              countryNameEn: 'Congo-Brazzaville',
+              portOrHub: 'Brazzaville & Pointe-Noire',
+              currency: 'XAF',
+              seaRatePerCbm: 220000,
+              airRatePerKg: 10500,
+              expressRatePerKg: 15000,
+              seaTransitDays: '45–60j',
+              airTransitDays: '10–14j (Express 2–3j)',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [
+                { city: 'Brazzaville', seaRatePerCbm: 255000, airRatePerKg: 10500, expressRatePerKg: 15000, seaTransitDays: '45–60j', airTransitDays: '10–14j' },
+                { city: 'Pointe-Noire', seaRatePerCbm: 220000, airRatePerKg: 11000, expressRatePerKg: 15000, seaTransitDays: '45–60j', airTransitDays: '10–14j' }
+              ]
+            }
           ],
           tariffGrid: [
             { id: 'kr-1', productCategoryFr: 'Colis ordinaires (Avion Normal)', productCategoryEn: 'Standard Parcels (Normal Air)', mode: 'air_cargo', unit: 'kg', price: 10500, currency: 'XAF', transitDays: '10–14 jours', destinationNote: 'Brazzaville' },
@@ -2180,9 +2198,64 @@ export function createInitialSeedListings(): StoredListing[] {
           acceptedGoods: ['Vêtements & Chaussures', 'Perruques & Capillaires', 'Téléphones / Tablettes / PC', 'Batteries, Liquides & Poudres (via Hong Kong)', 'Véhicules & Machines (Conteneur 20/40)'],
           restrictedGoods: ['Colis non marqués sans mode d’envoi ni destinataire'],
           corridors: [
-            { countryCode: 'CD', countryNameFr: 'RD Congo', countryNameEn: 'DR Congo', portOrHub: 'Kinshasa (Gombe)', seaUsdPerCbm: 260, airUsdPerKg: 16, seaTransitDays: '40–55j', airTransitDays: '10–14j (Express 3–5j)', frequencyFr: 'Départ chaque dimanche', frequencyEn: 'Every Sunday', directRoute: true },
-            { countryCode: 'CG', countryNameFr: 'Congo-Brazzaville', countryNameEn: 'Congo-Brazzaville', portOrHub: 'Brazzaville / Pointe-Noire', seaUsdPerCbm: 250, airUsdPerKg: 16, seaTransitDays: '38–50j', airTransitDays: '10–14j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
-            { countryCode: 'TG', countryNameFr: 'Togo', countryNameEn: 'Togo', portOrHub: 'Lomé', seaUsdPerCbm: 245, airUsdPerKg: 14, seaTransitDays: '36–46j', airTransitDays: '8–12j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true }
+            {
+              countryCode: 'CD',
+              countryNameFr: 'RD Congo',
+              countryNameEn: 'DR Congo',
+              portOrHub: 'Kinshasa & Lubumbashi',
+              currency: 'USD',
+              seaRatePerCbm: 260,
+              airRatePerKg: 16,
+              expressRatePerKg: 20,
+              seaUsdPerCbm: 260,
+              airUsdPerKg: 16,
+              seaTransitDays: '40–55j',
+              airTransitDays: '10–14j (Express 3–5j)',
+              frequencyFr: 'Départ chaque dimanche',
+              frequencyEn: 'Every Sunday',
+              directRoute: true,
+              cityRates: [
+                { city: 'Kinshasa', seaRatePerCbm: 260, airRatePerKg: 16, expressRatePerKg: 20, seaTransitDays: '40–55j', airTransitDays: '10–14j' },
+                { city: 'Lubumbashi', seaRatePerCbm: 320, airRatePerKg: 19, expressRatePerKg: 24, seaTransitDays: '45–60j', airTransitDays: '12–16j' }
+              ]
+            },
+            {
+              countryCode: 'CG',
+              countryNameFr: 'Congo-Brazzaville',
+              countryNameEn: 'Congo-Brazzaville',
+              portOrHub: 'Brazzaville & Pointe-Noire',
+              currency: 'XAF',
+              seaRatePerCbm: 150000,
+              airRatePerKg: 10000,
+              expressRatePerKg: 13000,
+              seaTransitDays: '38–50j',
+              airTransitDays: '10–14j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [
+                { city: 'Pointe-Noire', seaRatePerCbm: 150000, airRatePerKg: 10000, expressRatePerKg: 13000, seaTransitDays: '38–48j', airTransitDays: '10–14j' },
+                { city: 'Brazzaville', seaRatePerCbm: 165000, airRatePerKg: 10500, expressRatePerKg: 13500, seaTransitDays: '42–52j', airTransitDays: '10–14j' }
+              ]
+            },
+            {
+              countryCode: 'TG',
+              countryNameFr: 'Togo',
+              countryNameEn: 'Togo',
+              portOrHub: 'Lomé',
+              currency: 'XOF',
+              seaRatePerCbm: 148000,
+              airRatePerKg: 8500,
+              expressRatePerKg: 11500,
+              seaTransitDays: '36–46j',
+              airTransitDays: '8–12j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [
+                { city: 'Lomé', seaRatePerCbm: 148000, airRatePerKg: 8500, expressRatePerKg: 11500, seaTransitDays: '36–46j', airTransitDays: '8–12j' }
+              ]
+            }
           ],
           tariffGrid: [
             { id: 'isa-1', productCategoryFr: 'Colis standards (vêtements, chaussures)', productCategoryEn: 'Standard Parcels (apparel, shoes)', mode: 'air_cargo', unit: 'kg', price: 16, currency: 'USD', transitDays: '10–14 jours (départ dim.)', destinationNote: 'Kinshasa' },

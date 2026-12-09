@@ -19,7 +19,8 @@ export default function MobilePartnerOnboardingScreen() {
 
   const [query, setQuery] = useState('');
   const [city, setCity] = useState<'' | GuangdongCityKey>('');
-  const [items, setItems] = useState<ListingPublicSummary[]>(PILOT_LISTINGS_SNAPSHOT[locale].slice(0, 10));
+  const snapLoc = locale === 'en' ? 'en' : 'fr';
+  const [items, setItems] = useState<ListingPublicSummary[]>(PILOT_LISTINGS_SNAPSHOT[snapLoc].slice(0, 10));
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -35,7 +36,7 @@ export default function MobilePartnerOnboardingScreen() {
         .catch(() => {
           const q = query.trim().toLowerCase();
           setItems(
-            PILOT_LISTINGS_SNAPSHOT[locale]
+            PILOT_LISTINGS_SNAPSHOT[snapLoc]
               .filter((x) => (!city || x.cityCode === city) && (!q || x.title.toLowerCase().includes(q)))
               .slice(0, 10)
           );

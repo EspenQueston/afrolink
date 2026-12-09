@@ -31,7 +31,7 @@ export function MobileOfficeCta({
   listingName,
   contacts
 }: {
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
   categoryKey: 'offices' | 'business_services';
   listingSlug: string;
   listingName: string;

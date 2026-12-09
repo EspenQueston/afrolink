@@ -180,7 +180,8 @@ describe('E2E-M1 Harness Smoke Suite (Phase 1 Baseline)', () => {
       expect(extractCanonical(frPage.html)).toBe('http://localhost:3000/fr');
       expect(extractHreflangs(frPage.html)).toEqual([
         { hreflang: 'fr', href: 'http://localhost:3000/fr' },
-        { hreflang: 'en', href: 'http://localhost:3000/en' }
+        { hreflang: 'en', href: 'http://localhost:3000/en' },
+        { hreflang: 'zh-CN', href: 'http://localhost:3000/zh-CN' }
       ]);
       const frMeta = extractMetaTags(frPage.html);
       expect(frMeta.title).toContain('AfroLink');

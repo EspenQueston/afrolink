@@ -29,7 +29,7 @@ const CATEGORY_KEYS: InitialCategoryKey[] = [
   'business_services'
 ];
 
-const SHORT_CATEGORY: Record<'fr' | 'en', Record<InitialCategoryKey, string>> = {
+const SHORT_CATEGORY: Record<'fr' | 'en' | 'zh-CN', Record<InitialCategoryKey, string>> = {
   fr: {
     markets: 'Marchés',
     freight: 'Fret & Cargo',
@@ -49,6 +49,16 @@ const SHORT_CATEGORY: Record<'fr' | 'en', Record<InitialCategoryKey, string>> = 
     offices: 'Offices',
     restaurants: 'Restaurants',
     business_services: 'Advisory'
+  },
+  'zh-CN': {
+    markets: '批发市场',
+    freight: '国际货代',
+    sourcing: '采购代理',
+    interpreters: '商务翻译',
+    hotels: '酒店公寓',
+    offices: '办公空间',
+    restaurants: '餐饮',
+    business_services: '商事服务'
   }
 };
 

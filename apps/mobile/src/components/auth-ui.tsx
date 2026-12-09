@@ -141,7 +141,7 @@ export function PhoneField({
   onNumber,
   invalid
 }: {
-  locale: 'fr' | 'en';
+  locale: 'fr' | 'en' | 'zh-CN';
   country: string;
   number: string;
   onCountry: (iso: string) => void;
@@ -150,14 +150,15 @@ export function PhoneField({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const countryLoc: 'fr' | 'en' = locale === 'en' ? 'en' : 'fr';
   const options = useMemo(() => {
     const [china, ...africa] = PHONE_COUNTRIES;
-    const sorted = [...africa].sort((a, b) => a[locale].localeCompare(b[locale], locale));
+    const sorted = [...africa].sort((a, b) => a[countryLoc].localeCompare(b[countryLoc], countryLoc));
     return [china!, ...sorted];
-  }, [locale]);
+  }, [countryLoc]);
   const selected = options.find((c) => c.iso === country) ?? options[0]!;
   const filtered = query
-    ? options.filter((c) => `${c[locale]} ${c.dial} ${c.iso}`.toLowerCase().includes(query.toLowerCase()))
+    ? options.filter((c) => `${c[countryLoc]} ${c.dial} ${c.iso}`.toLowerCase().includes(query.toLowerCase()))
     : options;
 
   return (
@@ -207,7 +208,7 @@ export function PhoneField({
                   }}
                   style={({ pressed }) => [styles.countryRow, pressed && { backgroundColor: colors.sand }]}
                 >
-                  <Text style={styles.countryName}>{item[locale]}</Text>
+                  <Text style={styles.countryName}>{item[countryLoc]}</Text>
                   <Text style={styles.countryDial}>+{item.dial}</Text>
                   {item.iso === selected.iso ? <Ionicons name="checkmark" size={18} color={colors.emerald} /> : null}
                 </Pressable>
