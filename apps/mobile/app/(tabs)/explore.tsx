@@ -201,6 +201,7 @@ export default function MobileExploreScreen() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [cityPickerOpen, setCityPickerOpen] = useState(false);
 
   // Exact 2-column responsive layout on mobile app (phone & tablet)
   const columns = 2;
@@ -674,41 +675,28 @@ export default function MobileExploreScreen() {
               </Pressable>
 
               <Pressable
-                onPress={() => setCity('')}
+                onPress={() => setCityPickerOpen(true)}
                 style={[
                   styles.nearTogglePill,
-                  city === ''
-                    ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
-                    : { backgroundColor: tc.white, borderColor: tc.line }
+                  {
+                    backgroundColor: colors.emerald,
+                    borderColor: colors.emerald,
+                    paddingHorizontal: 11
+                  }
                 ]}
                 accessibilityRole="button"
+                accessibilityLabel={isEn ? 'Select city or province' : 'Choisir la ville ou la province'}
               >
-                <Ionicons name="location" size={11} color={city === '' ? colors.gold : tc.emerald} />
-                <Text style={[styles.nearToggleText, { color: city === '' ? '#FFFFFF' : tc.ink }]}>
-                  {isEn ? 'Guangdong Province' : 'Province Guangdong'}
+                <Ionicons name="location" size={12} color={colors.gold} />
+                <Text style={[styles.nearToggleText, { color: '#FFFFFF' }]} numberOfLines={1}>
+                  {city
+                    ? formatCityLabel(city)
+                    : isEn
+                      ? 'Guangdong Province'
+                      : 'Province Guangdong'}
                 </Text>
+                <Ionicons name="chevron-down" size={12} color="#FFFFFF" />
               </Pressable>
-
-              {GUANGDONG_CITIES.map((c) => {
-                const active = city === c.code;
-                return (
-                  <Pressable
-                    key={`qf-mob-${c.code}`}
-                    onPress={() => setCity(active ? '' : c.code)}
-                    style={[
-                      styles.nearTogglePill,
-                      active
-                        ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
-                        : { backgroundColor: tc.white, borderColor: tc.line }
-                    ]}
-                    accessibilityRole="button"
-                  >
-                    <Text style={[styles.nearToggleText, { color: active ? '#FFFFFF' : tc.ink }]}>
-                      {c.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
             </ScrollView>
 
             {/* Phase 3 Meituan Hotels / Restaurants 1-Tap Sub-Filters */}
@@ -1030,16 +1018,21 @@ export default function MobileExploreScreen() {
                     {item.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
                   </View>
                   <Text numberOfLines={2} style={[styles.cardTitle, { color: tc.ink }]}>
-                    {item.title}
+                    {item.commonName ?? item.title}
                   </Text>
-                  <Text numberOfLines={2} style={[styles.cardSummary, { color: tc.textSecondary }]}>
-                    {item.summary}
-                  </Text>
+                  {typeof item.averageScore === 'number' && (item.reviewCount ?? 0) > 0 ? (
+                    <View style={styles.cardScorePill}>
+                      <Ionicons name="star" size={10} color={colors.gold} />
+                      <Text style={styles.cardScoreText}>
+                        {item.averageScore.toFixed(1)} / 5 ({item.reviewCount})
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               </Pressable>
 
               <View style={styles.cardBodyBottom}>
-                {/* Sibling Pressable (never nested inside card Pressable) -> Opens Preferred Maps App */}
+                {/* Compact Accueil-style address link -> Opens Preferred Maps App */}
                 <Pressable
                   onPress={() =>
                     void openAddressInPreferredMap(
@@ -1053,30 +1046,19 @@ export default function MobileExploreScreen() {
                       { onPreferredChange: setPreferredMap }
                     )
                   }
-                  style={[styles.addressPill, { backgroundColor: tc.sand, borderColor: tc.line }]}
+                  style={styles.addressCompactRow}
                   accessibilityRole="button"
                   accessibilityLabel={`${item.addressTranslated} — ${isEn ? 'Open in Maps' : 'Ouvrir dans Maps'}`}
                 >
-                  <Ionicons name="location" size={14} color={colors.goldText} />
-                  <Text numberOfLines={1} style={[styles.addressPillText, { color: tc.emerald }]}>
+                  <Ionicons name="location-outline" size={12} color={tc.emerald} />
+                  <Text numberOfLines={1} style={[styles.addressCompactText, { color: tc.textSecondary }]}>
                     {item.addressTranslated || item.districtName}
                   </Text>
-                  <Ionicons name="open-outline" size={13} color={tc.emerald} />
                 </Pressable>
 
-                <View style={styles.cardFooterRow}>
-                  <Text style={[styles.cardLangs, { color: tc.textMuted }]} numberOfLines={1}>
-                    {formatCityLabel(item.cityCode)}
-                  </Text>
-                  {typeof item.averageScore === 'number' && (item.reviewCount ?? 0) > 0 ? (
-                    <View style={styles.cardScorePill}>
-                      <Ionicons name="star" size={10} color={colors.gold} />
-                      <Text style={styles.cardScoreText}>
-                        {item.averageScore.toFixed(1)} / 5 ({item.reviewCount})
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
+                <Text style={[styles.cardLangs, { color: tc.textMuted }]} numberOfLines={1}>
+                  {formatCityLabel(item.cityCode)}
+                </Text>
               </View>
             </View>
           );
@@ -1227,6 +1209,102 @@ export default function MobileExploreScreen() {
                 </Text>
               </Pressable>
             </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* City & Province Dropdown Bottom-Sheet Picker */}
+      <Modal
+        visible={cityPickerOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCityPickerOpen(false)}
+      >
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(11,31,23,0.55)', justifyContent: 'flex-end' }}
+          onPress={() => setCityPickerOpen(false)}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: tc.white,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              paddingHorizontal: 16,
+              paddingTop: 12,
+              paddingBottom: Math.max(insets.bottom + 14, 24),
+              gap: 6
+            }}
+          >
+            <View
+              style={{
+                alignSelf: 'center',
+                width: 38,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: tc.line,
+                marginBottom: 6
+              }}
+            />
+            <Text style={{ fontSize: 15, fontWeight: '900', color: tc.ink, marginBottom: 4 }}>
+              {isEn ? 'Choose Location' : 'Choisir la zone'}
+            </Text>
+
+            <Pressable
+              onPress={() => {
+                setCity('');
+                setCityPickerOpen(false);
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingVertical: 12,
+                paddingHorizontal: 12,
+                borderRadius: 12,
+                backgroundColor: city === '' ? tc.emeraldSoft : 'transparent'
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name="map" size={16} color={colors.emerald} />
+                <Text style={{ fontSize: 14, fontWeight: '800', color: tc.ink }}>
+                  {isEn ? 'Guangdong Province (All 6 cities)' : 'Province Guangdong (6 villes)'}
+                </Text>
+              </View>
+              {city === '' ? <Ionicons name="checkmark-circle" size={18} color={colors.emerald} /> : null}
+            </Pressable>
+
+            {GUANGDONG_CITIES.map((c) => {
+              const active = city === c.code;
+              return (
+                <Pressable
+                  key={`pick-${c.code}`}
+                  onPress={() => {
+                    setCity(c.code);
+                    setCityPickerOpen(false);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 11,
+                    paddingHorizontal: 12,
+                    borderRadius: 12,
+                    backgroundColor: active ? tc.emeraldSoft : 'transparent'
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: tc.ink }}>
+                      {c.name} <Text style={{ fontSize: 12, color: tc.textMuted }}>{c.zhName}</Text>
+                    </Text>
+                    <Text style={{ fontSize: 11, color: tc.textSecondary }} numberOfLines={1}>
+                      {isEn ? c.specialtyEn : c.specialtyFr}
+                    </Text>
+                  </View>
+                  {active ? <Ionicons name="checkmark-circle" size={18} color={colors.emerald} /> : null}
+                </Pressable>
+              );
+            })}
           </Pressable>
         </Pressable>
       </Modal>
@@ -1387,32 +1465,32 @@ const styles = StyleSheet.create({
     borderRadius: 999
   },
   cardDistText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF' },
-  gridContent: { padding: 12, gap: 12, flexGrow: 1 },
-  gridRow: { gap: 10 },
+  gridContent: { paddingHorizontal: 6, paddingVertical: 8, gap: 6, flexGrow: 1 },
+  gridRow: { gap: 6 },
   card: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
-    borderTopWidth: 3,
+    borderTopWidth: 2.5,
     overflow: 'hidden'
   },
-  cardImageWrap: { height: 140, backgroundColor: '#0B1F17' },
+  cardImageWrap: { height: 142, backgroundColor: '#0B1F17' },
   cardImage: { width: '100%', height: '100%' },
-  cardImageLabel: { position: 'absolute', left: 10, bottom: 10, right: 10, alignSelf: 'flex-start' },
+  cardImageLabel: { position: 'absolute', left: 6, top: 6, right: 6, alignSelf: 'flex-start' },
   cardImageLabelText: {
     alignSelf: 'flex-start',
     backgroundColor: 'rgba(6,78,59,0.9)',
     color: '#FFFFFF',
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '800',
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
     borderRadius: 999,
     overflow: 'hidden'
   },
-  cardBody: { padding: 12, gap: 6 },
-  cardBodyTop: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 6, gap: 6 },
-  cardBodyBottom: { paddingHorizontal: 10, paddingBottom: 10, gap: 6 },
+  cardBody: { padding: 8, gap: 4 },
+  cardBodyTop: { paddingHorizontal: 8, paddingTop: 8, paddingBottom: 4, gap: 4 },
+  cardBodyBottom: { paddingHorizontal: 8, paddingBottom: 8, gap: 3 },
   footerLoadWrap: { paddingVertical: 14, paddingHorizontal: 8 },
   footerLoadBtn: {
     borderWidth: 1.5,
@@ -1422,9 +1500,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   footerLoadText: { fontSize: 13, fontWeight: '800' },
-  badgeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  cardTitle: { fontSize: 15, fontWeight: '800', marginTop: 2 },
-  cardSummary: { fontSize: 12, lineHeight: 17 },
+  badgeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  cardTitle: { fontSize: 13.5, fontWeight: '800', lineHeight: 17 },
+  cardSummary: { fontSize: 11, lineHeight: 15 },
+  addressCompactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3
+  },
+  addressCompactText: { flex: 1, fontSize: 11, fontWeight: '600' },
   addressPill: {
     flexDirection: 'row',
     alignItems: 'center',
