@@ -117,7 +117,6 @@ export function SiteHeader({
     { href: `/${locale}/planner`, label: labels.planner, active: Boolean(pathname?.startsWith(`/${locale}/planner`)) },
     { href: `/${locale}/guides`, label: labels.guides, active: Boolean(pathname?.startsWith(`/${locale}/guides`)) },
     { href: `/${locale}/request`, label: labels.quotes, active: Boolean(pathname?.startsWith(`/${locale}/request`)) },
-    { href: `/${locale}/saved`, label: labels.saved, active: Boolean(pathname?.startsWith(`/${locale}/saved`)) },
     { href: `/${locale}/partner`, label: labels.partners, active: Boolean(pathname?.startsWith(`/${locale}/partner`)) },
     { href: `/${locale}/about`, label: labels.about, active: Boolean(pathname?.startsWith(`/${locale}/about`)) }
   ];

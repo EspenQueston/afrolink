@@ -26,10 +26,10 @@ export function MobileBottomNav({
   const accountLabel = isAuthenticated ? (isEn ? 'Me' : 'Moi') : isEn ? 'Sign in' : 'Moi';
 
   const tabs: Array<{ href: string; label: string; icon: IconName; centre?: boolean }> = [
-    { href: homeHref, label: isEn ? 'Home' : 'Accueil', icon: 'compass' },
-    { href: `/${locale}/guides`, label: 'Guides', icon: 'book' },
+    { href: homeHref, label: isEn ? 'Home' : 'Accueil', icon: 'grid' },
+    { href: appHome, label: isEn ? 'Explore' : 'Explorer', icon: 'compass' },
     { href: `/${locale}/request`, label: isEn ? 'Quote' : 'Devis', icon: 'plus', centre: true },
-    { href: `/${locale}/saved`, label: isEn ? 'Saved' : 'Favoris', icon: 'heart' },
+    { href: `/${locale}/planner`, label: isEn ? 'Planner' : 'Itinéraire', icon: 'map' },
     { href: accountHref, label: accountLabel, icon: 'user' }
   ];
 
@@ -44,15 +44,17 @@ export function MobileBottomNav({
           {tabs.map((tab) => {
             const active =
               tab.href === homeHref
-                ? pathname === homeHref ||
-                  pathname === appHome ||
-                  pathname.startsWith(`/${locale}/places/`) ||
-                  pathname.startsWith(`/${locale}/categories/`)
-                : tab.href === accountHref
-                  ? pathname.startsWith(`/${locale}/account`) ||
-                    pathname.startsWith(`/${locale}/auth/`) ||
-                    pathname.startsWith(`/${locale}/partner`)
-                  : pathname.startsWith(tab.href);
+                ? pathname === homeHref || pathname === `${homeHref}/`
+                : tab.href === appHome
+                  ? pathname.startsWith(appHome) ||
+                    pathname.startsWith(`/${locale}/places/`) ||
+                    pathname.startsWith(`/${locale}/categories/`)
+                  : tab.href === accountHref
+                    ? pathname.startsWith(`/${locale}/account`) ||
+                      pathname.startsWith(`/${locale}/saved`) ||
+                      pathname.startsWith(`/${locale}/auth/`) ||
+                      pathname.startsWith(`/${locale}/partner`)
+                    : pathname.startsWith(tab.href);
 
             if (tab.centre) {
               return (

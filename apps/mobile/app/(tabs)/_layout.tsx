@@ -12,21 +12,28 @@ type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 const TAB_ICONS: Record<string, [IconName, IconName]> = {
   home: ['home', 'home-outline'],
-  guides: ['planet', 'planet-outline'],
+  explore: ['compass', 'compass-outline'],
   requests: ['add', 'add'],
-  saved: ['heart', 'heart-outline'],
+  planner: ['map', 'map-outline'],
   me: ['person', 'person-outline']
 };
 
-const VISIBLE = ['home', 'guides', 'requests', 'saved', 'me'];
+const VISIBLE = ['home', 'explore', 'requests', 'planner', 'me'];
 
-/** Bottom bar: four tabs + a raised centre "Quote" button (the app's main action). */
+/** Bottom bar: four tabs + a raised centre "Quote" button (1:1 parity with PWA). */
 function AfroLinkTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
+  const isEn = locale === 'en';
   const { colors: themeColors } = useAppTheme();
   const t = getAppDictionary(locale).tabs;
-  const labels: Record<string, string> = { home: t.home, guides: t.guides, requests: t.quote, saved: t.saved, me: t.me };
+  const labels: Record<string, string> = {
+    home: t.home,
+    explore: isEn ? 'Explore' : 'Explorer',
+    requests: t.quote,
+    planner: isEn ? 'Planner' : 'Itinéraire',
+    me: t.me
+  };
 
   return (
     <View
@@ -105,11 +112,12 @@ export default function MainTabsLayout() {
   return (
     <Tabs tabBar={(props) => <AfroLinkTabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="home" />
-      <Tabs.Screen name="guides" />
+      <Tabs.Screen name="explore" />
       <Tabs.Screen name="requests" />
-      <Tabs.Screen name="saved" />
+      <Tabs.Screen name="planner" />
       <Tabs.Screen name="me" />
-      <Tabs.Screen name="explore" options={{ href: null }} />
+      <Tabs.Screen name="guides" options={{ href: null }} />
+      <Tabs.Screen name="saved" options={{ href: null }} />
     </Tabs>
   );
 }

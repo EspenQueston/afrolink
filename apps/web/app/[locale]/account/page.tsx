@@ -1,9 +1,11 @@
 import React from 'react';
+import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@afrolink/auth';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
+import { Icon } from '@afrolink/ui-web';
 import { AccountInteractivePanel } from '@/components/account-interactive-panel';
 import { AccountSecurityPanel } from '@/components/auth/account-security-panel';
 import { ThemeSwitcher } from '@/components/theme-switcher';
@@ -26,12 +28,22 @@ export default async function AccountPage({
   }
 
   let profile;
+  let favoritesCount = 0;
+  let tripsCount = 0;
   try {
     const repos = createDataAccess({ mode: resolveExecutionMode(), actor });
     profile = await repos.account.getProfile();
+    const [favs, trips] = await Promise.all([
+      repos.account.listFavorites().catch(() => []),
+      repos.account.listTrips().catch(() => [])
+    ]);
+    favoritesCount = favs.length;
+    tripsCount = trips.length;
   } catch {
     redirect(`/${locale}/auth/sign-in`);
   }
+
+  const isEn = locale === 'en';
 
   return (
     <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white p-5 shadow-sm dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#0D2119] sm:p-8">
@@ -39,6 +51,48 @@ export default async function AccountPage({
         <h1 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-2xl">
           {dict.nav.account}
         </h1>
+      </div>
+
+      {/* Dianping-style Personal Shortcuts (Favorites · Planner · Quotes · Guides) */}
+      <div className="grid grid-cols-4 gap-2">
+        <Link
+          href={`/${locale}/saved`}
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-2 py-3 text-center transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:hover:border-[#34D399]"
+        >
+          <Icon name="heart" className="h-5 w-5 text-[#064E3B] dark:text-[#34D399]" />
+          <span className="text-sm font-black text-[#0B1F17] dark:text-white">{favoritesCount}</span>
+          <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#9EB3A9]">
+            {isEn ? 'Favorites' : 'Favoris'}
+          </span>
+        </Link>
+        <Link
+          href={`/${locale}/planner`}
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-2 py-3 text-center transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:hover:border-[#34D399]"
+        >
+          <Icon name="map" className="h-5 w-5 text-[#064E3B] dark:text-[#34D399]" />
+          <span className="text-sm font-black text-[#0B1F17] dark:text-white">{tripsCount}</span>
+          <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#9EB3A9]">
+            {isEn ? 'Planner' : 'Itinéraires'}
+          </span>
+        </Link>
+        <Link
+          href={`/${locale}/request`}
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-2 py-3 text-center transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:hover:border-[#34D399]"
+        >
+          <Icon name="plus" className="h-5 w-5 text-[#064E3B] dark:text-[#34D399]" />
+          <span className="text-sm font-black text-[#0B1F17] dark:text-white">B2B</span>
+          <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#9EB3A9]">
+            {isEn ? 'Quotes' : 'Devis'}
+          </span>
+        </Link>
+        <Link
+          href={`/${locale}/guides`}
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-2 py-3 text-center transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:hover:border-[#34D399]"
+        >
+          <Icon name="book" className="h-5 w-5 text-[#064E3B] dark:text-[#34D399]" />
+          <span className="text-sm font-black text-[#0B1F17] dark:text-white">6</span>
+          <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#9EB3A9]">Guides</span>
+        </Link>
       </div>
 
       <AccountInteractivePanel
