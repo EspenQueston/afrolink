@@ -161,41 +161,39 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
   }, [query, city, locale]);
 
   return (
-    <div className="space-y-6">
-      {/* Hero Banner */}
-      <section className="rounded-3xl bg-[#064E3B] p-6 text-white shadow-lg sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="max-w-xl space-y-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold text-[#F59E0B]">
-              <Icon name="check" className="h-3.5 w-3.5" />
+    <div className="space-y-4 sm:space-y-6">
+      {/* Compact Mobile-First Hero Banner */}
+      <section className="rounded-2xl bg-[#064E3B] p-4 text-white shadow-lg sm:rounded-3xl sm:p-7">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="max-w-xl space-y-1.5 sm:space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-extrabold text-[#F59E0B] sm:px-3 sm:py-1 sm:text-[11px]">
+              <Icon name="check" className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               <span>Guangdong · 6 {isEn ? 'cities' : 'villes'} · KYB B2B</span>
             </span>
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              {isEn ? 'Become an AfroLink Verified Partner' : 'Devenez Partenaire Vérifié AfroLink'}
+            <h1 className="text-xl font-black leading-tight tracking-tight sm:text-3xl">
+              {isEn ? 'Become an AfroLink Partner' : 'Devenez Partenaire AfroLink'}
             </h1>
-            <p className="text-xs text-white/80 sm:text-sm">
+            <p className="text-xs leading-snug text-white/80 sm:text-sm">
               {isEn
-                ? 'Receive pre-qualified African buyer requests (max 2 partners per lead), build KYB trust, and track every deal.'
-                : 'Recevez des demandes acheteurs africains qualifiées (max 2 partenaires par lead), affichez vos badges KYB et suivez votre ROI.'}
+                ? 'Verified KYB badge, qualified leads (max 2 partners), and self-service rates.'
+                : 'Badge KYB vérifié, leads qualifiés (max 2 partenaires) et gestion directe de vos tarifs.'}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={`/${locale}/partner`}
-              className="rounded-xl bg-[#F59E0B] px-4 py-2.5 text-xs font-extrabold text-[#0B1F17] transition hover:bg-[#FBBF24]"
-            >
-              {isEn ? 'Open Partner Hub →' : 'Accéder à l’Espace Partenaire →'}
-            </Link>
-          </div>
+          <Link
+            href={`/${locale}/partner`}
+            className="inline-flex w-full items-center justify-center rounded-xl bg-[#F59E0B] px-4 py-2.5 text-xs font-extrabold text-[#0B1F17] transition hover:bg-[#FBBF24] sm:w-auto sm:shrink-0"
+          >
+            {isEn ? 'Partner Hub →' : 'Espace Partenaire →'}
+          </Link>
         </div>
       </section>
 
-      {/* 4 Official Tiers (§5.10) */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 4 Official Tiers — Horizontal Snap Carousel on Mobile, Grid on Tablet/Desktop */}
+      <section className="no-scrollbar -mx-2 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-2 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-4">
         {TIERS.map((tier) => (
           <div
             key={tier.id}
-            className={`flex flex-col justify-between rounded-2xl border p-4 shadow-sm ${
+            className={`flex min-w-[232px] max-w-[248px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-3.5 shadow-sm sm:min-w-0 sm:max-w-none sm:p-4 ${
               tier.id === 'growth'
                 ? 'border-[#F59E0B] border-t-[3px] bg-[#FFFBEB]/60 dark:bg-amber-950/20'
                 : 'border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#0D2119]'
@@ -203,14 +201,14 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
           >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-black text-[#0B1F17] dark:text-white">{tier.name}</h2>
+                <h2 className="text-[15px] font-black text-[#0B1F17] dark:text-white sm:text-base">{tier.name}</h2>
                 {tier.badge ? (
                   <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
                     {tier.badge}
                   </span>
                 ) : null}
               </div>
-              <ul className="mt-3 space-y-2 text-xs text-[#4B5B53] dark:text-[#C2D1C9]">
+              <ul className="mt-2.5 space-y-1.5 text-[11px] text-[#4B5B53] dark:text-[#C2D1C9] sm:mt-3 sm:space-y-2 sm:text-xs">
                 {(isEn ? tier.en : tier.fr).map((line) => (
                   <li key={line} className="flex items-center gap-1.5 font-semibold">
                     <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-[#064E3B] dark:text-[#34D399]" />
@@ -219,11 +217,11 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
                 ))}
               </ul>
             </div>
-            <div className="mt-4 space-y-2.5 border-t border-[#E2E7DC] pt-3 dark:border-[#223D32]">
+            <div className="mt-3.5 border-t border-[#E2E7DC] pt-2.5 dark:border-[#223D32] sm:mt-4 sm:pt-3">
               <button
                 type="button"
                 onClick={() => openPlanModal(tier.id)}
-                className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-extrabold transition ${
+                className={`min-h-[40px] w-full rounded-xl px-3 py-2 text-xs font-extrabold transition ${
                   tier.id === 'growth'
                     ? 'bg-[#F59E0B] text-[#0B1F17] hover:bg-[#FBBF24]'
                     : 'bg-[#064E3B] text-white hover:bg-[#053F30]'
@@ -231,9 +229,6 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
               >
                 {isEn ? tier.ctaEn : tier.ctaFr} →
               </button>
-              <p className="text-[11px] font-bold text-[#5F6E66] dark:border-[#223D32] dark:text-[#8FA49A]">
-                {isEn ? 'B2B invoicing · Zero hidden fees' : 'Facturation B2B · Sans frais cachés'}
-              </p>
             </div>
           </div>
         ))}
@@ -242,13 +237,14 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
       {selectedPlan && typeof document !== 'undefined'
         ? createPortal(
             <div
-              className="fixed inset-0 z-[9998] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center"
+              className="fixed inset-0 z-[9998] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-3"
               onClick={closePlanModal}
             >
               <div
-                className="w-full max-w-md rounded-2xl border border-[#223D32] bg-white p-5 shadow-2xl dark:bg-[#0D2119]"
+                className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#223D32] bg-white p-4 pb-6 shadow-2xl dark:bg-[#0D2119] sm:rounded-2xl sm:p-5"
                 onClick={(e) => e.stopPropagation()}
               >
+                <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#CBD5D1] dark:bg-[#223D32] sm:hidden" />
                 <div className="flex items-center justify-between gap-2 border-b border-[#E2E7DC] pb-3 dark:border-[#223D32]">
                   <div>
                     <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
@@ -370,68 +366,86 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
           )
         : null}
 
-      {/* Claim Your Business Directory Finder */}
-      <section className="space-y-4 rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119] sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-black text-[#0B1F17] dark:text-white sm:text-lg">
-            {isEn ? 'Claim your business listing' : 'Revendiquer votre fiche entreprise'}
+      {/* Claim Your Business Directory Finder — Mobile-First */}
+      <section className="space-y-3 rounded-2xl border border-[#E2E7DC] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119] sm:space-y-4 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[15px] font-black text-[#0B1F17] dark:text-white sm:text-lg">
+            {isEn ? 'Claim your listing' : 'Revendiquer votre fiche'}
           </h2>
-          <span className="text-xs font-bold text-[#064E3B] dark:text-[#34D399]">
-            {isEn ? '1-click KYB claim' : 'Dossier KYB en 2 minutes'}
+          <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-emerald-950/60 dark:text-[#34D399] sm:text-xs">
+            {isEn ? 'KYB · 2 min' : 'KYB · 2 min'}
           </span>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#5F6E66]">
-              <Icon name="search" className="h-4 w-4" />
-            </span>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                isEn
-                  ? 'Search your company, market, hotel, freight desk…'
-                  : 'Rechercher votre société, marché, hôtel, transitaire…'
-              }
-              className="w-full rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 py-2.5 pl-9 pr-3 text-xs font-medium text-[#0B1F17] focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-[#223D32] dark:bg-[#091812] dark:text-white sm:text-sm"
-            />
-          </div>
-          <select
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-3 py-2.5 text-xs font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-          >
-            <option value="">{isEn ? 'All Guangdong (6)' : 'Tout le Guangdong (6)'}</option>
-            {GUANGDONG_CITIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+        <div className="relative">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#5F6E66]">
+            <Icon name="search" className="h-4 w-4" />
+          </span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={
+              isEn
+                ? 'Search company, hotel, freight…'
+                : 'Rechercher société, hôtel, transitaire…'
+            }
+            className="w-full rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 py-2.5 pl-9 pr-3 text-sm font-medium text-[#0B1F17] focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+          />
         </div>
 
-        <div className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${loading ? 'opacity-60' : ''}`}>
+        {/* Single-line horizontal city filter pills (1:1 parity with Mobile App) */}
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <button
+            type="button"
+            onClick={() => setCity('')}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
+              city === ''
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E2E7DC] bg-[#F3F5EE]/60 text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+            }`}
+          >
+            Guangdong (6)
+          </button>
+          {GUANGDONG_CITIES.map((c) => {
+            const active = city === c.code;
+            return (
+              <button
+                key={c.code}
+                type="button"
+                onClick={() => setCity(active ? '' : c.code)}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
+                  active
+                    ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                    : 'border-[#E2E7DC] bg-[#F3F5EE]/60 text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+                }`}
+              >
+                {c.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5 ${loading ? 'opacity-60' : ''}`}>
           {results.map((item) => (
             <div
               key={item.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-3 dark:border-[#223D32] dark:bg-[#091812]"
+              className="flex items-center justify-between gap-2.5 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-2.5 dark:border-[#223D32] dark:bg-[#091812] sm:p-3"
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-1.5">
                   <TrustBadge trustLevel={item.trustLevel} locale={locale} compact />
-                  <span className="text-[10px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+                  <span className="truncate text-[10px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
                     {formatCityLabel(item.cityCode)}
                   </span>
                 </div>
-                <p className="truncate text-xs font-extrabold text-[#0B1F17] dark:text-white">
+                <p className="line-clamp-1 text-xs font-extrabold text-[#0B1F17] dark:text-white">
                   {item.title}
                 </p>
               </div>
               <Link
                 href={`/${locale}/claim/${item.slug}`}
-                className="shrink-0 rounded-lg bg-[#064E3B] px-3 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#053F30]"
+                className="shrink-0 rounded-lg bg-[#064E3B] px-2.5 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#053F30] sm:px-3"
               >
                 {isEn ? 'Claim →' : 'Revendiquer →'}
               </Link>

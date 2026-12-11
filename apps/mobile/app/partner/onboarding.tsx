@@ -108,55 +108,112 @@ export default function MobilePartnerOnboardingScreen() {
 
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 36 }]}>
         <View style={[styles.hero, { backgroundColor: colors.emerald }]}>
-          <Text style={styles.heroBadge}>GUANGDONG · KYB B2B</Text>
+          <Text style={styles.heroBadge}>GUANGDONG · 6 {isEn ? 'CITIES' : 'VILLES'} · KYB B2B</Text>
           <Text style={styles.heroTitle}>
-            {isEn ? 'Claim your business & unlock B2B quotes' : 'Revendiquez votre fiche & recevez des devis B2B'}
+            {isEn ? 'Become an AfroLink Partner' : 'Devenez Partenaire AfroLink'}
           </Text>
           <Text style={styles.heroSub}>
             {isEn
-              ? 'Max 2 verified partners per quote. Credits debited only when you accept.'
-              : 'Max 2 partenaires vérifiés par devis. Crédits débités uniquement à l’acceptation.'}
+              ? 'Verified KYB badge, qualified leads (max 2 partners), and self-service rates.'
+              : 'Badge KYB vérifié, leads qualifiés (max 2 partenaires) et gestion directe de vos tarifs.'}
           </Text>
+          <Pressable
+            onPress={() => router.push('/partner/dashboard')}
+            style={{ marginTop: 8, backgroundColor: colors.gold, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '900', color: colors.ink }}>
+              {isEn ? 'Partner Hub →' : 'Espace Partenaire →'}
+            </Text>
+          </Pressable>
         </View>
 
-        {/* 4 B2B Partner Plans */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {/* 4 B2B Partner Plans — 1:1 Parity with PWA Horizontal Carousel */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 6 }}>
           {(
             [
-              { id: 'starter', label: 'Starter', tag: isEn ? 'Base' : 'Base' },
-              { id: 'verified', label: 'Verified', tag: 'KYB' },
-              { id: 'growth', label: 'Growth', tag: isEn ? 'Popular' : 'Populaire' },
-              { id: 'business', label: 'Business', tag: 'Multi-sites' }
+              {
+                id: 'starter',
+                label: 'Starter',
+                tag: null,
+                cta: isEn ? 'Activate Starter →' : 'Activer Starter →',
+                pts: isEn ? ['Claimed profile', 'Chinese address & GPS', 'Opening hours'] : ['Fiche vérifiable', 'Adresse chinoise & GPS', 'Gestion horaires']
+              },
+              {
+                id: 'verified',
+                label: 'Verified',
+                tag: 'KYB',
+                cta: isEn ? 'Choose Verified →' : 'Choisir Verified →',
+                pts: isEn ? ['Identity & site check', 'Qualified leads (max 2)', 'Credit wallet'] : ['Contrôle identité & site', 'Leads B2B (max 2)', 'Portefeuille crédits']
+              },
+              {
+                id: 'growth',
+                label: 'Growth',
+                tag: isEn ? 'Popular' : 'Populaire',
+                cta: isEn ? 'Choose Growth →' : 'Choisir Growth →',
+                pts: isEn ? ['Priority matching', 'Response analytics', 'Sponsored slots'] : ['Priorité matching', 'Statistiques réponse', 'Emplacements sponsorisés']
+              },
+              {
+                id: 'business',
+                label: 'Business',
+                tag: 'Multi-sites',
+                cta: isEn ? 'Request Business →' : 'Demander Business →',
+                pts: isEn ? ['Multi-branch Guangdong', 'Dedicated invoicing', 'Account manager'] : ['Multi-fiches Guangdong', 'Facturation B2B dédiée', 'Account manager']
+              }
             ] as const
           ).map((plan) => {
             const active = selectedPlan === plan.id;
+            const isGrowth = plan.id === 'growth';
             return (
-              <Pressable
+              <View
                 key={plan.id}
-                onPress={() => {
-                  setSelectedPlan(active ? null : plan.id);
-                  setPlanMessage(null);
-                }}
                 style={{
-                  borderRadius: 12,
+                  width: 224,
+                  borderRadius: 16,
                   borderWidth: 1.5,
-                  borderColor: active ? colors.gold : plan.id === 'growth' ? colors.gold : tc.line,
-                  backgroundColor: active ? colors.emerald : tc.white,
-                  paddingHorizontal: 14,
-                  paddingVertical: 10,
-                  minWidth: 112
+                  borderTopWidth: 3,
+                  borderColor: active || isGrowth ? colors.gold : tc.line,
+                  borderTopColor: isGrowth ? colors.gold : colors.emerald,
+                  backgroundColor: tc.white,
+                  padding: 13,
+                  justifyContent: 'space-between',
+                  gap: 10
                 }}
               >
-                <Text style={{ fontSize: 10, fontWeight: '800', color: active ? colors.gold : colors.emerald }}>
-                  {plan.tag}
-                </Text>
-                <Text style={{ fontSize: 13, fontWeight: '900', color: active ? '#FFFFFF' : tc.ink, marginTop: 2 }}>
-                  {plan.label}
-                </Text>
-                <Text style={{ fontSize: 10, fontWeight: '700', color: active ? '#E2ECE6' : tc.textSecondary, marginTop: 4 }}>
-                  {isEn ? 'Select →' : 'Choisir →'}
-                </Text>
-              </Pressable>
+                <View style={{ gap: 6 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: '900', color: tc.ink }}>{plan.label}</Text>
+                    {plan.tag ? (
+                      <View style={{ backgroundColor: colors.emerald, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
+                        <Text style={{ fontSize: 9, fontWeight: '900', color: colors.gold }}>{plan.tag}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {plan.pts.map((pt) => (
+                    <View key={pt} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                      <Ionicons name="checkmark" size={13} color={colors.emerald} />
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: tc.textSecondary }} numberOfLines={1}>
+                        {pt}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+                <Pressable
+                  onPress={() => {
+                    setSelectedPlan(active ? null : plan.id);
+                    setPlanMessage(null);
+                  }}
+                  style={{
+                    backgroundColor: isGrowth ? colors.gold : colors.emerald,
+                    borderRadius: 10,
+                    paddingVertical: 9,
+                    alignItems: 'center'
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '900', color: isGrowth ? colors.ink : '#FFFFFF' }}>
+                    {plan.cta}
+                  </Text>
+                </Pressable>
+              </View>
             );
           })}
         </ScrollView>
