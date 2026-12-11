@@ -1,5 +1,8 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { getDictionary, getMarketingDictionary, type PublicLocale } from '@afrolink/i18n';
 import { BackToTopButton } from '@/components/back-to-top-button';
 import { MobileBottomNav } from '@/components/mobile-bottom-nav';
@@ -11,14 +14,17 @@ import { appHomePath, downloadPath } from '@/lib/app-links';
  * Unified AfroLink responsive web shell:
  * consistent header, content container, Profitex-inspired dark architectural footer
  * (strictly 5 AfroLink brand colors), floating back-to-top, and mobile bottom tabs.
+ *
+ * Uses `usePathname()` so `fullBleed` and `isAuthRoute` always match the live route
+ * on BOTH initial SSR and client-side `<Link>` navigations (preventing stale layout jumps).
  */
 export function SiteShell({
   locale,
   children,
   viewer = null,
   adminUrl = 'http://localhost:3101',
-  fullBleed = false,
-  isAuthRoute = false
+  fullBleed,
+  isAuthRoute
 }: {
   locale: PublicLocale;
   children: React.ReactNode;
@@ -27,11 +33,22 @@ export function SiteShell({
   fullBleed?: boolean;
   isAuthRoute?: boolean;
 }) {
+  const pathname = usePathname() ?? '';
   const dict = getDictionary(locale);
   const m = getMarketingDictionary(locale);
   const isEn = locale === 'en';
 
-  if (isAuthRoute) {
+  const resolvedAuthRoute =
+    typeof isAuthRoute === 'boolean'
+      ? isAuthRoute
+      : /^\/(fr|en)\/auth(\/|$)/.test(pathname);
+
+  const resolvedFullBleed =
+    typeof fullBleed === 'boolean'
+      ? fullBleed
+      : /^\/(fr|en)\/?$/.test(pathname) || /^\/(fr|en)\/about\/?$/.test(pathname);
+
+  if (resolvedAuthRoute) {
     return (
       <div id="top" className="afl-auth-bg flex min-h-screen flex-col">
         <div
@@ -77,7 +94,7 @@ export function SiteShell({
       <SiteHeader locale={locale} viewer={viewer} adminUrl={adminUrl} />
 
       <main className="flex-1 bg-[#F3F5EE] dark:bg-[#07140F]">
-        {fullBleed ? (
+        {resolvedFullBleed ? (
           children
         ) : (
           <div className="mx-auto w-full max-w-6xl px-2 py-3 sm:px-6 sm:py-6">{children}</div>
