@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -13,6 +13,8 @@ import { colors, useAppTheme } from '../../src/theme';
 export default function MobilePartnerOnboardingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
+  const planCardWidth = Math.max(150, Math.floor((screenWidth - 28 - 8) / 2));
   const locale = useMobileUiStore((s) => s.locale);
   const { colors: tc } = useAppTheme();
   const isEn = locale === 'en';
@@ -127,8 +129,15 @@ export default function MobilePartnerOnboardingScreen() {
           </Pressable>
         </View>
 
-        {/* 4 B2B Partner Plans — 1:1 Parity with PWA Horizontal Carousel */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 6 }}>
+        {/* 4 B2B Partner Plans — Exact 2-Column Snap Carousel (1:1 PWA Parity) */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          decelerationRate="fast"
+          snapToInterval={planCardWidth + 8}
+          snapToAlignment="start"
+          contentContainerStyle={{ gap: 8 }}
+        >
           {(
             [
               {
@@ -167,31 +176,33 @@ export default function MobilePartnerOnboardingScreen() {
               <View
                 key={plan.id}
                 style={{
-                  width: 224,
-                  borderRadius: 16,
+                  width: planCardWidth,
+                  borderRadius: 15,
                   borderWidth: 1.5,
                   borderTopWidth: 3,
                   borderColor: active || isGrowth ? colors.gold : tc.line,
                   borderTopColor: isGrowth ? colors.gold : colors.emerald,
                   backgroundColor: tc.white,
-                  padding: 13,
+                  padding: 10,
                   justifyContent: 'space-between',
-                  gap: 10
+                  gap: 8
                 }}
               >
-                <View style={{ gap: 6 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={{ fontSize: 15, fontWeight: '900', color: tc.ink }}>{plan.label}</Text>
+                <View style={{ gap: 5 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '900', color: tc.ink, flexShrink: 1 }} numberOfLines={1}>
+                      {plan.label}
+                    </Text>
                     {plan.tag ? (
-                      <View style={{ backgroundColor: colors.emerald, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
-                        <Text style={{ fontSize: 9, fontWeight: '900', color: colors.gold }}>{plan.tag}</Text>
+                      <View style={{ backgroundColor: colors.emerald, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 99 }}>
+                        <Text style={{ fontSize: 8.5, fontWeight: '900', color: colors.gold }}>{plan.tag}</Text>
                       </View>
                     ) : null}
                   </View>
                   {plan.pts.map((pt) => (
-                    <View key={pt} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <Ionicons name="checkmark" size={13} color={colors.emerald} />
-                      <Text style={{ fontSize: 11, fontWeight: '600', color: tc.textSecondary }} numberOfLines={1}>
+                    <View key={pt} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+                      <Ionicons name="checkmark" size={12} color={colors.emerald} style={{ marginTop: 1 }} />
+                      <Text style={{ fontSize: 10.5, fontWeight: '600', color: tc.textSecondary, flex: 1, lineHeight: 14 }}>
                         {pt}
                       </Text>
                     </View>
@@ -205,11 +216,12 @@ export default function MobilePartnerOnboardingScreen() {
                   style={{
                     backgroundColor: isGrowth ? colors.gold : colors.emerald,
                     borderRadius: 10,
-                    paddingVertical: 9,
+                    paddingVertical: 8,
+                    paddingHorizontal: 6,
                     alignItems: 'center'
                   }}
                 >
-                  <Text style={{ fontSize: 11, fontWeight: '900', color: isGrowth ? colors.ink : '#FFFFFF' }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '900', color: isGrowth ? colors.ink : '#FFFFFF' }} numberOfLines={1}>
                     {plan.cta}
                   </Text>
                 </Pressable>

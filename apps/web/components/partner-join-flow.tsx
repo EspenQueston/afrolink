@@ -188,40 +188,40 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
         </div>
       </section>
 
-      {/* 4 Official Tiers — Horizontal Snap Carousel on Mobile, Grid on Tablet/Desktop */}
-      <section className="no-scrollbar -mx-2 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-2 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+      {/* 4 Official Tiers — Exact 2-Column Snap Carousel on Mobile, Grid on Tablet/Desktop */}
+      <section className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-1 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible lg:grid-cols-4">
         {TIERS.map((tier) => (
           <div
             key={tier.id}
-            className={`flex min-w-[232px] max-w-[248px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-3.5 shadow-sm sm:min-w-0 sm:max-w-none sm:p-4 ${
+            className={`flex w-[calc(50%-4px)] shrink-0 snap-start flex-col justify-between rounded-2xl border p-2.5 shadow-sm sm:w-auto sm:p-4 ${
               tier.id === 'growth'
                 ? 'border-[#F59E0B] border-t-[3px] bg-[#FFFBEB]/60 dark:bg-amber-950/20'
                 : 'border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#0D2119]'
             }`}
           >
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] font-black text-[#0B1F17] dark:text-white sm:text-base">{tier.name}</h2>
+              <div className="flex items-center justify-between gap-1">
+                <h2 className="truncate text-[13px] font-black text-[#0B1F17] dark:text-white sm:text-base">{tier.name}</h2>
                 {tier.badge ? (
-                  <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
+                  <span className="shrink-0 rounded-full bg-[#064E3B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#F59E0B] sm:px-2 sm:text-[10px]">
                     {tier.badge}
                   </span>
                 ) : null}
               </div>
-              <ul className="mt-2.5 space-y-1.5 text-[11px] text-[#4B5B53] dark:text-[#C2D1C9] sm:mt-3 sm:space-y-2 sm:text-xs">
+              <ul className="mt-2 space-y-1.5 text-[10.5px] leading-tight text-[#4B5B53] dark:text-[#C2D1C9] sm:mt-3 sm:space-y-2 sm:text-xs">
                 {(isEn ? tier.en : tier.fr).map((line) => (
-                  <li key={line} className="flex items-center gap-1.5 font-semibold">
-                    <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-[#064E3B] dark:text-[#34D399]" />
-                    <span>{line}</span>
+                  <li key={line} className="flex items-start gap-1 font-semibold sm:items-center sm:gap-1.5">
+                    <Icon name="check" className="mt-0.5 h-3 w-3 shrink-0 text-[#064E3B] dark:text-[#34D399] sm:mt-0 sm:h-3.5 sm:w-3.5" />
+                    <span className="min-w-0">{line}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="mt-3.5 border-t border-[#E2E7DC] pt-2.5 dark:border-[#223D32] sm:mt-4 sm:pt-3">
+            <div className="mt-3 border-t border-[#E2E7DC] pt-2 dark:border-[#223D32] sm:mt-4 sm:pt-3">
               <button
                 type="button"
                 onClick={() => openPlanModal(tier.id)}
-                className={`min-h-[40px] w-full rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+                className={`min-h-[36px] w-full rounded-xl px-2 py-1.5 text-[11px] font-extrabold transition sm:min-h-[40px] sm:px-3 sm:py-2 sm:text-xs ${
                   tier.id === 'growth'
                     ? 'bg-[#F59E0B] text-[#0B1F17] hover:bg-[#FBBF24]'
                     : 'bg-[#064E3B] text-white hover:bg-[#053F30]'
