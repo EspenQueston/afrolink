@@ -98,6 +98,22 @@ html.dark textarea::placeholder {
   color: #7c9489;
 }
 
+/* Override browser autofill blue-grey background cleanly in light & dark mode */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #f7faf8 inset !important;
+  -webkit-text-fill-color: #0b1f17 !important;
+  caret-color: #0b1f17;
+}
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:hover,
+html.dark input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #061711 inset !important;
+  -webkit-text-fill-color: #f3f6f1 !important;
+  caret-color: #f3f6f1;
+}
+
 /* Quick Access cards: staggered entrance, periodic sheen hint and hover affordance */
 @keyframes afl-qa-in {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }

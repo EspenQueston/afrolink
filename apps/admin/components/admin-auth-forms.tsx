@@ -34,9 +34,9 @@ async function call<T = Record<string, unknown>>(path: string, method: 'GET' | '
 }
 
 const input =
-  'block h-11 w-full rounded-xl border border-[#E2E7DC] bg-white px-3.5 text-sm text-[#0B1F17] outline-none transition focus:border-[#064E3B] focus:ring-4 focus:ring-[#064E3B]/10';
+  'block h-12 w-full rounded-xl border border-[#D3E2DA] bg-[#F7FAF8] px-3.5 text-[15px] text-[#0B1F17] placeholder:text-[#7A8F85] outline-none transition focus:border-[#064E3B] focus:bg-white focus:ring-4 focus:ring-[#064E3B]/15 dark:border-emerald-800/70 dark:bg-[#061711] dark:text-white dark:placeholder:text-[#6B8B7E] dark:focus:border-emerald-400 dark:focus:bg-[#071C15] dark:focus:ring-emerald-400/20';
 const primary =
-  'flex h-11 w-full items-center justify-center rounded-xl bg-[#064E3B] text-sm font-bold text-white transition hover:bg-[#053F30] disabled:cursor-not-allowed disabled:opacity-60';
+  'flex h-12 w-full items-center justify-center rounded-xl bg-[#064E3B] text-[15px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(6,78,59,0.8)] transition hover:bg-[#047857] dark:bg-[#059669] dark:hover:bg-[#10B981] disabled:cursor-not-allowed disabled:opacity-60';
 
 function ErrorText({ text }: { text: string | null }) {
   return text ? (
@@ -69,14 +69,14 @@ export function AdminSignInForm({ demo = false }: { demo?: boolean }) {
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div>
-        <label htmlFor="adm-email" className="mb-1.5 block text-[13px] font-semibold text-[#34443C]">
+        <label htmlFor="adm-email" className="mb-1.5 block text-[13px] font-semibold text-[#233B30] dark:text-emerald-100/90">
           E-mail
         </label>
         <input id="adm-email" type="email" autoComplete="username" className={input} value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
       {demo ? (
         <div>
-          <label htmlFor="adm-role" className="mb-1.5 block text-[13px] font-semibold text-[#34443C]">
+          <label htmlFor="adm-role" className="mb-1.5 block text-[13px] font-semibold text-[#233B30] dark:text-emerald-100/90">
             Rôle (démo)
           </label>
           <select id="adm-role" value={role} onChange={(e) => setRole(e.target.value)} className={input}>
@@ -90,7 +90,7 @@ export function AdminSignInForm({ demo = false }: { demo?: boolean }) {
       ) : (
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <label htmlFor="adm-password" className="text-[13px] font-semibold text-[#34443C]">
+            <label htmlFor="adm-password" className="text-[13px] font-semibold text-[#233B30] dark:text-emerald-100/90">
               Mot de passe
             </label>
             <a href={`${WEB_URL}/fr/auth/forgot`} className="text-[13px] font-semibold text-[#064E3B] hover:underline">

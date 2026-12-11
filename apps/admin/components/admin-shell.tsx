@@ -15,7 +15,7 @@ interface NavItem {
 
 const MENU_ITEMS: readonly NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: 'grid' },
-  { href: '/listings', label: 'Places', badge: '171', icon: 'map' },
+  { href: '/listings', label: 'Places', badge: '179', icon: 'map' },
   { href: '/bookings', label: 'Bookings', icon: 'inbox' },
   { href: '/users', label: 'Users', icon: 'users' },
   { href: '/team', label: 'Team', icon: 'team' },
