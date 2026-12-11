@@ -319,12 +319,133 @@ export function createInitialSeedListings(): StoredListing[] {
           acceptedGoods: ['Prêt-à-porter & Textile', 'Chaussures & Maroquinerie', 'Quincaillerie & Pièces', 'Mobilier démonté', 'Cosmétiques sans alcool'],
           restrictedGoods: ['Liquides inflammables', 'Contrefaçons déclarées', 'Batteries lithium non certifiées'],
           corridors: [
-            { countryCode: 'SN', countryNameFr: 'Sénégal', countryNameEn: 'Senegal', portOrHub: 'Dakar', seaUsdPerCbm: 225, airUsdPerKg: 10.5, seaTransitDays: '35–42j', airTransitDays: '6–9j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
-            { countryCode: 'CI', countryNameFr: "Côte d'Ivoire", countryNameEn: "Côte d'Ivoire", portOrHub: 'Abidjan', seaUsdPerCbm: 235, airUsdPerKg: 10.8, seaTransitDays: '36–44j', airTransitDays: '6–9j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
-            { countryCode: 'TG', countryNameFr: 'Togo', countryNameEn: 'Togo', portOrHub: 'Lomé', seaUsdPerCbm: 240, airUsdPerKg: 11.2, seaTransitDays: '38–45j', airTransitDays: '7–10j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
-            { countryCode: 'BJ', countryNameFr: 'Bénin', countryNameEn: 'Benin', portOrHub: 'Cotonou', seaUsdPerCbm: 245, airUsdPerKg: 11.5, seaTransitDays: '38–46j', airTransitDays: '7–10j', frequencyFr: '2x / mois', frequencyEn: 'Bi-weekly', directRoute: true },
-            { countryCode: 'CM', countryNameFr: 'Cameroun', countryNameEn: 'Cameroon', portOrHub: 'Douala', seaUsdPerCbm: 260, airUsdPerKg: 11.8, seaTransitDays: '40–48j', airTransitDays: '7–10j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
-            { countryCode: 'ML', countryNameFr: 'Mali', countryNameEn: 'Mali', portOrHub: 'Bamako (via Dakar)', seaUsdPerCbm: 295, airUsdPerKg: 12.2, seaTransitDays: '45–52j', airTransitDays: '8–11j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: false }
+            {
+              countryCode: 'SN',
+              countryNameFr: 'Sénégal',
+              countryNameEn: 'Senegal',
+              portOrHub: 'Dakar',
+              currency: 'XOF',
+              seaUsdPerCbm: 225,
+              airUsdPerKg: 10.5,
+              seaRateLocal: 135000,
+              airRateLocal: 6300,
+              cityRates: [
+                { city: 'Dakar', seaRate: 135000, airRate: 6300 },
+                { city: 'Thiès', seaRate: 145000, airRate: 6800 }
+              ],
+              seaTransitDays: '35–42j',
+              airTransitDays: '6–9j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true
+            },
+            {
+              countryCode: 'CI',
+              countryNameFr: "Côte d'Ivoire",
+              countryNameEn: "Côte d'Ivoire",
+              portOrHub: 'Abidjan',
+              currency: 'XOF',
+              seaUsdPerCbm: 235,
+              airUsdPerKg: 10.8,
+              seaRateLocal: 141000,
+              airRateLocal: 6500,
+              cityRates: [
+                { city: 'Abidjan', seaRate: 141000, airRate: 6500 },
+                { city: 'Bouaké', seaRate: 155000, airRate: 7100 }
+              ],
+              seaTransitDays: '36–44j',
+              airTransitDays: '6–9j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true
+            },
+            {
+              countryCode: 'TG',
+              countryNameFr: 'Togo',
+              countryNameEn: 'Togo',
+              portOrHub: 'Lomé',
+              currency: 'XOF',
+              seaUsdPerCbm: 240,
+              airUsdPerKg: 11.2,
+              seaRateLocal: 144000,
+              airRateLocal: 6700,
+              cityRates: [{ city: 'Lomé', seaRate: 144000, airRate: 6700 }],
+              seaTransitDays: '38–45j',
+              airTransitDays: '7–10j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true
+            },
+            {
+              countryCode: 'BJ',
+              countryNameFr: 'Bénin',
+              countryNameEn: 'Benin',
+              portOrHub: 'Cotonou',
+              currency: 'XOF',
+              seaUsdPerCbm: 245,
+              airUsdPerKg: 11.5,
+              seaRateLocal: 147000,
+              airRateLocal: 6900,
+              cityRates: [{ city: 'Cotonou', seaRate: 147000, airRate: 6900 }],
+              seaTransitDays: '38–46j',
+              airTransitDays: '7–10j',
+              frequencyFr: '2x / mois',
+              frequencyEn: 'Bi-weekly',
+              directRoute: true
+            },
+            {
+              countryCode: 'CM',
+              countryNameFr: 'Cameroun',
+              countryNameEn: 'Cameroon',
+              portOrHub: 'Douala',
+              currency: 'XAF',
+              seaUsdPerCbm: 260,
+              airUsdPerKg: 11.8,
+              seaRateLocal: 156000,
+              airRateLocal: 7100,
+              cityRates: [
+                { city: 'Douala', seaRate: 156000, airRate: 7100 },
+                { city: 'Yaoundé', seaRate: 168000, airRate: 7600 }
+              ],
+              seaTransitDays: '40–48j',
+              airTransitDays: '7–10j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true
+            },
+            {
+              countryCode: 'ML',
+              countryNameFr: 'Mali',
+              countryNameEn: 'Mali',
+              portOrHub: 'Bamako',
+              currency: 'XOF',
+              seaUsdPerCbm: 295,
+              airUsdPerKg: 12.2,
+              seaRateLocal: 177000,
+              airRateLocal: 7300,
+              cityRates: [{ city: 'Bamako', seaRate: 177000, airRate: 7300 }],
+              seaTransitDays: '45–52j',
+              airTransitDays: '8–11j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: false
+            }
+          ],
+          tariffGrid: [
+            { id: 'sp-sn-air-dkr', countryCode: 'SN', city: 'Dakar', productLabelFr: 'Colis normaux (textile, chaussures)', productLabelEn: 'Standard parcels (apparel, shoes)', mode: 'air_cargo', unit: 'kg', price: 6300, currency: 'XOF', durationFr: '6–9 jours', durationEn: '6–9 days' },
+            { id: 'sp-sn-sea-dkr', countryCode: 'SN', city: 'Dakar', productLabelFr: 'Groupage maritime LCL', productLabelEn: 'Sea LCL consolidation', mode: 'sea_lcl', unit: 'cbm', price: 135000, currency: 'XOF', durationFr: '35–42 jours', durationEn: '35–42 days' },
+            { id: 'sp-sn-air-ths', countryCode: 'SN', city: 'Thiès', productLabelFr: 'Colis normaux (livraison Thiès)', productLabelEn: 'Standard parcels (Thiès)', mode: 'air_cargo', unit: 'kg', price: 6800, currency: 'XOF', durationFr: '7–10 jours', durationEn: '7–10 days' },
+            { id: 'sp-ci-air-abj', countryCode: 'CI', city: 'Abidjan', productLabelFr: 'Colis normaux (textile, accessoires)', productLabelEn: 'Standard parcels (apparel, accessories)', mode: 'air_cargo', unit: 'kg', price: 6500, currency: 'XOF', durationFr: '6–9 jours', durationEn: '6–9 days' },
+            { id: 'sp-ci-sea-abj', countryCode: 'CI', city: 'Abidjan', productLabelFr: 'Groupage maritime LCL', productLabelEn: 'Sea LCL consolidation', mode: 'sea_lcl', unit: 'cbm', price: 141000, currency: 'XOF', durationFr: '36–44 jours', durationEn: '36–44 days' },
+            { id: 'sp-tg-air-lom', countryCode: 'TG', city: 'Lomé', productLabelFr: 'Colis normaux', productLabelEn: 'Standard parcels', mode: 'air_cargo', unit: 'kg', price: 6700, currency: 'XOF', durationFr: '7–10 jours', durationEn: '7–10 days' },
+            { id: 'sp-tg-sea-lom', countryCode: 'TG', city: 'Lomé', productLabelFr: 'Groupage maritime LCL', productLabelEn: 'Sea LCL consolidation', mode: 'sea_lcl', unit: 'cbm', price: 144000, currency: 'XOF', durationFr: '38–45 jours', durationEn: '38–45 days' },
+            { id: 'sp-bj-air-coo', countryCode: 'BJ', city: 'Cotonou', productLabelFr: 'Colis normaux', productLabelEn: 'Standard parcels', mode: 'air_cargo', unit: 'kg', price: 6900, currency: 'XOF', durationFr: '7–10 jours', durationEn: '7–10 days' },
+            { id: 'sp-bj-sea-coo', countryCode: 'BJ', city: 'Cotonou', productLabelFr: 'Groupage maritime LCL', productLabelEn: 'Sea LCL consolidation', mode: 'sea_lcl', unit: 'cbm', price: 147000, currency: 'XOF', durationFr: '38–46 jours', durationEn: '38–46 days' },
+            { id: 'sp-cm-air-dla', countryCode: 'CM', city: 'Douala', productLabelFr: 'Colis normaux', productLabelEn: 'Standard parcels', mode: 'air_cargo', unit: 'kg', price: 7100, currency: 'XAF', durationFr: '7–10 jours', durationEn: '7–10 days' },
+            { id: 'sp-cm-sea-dla', countryCode: 'CM', city: 'Douala', productLabelFr: 'Groupage maritime LCL', productLabelEn: 'Sea LCL consolidation', mode: 'sea_lcl', unit: 'cbm', price: 156000, currency: 'XAF', durationFr: '40–48 jours', durationEn: '40–48 days' },
+            { id: 'sp-cm-air-nsi', countryCode: 'CM', city: 'Yaoundé', productLabelFr: 'Colis normaux (Yaoundé)', productLabelEn: 'Standard parcels (Yaoundé)', mode: 'air_cargo', unit: 'kg', price: 7600, currency: 'XAF', durationFr: '8–11 jours', durationEn: '8–11 days' },
+            { id: 'sp-ml-air-bko', countryCode: 'ML', city: 'Bamako', productLabelFr: 'Colis normaux (Bamako)', productLabelEn: 'Standard parcels (Bamako)', mode: 'air_cargo', unit: 'kg', price: 7300, currency: 'XOF', durationFr: '8–11 jours', durationEn: '8–11 days' },
+            { id: 'sp-ml-sea-bko', countryCode: 'ML', city: 'Bamako', productLabelFr: 'Groupage maritime LCL (via Dakar)', productLabelEn: 'Sea LCL (via Dakar)', mode: 'sea_lcl', unit: 'cbm', price: 177000, currency: 'XOF', durationFr: '45–52 jours', durationEn: '45–52 days' }
           ]
         }
       },
@@ -332,19 +453,19 @@ export function createInitialSeedListings(): StoredListing[] {
         fr: {
           locale: 'fr',
           title: 'Sahel Pearl Cargo — Groupage Maritime & Aérien Afrique de l’Ouest',
-          summary: 'Entrepôt contrôlé à Baiyun avec pesée contradictoire, groupage LCL/FCL vers Dakar, Abidjan, Lomé et Douala.',
-          description: 'Transitaire vérifié basé au hub logistique de Shijing (Baiyun). Réception fournisseurs, contrôle des colis, palettisation export, groupage maritime LCL/FCL et fret aérien hebdomadaire avec bordereaux photos.',
+          summary: 'Entrepôt contrôlé à Baiyun avec pesée contradictoire, groupage maritime LCL et aérien vers Dakar, Abidjan, Lomé et Douala.',
+          description: 'Transitaire vérifié basé au hub logistique de Shijing (Baiyun). Réception fournisseurs, contrôle des colis, palettisation export, groupage maritime LCL et fret aérien hebdomadaire avec bordereaux photos.',
           addressTranslated: 'Bâtiment B-108, Centre de Fret Shijing Dadao, District de Baiyun, Guangzhou',
-          servicesTags: ['Groupage LCL', 'Conteneur FCL', 'Fret aérien express', 'Entreposage'],
+          servicesTags: ['Groupage LCL', 'Fret aérien', 'DDP Clé en main', 'Entreposage'],
           translationStatus: 'published'
         },
         en: {
           locale: 'en',
           title: 'Sahel Pearl Cargo — West & Central Africa Sea/Air Consolidation',
-          summary: 'Inspected Baiyun warehouse offering transparent CBM measurement and LCL/FCL consolidation to Dakar, Abidjan, Lomé and Douala.',
-          description: 'Verified logistics operator in Baiyun Shijing corridor providing supplier receiving, photo-verified CBM inspection, export consolidation, LCL/FCL sea freight and weekly air cargo.',
+          summary: 'Inspected Baiyun warehouse offering transparent CBM measurement, Sea LCL and Air Cargo to Dakar, Abidjan, Lomé and Douala.',
+          description: 'Verified logistics operator in Baiyun Shijing corridor providing supplier receiving, photo-verified CBM inspection, export consolidation, Sea LCL freight and weekly air cargo.',
           addressTranslated: 'Unit B-108, Shijing Freight Hub, Baiyun District, Guangzhou',
-          servicesTags: ['LCL Consolidation', 'FCL Shipping', 'Air Cargo', 'Warehousing'],
+          servicesTags: ['Sea LCL', 'Air Cargo', 'DDP Customs', 'Warehousing'],
           translationStatus: 'published'
         }
       },
@@ -1593,11 +1714,120 @@ export function createInitialSeedListings(): StoredListing[] {
           acceptedGoods: ['Smartphones & Accessoires', 'Électronique & Solaires', 'Batteries certifiées MSDS', 'Échantillons Express', 'Pièces détachées'],
           restrictedGoods: ['Poudres non déclarées', 'Liquides inflammables', 'Produits périssables'],
           corridors: [
-            { countryCode: 'NG', countryNameFr: 'Nigeria', countryNameEn: 'Nigeria', portOrHub: 'Lagos', seaUsdPerCbm: 240, airUsdPerKg: 9.2, seaTransitDays: '36–42j', airTransitDays: '5–7j', frequencyFr: '3x / semaine', frequencyEn: '3x / week', directRoute: true },
-            { countryCode: 'KE', countryNameFr: 'Kenya', countryNameEn: 'Kenya', portOrHub: 'Nairobi', seaUsdPerCbm: 215, airUsdPerKg: 8.8, seaTransitDays: '28–35j', airTransitDays: '4–6j', frequencyFr: '3x / semaine', frequencyEn: '3x / week', directRoute: true },
-            { countryCode: 'CI', countryNameFr: "Côte d'Ivoire", countryNameEn: "Côte d'Ivoire", portOrHub: 'Abidjan', seaUsdPerCbm: 250, airUsdPerKg: 10.2, seaTransitDays: '38–45j', airTransitDays: '5–8j', frequencyFr: '2x / semaine', frequencyEn: '2x / week', directRoute: true },
-            { countryCode: 'SN', countryNameFr: 'Sénégal', countryNameEn: 'Senegal', portOrHub: 'Dakar', seaUsdPerCbm: 245, airUsdPerKg: 10.0, seaTransitDays: '37–44j', airTransitDays: '5–8j', frequencyFr: '2x / semaine', frequencyEn: '2x / week', directRoute: true },
-            { countryCode: 'CD', countryNameFr: 'RD Congo', countryNameEn: 'DR Congo', portOrHub: 'Kinshasa', airUsdPerKg: 11.4, airTransitDays: '6–9j', frequencyFr: '2x / semaine', frequencyEn: '2x / week', directRoute: true }
+            {
+              countryCode: 'NG',
+              countryNameFr: 'Nigeria',
+              countryNameEn: 'Nigeria',
+              portOrHub: 'Lagos',
+              currency: 'USD',
+              seaUsdPerCbm: 240,
+              airUsdPerKg: 9.2,
+              expressUsdPerKg: 13.5,
+              seaRateLocal: 240,
+              airRateLocal: 9.2,
+              expressRateLocal: 13.5,
+              cityRates: [
+                { city: 'Lagos', seaRate: 240, airRate: 9.2, expressRate: 13.5 },
+                { city: 'Abuja', seaRate: 265, airRate: 10.2, expressRate: 14.8 }
+              ],
+              seaTransitDays: '36–42j',
+              airTransitDays: '5–7j',
+              frequencyFr: '3x / semaine',
+              frequencyEn: '3x / week',
+              directRoute: true
+            },
+            {
+              countryCode: 'KE',
+              countryNameFr: 'Kenya',
+              countryNameEn: 'Kenya',
+              portOrHub: 'Nairobi',
+              currency: 'USD',
+              seaUsdPerCbm: 215,
+              airUsdPerKg: 8.8,
+              expressUsdPerKg: 12.8,
+              seaRateLocal: 215,
+              airRateLocal: 8.8,
+              expressRateLocal: 12.8,
+              cityRates: [
+                { city: 'Nairobi', seaRate: 215, airRate: 8.8, expressRate: 12.8 },
+                { city: 'Mombasa', seaRate: 195, airRate: 9.4, expressRate: 13.4 }
+              ],
+              seaTransitDays: '28–35j',
+              airTransitDays: '4–6j',
+              frequencyFr: '3x / semaine',
+              frequencyEn: '3x / week',
+              directRoute: true
+            },
+            {
+              countryCode: 'CI',
+              countryNameFr: "Côte d'Ivoire",
+              countryNameEn: "Côte d'Ivoire",
+              portOrHub: 'Abidjan',
+              currency: 'XOF',
+              seaUsdPerCbm: 250,
+              airUsdPerKg: 10.2,
+              expressUsdPerKg: 14.5,
+              seaRateLocal: 150000,
+              airRateLocal: 6100,
+              expressRateLocal: 8700,
+              cityRates: [{ city: 'Abidjan', seaRate: 150000, airRate: 6100, expressRate: 8700 }],
+              seaTransitDays: '38–45j',
+              airTransitDays: '5–8j',
+              frequencyFr: '2x / semaine',
+              frequencyEn: '2x / week',
+              directRoute: true
+            },
+            {
+              countryCode: 'SN',
+              countryNameFr: 'Sénégal',
+              countryNameEn: 'Senegal',
+              portOrHub: 'Dakar',
+              currency: 'XOF',
+              seaUsdPerCbm: 245,
+              airUsdPerKg: 10.0,
+              expressUsdPerKg: 14.2,
+              seaRateLocal: 147000,
+              airRateLocal: 6000,
+              expressRateLocal: 8500,
+              cityRates: [{ city: 'Dakar', seaRate: 147000, airRate: 6000, expressRate: 8500 }],
+              seaTransitDays: '37–44j',
+              airTransitDays: '5–8j',
+              frequencyFr: '2x / semaine',
+              frequencyEn: '2x / week',
+              directRoute: true
+            },
+            {
+              countryCode: 'CD',
+              countryNameFr: 'RD Congo',
+              countryNameEn: 'DR Congo',
+              portOrHub: 'Kinshasa',
+              currency: 'USD',
+              airUsdPerKg: 11.4,
+              expressUsdPerKg: 16.0,
+              airRateLocal: 11.4,
+              expressRateLocal: 16.0,
+              cityRates: [
+                { city: 'Kinshasa', airRate: 11.4, expressRate: 16.0 },
+                { city: 'Lubumbashi', airRate: 13.0, expressRate: 17.5 }
+              ],
+              airTransitDays: '6–9j',
+              frequencyFr: '2x / semaine',
+              frequencyEn: '2x / week',
+              directRoute: true
+            }
+          ],
+          tariffGrid: [
+            { id: 'ab-ng-air-los', countryCode: 'NG', city: 'Lagos', productLabelFr: 'Électronique & Accessoires', productLabelEn: 'Electronics & Accessories', mode: 'air_cargo', unit: 'kg', price: 9.2, currency: 'USD', durationFr: '5–7 jours', durationEn: '5–7 days' },
+            { id: 'ab-ng-exp-los', countryCode: 'NG', city: 'Lagos', productLabelFr: 'Express Urgent (batteries MSDS)', productLabelEn: 'Urgent Express (MSDS batteries)', mode: 'express', unit: 'kg', price: 13.5, currency: 'USD', durationFr: '3–4 jours', durationEn: '3–4 days' },
+            { id: 'ab-ng-sea-los', countryCode: 'NG', city: 'Lagos', productLabelFr: 'Groupage maritime LCL', productLabelEn: 'Sea LCL consolidation', mode: 'sea_lcl', unit: 'cbm', price: 240, currency: 'USD', durationFr: '36–42 jours', durationEn: '36–42 days' },
+            { id: 'ab-ke-air-nbo', countryCode: 'KE', city: 'Nairobi', productLabelFr: 'Électronique & Solaires', productLabelEn: 'Electronics & Solar', mode: 'air_cargo', unit: 'kg', price: 8.8, currency: 'USD', durationFr: '4–6 jours', durationEn: '4–6 days' },
+            { id: 'ab-ke-exp-nbo', countryCode: 'KE', city: 'Nairobi', productLabelFr: 'Express Urgent', productLabelEn: 'Urgent Express', mode: 'express', unit: 'kg', price: 12.8, currency: 'USD', durationFr: '3–4 jours', durationEn: '3–4 days' },
+            { id: 'ab-ke-sea-mba', countryCode: 'KE', city: 'Mombasa', productLabelFr: 'Groupage maritime LCL', productLabelEn: 'Sea LCL consolidation', mode: 'sea_lcl', unit: 'cbm', price: 195, currency: 'USD', durationFr: '28–35 jours', durationEn: '28–35 days' },
+            { id: 'ab-ci-air-abj', countryCode: 'CI', city: 'Abidjan', productLabelFr: 'Électronique & Colis normaux', productLabelEn: 'Electronics & Standard parcels', mode: 'air_cargo', unit: 'kg', price: 6100, currency: 'XOF', durationFr: '5–8 jours', durationEn: '5–8 days' },
+            { id: 'ab-ci-exp-abj', countryCode: 'CI', city: 'Abidjan', productLabelFr: 'Express 3–5j', productLabelEn: 'Express 3–5d', mode: 'express', unit: 'kg', price: 8700, currency: 'XOF', durationFr: '3–5 jours', durationEn: '3–5 days' },
+            { id: 'ab-sn-air-dkr', countryCode: 'SN', city: 'Dakar', productLabelFr: 'Électronique & Colis normaux', productLabelEn: 'Electronics & Standard parcels', mode: 'air_cargo', unit: 'kg', price: 6000, currency: 'XOF', durationFr: '5–8 jours', durationEn: '5–8 days' },
+            { id: 'ab-cd-air-fih', countryCode: 'CD', city: 'Kinshasa', productLabelFr: 'Électronique & Smartphones', productLabelEn: 'Electronics & Smartphones', mode: 'air_cargo', unit: 'kg', price: 11.4, currency: 'USD', durationFr: '6–9 jours', durationEn: '6–9 days' },
+            { id: 'ab-cd-exp-fih', countryCode: 'CD', city: 'Kinshasa', productLabelFr: 'Express Urgent', productLabelEn: 'Urgent Express', mode: 'express', unit: 'kg', price: 16.0, currency: 'USD', durationFr: '3–5 jours', durationEn: '3–5 days' }
           ]
         }
       },
@@ -1631,8 +1861,8 @@ export function createInitialSeedListings(): StoredListing[] {
       primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
       categoryKey: 'freight',
       slug: 'atlantic-port-groupage-guangzhou',
-      officialName: 'Guangzhou Atlantic Port Heavy Cargo & FCL Co., Ltd.',
-      commonName: 'Atlantic Port FCL Guangzhou',
+      officialName: 'Guangzhou Atlantic Port Heavy Cargo & Sea LCL Co., Ltd.',
+      commonName: 'Atlantic Port Maritime Guangzhou',
       status: 'published',
       trustStatus: 'location_checked',
       cityCode: 'guangzhou',
@@ -1648,10 +1878,10 @@ export function createInitialSeedListings(): StoredListing[] {
       verificationExpiresAt: '2027-10-28T09:30:00.000Z',
       isSponsoredPlacement: false,
       popularityScore: 86,
-      aliases: ['Atlantic Port FCL', 'Zengcha Maritime Warehouse', '增槎路海运仓'],
+      aliases: ['Atlantic Port Maritime', 'Zengcha Maritime Warehouse', '增槎路海运仓'],
       contacts: [
         { id: '77777777-7777-4777-8777-777777777721', channel: 'whatsapp', contactValue: '+8613800138014', isPublic: true, isVerified: true },
-        { id: '77777777-7777-4777-8777-777777777722', channel: 'wechat', contactValue: 'atlantic_fcl_gz', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777722', channel: 'wechat', contactValue: 'atlantic_lcl_gz', isPublic: true, isVerified: true },
         { id: '77777777-7777-4777-8777-777777777723', channel: 'phone', contactValue: '+862081234514', isPublic: true, isVerified: false }
       ],
       hours: makeDailyHours('08:30', '18:30', [0]),
@@ -1674,31 +1904,132 @@ export function createInitialSeedListings(): StoredListing[] {
           acceptedGoods: ['Mobilier & Cuisines Foshan', 'Carrelage & Matériaux BTP', 'Machines & Équipements', 'Panneaux solaires', 'Pièces automobiles'],
           restrictedGoods: ['Produits chimiques dangereux', 'Colis < 1 CBM sans groupage'],
           corridors: [
-            { countryCode: 'CM', countryNameFr: 'Cameroun', countryNameEn: 'Cameroon', portOrHub: 'Douala / Kribi', seaUsdPerCbm: 230, seaTransitDays: '38–45j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
-            { countryCode: 'GA', countryNameFr: 'Gabon', countryNameEn: 'Gabon', portOrHub: 'Libreville (Owendo)', seaUsdPerCbm: 255, seaTransitDays: '40–48j', frequencyFr: '2x / mois', frequencyEn: 'Bi-weekly', directRoute: true },
-            { countryCode: 'CG', countryNameFr: 'Congo-Brazzaville', countryNameEn: 'Congo-Brazzaville', portOrHub: 'Pointe-Noire', seaUsdPerCbm: 245, seaTransitDays: '38–46j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true },
-            { countryCode: 'CD', countryNameFr: 'RD Congo', countryNameEn: 'DR Congo', portOrHub: 'Matadi / Kinshasa', seaUsdPerCbm: 275, seaTransitDays: '42–50j', frequencyFr: '2x / mois', frequencyEn: 'Bi-weekly', directRoute: true },
-            { countryCode: 'CI', countryNameFr: "Côte d'Ivoire", countryNameEn: "Côte d'Ivoire", portOrHub: 'Abidjan', seaUsdPerCbm: 220, seaTransitDays: '35–42j', frequencyFr: 'Hebdomadaire', frequencyEn: 'Weekly', directRoute: true }
+            {
+              countryCode: 'CM',
+              countryNameFr: 'Cameroun',
+              countryNameEn: 'Cameroon',
+              portOrHub: 'Douala',
+              currency: 'XAF',
+              seaUsdPerCbm: 230,
+              airUsdPerKg: 12.0,
+              seaRateLocal: 138000,
+              airRateLocal: 7200,
+              cityRates: [
+                { city: 'Douala', seaRate: 138000, airRate: 7200 },
+                { city: 'Yaoundé', seaRate: 152000, airRate: 7800 }
+              ],
+              seaTransitDays: '38–45j',
+              airTransitDays: '8–11j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true
+            },
+            {
+              countryCode: 'GA',
+              countryNameFr: 'Gabon',
+              countryNameEn: 'Gabon',
+              portOrHub: 'Libreville',
+              currency: 'XAF',
+              seaUsdPerCbm: 255,
+              airUsdPerKg: 13.0,
+              seaRateLocal: 153000,
+              airRateLocal: 7800,
+              cityRates: [
+                { city: 'Libreville', seaRate: 153000, airRate: 7800 },
+                { city: 'Port-Gentil', seaRate: 168000, airRate: 8400 }
+              ],
+              seaTransitDays: '40–48j',
+              airTransitDays: '8–12j',
+              frequencyFr: '2x / mois',
+              frequencyEn: 'Bi-weekly',
+              directRoute: true
+            },
+            {
+              countryCode: 'CG',
+              countryNameFr: 'Congo-Brazzaville',
+              countryNameEn: 'Congo-Brazzaville',
+              portOrHub: 'Pointe-Noire',
+              currency: 'XAF',
+              seaUsdPerCbm: 245,
+              airUsdPerKg: 12.5,
+              seaRateLocal: 147000,
+              airRateLocal: 7500,
+              cityRates: [
+                { city: 'Pointe-Noire', seaRate: 147000, airRate: 7500 },
+                { city: 'Brazzaville', seaRate: 165000, airRate: 8200 }
+              ],
+              seaTransitDays: '38–46j',
+              airTransitDays: '8–12j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true
+            },
+            {
+              countryCode: 'CD',
+              countryNameFr: 'RD Congo',
+              countryNameEn: 'DR Congo',
+              portOrHub: 'Kinshasa',
+              currency: 'USD',
+              seaUsdPerCbm: 275,
+              airUsdPerKg: 13.5,
+              seaRateLocal: 275,
+              airRateLocal: 13.5,
+              cityRates: [
+                { city: 'Kinshasa', seaRate: 275, airRate: 13.5 },
+                { city: 'Matadi', seaRate: 255, airRate: 14.0 }
+              ],
+              seaTransitDays: '42–50j',
+              airTransitDays: '9–13j',
+              frequencyFr: '2x / mois',
+              frequencyEn: 'Bi-weekly',
+              directRoute: true
+            },
+            {
+              countryCode: 'CI',
+              countryNameFr: "Côte d'Ivoire",
+              countryNameEn: "Côte d'Ivoire",
+              portOrHub: 'Abidjan',
+              currency: 'XOF',
+              seaUsdPerCbm: 220,
+              airUsdPerKg: 11.5,
+              seaRateLocal: 132000,
+              airRateLocal: 6900,
+              cityRates: [{ city: 'Abidjan', seaRate: 132000, airRate: 6900 }],
+              seaTransitDays: '35–42j',
+              airTransitDays: '7–10j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true
+            }
+          ],
+          tariffGrid: [
+            { id: 'ap-cm-sea-dla', countryCode: 'CM', city: 'Douala', productLabelFr: 'Mobilier & Matériaux BTP (LCL)', productLabelEn: 'Furniture & Construction (LCL)', mode: 'sea_lcl', unit: 'cbm', price: 138000, currency: 'XAF', durationFr: '38–45 jours', durationEn: '38–45 days' },
+            { id: 'ap-cm-air-dla', countryCode: 'CM', city: 'Douala', productLabelFr: 'Pièces & Colis urgents', productLabelEn: 'Spare parts & Urgent parcels', mode: 'air_cargo', unit: 'kg', price: 7200, currency: 'XAF', durationFr: '8–11 jours', durationEn: '8–11 days' },
+            { id: 'ap-ga-sea-lbv', countryCode: 'GA', city: 'Libreville', productLabelFr: 'Mobilier & Équipements (LCL)', productLabelEn: 'Furniture & Equipment (LCL)', mode: 'sea_lcl', unit: 'cbm', price: 153000, currency: 'XAF', durationFr: '40–48 jours', durationEn: '40–48 days' },
+            { id: 'ap-cg-sea-pnr', countryCode: 'CG', city: 'Pointe-Noire', productLabelFr: 'Mobilier Foshan & BTP (LCL)', productLabelEn: 'Foshan Furniture & BTP (LCL)', mode: 'sea_lcl', unit: 'cbm', price: 147000, currency: 'XAF', durationFr: '38–46 jours', durationEn: '38–46 days' },
+            { id: 'ap-cg-sea-bzv', countryCode: 'CG', city: 'Brazzaville', productLabelFr: 'Mobilier Foshan & BTP (LCL)', productLabelEn: 'Foshan Furniture & BTP (LCL)', mode: 'sea_lcl', unit: 'cbm', price: 165000, currency: 'XAF', durationFr: '42–50 jours', durationEn: '42–50 days' },
+            { id: 'ap-cd-sea-fih', countryCode: 'CD', city: 'Kinshasa', productLabelFr: 'Groupage Maritime LCL (via Matadi)', productLabelEn: 'Sea LCL Consolidation (via Matadi)', mode: 'sea_lcl', unit: 'cbm', price: 275, currency: 'USD', durationFr: '42–50 jours', durationEn: '42–50 days' },
+            { id: 'ap-ci-sea-abj', countryCode: 'CI', city: 'Abidjan', productLabelFr: 'Mobilier & Carrelage (LCL)', productLabelEn: 'Furniture & Tiles (LCL)', mode: 'sea_lcl', unit: 'cbm', price: 132000, currency: 'XOF', durationFr: '35–42 jours', durationEn: '35–42 days' }
           ]
         }
       },
       translations: {
         fr: {
           locale: 'fr',
-          title: 'Atlantic Port FCL — Conteneurs 20/40HC & Groupage BTP Afrique Centrale',
-          summary: 'Transit maritime lourd pour mobilier Foshan, carrelage et machines vers Douala, Pointe-Noire, Libreville, Matadi et Abidjan avec 21 jours de stockage offerts.',
-          description: 'Plateforme maritime spécialisée dans les chargements complets (FCL 20/40HC) et groupages volumineux (LCL dès 1 CBM) avec quai chariot élévateur et enlèvement direct usines Foshan.',
+          title: 'Atlantic Port Maritime — Groupage LCL & BTP Afrique Centrale',
+          summary: 'Transit maritime lourd pour mobilier Foshan, carrelage et machines vers Douala, Pointe-Noire, Libreville, Kinshasa et Abidjan avec 21 jours de stockage offerts.',
+          description: 'Plateforme maritime spécialisée dans les groupages volumineux (LCL dès 1 CBM) avec quai chariot élévateur et enlèvement direct usines Foshan.',
           addressTranslated: 'Entrepôt C18, Jiangnan Freight Market, Zengcha Road, Baiyun, Guangzhou',
-          servicesTags: ['Conteneur FCL 20/40', 'Afrique Centrale', '21j Stockage Offert', 'Enlèvement Foshan'],
+          servicesTags: ['Groupage LCL', 'Afrique Centrale', '21j Stockage Offert', 'Enlèvement Foshan'],
           translationStatus: 'published'
         },
         en: {
           locale: 'en',
-          title: 'Atlantic Port FCL — 20/40HC Containers & Central Africa Sea Freight',
-          summary: 'Heavy maritime freight for Foshan furniture, tiles and machinery to Douala, Pointe-Noire, Libreville, Matadi and Abidjan with 21 free storage days.',
-          description: 'Dedicated sea-freight warehouse handling full 20/40HC containers and heavy LCL consolidations with forklift bays and direct Foshan factory pickup.',
+          title: 'Atlantic Port Maritime — Heavy Sea LCL & Central Africa Freight',
+          summary: 'Heavy maritime freight for Foshan furniture, tiles and machinery to Douala, Pointe-Noire, Libreville, Kinshasa and Abidjan with 21 free storage days.',
+          description: 'Dedicated sea-freight warehouse handling heavy LCL consolidations from 1 CBM with forklift bays and direct Foshan factory pickup.',
           addressTranslated: 'Warehouse C18, Jiangnan Freight Market, Zengcha Road, Baiyun, Guangzhou',
-          servicesTags: ['20/40HC Containers', 'Central Africa', '21d Free Storage', 'Foshan Pickup'],
+          servicesTags: ['Sea LCL', 'Central Africa', '21d Free Storage', 'Foshan Pickup'],
           translationStatus: 'published'
         }
       },

@@ -46,7 +46,9 @@ const config: ExpoConfig = {
       NSLocationWhenInUseUsageDescription:
         'AfroLink utilise ponctuellement votre position uniquement pour calculer la distance vers les marchés, hôtels et prestataires dans le Guangdong (aucun suivi continu).',
       NSPhotoLibraryUsageDescription:
-        'AfroLink accède à votre galerie photo uniquement lorsque vous choisissez une photo de profil ou une pièce justificative.'
+        'AfroLink accède à votre galerie photo uniquement lorsque vous choisissez une photo de profil ou une pièce justificative.',
+      NSCameraUsageDescription:
+        'AfroLink utilise votre appareil photo uniquement lorsque vous photographiez un document KYB, un QR Code WeChat ou une photo de fiche partenaire.'
     }
   },
   android: {
@@ -71,7 +73,9 @@ const config: ExpoConfig = {
       'expo-image-picker',
       {
         photosPermission:
-          'AfroLink accède à vos photos uniquement lorsque vous sélectionnez votre photo de profil.'
+          'AfroLink accède à vos photos uniquement lorsque vous sélectionnez une photo de profil ou une pièce justificative.',
+        cameraPermission:
+          'AfroLink utilise votre caméra uniquement lorsque vous capturez un document KYB ou un QR Code WeChat.'
       }
     ],
     [

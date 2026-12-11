@@ -28,10 +28,13 @@ export async function notifyAdminOfBooking(params: {
   const adminEmail =
     process.env.AFROLINK_ADMIN_EMAIL?.trim() ||
     process.env.ADMIN_NOTIFICATION_EMAIL?.trim() ||
-    'admin@afrolink.example';
+    'contact@afrolink.app';
   const resendKey = process.env.RESEND_API_KEY?.trim();
   const fromEmail =
-    process.env.AFROLINK_FROM_EMAIL?.trim() || 'AfroLink Bookings <bookings@afrolink.example>';
+    process.env.RESEND_FROM_EMAIL?.trim() ||
+    process.env.AFROLINK_FROM_EMAIL?.trim() ||
+    process.env.AFROLINK_EMAIL_FROM?.trim() ||
+    'AfroLink <onboarding@resend.dev>';
 
   const { referenceCode, listingName, input } = params;
   const typeLabels: Record<DirectBookingRequestInput['bookingType'], string> = {
@@ -106,22 +109,39 @@ export async function notifyAdminOfBooking(params: {
     return { to: adminEmail, status: 'logged_no_provider' };
   }
 
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [adminEmail],
-        subject,
-        html
-      })
-    });
-    return { to: adminEmail, status: res.ok ? 'sent' : 'failed' };
-  } catch {
-    return { to: adminEmail, status: 'failed' };
+  const idempotencyKey = `booking-admin-${referenceCode}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [adminEmail],
+          subject,
+          html
+        })
+      });
+      if (res.ok) {
+        return { to: adminEmail, status: 'sent' };
+      }
+      if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+        const retryAfter = Number(res.headers.get('retry-after') ?? '1');
+        await new Promise((r) => setTimeout(r, Math.min(Math.max(retryAfter, 1), 3) * 1000));
+        continue;
+      }
+      return { to: adminEmail, status: 'failed' };
+    } catch {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
+      return { to: adminEmail, status: 'failed' };
+    }
   }
+  return { to: adminEmail, status: 'failed' };
 }

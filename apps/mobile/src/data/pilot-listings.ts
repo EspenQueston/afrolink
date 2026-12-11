@@ -671,7 +671,7 @@ const BASE_PILOT_LISTINGS: Record<'fr' | 'en', ListingPublicSummary[]> = {
       "trustLevel": "location_checked",
       "lastCheckedAt": "2026-10-28T09:30:00.000Z",
       "isSponsoredPlacement": false,
-      "title": "Atlantic Port FCL — Conteneurs 20/40HC & Groupage BTP Afrique Centrale",
+      "title": "Atlantic Port Maritime — Groupage LCL & BTP Afrique Centrale",
       "summary": "Transit maritime lourd pour mobilier Foshan, carrelage et machines vers Douala, Pointe-Noire, Libreville, Matadi et Abidjan avec 21 jours de stockage offerts.",
       "servicesTags": ["Conteneur FCL 20/40", "Afrique Centrale", "21j Stockage Offert", "Enlèvement Foshan"]
     },
@@ -1249,7 +1249,7 @@ const BASE_PILOT_LISTINGS: Record<'fr' | 'en', ListingPublicSummary[]> = {
       "trustLevel": "location_checked",
       "lastCheckedAt": "2026-10-28T09:30:00.000Z",
       "isSponsoredPlacement": false,
-      "title": "Atlantic Port FCL — 20/40HC Containers & Central Africa Sea Freight",
+      "title": "Atlantic Port Maritime — Heavy Sea LCL & Central Africa Freight",
       "summary": "Heavy maritime freight for Foshan furniture, tiles and machinery to Douala, Pointe-Noire, Libreville, Matadi and Abidjan with 21 free storage days.",
       "servicesTags": ["20/40HC Containers", "Central Africa", "21d Free Storage", "Foshan Pickup"]
     },

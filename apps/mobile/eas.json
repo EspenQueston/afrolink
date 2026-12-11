@@ -33,19 +33,32 @@
       "channel": "staging",
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://ydrdrbovovvhigbbxwqt.supabase.co",
+        "EXPO_PUBLIC_API_BASE_URL": "https://staging.afrolink.app/api/v1",
+        "EXPO_PUBLIC_ALLOW_CLEARTEXT_HTTP": "0",
         "EXPO_PUBLIC_MAP_PROVIDER": "mapbox_cn"
       }
     },
     "production": {
       "channel": "production",
       "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://ydrdrbovovvhigbbxwqt.supabase.co",
+        "EXPO_PUBLIC_API_BASE_URL": "https://afrolink.app/api/v1",
+        "EXPO_PUBLIC_ALLOW_CLEARTEXT_HTTP": "0",
         "EXPO_PUBLIC_MAP_PROVIDER": "mapbox_cn"
       }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      },
+      "ios": {}
+    }
   }
 }

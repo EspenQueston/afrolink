@@ -65,11 +65,13 @@ export function renderBrandedEmailHtml(params: {
  * - Local/Pilot: structured pseudonymized log (zero secret/PII leakage).
  */
 export async function sendTransactionalEmail(
-  input: TransactionalEmailInput
+  input: TransactionalEmailInput & { idempotencyKey?: string }
 ): Promise<ProviderDeliveryResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const fromAddress =
-    process.env.AFROLINK_EMAIL_FROM?.trim() || 'AfroLink <no-reply@afrolink.app>';
+    process.env.RESEND_FROM_EMAIL?.trim() ||
+    process.env.AFROLINK_EMAIL_FROM?.trim() ||
+    'AfroLink <onboarding@resend.dev>';
 
   if (!apiKey) {
     log.info('email.sandbox_dispatched', {
@@ -82,33 +84,50 @@ export async function sendTransactionalEmail(
     return { delivered: true, provider: 'local_sandbox', externalId: `sandbox-${crypto.randomUUID().slice(0, 8)}` };
   }
 
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        from: fromAddress,
-        to: [input.to],
-        subject: input.subject,
-        html: input.html,
-        text: input.text
-      })
-    });
-    if (!res.ok) {
-      return { delivered: false, provider: 'resend', error: `HTTP ${res.status}` };
-    }
-    const data = (await res.json()) as { id?: string };
-    return { delivered: true, provider: 'resend', externalId: data.id };
-  } catch (err) {
-    return {
-      delivered: false,
-      provider: 'resend',
-      error: err instanceof Error ? err.message : 'Network error'
-    };
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${apiKey}`,
+    'Content-Type': 'application/json'
+  };
+  if (input.idempotencyKey) {
+    headers['Idempotency-Key'] = input.idempotencyKey;
   }
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [input.to],
+          subject: input.subject,
+          html: input.html,
+          text: input.text
+        })
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { id?: string };
+        return { delivered: true, provider: 'resend', externalId: data.id };
+      }
+      if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+        const retryAfter = Number(res.headers.get('retry-after') ?? '1');
+        await new Promise((r) => setTimeout(r, Math.min(Math.max(retryAfter, 1), 3) * 1000));
+        continue;
+      }
+      return { delivered: false, provider: 'resend', error: `HTTP ${res.status}` };
+    } catch (err) {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
+      return {
+        delivered: false,
+        provider: 'resend',
+        error: err instanceof Error ? err.message : 'Network error'
+      };
+    }
+  }
+  return { delivered: false, provider: 'resend', error: 'Retry exhausted' };
 }
 
 export interface ExpoPushMessage {

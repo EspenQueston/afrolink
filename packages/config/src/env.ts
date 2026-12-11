@@ -110,7 +110,10 @@ export const serverOnlyEnvSchema = publicClientEnvSchema
     WEBHOOK_SIGNING_SECRET: z
       .string()
       .min(16)
-      .default('local-dev-webhook-signing-secret-do-not-use-in-prod')
+      .default('local-dev-webhook-signing-secret-do-not-use-in-prod'),
+    RESEND_API_KEY: z.string().min(8).optional(),
+    RESEND_FROM_EMAIL: z.string().min(3).optional(),
+    AFROLINK_ADMIN_EMAIL: z.string().email().optional()
   })
   .superRefine((env, ctx) => {
     if (env.AFROLINK_DATABASE_MODE === 'postgres' && !env.DATABASE_URL) {
@@ -307,7 +310,17 @@ export function loadServerEnv(
     SUPABASE_SERVICE_ROLE_KEY: pickEnvValue(rawEnv, ['SUPABASE_SERVICE_ROLE_KEY']),
     DATABASE_URL: databaseUrl,
     ORG_REGISTRATION_ENCRYPTION_KEY: pickEnvValue(rawEnv, ['ORG_REGISTRATION_ENCRYPTION_KEY']),
-    WEBHOOK_SIGNING_SECRET: pickEnvValue(rawEnv, ['WEBHOOK_SIGNING_SECRET'])
+    WEBHOOK_SIGNING_SECRET: pickEnvValue(rawEnv, ['WEBHOOK_SIGNING_SECRET']),
+    RESEND_API_KEY: pickEnvValue(rawEnv, ['RESEND_API_KEY']),
+    RESEND_FROM_EMAIL: pickEnvValue(rawEnv, [
+      'RESEND_FROM_EMAIL',
+      'AFROLINK_FROM_EMAIL',
+      'AFROLINK_EMAIL_FROM'
+    ]),
+    AFROLINK_ADMIN_EMAIL: pickEnvValue(rawEnv, [
+      'AFROLINK_ADMIN_EMAIL',
+      'ADMIN_NOTIFICATION_EMAIL'
+    ])
   });
 }
 

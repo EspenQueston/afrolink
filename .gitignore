@@ -26,3 +26,8 @@ backups/
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+
+# Built mobile binaries (never commit large APKs/AABs/IPAs)
+apps/web/public/downloads/*.apk
+apps/web/public/downloads/*.aab
+apps/web/public/downloads/*.ipa
