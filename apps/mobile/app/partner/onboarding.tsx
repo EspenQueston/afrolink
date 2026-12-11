@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,6 +31,17 @@ export default function MobilePartnerOnboardingScreen() {
   const [email, setEmail] = useState('');
   const [submittingPlan, setSubmittingPlan] = useState(false);
   const [planMessage, setPlanMessage] = useState<string | null>(null);
+  const plansScrollRef = useRef<ScrollView | null>(null);
+  const [planScrollX, setPlanScrollX] = useState(0);
+  const maxPlanScrollX = (planCardWidth + 8) * 2;
+  const canScrollLeft = planScrollX > 8;
+  const canScrollRight = planScrollX < maxPlanScrollX - 8;
+
+  const scrollPlansBy = (dir: -1 | 1) => {
+    const nextX = Math.max(0, Math.min(maxPlanScrollX, planScrollX + dir * (planCardWidth + 8)));
+    plansScrollRef.current?.scrollTo({ x: nextX, animated: true });
+    setPlanScrollX(nextX);
+  };
 
   const submitPlanRequest = async () => {
     if (!selectedPlan || !companyName.trim() || !contactName.trim() || !phoneOrWechat.trim() || !email.trim()) {
@@ -129,106 +140,165 @@ export default function MobilePartnerOnboardingScreen() {
           </Pressable>
         </View>
 
-        {/* 4 B2B Partner Plans — Exact 2-Column Snap Carousel (1:1 PWA Parity) */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          decelerationRate="fast"
-          snapToInterval={planCardWidth + 8}
-          snapToAlignment="start"
-          contentContainerStyle={{ gap: 8 }}
-        >
-          {(
-            [
-              {
-                id: 'starter',
-                label: 'Starter',
-                tag: null,
-                cta: isEn ? 'Activate Starter →' : 'Activer Starter →',
-                pts: isEn ? ['Claimed profile', 'Chinese address & GPS', 'Opening hours'] : ['Fiche vérifiable', 'Adresse chinoise & GPS', 'Gestion horaires']
-              },
-              {
-                id: 'verified',
-                label: 'Verified',
-                tag: 'KYB',
-                cta: isEn ? 'Choose Verified →' : 'Choisir Verified →',
-                pts: isEn ? ['Identity & site check', 'Qualified leads (max 2)', 'Credit wallet'] : ['Contrôle identité & site', 'Leads B2B (max 2)', 'Portefeuille crédits']
-              },
-              {
-                id: 'growth',
-                label: 'Growth',
-                tag: isEn ? 'Popular' : 'Populaire',
-                cta: isEn ? 'Choose Growth →' : 'Choisir Growth →',
-                pts: isEn ? ['Priority matching', 'Response analytics', 'Sponsored slots'] : ['Priorité matching', 'Statistiques réponse', 'Emplacements sponsorisés']
-              },
-              {
-                id: 'business',
-                label: 'Business',
-                tag: 'Multi-sites',
-                cta: isEn ? 'Request Business →' : 'Demander Business →',
-                pts: isEn ? ['Multi-branch Guangdong', 'Dedicated invoicing', 'Account manager'] : ['Multi-fiches Guangdong', 'Facturation B2B dédiée', 'Account manager']
-              }
-            ] as const
-          ).map((plan) => {
-            const active = selectedPlan === plan.id;
-            const isGrowth = plan.id === 'growth';
-            return (
-              <View
-                key={plan.id}
+        {/* 4 B2B Partner Plans — Exact 2-Column Snap Carousel with Left/Right Arrows */}
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: tc.textMuted, textTransform: 'uppercase' }}>
+              {isEn ? 'Partner Plans' : 'Plans Partenaires'}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <Pressable
+                onPress={() => scrollPlansBy(-1)}
+                disabled={!canScrollLeft}
                 style={{
-                  width: planCardWidth,
-                  borderRadius: 15,
-                  borderWidth: 1.5,
-                  borderTopWidth: 3,
-                  borderColor: active || isGrowth ? colors.gold : tc.line,
-                  borderTopColor: isGrowth ? colors.gold : colors.emerald,
-                  backgroundColor: tc.white,
-                  padding: 10,
-                  justifyContent: 'space-between',
-                  gap: 8
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: canScrollLeft ? colors.emerald : tc.white,
+                  borderWidth: 1,
+                  borderColor: canScrollLeft ? colors.emerald : tc.line,
+                  opacity: canScrollLeft ? 1 : 0.45
                 }}
               >
-                <View style={{ gap: 5 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '900', color: tc.ink, flexShrink: 1 }} numberOfLines={1}>
-                      {plan.label}
-                    </Text>
-                    {plan.tag ? (
-                      <View style={{ backgroundColor: colors.emerald, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 99 }}>
-                        <Text style={{ fontSize: 8.5, fontWeight: '900', color: colors.gold }}>{plan.tag}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  {plan.pts.map((pt) => (
-                    <View key={pt} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
-                      <Ionicons name="checkmark" size={12} color={colors.emerald} style={{ marginTop: 1 }} />
-                      <Text style={{ fontSize: 10.5, fontWeight: '600', color: tc.textSecondary, flex: 1, lineHeight: 14 }}>
-                        {pt}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-                <Pressable
-                  onPress={() => {
-                    setSelectedPlan(active ? null : plan.id);
-                    setPlanMessage(null);
-                  }}
+                <Ionicons name="chevron-back" size={15} color={canScrollLeft ? '#FFFFFF' : tc.textMuted} />
+              </Pressable>
+              <Pressable
+                onPress={() => scrollPlansBy(1)}
+                disabled={!canScrollRight}
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: canScrollRight ? colors.emerald : tc.white,
+                  borderWidth: 1,
+                  borderColor: canScrollRight ? colors.emerald : tc.line,
+                  opacity: canScrollRight ? 1 : 0.45
+                }}
+              >
+                <Ionicons name="chevron-forward" size={15} color={canScrollRight ? '#FFFFFF' : tc.textMuted} />
+              </Pressable>
+            </View>
+          </View>
+
+          <ScrollView
+            ref={plansScrollRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={planCardWidth + 8}
+            snapToAlignment="start"
+            scrollEventThrottle={32}
+            onScroll={(e) => setPlanScrollX(e.nativeEvent.contentOffset.x)}
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {(
+              [
+                {
+                  id: 'starter',
+                  label: 'Starter',
+                  tag: null,
+                  monthlyUsd: 0,
+                  cta: isEn ? 'Activate Starter →' : 'Activer Starter →',
+                  pts: isEn ? ['Claimed profile', 'Chinese address & GPS', 'Opening hours'] : ['Fiche vérifiable', 'Adresse chinoise & GPS', 'Gestion horaires']
+                },
+                {
+                  id: 'verified',
+                  label: 'Verified',
+                  tag: 'KYB',
+                  monthlyUsd: 79,
+                  cta: isEn ? 'Choose Verified →' : 'Choisir Verified →',
+                  pts: isEn ? ['Identity & site check', 'Qualified leads (max 2)', '15 credits / mo'] : ['Contrôle identité & site', 'Leads B2B (max 2)', '15 crédits / mois']
+                },
+                {
+                  id: 'growth',
+                  label: 'Growth',
+                  tag: isEn ? 'Popular' : 'Populaire',
+                  monthlyUsd: 199,
+                  cta: isEn ? 'Choose Growth →' : 'Choisir Growth →',
+                  pts: isEn ? ['Priority matching', '45 credits / mo', 'Sponsored slots'] : ['Priorité matching', '45 crédits / mois', 'Emplacements sponsorisés']
+                },
+                {
+                  id: 'business',
+                  label: 'Business',
+                  tag: 'Multi-sites',
+                  monthlyUsd: 399,
+                  cta: isEn ? 'Request Business →' : 'Demander Business →',
+                  pts: isEn ? ['Multi-branch Guangdong', '120 credits / mo', 'Account manager'] : ['Multi-fiches Guangdong', '120 crédits / mois', 'Account manager']
+                }
+              ] as const
+            ).map((plan) => {
+              const active = selectedPlan === plan.id;
+              const isGrowth = plan.id === 'growth';
+              return (
+                <View
+                  key={plan.id}
                   style={{
-                    backgroundColor: isGrowth ? colors.gold : colors.emerald,
-                    borderRadius: 10,
-                    paddingVertical: 8,
-                    paddingHorizontal: 6,
-                    alignItems: 'center'
+                    width: planCardWidth,
+                    borderRadius: 15,
+                    borderWidth: 1.5,
+                    borderTopWidth: 3,
+                    borderColor: active || isGrowth ? colors.gold : tc.line,
+                    borderTopColor: isGrowth ? colors.gold : colors.emerald,
+                    backgroundColor: tc.white,
+                    padding: 10,
+                    justifyContent: 'space-between',
+                    gap: 8
                   }}
                 >
-                  <Text style={{ fontSize: 10.5, fontWeight: '900', color: isGrowth ? colors.ink : '#FFFFFF' }} numberOfLines={1}>
-                    {plan.cta}
-                  </Text>
-                </Pressable>
-              </View>
-            );
-          })}
-        </ScrollView>
+                  <View style={{ gap: 5 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '900', color: tc.ink, flexShrink: 1 }} numberOfLines={1}>
+                        {plan.label}
+                      </Text>
+                      {plan.tag ? (
+                        <View style={{ backgroundColor: colors.emerald, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 99 }}>
+                          <Text style={{ fontSize: 8.5, fontWeight: '900', color: colors.gold }}>{plan.tag}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text style={{ fontSize: 16, fontWeight: '900', color: colors.emerald }}>
+                      {plan.monthlyUsd === 0 ? (isEn ? 'Free' : 'Gratuit') : `$${plan.monthlyUsd}`}
+                      {plan.monthlyUsd > 0 ? (
+                        <Text style={{ fontSize: 10, fontWeight: '600', color: tc.textMuted }}>
+                          /{isEn ? 'mo' : 'mois'}
+                        </Text>
+                      ) : null}
+                    </Text>
+                    {plan.pts.map((pt) => (
+                      <View key={pt} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+                        <Ionicons name="checkmark" size={12} color={colors.emerald} style={{ marginTop: 1 }} />
+                        <Text style={{ fontSize: 10.5, fontWeight: '600', color: tc.textSecondary, flex: 1, lineHeight: 14 }}>
+                          {pt}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                  <Pressable
+                    onPress={() => {
+                      setSelectedPlan(active ? null : plan.id);
+                      setPlanMessage(null);
+                    }}
+                    style={{
+                      backgroundColor: isGrowth ? colors.gold : colors.emerald,
+                      borderRadius: 10,
+                      paddingVertical: 8,
+                      paddingHorizontal: 6,
+                      alignItems: 'center'
+                    }}
+                  >
+                    <Text style={{ fontSize: 10.5, fontWeight: '900', color: isGrowth ? colors.ink : '#FFFFFF' }} numberOfLines={1}>
+                      {plan.cta}
+                    </Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </ScrollView>
+        </View>
 
         {planMessage ? (
           <Text style={{ fontSize: 12, fontWeight: '700', color: colors.emerald, backgroundColor: tc.emeraldSoft, padding: 10, borderRadius: 10 }}>

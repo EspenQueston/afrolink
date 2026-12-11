@@ -4536,10 +4536,10 @@ export function createRepositories(ctx: RepositoryContext) {
 
       if (input.status === 'active') {
         const defaultCredits: Record<string, number> = {
-          starter: 5,
-          verified: 25,
-          growth: 60,
-          business: 150
+          starter: 0,
+          verified: 15,
+          growth: 45,
+          business: 120
         };
         const bonus =
           typeof input.creditsToGrant === 'number' && input.creditsToGrant >= 0

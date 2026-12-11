@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { formatCityLabel, GUANGDONG_CITIES } from '@afrolink/config/guangdong';
@@ -15,6 +15,8 @@ const TIERS = [
     id: 'starter' as PlanId,
     name: 'Starter',
     badge: null,
+    monthlyUsd: 0,
+    credits: 0,
     ctaFr: 'Activer Starter',
     ctaEn: 'Activate Starter',
     fr: ['Fiche vérifiable', 'Adresse chinoise & GPS', 'Gestion horaires'],
@@ -24,28 +26,34 @@ const TIERS = [
     id: 'verified' as PlanId,
     name: 'Verified',
     badge: 'KYB',
+    monthlyUsd: 79,
+    credits: 15,
     ctaFr: 'Choisir Verified',
     ctaEn: 'Choose Verified',
-    fr: ['Contrôle identité & site', 'Leads B2B (max 2)', 'Portefeuille crédits'],
-    en: ['Identity & site check', 'Qualified leads (max 2)', 'Credit wallet access']
+    fr: ['Contrôle identité & site', 'Leads B2B (max 2)', '15 crédits / mois'],
+    en: ['Identity & site check', 'Qualified leads (max 2)', '15 credits / mo']
   },
   {
     id: 'growth' as PlanId,
     name: 'Growth',
     badge: 'Populaire',
+    monthlyUsd: 199,
+    credits: 45,
     ctaFr: 'Choisir Growth',
     ctaEn: 'Choose Growth',
-    fr: ['Priorité matching qualifié', 'Statistiques de réponse', 'Emplacements sponsorisés'],
-    en: ['Priority qualified matching', 'Response analytics', 'Sponsored placements']
+    fr: ['Priorité matching qualifié', '45 crédits / mois', 'Emplacements sponsorisés'],
+    en: ['Priority qualified matching', '45 credits / mo', 'Sponsored placements']
   },
   {
     id: 'business' as PlanId,
     name: 'Business',
     badge: 'Multi-sites',
+    monthlyUsd: 399,
+    credits: 120,
     ctaFr: 'Demander Business',
     ctaEn: 'Request Business',
-    fr: ['Multi-fiches Guangdong', 'Facturation B2B dédiée', 'Account manager'],
-    en: ['Multi-branch Guangdong', 'Dedicated B2B invoicing', 'Account manager']
+    fr: ['Multi-fiches Guangdong', '120 crédits / mois', 'Account manager'],
+    en: ['Multi-branch Guangdong', '120 credits / mo', 'Account manager']
   }
 ] as const;
 
@@ -55,6 +63,31 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
   const [city, setCity] = useState('');
   const [results, setResults] = useState<ListingPublicSummary[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Horizontal carousel scroll state for mobile arrows
+  const tiersTrackRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const syncTierArrows = () => {
+    const el = tiersTrackRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
+
+  useEffect(() => {
+    syncTierArrows();
+    window.addEventListener('resize', syncTierArrows);
+    return () => window.removeEventListener('resize', syncTierArrows);
+  }, []);
+
+  const scrollTiersBy = (dir: -1 | 1) => {
+    const el = tiersTrackRef.current;
+    if (!el) return;
+    const step = Math.max(160, Math.round(el.clientWidth * 0.52));
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
 
   // B2B Plan subscription modal state
   const [selectedPlan, setSelectedPlan] = useState<PlanId | null>(null);
@@ -188,50 +221,98 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
         </div>
       </section>
 
-      {/* 4 Official Tiers — Exact 2-Column Snap Carousel on Mobile, Grid on Tablet/Desktop */}
-      <section className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-1 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible lg:grid-cols-4">
-        {TIERS.map((tier) => (
-          <div
-            key={tier.id}
-            className={`flex w-[calc(50%-4px)] shrink-0 snap-start flex-col justify-between rounded-2xl border p-2.5 shadow-sm sm:w-auto sm:p-4 ${
-              tier.id === 'growth'
-                ? 'border-[#F59E0B] border-t-[3px] bg-[#FFFBEB]/60 dark:bg-amber-950/20'
-                : 'border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#0D2119]'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-1">
-                <h2 className="truncate text-[13px] font-black text-[#0B1F17] dark:text-white sm:text-base">{tier.name}</h2>
-                {tier.badge ? (
-                  <span className="shrink-0 rounded-full bg-[#064E3B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#F59E0B] sm:px-2 sm:text-[10px]">
-                    {tier.badge}
-                  </span>
-                ) : null}
-              </div>
-              <ul className="mt-2 space-y-1.5 text-[10.5px] leading-tight text-[#4B5B53] dark:text-[#C2D1C9] sm:mt-3 sm:space-y-2 sm:text-xs">
-                {(isEn ? tier.en : tier.fr).map((line) => (
-                  <li key={line} className="flex items-start gap-1 font-semibold sm:items-center sm:gap-1.5">
-                    <Icon name="check" className="mt-0.5 h-3 w-3 shrink-0 text-[#064E3B] dark:text-[#34D399] sm:mt-0 sm:h-3.5 sm:w-3.5" />
-                    <span className="min-w-0">{line}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="mt-3 border-t border-[#E2E7DC] pt-2 dark:border-[#223D32] sm:mt-4 sm:pt-3">
-              <button
-                type="button"
-                onClick={() => openPlanModal(tier.id)}
-                className={`min-h-[36px] w-full rounded-xl px-2 py-1.5 text-[11px] font-extrabold transition sm:min-h-[40px] sm:px-3 sm:py-2 sm:text-xs ${
-                  tier.id === 'growth'
-                    ? 'bg-[#F59E0B] text-[#0B1F17] hover:bg-[#FBBF24]'
-                    : 'bg-[#064E3B] text-white hover:bg-[#053F30]'
-                }`}
-              >
-                {isEn ? tier.ctaEn : tier.ctaFr} →
-              </button>
-            </div>
+      {/* 4 Official Tiers — Exact 2-Column Snap Carousel on Mobile with Left/Right Arrows */}
+      <section className="space-y-2">
+        <div className="flex items-center justify-between sm:hidden">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
+            {isEn ? 'Partner Plans' : 'Plans Partenaires'}
+          </p>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => scrollTiersBy(-1)}
+              disabled={!canScrollLeft}
+              aria-label={isEn ? 'Previous plans' : 'Plans précédents'}
+              className={`flex h-7 w-7 items-center justify-center rounded-full border text-sm font-black transition ${
+                canScrollLeft
+                  ? 'border-[#064E3B] bg-[#064E3B] text-white active:scale-95 dark:border-[#10B981] dark:bg-[#10B981] dark:text-[#07140F]'
+                  : 'border-[#E2E7DC] bg-white/50 text-[#9CA3AF] opacity-45 dark:border-[#223D32] dark:bg-[#0D2119]'
+              }`}
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollTiersBy(1)}
+              disabled={!canScrollRight}
+              aria-label={isEn ? 'Next plans' : 'Plans suivants'}
+              className={`flex h-7 w-7 items-center justify-center rounded-full border text-sm font-black transition ${
+                canScrollRight
+                  ? 'border-[#064E3B] bg-[#064E3B] text-white active:scale-95 dark:border-[#10B981] dark:bg-[#10B981] dark:text-[#07140F]'
+                  : 'border-[#E2E7DC] bg-white/50 text-[#9CA3AF] opacity-45 dark:border-[#223D32] dark:bg-[#0D2119]'
+              }`}
+            >
+              ›
+            </button>
           </div>
-        ))}
+        </div>
+
+        <div
+          ref={tiersTrackRef}
+          onScroll={syncTierArrows}
+          className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-1 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible lg:grid-cols-4"
+        >
+          {TIERS.map((tier) => (
+            <div
+              key={tier.id}
+              className={`flex w-[calc(50%-4px)] shrink-0 snap-start flex-col justify-between rounded-2xl border p-2.5 shadow-sm sm:w-auto sm:p-4 ${
+                tier.id === 'growth'
+                  ? 'border-[#F59E0B] border-t-[3px] bg-[#FFFBEB]/60 dark:bg-amber-950/20'
+                  : 'border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white dark:border-[#223D32] dark:border-t-[#10B981] dark:bg-[#0D2119]'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-1">
+                  <h2 className="truncate text-[13px] font-black text-[#0B1F17] dark:text-white sm:text-base">{tier.name}</h2>
+                  {tier.badge ? (
+                    <span className="shrink-0 rounded-full bg-[#064E3B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#F59E0B] sm:px-2 sm:text-[10px]">
+                      {tier.badge}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-base font-black text-[#064E3B] dark:text-[#34D399] sm:text-xl">
+                  {tier.monthlyUsd === 0 ? (isEn ? 'Free' : 'Gratuit') : `$${tier.monthlyUsd}`}
+                  {tier.monthlyUsd > 0 ? (
+                    <span className="text-[10px] font-semibold text-[#5F6E66] dark:text-[#8FA49A] sm:text-xs">
+                      /{isEn ? 'mo' : 'mois'}
+                    </span>
+                  ) : null}
+                </p>
+                <ul className="mt-2 space-y-1.5 text-[10.5px] leading-tight text-[#4B5B53] dark:text-[#C2D1C9] sm:mt-3 sm:space-y-2 sm:text-xs">
+                  {(isEn ? tier.en : tier.fr).map((line) => (
+                    <li key={line} className="flex items-start gap-1 font-semibold sm:items-center sm:gap-1.5">
+                      <Icon name="check" className="mt-0.5 h-3 w-3 shrink-0 text-[#064E3B] dark:text-[#34D399] sm:mt-0 sm:h-3.5 sm:w-3.5" />
+                      <span className="min-w-0">{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="mt-3 border-t border-[#E2E7DC] pt-2 dark:border-[#223D32] sm:mt-4 sm:pt-3">
+                <button
+                  type="button"
+                  onClick={() => openPlanModal(tier.id)}
+                  className={`min-h-[36px] w-full rounded-xl px-2 py-1.5 text-[11px] font-extrabold transition sm:min-h-[40px] sm:px-3 sm:py-2 sm:text-xs ${
+                    tier.id === 'growth'
+                      ? 'bg-[#F59E0B] text-[#0B1F17] hover:bg-[#FBBF24]'
+                      : 'bg-[#064E3B] text-white hover:bg-[#053F30]'
+                  }`}
+                >
+                  {isEn ? tier.ctaEn : tier.ctaFr} →
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
 
       {selectedPlan && typeof document !== 'undefined'
