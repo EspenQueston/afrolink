@@ -60,7 +60,9 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
     qrSvg: string;
   } | null>(null);
   const [qrBusy, setQrBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [unauth, setUnauth] = useState(false);
+  const [notPartner, setNotPartner] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [kybOpen, setKybOpen] = useState(false);
@@ -96,35 +98,46 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   };
 
   const loadData = useCallback(async () => {
-    const [aRes, mRes, cRes, lRes] = await Promise.all([
-      fetch('/api/v1/partner/assignments', { cache: 'no-store' }),
-      fetch('/api/v1/partner/metrics', { cache: 'no-store' }),
-      fetch('/api/v1/partner/credits', { cache: 'no-store' }),
-      fetch('/api/v1/partner/listings', { cache: 'no-store' })
-    ]);
-    if (aRes.status === 401 || aRes.status === 403) {
-      setUnauth(true);
-      return;
-    }
-    setUnauth(false);
-    if (aRes.ok) {
-      const data = (await aRes.json()) as { items?: PartnerAssignment[] };
-      setAssignments(data.items ?? []);
-    }
-    if (mRes.ok) {
-      setMetrics((await mRes.json()) as PartnerMetrics);
-    }
-    if (cRes.ok) {
-      const c = (await cRes.json()) as { balance: number };
-      setBalance(c.balance);
-    }
-    if (lRes.ok) {
-      const l = (await lRes.json()) as {
-        items?: PartnerEditableListing[];
-        directBookings?: PartnerDirectBooking[];
-      };
-      setPartnerListings(l.items ?? []);
-      setDirectBookings(l.directBookings ?? []);
+    try {
+      const [aRes, mRes, cRes, lRes] = await Promise.all([
+        fetch('/api/v1/partner/assignments', { cache: 'no-store' }),
+        fetch('/api/v1/partner/metrics', { cache: 'no-store' }),
+        fetch('/api/v1/partner/credits', { cache: 'no-store' }),
+        fetch('/api/v1/partner/listings', { cache: 'no-store' })
+      ]);
+      if (aRes.status === 401) {
+        setUnauth(true);
+        setNotPartner(false);
+        return;
+      }
+      if (aRes.status === 403) {
+        setUnauth(false);
+        setNotPartner(true);
+        return;
+      }
+      setUnauth(false);
+      setNotPartner(false);
+      if (aRes.ok) {
+        const data = (await aRes.json()) as { items?: PartnerAssignment[] };
+        setAssignments(data.items ?? []);
+      }
+      if (mRes.ok) {
+        setMetrics((await mRes.json()) as PartnerMetrics);
+      }
+      if (cRes.ok) {
+        const c = (await cRes.json()) as { balance: number };
+        setBalance(c.balance);
+      }
+      if (lRes.ok) {
+        const l = (await lRes.json()) as {
+          items?: PartnerEditableListing[];
+          directBookings?: PartnerDirectBooking[];
+        };
+        setPartnerListings(l.items ?? []);
+        setDirectBookings(l.directBookings ?? []);
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -221,15 +234,48 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/60 p-6 text-xs font-semibold text-[#5F6E66] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#8FA49A]">
+        {locale === 'en' ? 'Loading partner workspace…' : 'Chargement de votre espace partenaire…'}
+      </div>
+    );
+  }
+
   if (unauth) {
     return (
-      <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-5 text-xs">
-        <p className="font-bold text-[#0B1F17]">Connexion partenaire requise</p>
+      <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-5 text-xs dark:border-[#223D32] dark:bg-[#091812]">
+        <p className="font-bold text-[#0B1F17] dark:text-white">
+          {locale === 'en' ? 'Sign in required' : 'Connexion requise'}
+        </p>
         <Link
-          href={`/${locale}/auth/sign-in`}
+          href={`/${locale}/auth/sign-in?next=/${locale}/partner`}
           className="mt-3 inline-block rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white"
         >
-          Se connecter →
+          {locale === 'en' ? 'Sign in →' : 'Se connecter →'}
+        </Link>
+      </div>
+    );
+  }
+
+  if (notPartner) {
+    return (
+      <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-5 text-xs dark:border-[#223D32] dark:bg-[#091812]">
+        <p className="text-sm font-black text-[#0B1F17] dark:text-white">
+          {locale === 'en'
+            ? 'No business listing linked to this account yet'
+            : 'Aucune fiche entreprise liée à ce compte'}
+        </p>
+        <p className="mt-1 text-xs text-[#5F6E66] dark:text-[#9EB3A9]">
+          {locale === 'en'
+            ? 'You are signed in. Claim your business listing or request a B2B plan to activate your Partner Hub.'
+            : 'Vous êtes bien connecté. Revendiquez votre fiche entreprise ou choisissez un plan B2B pour activer votre Espace Partenaire.'}
+        </p>
+        <Link
+          href={`/${locale}/partner/join`}
+          className="mt-3 inline-block rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
+        >
+          {locale === 'en' ? 'Claim my business listing →' : 'Revendiquer ma fiche entreprise →'}
         </Link>
       </div>
     );
