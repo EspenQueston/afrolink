@@ -59,16 +59,9 @@ export default async function AccountPage({
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] p-4 dark:border-[#223D32] dark:bg-[#0D1F18]">
-        <div>
-          <p className="text-sm font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
-            {locale === 'en' ? 'Appearance' : 'Apparence'}
-          </p>
-          <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
-            {locale === 'en'
-              ? 'Follow your device automatically or pick Light / Dark.'
-              : 'Suit automatiquement votre appareil (Système) ou choisissez Clair / Sombre.'}
-          </p>
-        </div>
+        <p className="text-sm font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
+          {locale === 'en' ? 'Appearance' : 'Apparence'}
+        </p>
         <ThemeSwitcher locale={locale} variant="labeled" />
       </div>
 

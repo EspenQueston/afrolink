@@ -98,7 +98,6 @@ const CONTENT: Record<
       title: string;
       intro: string;
       cards: MiniCard[];
-      note: string;
     };
     platform: {
       title: string;
@@ -203,8 +202,7 @@ const CONTENT: Record<
           title: 'Prestataires, Agents & Hébergeurs',
           body: 'Disposez d’une fiche professionnelle durable, valorisez votre vérification et recevez des demandes B2B mieux qualifiées.'
         }
-      ],
-      note: 'Un même utilisateur peut combiner plusieurs rôles — par exemple être résident et accompagner des acheteurs sur le terrain.'
+      ]
     },
     platform: {
       title: 'Ce que permet AfroLink',
@@ -388,8 +386,7 @@ const CONTENT: Record<
           title: 'Providers, Agents & Hosts',
           body: 'Maintain a persistent business profile, showcase verified credentials, and receive structured B2B inquiries.'
         }
-      ],
-      note: 'One person can wear multiple hats—for instance, a local resident who also runs a sourcing or interpretation practice.'
+      ]
     },
     platform: {
       title: 'What AfroLink offers',
@@ -796,10 +793,6 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
                       : `Voir ${t.audience.cards.length - 2} autres profils ↓`}
                 </span>
               </button>
-
-              <p className="mt-4 text-xs font-medium text-[#64748B] dark:text-[#94A89F]">
-                {t.audience.note}
-              </p>
             </article>
 
             {/* SECTION 3: Platform Pillars (Mini-Cards Grid) */}
