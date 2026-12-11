@@ -5,13 +5,13 @@ import { PHONE_COUNTRIES } from '@afrolink/schemas';
 import type { AuthDictionary } from '@afrolink/i18n';
 
 const inputBase =
-  'block h-12 w-full rounded-xl border bg-white px-4 text-[15px] text-[#0B1F17] placeholder:text-[#8E9A93] outline-none transition focus:border-[#064E3B] focus:ring-4 focus:ring-[#064E3B]/10';
+  'block h-12 w-full rounded-xl border bg-[#F7FAF8] px-4 text-[15px] text-[#0B1F17] placeholder:text-[#7A8F85] outline-none transition focus:border-[#064E3B] focus:bg-white focus:ring-4 focus:ring-[#064E3B]/15 dark:bg-[#061711] dark:text-white dark:placeholder:text-[#6B8B7E] dark:focus:border-emerald-400 dark:focus:bg-[#071C15] dark:focus:ring-emerald-400/20';
 
 export function AuthHeading({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="mb-6">
-      <h1 className="text-[26px] font-extrabold tracking-tight text-[#0B1F17]">{title}</h1>
-      {subtitle ? <p className="mt-1 text-[15px] text-[#5F6E66]">{subtitle}</p> : null}
+      <h1 className="text-[26px] font-extrabold tracking-tight text-[#0B1F17] dark:text-white">{title}</h1>
+      {subtitle ? <p className="mt-1 text-[14px] text-[#526B60] dark:text-emerald-200/70">{subtitle}</p> : null}
     </div>
   );
 }
@@ -49,8 +49,8 @@ export function Field({
   const id = useId();
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between">
-        <label htmlFor={id} className="text-[13px] font-semibold text-[#34443C]">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-[13px] font-semibold text-[#233B30] dark:text-emerald-100/90">
           {label}
         </label>
         {aside}
@@ -70,7 +70,7 @@ export function TextInput({
     <input
       id={id}
       aria-invalid={invalid || undefined}
-      className={`${inputBase} ${invalid ? 'border-[#B91C1C]' : 'border-[#E2E7DC]'}`}
+      className={`${inputBase} ${invalid ? 'border-[#B91C1C] dark:border-red-400' : 'border-[#D3E2DA] dark:border-emerald-800/70'}`}
       {...props}
     />
   );
@@ -89,14 +89,14 @@ export function PasswordInput({
         id={id}
         type={visible ? 'text' : 'password'}
         aria-invalid={invalid || undefined}
-        className={`${inputBase} pr-12 ${invalid ? 'border-[#B91C1C]' : 'border-[#E2E7DC]'}`}
+        className={`${inputBase} pr-12 ${invalid ? 'border-[#B91C1C] dark:border-red-400' : 'border-[#D3E2DA] dark:border-emerald-800/70'}`}
         {...props}
       />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? dict.field.hide : dict.field.show}
-        className="absolute inset-y-0 right-1 my-1 flex w-10 items-center justify-center rounded-lg text-[#5F6E66] hover:bg-[#F3F5EE] hover:text-[#064E3B]"
+        className="absolute inset-y-0 right-1 my-1 flex w-10 items-center justify-center rounded-lg text-[#5F6E66] hover:bg-emerald-50 hover:text-[#064E3B] dark:text-emerald-300/75 dark:hover:bg-emerald-900/40 dark:hover:text-emerald-200"
       >
         {visible ? <EyeOffGlyph /> : <EyeGlyph />}
       </button>
@@ -123,7 +123,11 @@ export function PasswordRules({ value, dict }: { value: string; dict: AuthDictio
           <span
             key={i}
             className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
-              i < score ? (score === 4 ? 'bg-[#064E3B]' : 'bg-[#F59E0B]') : 'bg-[#E2E7DC]'
+              i < score
+                ? score === 4
+                  ? 'bg-[#064E3B] dark:bg-emerald-400'
+                  : 'bg-[#10B981]'
+                : 'bg-[#D3E2DA] dark:bg-emerald-950'
             }`}
           />
         ))}
@@ -307,8 +311,8 @@ export function SubmitButton({
 }) {
   const styles =
     variant === 'primary'
-      ? 'bg-[#064E3B] text-white shadow-[0_8px_20px_-10px_rgba(6,78,59,0.7)] hover:bg-[#053F30]'
-      : 'border border-[#E2E7DC] bg-white text-[#0B1F17] hover:border-[#064E3B]';
+      ? 'bg-[#064E3B] text-white shadow-[0_10px_24px_-10px_rgba(6,78,59,0.8)] hover:bg-[#047857] dark:bg-[#059669] dark:hover:bg-[#10B981]'
+      : 'border border-[#D3E2DA] bg-white text-[#0B1F17] hover:border-[#064E3B] dark:border-emerald-800 dark:bg-[#071C15] dark:text-emerald-100 dark:hover:border-emerald-400';
   return (
     <button
       type={type}

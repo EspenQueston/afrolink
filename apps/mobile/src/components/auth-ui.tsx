@@ -117,7 +117,7 @@ export function PasswordRules({ value, dict }: { value: string; dict: AuthDictio
         {[0, 1, 2, 3].map((i) => (
           <View
             key={i}
-            style={[styles.bar, i < score && { backgroundColor: score === 4 ? colors.emerald : colors.gold }]}
+            style={[styles.bar, i < score && { backgroundColor: score === 4 ? colors.emerald : '#10B981' }]}
           />
         ))}
       </View>

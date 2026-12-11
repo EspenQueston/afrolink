@@ -645,6 +645,51 @@ html.dark textarea::placeholder {
   40%, 60% { transform: translateX(4px); }
 }
 
+/* Pure Emerald Animated Gradient for Authentication Pages (Zero gold/yellow) */
+@keyframes afl-auth-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes afl-auth-orb {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(24px, -18px, 0) scale(1.08); }
+  100% { transform: translate3d(-16px, 16px, 0) scale(0.96); }
+}
+
+.afl-auth-bg {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(125deg, #ecfdf5 0%, #d1fae5 32%, #e6f4ef 65%, #a7f3d0 100%);
+  background-size: 260% 260%;
+  animation: afl-auth-shift 14s ease-in-out infinite;
+}
+
+html.dark .afl-auth-bg {
+  background: linear-gradient(125deg, #031912 0%, #064e3b 36%, #042f24 68%, #0a684f 100%);
+  background-size: 260% 260%;
+  animation: afl-auth-shift 14s ease-in-out infinite;
+}
+
+.afl-auth-orb-1 {
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.24) 0%, rgba(6, 78, 59, 0) 70%);
+  animation: afl-auth-orb 16s ease-in-out infinite alternate;
+}
+
+.afl-auth-orb-2 {
+  background: radial-gradient(circle, rgba(5, 150, 105, 0.22) 0%, rgba(4, 47, 36, 0) 70%);
+  animation: afl-auth-orb 20s ease-in-out infinite alternate-reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .afl-auth-bg,
+  .afl-auth-orb-1,
+  .afl-auth-orb-2 {
+    animation: none !important;
+  }
+}
+
 /* ============================================================================
    AfroLink CardDeal Global Card Motion System (Desktop & Mobile)
    Strictly honors AfroLink's 5 brand colors (#064E3B, #F59E0B, #0B1F17, #FFFFFF, #F3F5EE):

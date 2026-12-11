@@ -33,9 +33,8 @@ export default async function DownloadPage({ params }: { params: Promise<{ local
 
   return (
     <div className="mx-auto max-w-3xl">
-      <header className="mb-6">
+      <header className="mb-5">
         <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t.title}</h1>
-        <p className="mt-1 text-slate-600">{t.subtitle}</p>
       </header>
       <div className="grid gap-6 md:grid-cols-[1fr_220px]">
         <DownloadOptions
@@ -53,7 +52,6 @@ export default async function DownloadPage({ params }: { params: Promise<{ local
             aria-label={t.qrText}
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
-          <p className="mt-3 text-xs text-slate-500">{t.qrText}</p>
         </aside>
       </div>
     </div>

@@ -137,6 +137,9 @@ export default async function LocaleLayout({
               locale={locale}
               viewer={viewer}
               adminUrl={adminUrl}
+              isAuthRoute={Boolean(
+                headerStore.get(PATH_HEADER) && /^\/(fr|en)\/auth(\/|$)/.test(headerStore.get(PATH_HEADER)!)
+              )}
               fullBleed={
                 isLocaleHomePath(headerStore.get(PATH_HEADER)) ||
                 Boolean(headerStore.get(PATH_HEADER) && /^\/(fr|en)\/about\/?$/.test(headerStore.get(PATH_HEADER)!))

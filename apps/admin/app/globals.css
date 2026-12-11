@@ -118,6 +118,30 @@ html.dark textarea::placeholder {
   animation-delay: var(--qa-delay, 0ms);
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 200ms ease, background-color 200ms ease;
 }
+
+/* Pure Emerald Animated Gradient for Admin Auth Pages */
+@keyframes afl-auth-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.afl-auth-bg {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(125deg, #ecfdf5 0%, #d1fae5 35%, #e6f4ef 70%, #a7f3d0 100%);
+  background-size: 260% 260%;
+  animation: afl-auth-shift 14s ease-in-out infinite;
+}
+html.dark .afl-auth-bg {
+  background: linear-gradient(125deg, #031912 0%, #064e3b 38%, #042f24 70%, #0a684f 100%);
+  background-size: 260% 260%;
+  animation: afl-auth-shift 14s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .afl-auth-bg {
+    animation: none !important;
+  }
+}
 .afl-qa-card::after {
   content: "";
   position: absolute;

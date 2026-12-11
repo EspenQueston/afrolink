@@ -67,7 +67,6 @@ export function DownloadOptions({
         <Icon name="phone" className="h-5 w-5 text-[#047857]" />
         {t.androidTitle}
       </h2>
-      <p className="mt-1 text-sm text-slate-600">{t.androidText}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <a
           href={androidApkUrl}
@@ -87,7 +86,6 @@ export function DownloadOptions({
           </a>
         ) : null}
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-slate-500">{t.androidChinaNote}</p>
     </section>
   );
 
@@ -106,19 +104,16 @@ export function DownloadOptions({
           App Store
         </a>
       ) : (
-        <>
-          <p className="mt-1 text-sm text-slate-600">{t.iosText}</p>
-          <ol className="mt-3 space-y-2">
-            {t.iosSteps.map((step, i) => (
-              <li key={step} className="flex items-start gap-3 text-sm">
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ECFDF5] text-xs font-bold text-[#064E3B]">
-                  {i + 1}
-                </span>
-                {step}
-              </li>
-            ))}
-          </ol>
-        </>
+        <ol className="mt-3.5 space-y-2.5">
+          {t.iosSteps.map((step, i) => (
+            <li key={step} className="flex items-start gap-3 text-sm">
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ECFDF5] text-xs font-bold text-[#064E3B]">
+                {i + 1}
+              </span>
+              {step}
+            </li>
+          ))}
+        </ol>
       )}
     </section>
   );
@@ -129,7 +124,11 @@ export function DownloadOptions({
         <Icon name="grid" className="h-5 w-5 text-[#047857]" />
         {t.pwaTitle}
       </h2>
-      <p className="mt-1 text-sm text-slate-600">{installed ? t.installed : t.pwaText}</p>
+      {installed ? (
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#064E3B]">
+          ✓ {t.installed}
+        </p>
+      ) : null}
       {installPrompt && !installed ? (
         <button
           type="button"

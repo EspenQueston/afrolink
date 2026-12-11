@@ -17,17 +17,60 @@ export function SiteShell({
   children,
   viewer = null,
   adminUrl = 'http://localhost:3101',
-  fullBleed = false
+  fullBleed = false,
+  isAuthRoute = false
 }: {
   locale: PublicLocale;
   children: React.ReactNode;
   viewer?: ShellViewer | null;
   adminUrl?: string;
   fullBleed?: boolean;
+  isAuthRoute?: boolean;
 }) {
   const dict = getDictionary(locale);
   const m = getMarketingDictionary(locale);
   const isEn = locale === 'en';
+
+  if (isAuthRoute) {
+    return (
+      <div id="top" className="afl-auth-bg flex min-h-screen flex-col">
+        <div
+          aria-hidden="true"
+          className="afl-auth-orb-1 pointer-events-none fixed -left-24 -top-24 h-80 w-80 rounded-full blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="afl-auth-orb-2 pointer-events-none fixed -bottom-24 -right-24 h-96 w-96 rounded-full blur-3xl"
+        />
+
+        {/* Minimal Auth Top Bar: Back to Home arrow + Theme Switcher ONLY */}
+        <header className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
+          <Link
+            href={`/${locale}`}
+            aria-label={isEn ? 'Back to home' : "Retour à l'accueil"}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#064E3B]/20 bg-white/80 px-3.5 text-sm font-bold text-[#064E3B] shadow-sm backdrop-blur-md transition hover:bg-white dark:border-emerald-400/25 dark:bg-[#072017]/75 dark:text-emerald-200 dark:hover:bg-[#0A2D21]"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="M12.5 4.5 7 10l5.5 5.5"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>{isEn ? 'Home' : 'Accueil'}</span>
+          </Link>
+
+          <ThemeSwitcher locale={locale} variant="compact" />
+        </header>
+
+        <main className="relative z-10 flex flex-1 items-center justify-center px-3 pb-8 pt-2 sm:px-6 sm:pb-12">
+          {children}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div id="top" className="flex min-h-screen flex-col bg-white dark:bg-[#07140F]">
