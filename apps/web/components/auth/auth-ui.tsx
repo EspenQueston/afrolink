@@ -175,15 +175,15 @@ export function PhoneInput({
   const selected = options.find((c) => c.iso === country) ?? options[0]!;
   return (
     <div
-      className={`flex h-12 overflow-hidden rounded-xl border bg-white transition focus-within:border-[#064E3B] focus-within:ring-4 focus-within:ring-[#064E3B]/10 ${
-        invalid ? 'border-[#B91C1C]' : 'border-[#E2E7DC]'
+      className={`flex h-12 overflow-hidden rounded-xl border bg-[#F7FAF8] transition focus-within:border-[#064E3B] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#064E3B]/15 dark:bg-[#061711] dark:focus-within:border-emerald-400 dark:focus-within:bg-[#071C15] dark:focus-within:ring-emerald-400/20 ${
+        invalid ? 'border-[#B91C1C] dark:border-red-400' : 'border-[#D3E2DA] dark:border-emerald-800/70'
       }`}
     >
-      <div className="relative flex shrink-0 items-center border-r border-[#E2E7DC] bg-[#F3F5EE]/60">
-        <span className="pointer-events-none pl-3 pr-7 text-[15px] font-semibold text-[#0B1F17]">
+      <div className="relative flex shrink-0 items-center border-r border-[#D3E2DA] bg-[#EDF5F0] dark:border-emerald-800/70 dark:bg-[#0B261C]">
+        <span className="pointer-events-none pl-3 pr-7 text-[15px] font-semibold text-[#0B1F17] dark:text-emerald-100">
           {selected.iso} +{selected.dial}
         </span>
-        <ChevronGlyph className="pointer-events-none absolute right-2 h-4 w-4 text-[#5F6E66]" />
+        <ChevronGlyph className="pointer-events-none absolute right-2 h-4 w-4 text-[#5F6E66] dark:text-emerald-300/80" />
         <select
           aria-label={locale === 'en' ? 'Country code' : 'Indicatif pays'}
           value={selected.iso}
@@ -206,7 +206,7 @@ export function PhoneInput({
         value={number}
         onChange={(e) => onNumber(e.target.value.replace(/[^\d\s-]/g, ''))}
         placeholder={selected.iso === 'CN' ? '138 1234 5678' : '77 123 45 67'}
-        className="min-w-0 flex-1 bg-transparent px-3.5 text-[15px] text-[#0B1F17] outline-none placeholder:text-[#8E9A93]"
+        className="min-w-0 flex-1 bg-transparent px-3.5 text-[15px] text-[#0B1F17] outline-none placeholder:text-[#7A8F85] dark:text-white dark:placeholder:text-[#6B8B7E]"
       />
     </div>
   );
@@ -285,8 +285,12 @@ export function CodeInput({
             const digits = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
             if (digits) setAt(0, digits);
           }}
-          className={`h-14 w-full min-w-0 rounded-xl border bg-white text-center text-xl font-bold text-[#0B1F17] outline-none transition focus:border-[#064E3B] focus:ring-4 focus:ring-[#064E3B]/10 ${
-            invalid ? 'border-[#B91C1C]' : value[i] ? 'border-[#064E3B]' : 'border-[#E2E7DC]'
+          className={`h-14 w-full min-w-0 rounded-xl border bg-[#F7FAF8] text-center text-xl font-bold text-[#0B1F17] outline-none transition focus:border-[#064E3B] focus:bg-white focus:ring-4 focus:ring-[#064E3B]/15 dark:bg-[#061711] dark:text-white dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 ${
+            invalid
+              ? 'border-[#B91C1C] dark:border-red-400'
+              : value[i]
+                ? 'border-[#064E3B] dark:border-emerald-400'
+                : 'border-[#D3E2DA] dark:border-emerald-800/70'
           }`}
         />
       ))}

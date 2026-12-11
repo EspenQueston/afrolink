@@ -30,15 +30,18 @@ export default async function AccountPage({
   let profile;
   let favoritesCount = 0;
   let tripsCount = 0;
+  let guidesCount = 0;
   try {
     const repos = createDataAccess({ mode: resolveExecutionMode(), actor });
     profile = await repos.account.getProfile();
-    const [favs, trips] = await Promise.all([
+    const [favs, trips, guides] = await Promise.all([
       repos.account.listFavorites().catch(() => []),
-      repos.account.listTrips().catch(() => [])
+      repos.account.listTrips().catch(() => []),
+      repos.content.listPublishedGuides(locale).catch(() => ({ items: [], guides: [] }))
     ]);
     favoritesCount = favs.length;
     tripsCount = trips.length;
+    guidesCount = guides.items.length;
   } catch {
     redirect(`/${locale}/auth/sign-in`);
   }
@@ -90,7 +93,7 @@ export default async function AccountPage({
           className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-2 py-3 text-center transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:hover:border-[#34D399]"
         >
           <Icon name="book" className="h-5 w-5 text-[#064E3B] dark:text-[#34D399]" />
-          <span className="text-sm font-black text-[#0B1F17] dark:text-white">6</span>
+          <span className="text-sm font-black text-[#0B1F17] dark:text-white">{guidesCount}</span>
           <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#9EB3A9]">Guides</span>
         </Link>
       </div>

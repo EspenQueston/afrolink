@@ -7,6 +7,28 @@ import { getRequestContext } from '@/lib/api-helpers';
 
 export const dynamic = 'force-dynamic';
 
+const MAX_BODY_BYTES = 4_096;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkPlanRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const cur = rateBuckets.get(ip);
+  if (!cur || cur.resetAt <= now) {
+    rateBuckets.set(ip, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (cur.count >= 5) return false;
+  cur.count += 1;
+  return true;
+}
+
+function getClientIp(request: Request): string {
+  const fwd = request.headers.get('x-forwarded-for');
+  if (fwd) return fwd.split(',')[0]?.trim() || 'unknown';
+  return request.headers.get('x-real-ip') || 'local';
+}
+
 const partnerPlanRequestSchema = z
   .object({
     planCode: z.enum(['starter', 'verified', 'growth', 'business']),
@@ -72,22 +94,43 @@ async function mirrorToSupabaseCloud(record: {
 export async function GET(request: Request) {
   try {
     const { repos, actor, requestId } = await getRequestContext(request);
-    const items = await repos.partnerSubscriptions.listForPartner(
-      actor?.email ? { email: actor.email } : undefined
-    );
+    if (!actor?.email) {
+      return NextResponse.json(
+        { error: 'UNAUTHORIZED', message: 'Authentication required.' },
+        { status: 401, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } }
+      );
+    }
+    const items = await repos.partnerSubscriptions.listForPartner({ email: actor.email });
     return NextResponse.json(
       { items, activePlan: items.find((i) => i.status === 'active') ?? null },
       { status: 200, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } }
     );
   } catch {
-    return NextResponse.json({ items: [], activePlan: null }, { status: 200 });
+    return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
   }
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  if (!checkPlanRateLimit(ip)) {
+    return NextResponse.json(
+      { error: 'RATE_LIMITED', message: 'Too many requests. Please try again in a few minutes.' },
+      { status: 429 }
+    );
+  }
+
+  const contentLength = Number(request.headers.get('content-length') ?? '0');
+  if (contentLength > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: 'PAYLOAD_TOO_LARGE' }, { status: 413 });
+  }
+
   let raw: unknown;
   try {
-    raw = await request.json();
+    const text = await request.text();
+    if (text.length > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: 'PAYLOAD_TOO_LARGE' }, { status: 413 });
+    }
+    raw = JSON.parse(text);
   } catch {
     return NextResponse.json({ error: 'INVALID_JSON', message: 'Invalid JSON body.' }, { status: 400 });
   }

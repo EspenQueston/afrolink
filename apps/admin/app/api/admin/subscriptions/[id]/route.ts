@@ -13,13 +13,16 @@ const patchSchema = z
   })
   .strict();
 
+const uuidSchema = z.string().uuid();
+
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { repos, requestId } = await getAdminRequestContext(request);
   try {
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = uuidSchema.parse(rawId);
     const raw = (await request.json()) as unknown;
     const parsed = patchSchema.parse(raw);
     const updated = await repos.partnerSubscriptions.adminUpdateStatus(id, parsed);

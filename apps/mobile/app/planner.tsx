@@ -290,9 +290,13 @@ export default function MobileItineraryPlannerScreen() {
           { paddingTop: insets.top + 8, backgroundColor: tc.white, borderBottomColor: tc.line }
         ]}
       >
-        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={22} color={tc.ink} />
-        </Pressable>
+        {router.canGoBack() ? (
+          <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
+            <Ionicons name="chevron-back" size={22} color={tc.ink} />
+          </Pressable>
+        ) : (
+          <View style={styles.backBtn} />
+        )}
         <Text style={[styles.topTitle, { color: tc.ink }]} numberOfLines={1}>
           {isEn ? `Planner · ${days}d` : `Itinéraire · ${days}j`}
         </Text>

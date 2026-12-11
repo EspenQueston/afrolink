@@ -325,7 +325,7 @@ export default function MeScreen() {
               ['favorites', counts.favorites, () => router.push('/(tabs)/saved')],
               ['requests', counts.requests, () => router.push('/(tabs)/requests')],
               ['trips', counts.trips, () => router.push('/(tabs)/planner')],
-              ['reviews', 0, () => router.push('/(tabs)/guides')]
+              ['reviews', 0, () => router.push('/(tabs)/home')]
             ] as Array<[keyof typeof t.stats, number, () => void]>
           ).map(([k, n, go]) => (
             <Pressable key={k} onPress={go} style={styles.stat}>

@@ -4492,10 +4492,10 @@ export function createRepositories(ctx: RepositoryContext) {
     },
 
     listForPartner(filters?: { email?: string; organizationId?: string }) {
+      if (!filters?.email && !filters?.organizationId) return [];
       const all = Array.from((store.partnerSubscriptions ?? new Map()).values()).sort((a, b) =>
         b.createdAt.localeCompare(a.createdAt)
       );
-      if (!filters?.email && !filters?.organizationId) return all;
       const emailLower = filters.email?.toLowerCase();
       return all.filter(
         (s) =>
@@ -4505,7 +4505,7 @@ export function createRepositories(ctx: RepositoryContext) {
     },
 
     adminList(filters?: { status?: string; planCode?: string }) {
-      requireStaff(store, ctx.actor, 'requests:read');
+      requireStaff(store, ctx.actor, 'sales:manage_credits');
       const all = Array.from((store.partnerSubscriptions ?? new Map()).values()).sort((a, b) =>
         b.createdAt.localeCompare(a.createdAt)
       );
@@ -4524,7 +4524,7 @@ export function createRepositories(ctx: RepositoryContext) {
         durationDays?: number;
       }
     ) {
-      const actor = requireStaff(store, ctx.actor, 'requests:write');
+      const actor = requireStaff(store, ctx.actor, 'sales:manage_credits');
       const existing = store.partnerSubscriptions?.get(subscriptionId);
       if (!existing) {
         throw new DomainError('NOT_FOUND', 404, `Partner subscription ${subscriptionId} not found.`);

@@ -14,7 +14,7 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PHONE_COUNTRIES } from '@afrolink/schemas';
 import type { AuthDictionary } from '@afrolink/i18n';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, shadow, useAppTheme } from '../theme';
 
 export function AuthField({
   label,
@@ -27,10 +27,11 @@ export function AuthField({
   aside?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const { isDark } = useAppTheme();
   return (
     <View style={styles.field}>
       <View style={styles.labelRow}>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.label, { color: isDark ? '#D1FAE5' : '#233B30' }]}>{label}</Text>
         {aside}
       </View>
       {children}
@@ -45,13 +46,23 @@ export function AuthInput({
   ...props
 }: TextInputProps & { invalid?: boolean; keyboardType?: KeyboardTypeOptions }) {
   const [focused, setFocused] = useState(false);
+  const { isDark, colors: tc } = useAppTheme();
   return (
     <TextInput
-      placeholderTextColor={colors.placeholder}
+      placeholderTextColor={tc.placeholder}
       keyboardType={keyboardType}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      style={[styles.input, focused && styles.inputFocused, invalid && styles.inputInvalid]}
+      style={[
+        styles.input,
+        {
+          backgroundColor: isDark ? '#061711' : '#F7FAF8',
+          borderColor: isDark ? '#164E3B' : '#D3E2DA',
+          color: tc.ink
+        },
+        focused && { borderColor: isDark ? '#34D399' : colors.emerald },
+        invalid && styles.inputInvalid
+      ]}
       {...props}
     />
   );
@@ -72,8 +83,20 @@ export function PasswordField({
 }) {
   const [visible, setVisible] = useState(false);
   const [focused, setFocused] = useState(false);
+  const { isDark, colors: tc } = useAppTheme();
   return (
-    <View style={[styles.input, styles.row, focused && styles.inputFocused, invalid && styles.inputInvalid]}>
+    <View
+      style={[
+        styles.input,
+        styles.row,
+        {
+          backgroundColor: isDark ? '#061711' : '#F7FAF8',
+          borderColor: isDark ? '#164E3B' : '#D3E2DA'
+        },
+        focused && { borderColor: isDark ? '#34D399' : colors.emerald },
+        invalid && styles.inputInvalid
+      ]}
+    >
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -84,8 +107,8 @@ export function PasswordField({
         autoComplete={newPassword ? 'password-new' : 'password'}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={styles.flexInput}
-        placeholderTextColor={colors.placeholder}
+        style={[styles.flexInput, { color: tc.ink }]}
+        placeholderTextColor={tc.placeholder}
       />
       <Pressable
         onPress={() => setVisible((v) => !v)}
@@ -160,15 +183,37 @@ export function PhoneField({
   const filtered = query
     ? options.filter((c) => `${c[countryLoc]} ${c.dial} ${c.iso}`.toLowerCase().includes(query.toLowerCase()))
     : options;
+  const { isDark, colors: tc } = useAppTheme();
 
   return (
     <>
-      <View style={[styles.input, styles.row, { paddingLeft: 0 }, invalid && styles.inputInvalid]}>
-        <Pressable onPress={() => setOpen(true)} style={styles.dialButton} accessibilityRole="button">
-          <Text style={styles.dialText}>
+      <View
+        style={[
+          styles.input,
+          styles.row,
+          {
+            paddingLeft: 0,
+            backgroundColor: isDark ? '#061711' : '#F7FAF8',
+            borderColor: isDark ? '#164E3B' : '#D3E2DA'
+          },
+          invalid && styles.inputInvalid
+        ]}
+      >
+        <Pressable
+          onPress={() => setOpen(true)}
+          style={[
+            styles.dialButton,
+            {
+              backgroundColor: isDark ? '#0B261C' : '#EDF5F0',
+              borderRightColor: isDark ? '#164E3B' : '#D3E2DA'
+            }
+          ]}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.dialText, { color: tc.ink }]}>
             {selected.iso} +{selected.dial}
           </Text>
-          <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
+          <Ionicons name="chevron-down" size={14} color={tc.textMuted} />
         </Pressable>
         <TextInput
           value={number}
@@ -176,8 +221,8 @@ export function PhoneField({
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           placeholder={selected.iso === 'CN' ? '138 1234 5678' : '77 123 45 67'}
-          placeholderTextColor={colors.placeholder}
-          style={[styles.flexInput, { paddingLeft: 12 }]}
+          placeholderTextColor={tc.placeholder}
+          style={[styles.flexInput, { paddingLeft: 12, color: tc.ink }]}
         />
       </View>
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
