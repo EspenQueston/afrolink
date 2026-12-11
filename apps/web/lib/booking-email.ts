@@ -145,3 +145,90 @@ export async function notifyAdminOfBooking(params: {
   }
   return { to: adminEmail, status: 'failed' };
 }
+
+/**
+ * Sends a direct Resend email alert to the AfroLink Admin inbox whenever a
+ * partner requests activation of a B2B plan (Starter / Verified / Growth / Business).
+ */
+export async function notifyAdminOfPartnerPlanRequest(params: {
+  referenceCode: string;
+  planCode: 'starter' | 'verified' | 'growth' | 'business';
+  companyName: string;
+  contactName: string;
+  phoneOrWechat: string;
+  email: string;
+  cityCode: string;
+  notes?: string | null;
+}): Promise<AdminEmailDispatchResult> {
+  const adminEmail =
+    process.env.AFROLINK_ADMIN_EMAIL?.trim() ||
+    process.env.ADMIN_NOTIFICATION_EMAIL?.trim() ||
+    'contact@afrolink.app';
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL?.trim() ||
+    process.env.AFROLINK_FROM_EMAIL?.trim() ||
+    process.env.AFROLINK_EMAIL_FROM?.trim() ||
+    'AfroLink <onboarding@resend.dev>';
+
+  const planLabels: Record<typeof params.planCode, string> = {
+    starter: 'Starter',
+    verified: 'Verified (KYB)',
+    growth: 'Growth (Populaire)',
+    business: 'Business (Multi-sites)'
+  };
+  const subject = `[AfroLink] Demande Plan B2B ${planLabels[params.planCode]} — ${params.companyName} (${params.referenceCode})`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;padding:20px;border:1px solid #E2E7DC;border-radius:16px;">
+      <p style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#064E3B;text-transform:uppercase;margin:0;">
+        AfroLink · Demande Plan Partenaire (${escapeHtml(params.referenceCode)})
+      </p>
+      <h2 style="margin:6px 0 14px;color:#0B1F17;">Plan ${escapeHtml(planLabels[params.planCode])} — ${escapeHtml(params.companyName)}</h2>
+      <p style="margin:4px 0;"><strong>Contact :</strong> ${escapeHtml(params.contactName)}</p>
+      <p style="margin:4px 0;"><strong>Téléphone / WhatsApp / WeChat :</strong> ${escapeHtml(params.phoneOrWechat)}</p>
+      <p style="margin:4px 0;"><strong>Email :</strong> ${escapeHtml(params.email)}</p>
+      <p style="margin:4px 0;"><strong>Ville :</strong> ${escapeHtml(params.cityCode)}</p>
+      ${params.notes ? `<p style="margin:4px 0;"><strong>Note :</strong> ${escapeHtml(params.notes)}</p>` : ''}
+      <hr style="border:none;border-top:1px solid #E2E7DC;margin:16px 0;" />
+      <p style="font-size:12px;color:#5F6E66;margin:0;">Activez ce plan en 1 clic dans votre Admin Panel → Offres &amp; Facturation (/billing).</p>
+    </div>
+  `;
+
+  if (!resendKey) {
+    return { to: adminEmail, status: 'logged_no_provider' };
+  }
+
+  const idempotencyKey = `partner-plan-${params.referenceCode}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [adminEmail],
+          subject,
+          html
+        })
+      });
+      if (res.ok) return { to: adminEmail, status: 'sent' };
+      if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+        const retryAfter = Number(res.headers.get('retry-after') ?? '1');
+        await new Promise((r) => setTimeout(r, Math.min(Math.max(retryAfter, 1), 3) * 1000));
+        continue;
+      }
+      return { to: adminEmail, status: 'failed' };
+    } catch {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
+      return { to: adminEmail, status: 'failed' };
+    }
+  }
+  return { to: adminEmail, status: 'failed' };
+}

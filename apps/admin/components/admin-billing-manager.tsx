@@ -12,14 +12,35 @@ function idem(prefix: string): string {
   return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)}`;
 }
 
+interface IncomingPlanRequest {
+  id: string;
+  referenceCode: string;
+  planCode: 'starter' | 'verified' | 'growth' | 'business';
+  status: 'pending' | 'active' | 'rejected' | 'expired';
+  companyName: string;
+  contactName: string;
+  phoneOrWechat: string;
+  email: string;
+  cityCode: string;
+  creditsGranted: number;
+  notes: string | null;
+  adminEmailTo: string;
+  adminEmailStatus: 'sent' | 'logged_no_provider' | 'failed';
+  activatedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
 export function AdminBillingManager() {
   const [plans, setPlans] = useState<CommercialPlan[]>([]);
   const [subs, setSubs] = useState<SubscriptionItem[]>([]);
+  const [planRequests, setPlanRequests] = useState<IncomingPlanRequest[]>([]);
   const [partners, setPartners] = useState<PartnerCrmItem[]>([]);
   const [organizationId, setOrganizationId] = useState('');
   const [tier, setTier] = useState<PlanTier>('verified');
   const [invoiceRef, setInvoiceRef] = useState('');
   const [busy, setBusy] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -28,9 +49,10 @@ export function AdminBillingManager() {
     setLoading(true);
     setError(null);
     try {
-      const [bRes, pRes] = await Promise.all([
+      const [bRes, pRes, sRes] = await Promise.all([
         fetch('/api/admin/billing', { cache: 'no-store' }),
-        fetch('/api/admin/partners', { cache: 'no-store' })
+        fetch('/api/admin/partners', { cache: 'no-store' }),
+        fetch('/api/admin/subscriptions', { cache: 'no-store' })
       ]);
       const bData = await bRes.json().catch(() => ({}));
       if (!bRes.ok) {
@@ -45,12 +67,44 @@ export function AdminBillingManager() {
         setPartners(list);
         if (list[0] && !organizationId) setOrganizationId(list[0].organizationId);
       }
+      if (sRes.ok) {
+        const sData = await sRes.json().catch(() => ({}));
+        setPlanRequests((sData.items ?? []) as IncomingPlanRequest[]);
+      }
     } catch {
       setError('Impossible de joindre /api/admin/billing.');
     } finally {
       setLoading(false);
     }
   }, [organizationId]);
+
+  const handlePlanRequestAction = async (
+    id: string,
+    status: 'active' | 'rejected'
+  ) => {
+    setUpdatingId(id);
+    setMsg(null);
+    try {
+      const res = await fetch(`/api/admin/subscriptions/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, durationDays: 30 })
+      });
+      if (res.ok) {
+        setMsg(
+          status === 'active'
+            ? 'Plan B2B activé (30 jours) et crédits attribués ✓'
+            : 'Demande de plan refusée.'
+        );
+        await load();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setMsg(d?.message ?? 'Erreur lors de la mise à jour du plan.');
+      }
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -91,7 +145,7 @@ export function AdminBillingManager() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 text-xs">
         <p className="font-bold text-[#5F6E66] dark:text-[#8FA49A]">
-          {subs.length} abonnement(s) B2B actif(s)
+          {subs.length} abonnement(s) B2B actif(s) · {planRequests.filter((r) => r.status === 'pending').length} demande(s) en attente
         </p>
         <button
           type="button"
@@ -107,6 +161,87 @@ export function AdminBillingManager() {
           {error}
         </div>
       ) : null}
+
+      {/* Incoming Partner Plan Requests (from /partner/join & Mobile) */}
+      <section className="rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+        <div className="flex items-center justify-between gap-2 pb-3">
+          <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
+            Demandes d’activation Plans B2B ({planRequests.length})
+          </h2>
+          <span className="text-[11px] font-bold text-[#064E3B] dark:text-[#34D399]">
+            Resend + Activation 1-clic
+          </span>
+        </div>
+        {planRequests.length === 0 ? (
+          <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+            Aucune demande reçue pour le moment depuis /partner/join ou l’app mobile.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {planRequests.map((req) => (
+              <div
+                key={req.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-3 dark:border-[#223D32] dark:bg-[#091812]"
+              >
+                <div className="min-w-0 space-y-0.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#F59E0B]">
+                      {req.planCode}
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-[#5F6E66]">
+                      {req.referenceCode}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                        req.status === 'active'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : req.status === 'rejected'
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {req.status}
+                    </span>
+                    <span className="text-[10px] text-[#5F6E66]">
+                      Email ({req.adminEmailTo}): {req.adminEmailStatus === 'sent' ? '✓ Sent' : 'Logged'}
+                    </span>
+                  </div>
+                  <p className="font-black text-[#0B1F17] dark:text-white">
+                    {req.companyName} · <span className="font-semibold">{req.contactName}</span>
+                  </p>
+                  <p className="text-[11px] text-[#5F6E66] dark:text-[#9EB3A9]">
+                    {req.phoneOrWechat} · {req.email} · {req.cityCode}
+                    {req.creditsGranted > 0 ? ` · +${req.creditsGranted} cr.` : ''}
+                  </p>
+                  {req.notes ? (
+                    <p className="text-[11px] italic text-[#5F6E66]">{req.notes}</p>
+                  ) : null}
+                </div>
+                {req.status === 'pending' ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={updatingId === req.id}
+                      onClick={() => void handlePlanRequestAction(req.id, 'active')}
+                      className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#053F30] disabled:opacity-60"
+                    >
+                      Activer (30j) ✓
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingId === req.id}
+                      onClick={() => void handlePlanRequestAction(req.id, 'rejected')}
+                      className="rounded-lg border border-red-300 px-2.5 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                    >
+                      Refuser
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {plans.map((p) => (
           <div key={p.tier} className="rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white p-4">

@@ -4437,6 +4437,155 @@ export function createRepositories(ctx: RepositoryContext) {
     }
   };
 
+  const partnerSubscriptions = {
+    createRequest(input: {
+      referenceCode: string;
+      organizationId?: string | null;
+      planCode: 'starter' | 'verified' | 'growth' | 'business';
+      companyName: string;
+      contactName: string;
+      phoneOrWechat: string;
+      email: string;
+      cityCode: string;
+      notes?: string | null;
+      adminEmailTo: string;
+      adminEmailStatus: 'sent' | 'logged_no_provider' | 'failed';
+    }) {
+      if (!store.partnerSubscriptions) store.partnerSubscriptions = new Map();
+      const nowIso = new Date().toISOString();
+      const id = crypto.randomUUID();
+      const record = {
+        id,
+        referenceCode: input.referenceCode,
+        organizationId: input.organizationId ?? null,
+        planCode: input.planCode,
+        status: 'pending' as const,
+        companyName: input.companyName,
+        contactName: input.contactName,
+        phoneOrWechat: input.phoneOrWechat,
+        email: input.email,
+        cityCode: input.cityCode,
+        creditsGranted: 0,
+        notes: input.notes ?? null,
+        adminEmailTo: input.adminEmailTo,
+        adminEmailStatus: input.adminEmailStatus,
+        activatedAt: null,
+        expiresAt: null,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+      store.partnerSubscriptions.set(id, record);
+      recordAuditEntry({
+        actorId: ctx.actor?.userId ?? null,
+        actorRole: ctx.actor ? 'user' : 'guest',
+        action: 'partner_subscription.requested',
+        resourceType: 'partner_subscription',
+        resourceId: id,
+        after: {
+          referenceCode: record.referenceCode,
+          planCode: record.planCode,
+          companyName: record.companyName,
+          adminEmailStatus: record.adminEmailStatus
+        }
+      });
+      return record;
+    },
+
+    listForPartner(filters?: { email?: string; organizationId?: string }) {
+      const all = Array.from((store.partnerSubscriptions ?? new Map()).values()).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      );
+      if (!filters?.email && !filters?.organizationId) return all;
+      const emailLower = filters.email?.toLowerCase();
+      return all.filter(
+        (s) =>
+          (emailLower && s.email.toLowerCase() === emailLower) ||
+          (filters.organizationId && s.organizationId === filters.organizationId)
+      );
+    },
+
+    adminList(filters?: { status?: string; planCode?: string }) {
+      requireStaff(store, ctx.actor, 'requests:read');
+      const all = Array.from((store.partnerSubscriptions ?? new Map()).values()).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      );
+      return all.filter((s) => {
+        if (filters?.status && s.status !== filters.status) return false;
+        if (filters?.planCode && s.planCode !== filters.planCode) return false;
+        return true;
+      });
+    },
+
+    adminUpdateStatus(
+      subscriptionId: string,
+      input: {
+        status: 'pending' | 'active' | 'rejected' | 'expired';
+        creditsToGrant?: number;
+        durationDays?: number;
+      }
+    ) {
+      const actor = requireStaff(store, ctx.actor, 'requests:write');
+      const existing = store.partnerSubscriptions?.get(subscriptionId);
+      if (!existing) {
+        throw new DomainError('NOT_FOUND', 404, `Partner subscription ${subscriptionId} not found.`);
+      }
+      const prevStatus = existing.status;
+      const now = new Date();
+      existing.status = input.status;
+      existing.updatedAt = now.toISOString();
+
+      if (input.status === 'active') {
+        const defaultCredits: Record<string, number> = {
+          starter: 5,
+          verified: 25,
+          growth: 60,
+          business: 150
+        };
+        const bonus =
+          typeof input.creditsToGrant === 'number' && input.creditsToGrant >= 0
+            ? input.creditsToGrant
+            : (defaultCredits[existing.planCode] ?? 0);
+        const days = input.durationDays && input.durationDays > 0 ? input.durationDays : 30;
+        existing.activatedAt = now.toISOString();
+        existing.expiresAt = new Date(now.getTime() + days * 86400 * 1000).toISOString();
+
+        if (bonus > 0 && prevStatus !== 'active') {
+          existing.creditsGranted += bonus;
+          if (existing.organizationId) {
+            const current = store.creditWallets.get(existing.organizationId) ?? 0;
+            store.creditWallets.set(existing.organizationId, current + bonus);
+            store.creditLedger.push({
+              id: crypto.randomUUID(),
+              organizationId: existing.organizationId,
+              delta: bonus,
+              entryReason: 'promo_credit',
+              requestAssignmentId: null,
+              idempotencyKey: `plan-activate-${subscriptionId}`,
+              externalRef: existing.referenceCode,
+              createdBy: actor.userId,
+              createdAt: now.toISOString()
+            });
+          }
+        }
+      }
+
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: actor.staffRoles[0] ?? 'ops',
+        action: 'partner_subscription.status_updated',
+        resourceType: 'partner_subscription',
+        resourceId: subscriptionId,
+        before: { status: prevStatus },
+        after: {
+          status: existing.status,
+          creditsGranted: existing.creditsGranted,
+          expiresAt: existing.expiresAt
+        }
+      });
+      return existing;
+    }
+  };
+
   const auth = {
     requireStaffPermission(permission: string) {
       return requireStaff(store, ctx.actor, permission);
@@ -4456,6 +4605,7 @@ export function createRepositories(ctx: RepositoryContext) {
     analytics,
     maintenance,
     idempotency,
-    bookings
+    bookings,
+    partnerSubscriptions
   };
 }

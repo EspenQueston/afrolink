@@ -22,6 +22,55 @@ export default function MobilePartnerOnboardingScreen() {
   const snapLoc = locale === 'en' ? 'en' : 'fr';
   const [items, setItems] = useState<ListingPublicSummary[]>(PILOT_LISTINGS_SNAPSHOT[snapLoc].slice(0, 10));
 
+  const [selectedPlan, setSelectedPlan] = useState<'starter' | 'verified' | 'growth' | 'business' | null>(null);
+  const [companyName, setCompanyName] = useState('');
+  const [contactName, setContactName] = useState('');
+  const [phoneOrWechat, setPhoneOrWechat] = useState('');
+  const [email, setEmail] = useState('');
+  const [submittingPlan, setSubmittingPlan] = useState(false);
+  const [planMessage, setPlanMessage] = useState<string | null>(null);
+
+  const submitPlanRequest = async () => {
+    if (!selectedPlan || !companyName.trim() || !contactName.trim() || !phoneOrWechat.trim() || !email.trim()) {
+      setPlanMessage(isEn ? 'Please fill all required fields.' : 'Veuillez remplir tous les champs requis.');
+      return;
+    }
+    setSubmittingPlan(true);
+    setPlanMessage(null);
+    try {
+      const res = await mobileApiRequest<{ ok?: boolean; referenceCode?: string; message?: string }>(
+        '/partner/subscriptions',
+        {
+          method: 'POST',
+          body: {
+            planCode: selectedPlan,
+            companyName: companyName.trim(),
+            contactName: contactName.trim(),
+            phoneOrWechat: phoneOrWechat.trim(),
+            email: email.trim(),
+            cityCode: city || 'guangzhou'
+          }
+        }
+      );
+      if (res.ok && res.data.ok) {
+        setPlanMessage(
+          isEn
+            ? `Request received ✓ (${res.data.referenceCode ?? 'AF-PLAN'}). Our team will contact you.`
+            : `Demande reçue ✓ (${res.data.referenceCode ?? 'AF-PLAN'}). Notre équipe vous contactera.`
+        );
+        setCompanyName('');
+        setContactName('');
+        setPhoneOrWechat('');
+        setEmail('');
+        setSelectedPlan(null);
+      } else {
+        setPlanMessage(res.data.message ?? (isEn ? 'Request failed.' : 'Échec de l’envoi.'));
+      }
+    } finally {
+      setSubmittingPlan(false);
+    }
+  };
+
   useEffect(() => {
     const timer = setTimeout(() => {
       const qs = new URLSearchParams({ locale, limit: '10' });
@@ -69,6 +118,107 @@ export default function MobilePartnerOnboardingScreen() {
               : 'Max 2 partenaires vérifiés par devis. Crédits débités uniquement à l’acceptation.'}
           </Text>
         </View>
+
+        {/* 4 B2B Partner Plans */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {(
+            [
+              { id: 'starter', label: 'Starter', tag: isEn ? 'Base' : 'Base' },
+              { id: 'verified', label: 'Verified', tag: 'KYB' },
+              { id: 'growth', label: 'Growth', tag: isEn ? 'Popular' : 'Populaire' },
+              { id: 'business', label: 'Business', tag: 'Multi-sites' }
+            ] as const
+          ).map((plan) => {
+            const active = selectedPlan === plan.id;
+            return (
+              <Pressable
+                key={plan.id}
+                onPress={() => {
+                  setSelectedPlan(active ? null : plan.id);
+                  setPlanMessage(null);
+                }}
+                style={{
+                  borderRadius: 12,
+                  borderWidth: 1.5,
+                  borderColor: active ? colors.gold : plan.id === 'growth' ? colors.gold : tc.line,
+                  backgroundColor: active ? colors.emerald : tc.white,
+                  paddingHorizontal: 14,
+                  paddingVertical: 10,
+                  minWidth: 112
+                }}
+              >
+                <Text style={{ fontSize: 10, fontWeight: '800', color: active ? colors.gold : colors.emerald }}>
+                  {plan.tag}
+                </Text>
+                <Text style={{ fontSize: 13, fontWeight: '900', color: active ? '#FFFFFF' : tc.ink, marginTop: 2 }}>
+                  {plan.label}
+                </Text>
+                <Text style={{ fontSize: 10, fontWeight: '700', color: active ? '#E2ECE6' : tc.textSecondary, marginTop: 4 }}>
+                  {isEn ? 'Select →' : 'Choisir →'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {planMessage ? (
+          <Text style={{ fontSize: 12, fontWeight: '700', color: colors.emerald, backgroundColor: tc.emeraldSoft, padding: 10, borderRadius: 10 }}>
+            {planMessage}
+          </Text>
+        ) : null}
+
+        {selectedPlan ? (
+          <View style={{ backgroundColor: tc.white, borderColor: colors.emerald, borderWidth: 1.5, borderRadius: 14, padding: 12, gap: 8 }}>
+            <Text style={{ fontSize: 13, fontWeight: '900', color: tc.ink }}>
+              {isEn ? `Request Plan: ${selectedPlan.toUpperCase()}` : `Demande Plan : ${selectedPlan.toUpperCase()}`}
+            </Text>
+            <TextInput
+              value={companyName}
+              onChangeText={setCompanyName}
+              placeholder={isEn ? 'Company name *' : 'Nom de l’entreprise *'}
+              placeholderTextColor={tc.placeholder}
+              style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+            />
+            <TextInput
+              value={contactName}
+              onChangeText={setContactName}
+              placeholder={isEn ? 'Your name *' : 'Votre nom *'}
+              placeholderTextColor={tc.placeholder}
+              style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+            />
+            <TextInput
+              value={phoneOrWechat}
+              onChangeText={setPhoneOrWechat}
+              placeholder="WhatsApp / WeChat *"
+              placeholderTextColor={tc.placeholder}
+              style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+            />
+            <TextInput
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              placeholder={isEn ? 'Business email *' : 'Email pro *'}
+              placeholderTextColor={tc.placeholder}
+              style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+            />
+            <Pressable
+              disabled={submittingPlan}
+              onPress={() => void submitPlanRequest()}
+              style={{ backgroundColor: colors.gold, borderRadius: 10, paddingVertical: 11, alignItems: 'center' }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '900', color: colors.ink }}>
+                {submittingPlan
+                  ? isEn
+                    ? 'Sending…'
+                    : 'Envoi…'
+                  : isEn
+                    ? 'Send activation request'
+                    : 'Envoyer la demande d’activation'}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <TextInput
           value={query}

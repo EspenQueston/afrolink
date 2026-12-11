@@ -271,6 +271,30 @@ export interface StoredDirectBooking {
   updatedAt: string;
 }
 
+export type PartnerPlanCode = 'starter' | 'verified' | 'growth' | 'business';
+export type PartnerSubscriptionStatus = 'pending' | 'active' | 'rejected' | 'expired';
+
+export interface StoredPartnerSubscription {
+  id: string;
+  referenceCode: string;
+  organizationId: string | null;
+  planCode: PartnerPlanCode;
+  status: PartnerSubscriptionStatus;
+  companyName: string;
+  contactName: string;
+  phoneOrWechat: string;
+  email: string;
+  cityCode: string;
+  creditsGranted: number;
+  notes: string | null;
+  adminEmailTo: string;
+  adminEmailStatus: 'sent' | 'logged_no_provider' | 'failed';
+  activatedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface StoredIdempotencyRecord {
   scopeKey: string;
   payloadHash: string;
@@ -324,6 +348,7 @@ export interface MemoryDatabaseState {
   >;
   idempotencyRecords: Map<string, StoredIdempotencyRecord>;
   directBookings: Map<string, StoredDirectBooking>;
+  partnerSubscriptions: Map<string, StoredPartnerSubscription>;
   pushTokens: Map<string, Array<{ token: string; platform: string; updatedAt: string }>>;
   notificationPrefs: Map<
     string,
@@ -370,6 +395,7 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
     contactEvents: new Map(),
     idempotencyRecords: new Map(),
     directBookings: new Map(),
+    partnerSubscriptions: new Map(),
     pushTokens: new Map(),
     notificationPrefs: new Map(),
     refundedAssignmentIds: new Set(),
@@ -672,6 +698,7 @@ function createFreshMemoryState(): MemoryDatabaseState {
     contactEvents: new Map(),
     idempotencyRecords: new Map(),
     directBookings: new Map(),
+    partnerSubscriptions: new Map(),
     pushTokens: new Map(),
     notificationPrefs: new Map(),
     refundedAssignmentIds: new Set(),
