@@ -7,9 +7,27 @@ function idem(prefix: string): string {
   return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)}`;
 }
 
+interface PlatformAnnouncementItem {
+  id: string;
+  titleFr: string;
+  bodyFr: string;
+  audience: 'all' | 'buyers' | 'partners';
+  ctaHref: string | null;
+  sendEmail: boolean;
+  emailsSentCount: number;
+  createdAt: string;
+}
+
 export function AdminCampaignsManager() {
   const [campaigns, setCampaigns] = useState<CampaignItem[]>([]);
   const [partners, setPartners] = useState<PartnerCrmItem[]>([]);
+  const [announcements, setAnnouncements] = useState<PlatformAnnouncementItem[]>([]);
+  const [annTitleFr, setAnnTitleFr] = useState('');
+  const [annBodyFr, setAnnBodyFr] = useState('');
+  const [annAudience, setAnnAudience] = useState<'all' | 'buyers' | 'partners'>('all');
+  const [annCtaHref, setAnnCtaHref] = useState('/partner/join');
+  const [annSendEmail, setAnnSendEmail] = useState(true);
+  const [annBusy, setAnnBusy] = useState(false);
   const [organizationId, setOrganizationId] = useState('');
   const [name, setName] = useState('');
   const [budgetUsd, setBudgetUsd] = useState('300');
@@ -19,9 +37,10 @@ export function AdminCampaignsManager() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [cRes, pRes] = await Promise.all([
+    const [cRes, pRes, aRes] = await Promise.all([
       fetch('/api/admin/campaigns', { cache: 'no-store' }),
-      fetch('/api/admin/partners', { cache: 'no-store' })
+      fetch('/api/admin/partners', { cache: 'no-store' }),
+      fetch('/api/admin/announcements', { cache: 'no-store' })
     ]);
     if (cRes.ok) {
       const cData = await cRes.json();
@@ -33,7 +52,44 @@ export function AdminCampaignsManager() {
       setPartners(list);
       if (list[0] && !organizationId) setOrganizationId(list[0].organizationId);
     }
+    if (aRes.ok) {
+      const aData = await aRes.json();
+      setAnnouncements((aData.items ?? []) as PlatformAnnouncementItem[]);
+    }
   }, [organizationId]);
+
+  const publishAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!annTitleFr.trim() || !annBodyFr.trim()) return;
+    setAnnBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch('/api/admin/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          titleFr: annTitleFr.trim(),
+          bodyFr: annBodyFr.trim(),
+          audience: annAudience,
+          ctaHref: annCtaHref.trim() || null,
+          sendEmail: annSendEmail
+        })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setAnnTitleFr('');
+        setAnnBodyFr('');
+        setMsg(
+          `Nouveauté publiée ✓ (${d.notifiedUsersCount ?? 0} alertes in-app, ${d.emailsSentCount ?? 0} emails Resend envoyés).`
+        );
+        await load();
+      } else {
+        setMsg(d?.message ?? 'Erreur lors de la publication.');
+      }
+    } finally {
+      setAnnBusy(false);
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -82,6 +138,87 @@ export function AdminCampaignsManager() {
 
   return (
     <div className="space-y-5">
+      {/* Platform Updates Broadcaster (In-App Entry Toast + Bell + Resend Email) */}
+      <section className="space-y-3 rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#064E3B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
+            Diffuser une Nouveauté Plateforme (In-App + Email)
+          </h2>
+          <span className="rounded-full bg-[#064E3B]/10 px-2.5 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:text-[#34D399]">
+            {announcements.length} publiée(s)
+          </span>
+        </div>
+        <form onSubmit={publishAnnouncement} className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <input
+            required
+            value={annTitleFr}
+            onChange={(e) => setAnnTitleFr(e.target.value)}
+            placeholder="Titre nouveauté (ex: Paiement QR actif)…"
+            className="rounded-xl border border-[#E2E7DC] px-3 py-2 text-xs dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+          />
+          <input
+            required
+            value={annBodyFr}
+            onChange={(e) => setAnnBodyFr(e.target.value)}
+            placeholder="Message court affiché dès l’entrée…"
+            className="rounded-xl border border-[#E2E7DC] px-3 py-2 text-xs dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+          />
+          <div className="flex gap-2">
+            <select
+              value={annAudience}
+              onChange={(e) => setAnnAudience(e.target.value as typeof annAudience)}
+              className="w-1/2 rounded-xl border border-[#E2E7DC] px-2.5 py-2 text-xs font-bold dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            >
+              <option value="all">Tous</option>
+              <option value="buyers">Acheteurs</option>
+              <option value="partners">Partenaires</option>
+            </select>
+            <input
+              value={annCtaHref}
+              onChange={(e) => setAnnCtaHref(e.target.value)}
+              placeholder="/partner/join"
+              className="w-1/2 rounded-xl border border-[#E2E7DC] px-2.5 py-2 font-mono text-xs dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-[#0B1F17] dark:text-white">
+              <input
+                type="checkbox"
+                checked={annSendEmail}
+                onChange={(e) => setAnnSendEmail(e.target.checked)}
+                className="accent-[#064E3B]"
+              />
+              Email Resend
+            </label>
+            <button
+              type="submit"
+              disabled={annBusy || !annTitleFr.trim() || !annBodyFr.trim()}
+              className="rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#053F30] disabled:opacity-50"
+            >
+              {annBusy ? 'Envoi…' : 'Publier'}
+            </button>
+          </div>
+        </form>
+        {announcements.length > 0 ? (
+          <div className="space-y-1.5 pt-1">
+            {announcements.slice(0, 4).map((a) => (
+              <div
+                key={a.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/60 px-3 py-2 text-xs dark:border-[#223D32] dark:bg-[#091812]"
+              >
+                <div className="min-w-0">
+                  <span className="font-extrabold text-[#0B1F17] dark:text-white">{a.titleFr}</span>
+                  <span className="ml-2 text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">{a.bodyFr}</span>
+                </div>
+                <span className="shrink-0 rounded-full bg-[#064E3B]/10 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] dark:text-[#34D399]">
+                  {a.audience} · {a.emailsSentCount} email(s)
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </section>
+
       <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
         <select
           value={organizationId}

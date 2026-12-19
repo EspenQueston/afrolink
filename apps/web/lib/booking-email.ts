@@ -243,3 +243,73 @@ export async function notifyAdminOfPartnerPlanRequest(params: {
   }
   return { to: adminEmail, status: 'failed' };
 }
+
+/**
+ * Dispatches a platform update email via Resend to registered user/partner accounts.
+ */
+export async function sendPlatformUpdateEmails(params: {
+  announcementId: string;
+  titleFr: string;
+  titleEn: string;
+  bodyFr: string;
+  bodyEn: string;
+  ctaHref?: string | null;
+  recipients: Array<{ email: string; displayName: string; locale: string }>;
+}): Promise<{ sentCount: number; skippedNoProvider: boolean }> {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL?.trim() ||
+    process.env.AFROLINK_FROM_EMAIL?.trim() ||
+    process.env.AFROLINK_EMAIL_FROM?.trim() ||
+    'AfroLink <onboarding@resend.dev>';
+  const webUrl = (process.env.NEXT_PUBLIC_WEB_URL?.trim() || 'http://localhost:3100').replace(
+    /\/+$/,
+    ''
+  );
+
+  if (!resendKey || params.recipients.length === 0) {
+    return { sentCount: 0, skippedNoProvider: !resendKey };
+  }
+
+  let sentCount = 0;
+  for (const r of params.recipients.slice(0, 50)) {
+    const isEn = r.locale === 'en';
+    const title = isEn ? params.titleEn : params.titleFr;
+    const body = isEn ? params.bodyEn : params.bodyFr;
+    const ctaUrl = params.ctaHref
+      ? `${webUrl}/${isEn ? 'en' : 'fr'}${params.ctaHref.startsWith('/') ? params.ctaHref : `/${params.ctaHref}`}`
+      : `${webUrl}/${isEn ? 'en' : 'fr'}`;
+    const html = `
+      <div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;padding:20px;border:1px solid #E2E7DC;border-radius:16px;">
+        <p style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#064E3B;text-transform:uppercase;margin:0;">
+          AfroLink · ${isEn ? 'Platform Update' : 'Nouveauté Plateforme'}
+        </p>
+        <h2 style="margin:8px 0 12px;color:#0B1F17;">${escapeHtml(title)}</h2>
+        <p style="margin:0 0 16px;color:#4B5B53;line-height:1.5;">${escapeHtml(body)}</p>
+        <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background:#064E3B;color:#FFFFFF;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:10px;font-size:13px;">
+          ${isEn ? 'Discover on AfroLink →' : 'Découvrir sur AfroLink →'}
+        </a>
+      </div>
+    `;
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `ann-${params.announcementId}-${r.email.toLowerCase()}`
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [r.email],
+          subject: `[AfroLink] ${title}`,
+          html
+        })
+      });
+      if (res.ok) sentCount += 1;
+    } catch {
+      // Continue remaining recipients
+    }
+  }
+  return { sentCount, skippedNoProvider: false };
+}

@@ -31,6 +31,14 @@ function formatNotifLabel(type: string, isEn: boolean): string {
       return isEn ? 'Request status updated' : 'Statut de demande mis à jour';
     case 'booking_status_updated':
       return isEn ? 'Booking status updated' : 'Réservation mise à jour';
+    case 'platform_update':
+      return isEn ? 'Platform update' : 'Nouveauté AfroLink';
+    case 'partner_plan_activated':
+      return isEn ? 'Partner plan activated' : 'Plan Partenaire activé';
+    case 'partner_plan_payment_submitted':
+      return isEn ? 'New B2B payment proof' : 'Nouvelle preuve de paiement B2B';
+    case 'review_partner_replied':
+      return isEn ? 'Partner replied to your review' : 'Réponse du partenaire à votre avis';
     default:
       return type.replace(/_/g, ' ');
   }

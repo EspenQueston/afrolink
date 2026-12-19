@@ -4784,6 +4784,126 @@ export function createRepositories(ctx: RepositoryContext) {
     }
   };
 
+  const announcements = {
+    listActive(audience?: 'all' | 'buyers' | 'partners') {
+      const items = [...(store.platformAnnouncements ?? [])].sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      );
+      if (!audience || audience === 'all') return items;
+      return items.filter((a) => a.audience === 'all' || a.audience === audience);
+    },
+
+    registerWebPush(input: {
+      endpoint: string;
+      p256dh?: string;
+      auth?: string;
+      locale?: string;
+    }) {
+      if (!store.webPushSubscriptions) store.webPushSubscriptions = new Map();
+      const record = {
+        endpoint: input.endpoint.trim(),
+        userId: ctx.actor?.userId ?? null,
+        locale: input.locale ?? 'fr',
+        p256dh: input.p256dh,
+        auth: input.auth,
+        createdAt: new Date().toISOString()
+      };
+      store.webPushSubscriptions.set(record.endpoint, record);
+      return {
+        subscribed: true,
+        totalSubscribers: store.webPushSubscriptions.size
+      };
+    },
+
+    adminPublish(input: {
+      titleFr: string;
+      titleEn?: string;
+      bodyFr: string;
+      bodyEn?: string;
+      audience: 'all' | 'buyers' | 'partners';
+      ctaHref?: string | null;
+      sendEmail?: boolean;
+    }) {
+      const actor = requireStaff(store, ctx.actor, 'moderation:act');
+      const nowIso = new Date().toISOString();
+      const announcement = {
+        id: crypto.randomUUID(),
+        titleFr: input.titleFr.trim(),
+        titleEn: (input.titleEn?.trim() || input.titleFr.trim()),
+        bodyFr: input.bodyFr.trim(),
+        bodyEn: (input.bodyEn?.trim() || input.bodyFr.trim()),
+        audience: input.audience,
+        ctaHref: input.ctaHref?.trim() || null,
+        sendEmail: Boolean(input.sendEmail),
+        emailsSentCount: 0,
+        publishedBy: actor.userId,
+        createdAt: nowIso
+      };
+      if (!store.platformAnnouncements) store.platformAnnouncements = [];
+      store.platformAnnouncements.unshift(announcement);
+
+      // Identify partner user IDs from organizations or partnerSubscriptions
+      const partnerEmails = new Set<string>();
+      for (const sub of (store.partnerSubscriptions ?? new Map()).values()) {
+        if (sub.email) partnerEmails.add(sub.email.toLowerCase());
+      }
+
+      const recipientEmails: Array<{ email: string; displayName: string; locale: string }> = [];
+      let notifiedUsersCount = 0;
+
+      for (const prof of store.profiles.values()) {
+        if (store.deletedUserIds.has(prof.id)) continue;
+        const isPartner = Boolean(
+          prof.email && partnerEmails.has(prof.email.toLowerCase())
+        );
+        const matchesAudience =
+          input.audience === 'all' ||
+          (input.audience === 'partners' && isPartner) ||
+          (input.audience === 'buyers' && !isPartner);
+        if (!matchesAudience) continue;
+
+        enqueueNotification(prof.id, 'platform_update', {
+          announcementId: announcement.id,
+          titleFr: announcement.titleFr,
+          titleEn: announcement.titleEn,
+          bodyFr: announcement.bodyFr,
+          bodyEn: announcement.bodyEn,
+          ctaHref: announcement.ctaHref
+        });
+        notifiedUsersCount += 1;
+
+        if (input.sendEmail && prof.email) {
+          recipientEmails.push({
+            email: prof.email,
+            displayName: prof.displayName || prof.email.split('@')[0] || 'AfroLink',
+            locale: prof.preferredLocale || 'fr'
+          });
+        }
+      }
+
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: actor.staffRoles[0] ?? 'ops',
+        action: 'platform_announcement.published',
+        resourceType: 'platform_announcement',
+        resourceId: announcement.id,
+        after: {
+          audience: announcement.audience,
+          notifiedUsersCount,
+          emailTargetsCount: recipientEmails.length
+        }
+      });
+
+      return { announcement, notifiedUsersCount, recipientEmails };
+    },
+
+    adminRecordEmailDelivery(announcementId: string, sentCount: number) {
+      const target = (store.platformAnnouncements ?? []).find((a) => a.id === announcementId);
+      if (target) target.emailsSentCount = sentCount;
+      return target ?? null;
+    }
+  };
+
   const auth = {
     requireStaffPermission(permission: string) {
       return requireStaff(store, ctx.actor, permission);
@@ -4804,6 +4924,7 @@ export function createRepositories(ctx: RepositoryContext) {
     maintenance,
     idempotency,
     bookings,
-    partnerSubscriptions
+    partnerSubscriptions,
+    announcements
   };
 }

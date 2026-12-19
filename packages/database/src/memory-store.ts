@@ -305,6 +305,29 @@ export interface StoredPlatformPaymentConfig {
   updatedAt: string;
 }
 
+export interface StoredPlatformAnnouncement {
+  id: string;
+  titleFr: string;
+  titleEn: string;
+  bodyFr: string;
+  bodyEn: string;
+  audience: 'all' | 'buyers' | 'partners';
+  ctaHref: string | null;
+  sendEmail: boolean;
+  emailsSentCount: number;
+  publishedBy: string;
+  createdAt: string;
+}
+
+export interface StoredWebPushSubscription {
+  endpoint: string;
+  userId: string | null;
+  locale: string;
+  p256dh?: string;
+  auth?: string;
+  createdAt: string;
+}
+
 export interface StoredIdempotencyRecord {
   scopeKey: string;
   payloadHash: string;
@@ -360,6 +383,8 @@ export interface MemoryDatabaseState {
   directBookings: Map<string, StoredDirectBooking>;
   partnerSubscriptions: Map<string, StoredPartnerSubscription>;
   platformPaymentConfig: StoredPlatformPaymentConfig;
+  platformAnnouncements: StoredPlatformAnnouncement[];
+  webPushSubscriptions: Map<string, StoredWebPushSubscription>;
   pushTokens: Map<string, Array<{ token: string; platform: string; updatedAt: string }>>;
   notificationPrefs: Map<
     string,
@@ -414,6 +439,8 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
       alipayAccountName: 'AfroLink Guangdong',
       updatedAt: new Date().toISOString()
     },
+    platformAnnouncements: [],
+    webPushSubscriptions: new Map(),
     pushTokens: new Map(),
     notificationPrefs: new Map(),
     refundedAssignmentIds: new Set(),
@@ -724,6 +751,24 @@ function createFreshMemoryState(): MemoryDatabaseState {
       alipayAccountName: 'AfroLink Guangdong',
       updatedAt: new Date().toISOString()
     },
+    platformAnnouncements: [
+      {
+        id: 'ann-2026-12-qr-favs',
+        titleFr: 'Nouveautés AfroLink Guangdong',
+        titleEn: 'What’s New on AfroLink',
+        bodyFr:
+          'Paiement QR WeChat Pay & Alipay, listes de favoris nommées et réponses partenaires sur les avis sont désormais en ligne.',
+        bodyEn:
+          'WeChat Pay & Alipay QR checkout, named favorite lists, and partner replies on reviews are now live.',
+        audience: 'all',
+        ctaHref: '/partner/join',
+        sendEmail: false,
+        emailsSentCount: 0,
+        publishedBy: 'system',
+        createdAt: new Date().toISOString()
+      }
+    ],
+    webPushSubscriptions: new Map(),
     pushTokens: new Map(),
     notificationPrefs: new Map(),
     refundedAssignmentIds: new Set(),
