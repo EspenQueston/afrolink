@@ -4,8 +4,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { mobileApiRequest } from '../../src/services/api';
-import { signOut, WEB_BASE_URL } from '../../src/services/auth';
-import { openSafeExternalUrl } from '../../src/services/safe-links';
+import { signOut } from '../../src/services/auth';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
@@ -122,11 +121,27 @@ export default function MobilePrivacySettingsScreen() {
             </Text>
           </Pressable>
           <Pressable
-            onPress={() => void openSafeExternalUrl(`${WEB_BASE_URL}/${locale}/legal/privacy`)}
+            onPress={() => router.push('/legal/mentions')}
             style={[styles.outlineBtn, { borderColor: tc.line }]}
           >
             <Text style={{ color: tc.emerald, fontSize: 13, fontWeight: '800' }}>
-              {isEn ? 'Read Privacy & PIPL Policy →' : 'Lire la politique Confidentialité & PIPL →'}
+              {isEn ? 'Legal Notice →' : 'Mentions légales →'}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push('/legal/terms')}
+            style={[styles.outlineBtn, { borderColor: tc.line }]}
+          >
+            <Text style={{ color: tc.emerald, fontSize: 13, fontWeight: '800' }}>
+              {isEn ? 'Terms of Use →' : 'Conditions générales (CGU) →'}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push('/legal/privacy')}
+            style={[styles.outlineBtn, { borderColor: tc.line }]}
+          >
+            <Text style={{ color: tc.emerald, fontSize: 13, fontWeight: '800' }}>
+              {isEn ? 'Privacy Policy →' : 'Politique de confidentialité →'}
             </Text>
           </Pressable>
         </View>
