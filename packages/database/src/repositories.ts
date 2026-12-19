@@ -3120,6 +3120,88 @@ export function createRepositories(ctx: RepositoryContext) {
       };
     },
 
+    listOwnReviews(organizationId?: string) {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const allowedOrgIds = organizationId
+        ? (requireOrgMember(store, actor, organizationId), [organizationId])
+        : actor.orgMemberships.map((m) => m.organizationId);
+      if (allowedOrgIds.length === 0) {
+        throw new DomainError('FORBIDDEN', 403, 'Partner organization membership required.');
+      }
+      const ownedListings = new Map<string, { id: string; slug: string; name: string }>();
+      for (const l of store.listings.values()) {
+        if (l.organizationId && allowedOrgIds.includes(l.organizationId)) {
+          ownedListings.set(l.id, {
+            id: l.id,
+            slug: l.slug,
+            name: l.commonName ?? l.officialName
+          });
+        }
+      }
+      const items = Array.from(store.reviews.values())
+        .filter((r) => ownedListings.has(r.listingId) && r.status !== 'rejected')
+        .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1))
+        .map((r) => ({
+          id: r.id,
+          listingId: r.listingId,
+          listingSlug: r.listingSlug,
+          listingName: ownedListings.get(r.listingId)?.name ?? r.listingSlug,
+          authorLabel: r.authorLabel,
+          overallRating: r.overallRating,
+          comment: r.comment,
+          status: r.status,
+          partnerReply: r.partnerReply,
+          partnerRepliedAt: r.partnerRepliedAt,
+          createdAt: r.createdAt
+        }));
+      return { items };
+    },
+
+    replyToReview(reviewId: string, replyText: string) {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const review = store.reviews.get(reviewId);
+      if (!review) {
+        throw new DomainError('NOT_FOUND', 404, 'Review not found.');
+      }
+      const listing = store.listings.get(review.listingId);
+      if (!listing || !listing.organizationId) {
+        throw new DomainError('FORBIDDEN', 403, 'Listing is not claimed by your organization.');
+      }
+      requireOrgMember(store, actor, listing.organizationId, ['owner', 'manager']);
+      const trimmed = replyText.trim();
+      if (trimmed.length < 3 || trimmed.length > 1000) {
+        throw new DomainError('VALIDATION_ERROR', 400, 'Reply must be between 3 and 1000 characters.');
+      }
+      const nowIso = new Date().toISOString();
+      review.partnerReply = trimmed;
+      review.partnerRepliedAt = nowIso;
+
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: 'partner',
+        action: 'review.partner_replied',
+        resourceType: 'review',
+        resourceId: review.id,
+        after: { listingId: listing.id, replyLength: trimmed.length }
+      });
+
+      if (review.authorUserId && review.authorUserId !== actor.userId) {
+        enqueueNotification(review.authorUserId, 'review_partner_replied', {
+          reviewId: review.id,
+          listingSlug: review.listingSlug,
+          listingName: listing.commonName ?? listing.officialName,
+          preview: trimmed.slice(0, 120)
+        });
+      }
+
+      return {
+        id: review.id,
+        listingId: review.listingId,
+        partnerReply: review.partnerReply,
+        partnerRepliedAt: review.partnerRepliedAt
+      };
+    },
+
     adminTopupWallet(input: AdminCreditTopupInput, idempotencyKey: string) {
       const actor = requireStaff(store, ctx.actor, 'sales:manage_credits');
       const org = store.organizations.get(input.organizationId);
@@ -3548,6 +3630,44 @@ export function createRepositories(ctx: RepositoryContext) {
         status: report.status,
         decision: input.decision,
         decidedAt: nowIso
+      };
+    },
+
+    adminReplyToReview(reviewId: string, replyText: string) {
+      const actor = requireStaff(store, ctx.actor, 'moderation:act');
+      const review = store.reviews.get(reviewId);
+      if (!review) throw new DomainError('NOT_FOUND', 404, 'Review not found.');
+      const trimmed = replyText.trim();
+      if (trimmed.length < 3 || trimmed.length > 1000) {
+        throw new DomainError('VALIDATION_ERROR', 400, 'Reply must be between 3 and 1000 characters.');
+      }
+      const nowIso = new Date().toISOString();
+      review.partnerReply = trimmed;
+      review.partnerRepliedAt = nowIso;
+
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: actor.staffRoles[0] ?? 'moderator',
+        action: 'moderation.review_replied',
+        resourceType: 'review',
+        resourceId: review.id,
+        after: { replyLength: trimmed.length }
+      });
+
+      if (review.authorUserId) {
+        const listing = store.listings.get(review.listingId);
+        enqueueNotification(review.authorUserId, 'review_partner_replied', {
+          reviewId: review.id,
+          listingSlug: review.listingSlug,
+          listingName: listing?.commonName ?? listing?.officialName ?? review.listingSlug,
+          preview: trimmed.slice(0, 120)
+        });
+      }
+
+      return {
+        id: review.id,
+        partnerReply: review.partnerReply,
+        partnerRepliedAt: review.partnerRepliedAt
       };
     }
   };
@@ -4448,6 +4568,8 @@ export function createRepositories(ctx: RepositoryContext) {
       email: string;
       cityCode: string;
       notes?: string | null;
+      paymentMethod?: 'wechat_pay' | 'alipay' | 'bank_transfer' | 'free' | null;
+      paymentProofUrl?: string | null;
       adminEmailTo: string;
       adminEmailStatus: 'sent' | 'logged_no_provider' | 'failed';
     }) {
@@ -4467,6 +4589,8 @@ export function createRepositories(ctx: RepositoryContext) {
         cityCode: input.cityCode,
         creditsGranted: 0,
         notes: input.notes ?? null,
+        paymentMethod: input.paymentMethod ?? null,
+        paymentProofUrl: input.paymentProofUrl ?? null,
         adminEmailTo: input.adminEmailTo,
         adminEmailStatus: input.adminEmailStatus,
         activatedAt: null,
@@ -4475,6 +4599,18 @@ export function createRepositories(ctx: RepositoryContext) {
         updatedAt: nowIso
       };
       store.partnerSubscriptions.set(id, record);
+      // Notify all staff/admin accounts in-app about the incoming plan/payment proof
+      for (const [staffUserId, roles] of store.staffRolesByUser.entries()) {
+        if (roles.size > 0) {
+          enqueueNotification(staffUserId, 'partner_plan_payment_submitted', {
+            referenceCode: record.referenceCode,
+            planCode: record.planCode,
+            companyName: record.companyName,
+            paymentMethod: record.paymentMethod,
+            hasProof: Boolean(record.paymentProofUrl)
+          });
+        }
+      }
       recordAuditEntry({
         actorId: ctx.actor?.userId ?? null,
         actorRole: ctx.actor ? 'user' : 'guest',
@@ -4485,10 +4621,60 @@ export function createRepositories(ctx: RepositoryContext) {
           referenceCode: record.referenceCode,
           planCode: record.planCode,
           companyName: record.companyName,
+          paymentMethod: record.paymentMethod,
+          hasPaymentProof: Boolean(record.paymentProofUrl),
           adminEmailStatus: record.adminEmailStatus
         }
       });
       return record;
+    },
+
+    getPaymentConfig() {
+      return (
+        store.platformPaymentConfig ?? {
+          wechatQrUrl: null,
+          alipayQrUrl: null,
+          wechatAccountName: 'AfroLink Guangdong',
+          alipayAccountName: 'AfroLink Guangdong',
+          updatedAt: new Date().toISOString()
+        }
+      );
+    },
+
+    adminUpdatePaymentConfig(input: {
+      wechatQrUrl?: string | null;
+      alipayQrUrl?: string | null;
+      wechatAccountName?: string;
+      alipayAccountName?: string;
+    }) {
+      const actor = requireStaff(store, ctx.actor, 'sales:manage_credits');
+      const current = store.platformPaymentConfig ?? {
+        wechatQrUrl: null,
+        alipayQrUrl: null,
+        wechatAccountName: 'AfroLink Guangdong',
+        alipayAccountName: 'AfroLink Guangdong',
+        updatedAt: new Date().toISOString()
+      };
+      const next = {
+        wechatQrUrl: input.wechatQrUrl !== undefined ? input.wechatQrUrl : current.wechatQrUrl,
+        alipayQrUrl: input.alipayQrUrl !== undefined ? input.alipayQrUrl : current.alipayQrUrl,
+        wechatAccountName: input.wechatAccountName?.trim() || current.wechatAccountName,
+        alipayAccountName: input.alipayAccountName?.trim() || current.alipayAccountName,
+        updatedAt: new Date().toISOString()
+      };
+      store.platformPaymentConfig = next;
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: actor.staffRoles[0] ?? 'sales',
+        action: 'platform_payment_config.updated',
+        resourceType: 'platform_payment_config',
+        resourceId: 'default',
+        after: {
+          hasWechatQr: Boolean(next.wechatQrUrl),
+          hasAlipayQr: Boolean(next.alipayQrUrl)
+        }
+      });
+      return next;
     },
 
     listForPartner(filters?: { email?: string; organizationId?: string }) {
@@ -4565,6 +4751,18 @@ export function createRepositories(ctx: RepositoryContext) {
               createdBy: actor.userId,
               createdAt: now.toISOString()
             });
+          }
+        }
+        // Notify partner account by email lookup if registered
+        for (const prof of store.profiles.values()) {
+          if (prof.email?.toLowerCase() === existing.email.toLowerCase()) {
+            enqueueNotification(prof.id, 'partner_plan_activated', {
+              referenceCode: existing.referenceCode,
+              planCode: existing.planCode,
+              creditsGranted: existing.creditsGranted,
+              expiresAt: existing.expiresAt
+            });
+            break;
           }
         }
       }

@@ -1356,6 +1356,34 @@ export default function MobileListingDetailScreen() {
                       <Text style={styles.reviewStars}>★ {(rev.overallRating ?? 5).toFixed(1)}</Text>
                     </View>
                     <Text style={[styles.reviewComment, { color: tc.textSecondary }]}>{rev.comment}</Text>
+                    {rev.partnerReply ? (
+                      <View
+                        style={{
+                          marginTop: 6,
+                          borderLeftWidth: 3,
+                          borderLeftColor: colors.emerald,
+                          backgroundColor: tc.emeraldSoft,
+                          borderRadius: 8,
+                          paddingHorizontal: 10,
+                          paddingVertical: 7,
+                          gap: 2
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 10,
+                            fontWeight: '800',
+                            color: tc.emerald,
+                            textTransform: 'uppercase'
+                          }}
+                        >
+                          {isEn ? 'Partner reply' : 'Réponse du partenaire'}
+                        </Text>
+                        <Text style={[styles.reviewComment, { color: tc.ink }]}>
+                          {rev.partnerReply}
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
                 ))
               )}

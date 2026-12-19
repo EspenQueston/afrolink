@@ -287,11 +287,21 @@ export interface StoredPartnerSubscription {
   cityCode: string;
   creditsGranted: number;
   notes: string | null;
+  paymentMethod: 'wechat_pay' | 'alipay' | 'bank_transfer' | 'free' | null;
+  paymentProofUrl: string | null;
   adminEmailTo: string;
   adminEmailStatus: 'sent' | 'logged_no_provider' | 'failed';
   activatedAt: string | null;
   expiresAt: string | null;
   createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoredPlatformPaymentConfig {
+  wechatQrUrl: string | null;
+  alipayQrUrl: string | null;
+  wechatAccountName: string;
+  alipayAccountName: string;
   updatedAt: string;
 }
 
@@ -349,6 +359,7 @@ export interface MemoryDatabaseState {
   idempotencyRecords: Map<string, StoredIdempotencyRecord>;
   directBookings: Map<string, StoredDirectBooking>;
   partnerSubscriptions: Map<string, StoredPartnerSubscription>;
+  platformPaymentConfig: StoredPlatformPaymentConfig;
   pushTokens: Map<string, Array<{ token: string; platform: string; updatedAt: string }>>;
   notificationPrefs: Map<
     string,
@@ -396,6 +407,13 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
     idempotencyRecords: new Map(),
     directBookings: new Map(),
     partnerSubscriptions: new Map(),
+    platformPaymentConfig: {
+      wechatQrUrl: null,
+      alipayQrUrl: null,
+      wechatAccountName: 'AfroLink Guangdong',
+      alipayAccountName: 'AfroLink Guangdong',
+      updatedAt: new Date().toISOString()
+    },
     pushTokens: new Map(),
     notificationPrefs: new Map(),
     refundedAssignmentIds: new Set(),
@@ -699,6 +717,13 @@ function createFreshMemoryState(): MemoryDatabaseState {
     idempotencyRecords: new Map(),
     directBookings: new Map(),
     partnerSubscriptions: new Map(),
+    platformPaymentConfig: {
+      wechatQrUrl: null,
+      alipayQrUrl: null,
+      wechatAccountName: 'AfroLink Guangdong',
+      alipayAccountName: 'AfroLink Guangdong',
+      updatedAt: new Date().toISOString()
+    },
     pushTokens: new Map(),
     notificationPrefs: new Map(),
     refundedAssignmentIds: new Set(),

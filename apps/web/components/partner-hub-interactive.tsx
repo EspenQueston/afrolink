@@ -72,6 +72,41 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   const [kybNotes, setKybNotes] = useState('');
   const [kybBusy, setKybBusy] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [partnerReviews, setPartnerReviews] = useState<
+    Array<{
+      id: string;
+      listingName: string;
+      authorLabel: string;
+      overallRating: number | null;
+      comment: string;
+      partnerReply: string | null;
+      createdAt: string;
+    }>
+  >([]);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyBusyId, setReplyBusyId] = useState<string | null>(null);
+
+  const submitReviewReply = async (reviewId: string) => {
+    const reply = (replyDrafts[reviewId] ?? '').trim();
+    if (reply.length < 3) return;
+    setReplyBusyId(reviewId);
+    try {
+      const res = await fetch(`/api/v1/partner/reviews/${reviewId}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reply })
+      });
+      if (res.ok) {
+        setToast(locale === 'en' ? 'Reply published ✓' : 'Réponse publiée ✓');
+        setReplyDrafts((prev) => ({ ...prev, [reviewId]: '' }));
+        await loadData();
+      } else {
+        setToast(locale === 'en' ? 'Failed to publish reply.' : 'Échec de publication.');
+      }
+    } finally {
+      setReplyBusyId(null);
+    }
+  };
 
   const uploadPartnerFile = async (
     file: File,
@@ -99,11 +134,12 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
 
   const loadData = useCallback(async () => {
     try {
-      const [aRes, mRes, cRes, lRes] = await Promise.all([
+      const [aRes, mRes, cRes, lRes, rRes] = await Promise.all([
         fetch('/api/v1/partner/assignments', { cache: 'no-store' }),
         fetch('/api/v1/partner/metrics', { cache: 'no-store' }),
         fetch('/api/v1/partner/credits', { cache: 'no-store' }),
-        fetch('/api/v1/partner/listings', { cache: 'no-store' })
+        fetch('/api/v1/partner/listings', { cache: 'no-store' }),
+        fetch('/api/v1/partner/reviews', { cache: 'no-store' })
       ]);
       if (aRes.status === 401) {
         setUnauth(true);
@@ -135,6 +171,10 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
         };
         setPartnerListings(l.items ?? []);
         setDirectBookings(l.directBookings ?? []);
+      }
+      if (rRes.ok) {
+        const rv = (await rRes.json()) as { items?: typeof partnerReviews };
+        setPartnerReviews(rv.items ?? []);
       }
     } finally {
       setLoading(false);
@@ -688,6 +728,74 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
             </div>
           </div>
         ) : null}
+      </div>
+
+      {/* Partner Public Reply on Client Reviews (§5.8) */}
+      <div className="space-y-3 rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+        <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
+          {locale === 'en'
+            ? `Client Reviews (${partnerReviews.length})`
+            : `Avis clients (${partnerReviews.length})`}
+        </h3>
+        {partnerReviews.length === 0 ? (
+          <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+            {locale === 'en' ? 'No client reviews yet.' : 'Aucun avis client pour le moment.'}
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {partnerReviews.map((rv) => (
+              <div
+                key={rv.id}
+                className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/60 p-3 text-xs dark:border-[#223D32] dark:bg-[#091812]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#0B1F17] dark:text-white">
+                    {rv.authorLabel} · {rv.listingName}
+                  </span>
+                  {typeof rv.overallRating === 'number' ? (
+                    <span className="font-extrabold text-[#F59E0B]">★ {rv.overallRating}</span>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-[#0B1F17]/85 dark:text-[#D5E6DD]">{rv.comment}</p>
+                {rv.partnerReply ? (
+                  <div className="mt-2 rounded-lg border-l-2 border-[#064E3B] bg-[#064E3B]/10 px-2.5 py-1.5 text-[11px] text-[#0B1F17] dark:text-[#D5E6DD]">
+                    <span className="font-bold text-[#064E3B] dark:text-[#34D399]">
+                      {locale === 'en' ? 'Your reply: ' : 'Votre réponse : '}
+                    </span>
+                    {rv.partnerReply}
+                  </div>
+                ) : null}
+                <div className="mt-2 flex gap-2">
+                  <input
+                    type="text"
+                    value={replyDrafts[rv.id] ?? ''}
+                    onChange={(e) =>
+                      setReplyDrafts((prev) => ({ ...prev, [rv.id]: e.target.value }))
+                    }
+                    placeholder={
+                      rv.partnerReply
+                        ? locale === 'en'
+                          ? 'Update your public reply…'
+                          : 'Modifier votre réponse…'
+                        : locale === 'en'
+                          ? 'Write a public reply…'
+                          : 'Répondre publiquement…'
+                    }
+                    className="min-w-0 flex-1 rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={replyBusyId === rv.id || (replyDrafts[rv.id] ?? '').trim().length < 3}
+                    onClick={() => void submitReviewReply(rv.id)}
+                    className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-xs font-extrabold text-white disabled:opacity-40"
+                  >
+                    {replyBusyId === rv.id ? '…' : locale === 'en' ? 'Reply' : 'Répondre'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Partner Self-Service: Direct Bookings, Services, Tariff Grid & Portfolio */}

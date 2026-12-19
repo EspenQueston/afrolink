@@ -180,3 +180,38 @@ export async function mobileUploadPartnerFile(params: {
   const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
   return { ok: res.ok, url: data.url, message: data.message };
 }
+
+export function resolveMobileAssetUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  const origin = MOBILE_API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+  return `${origin}${url.startsWith('/') ? url : `/${url}`}`;
+}
+
+export async function mobileUploadPaymentProof(params: {
+  uri: string;
+  mimeType?: string;
+  fileName?: string;
+}): Promise<{ ok: boolean; url?: string; message?: string }> {
+  const fd = new FormData();
+  const type = params.mimeType ?? 'image/jpeg';
+  const name = params.fileName ?? 'payment-proof.jpg';
+  if (Platform.OS === 'web') {
+    const blob = await fetch(params.uri).then((r) => r.blob());
+    fd.append('file', new File([blob], name, { type }));
+  } else {
+    fd.append('file', {
+      uri: params.uri,
+      name,
+      type
+    } as unknown as Blob);
+  }
+  const res = await fetch(`${MOBILE_API_BASE_URL}/partner/payment-proof`, {
+    method: 'POST',
+    headers: { 'X-AfroLink-Client': 'mobile' },
+    credentials: Platform.OS === 'web' ? 'include' : 'omit',
+    body: fd
+  });
+  const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+  return { ok: res.ok, url: data.url, message: data.message };
+}

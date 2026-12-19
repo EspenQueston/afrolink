@@ -151,6 +151,39 @@ export default function MobilePartnerDashboardScreen() {
   const [qrSlug, setQrSlug] = useState('sahel-pearl-logistics-baiyun');
   const [qrData, setQrData] = useState<PartnerQrResponse | null>(null);
   const [qrBusy, setQrBusy] = useState(false);
+  const [partnerReviews, setPartnerReviews] = useState<
+    Array<{
+      id: string;
+      listingName: string;
+      authorLabel: string;
+      overallRating: number | null;
+      comment: string;
+      partnerReply: string | null;
+    }>
+  >([]);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyBusyId, setReplyBusyId] = useState<string | null>(null);
+
+  const submitReviewReply = async (reviewId: string) => {
+    const reply = (replyDrafts[reviewId] ?? '').trim();
+    if (reply.length < 3) return;
+    setReplyBusyId(reviewId);
+    try {
+      const res = await mobileApiRequest(`/partner/reviews/${reviewId}/reply`, {
+        method: 'POST',
+        body: { reply }
+      });
+      if (res.ok) {
+        setReplyDrafts((prev) => ({ ...prev, [reviewId]: '' }));
+        setNotice(isEn ? 'Reply published ✓' : 'Réponse publiée ✓');
+        void load();
+      } else {
+        setNotice(isEn ? 'Reply failed.' : 'Échec de réponse.');
+      }
+    } finally {
+      setReplyBusyId(null);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -167,13 +200,14 @@ export default function MobilePartnerDashboardScreen() {
         return;
       }
       setNotPartner(false);
-      const [cRes, mRes, lRes] = await Promise.all([
+      const [cRes, mRes, lRes, rRes] = await Promise.all([
         mobileApiRequest<PartnerCredits>('/partner/credits'),
         mobileApiRequest<PartnerMetrics & { metrics?: PartnerMetrics }>('/partner/metrics'),
         mobileApiRequest<{
           items?: PartnerListingSummary[];
           directBookings?: PartnerDirectBooking[];
-        }>('/partner/listings')
+        }>('/partner/listings'),
+        mobileApiRequest<{ items?: typeof partnerReviews }>('/partner/reviews')
       ]);
       setAssignments(aRes.ok && Array.isArray(aRes.data.items) ? aRes.data.items : []);
       setCredits(cRes.data.wallet?.balanceCredits ?? cRes.data.balance ?? 0);
@@ -181,6 +215,7 @@ export default function MobilePartnerDashboardScreen() {
       const listItems = lRes.ok && Array.isArray(lRes.data.items) ? lRes.data.items : [];
       setPartnerListings(listItems);
       setDirectBookings(lRes.ok && Array.isArray(lRes.data.directBookings) ? lRes.data.directBookings : []);
+      setPartnerReviews(rRes.ok && Array.isArray(rRes.data.items) ? rRes.data.items : []);
       if (listItems[0] && !editListingId) {
         setEditListingId(listItems[0].id);
         setEditSummary(listItems[0].summaryFr ?? '');
@@ -652,6 +687,78 @@ export default function MobilePartnerDashboardScreen() {
                         : 'Enregistrer mes services'}
                   </Text>
                 </Pressable>
+              </View>
+            ) : null}
+
+            {partnerReviews.length > 0 ? (
+              <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
+                <Text style={[styles.cardTitle, { color: tc.ink }]}>
+                  {isEn
+                    ? `Client Reviews (${partnerReviews.length})`
+                    : `Avis clients (${partnerReviews.length})`}
+                </Text>
+                {partnerReviews.map((rv) => (
+                  <View
+                    key={rv.id}
+                    style={{
+                      paddingTop: 10,
+                      borderTopWidth: 1,
+                      borderTopColor: tc.line,
+                      gap: 6
+                    }}
+                  >
+                    <View style={styles.rowBetween}>
+                      <Text style={[styles.meta, { color: tc.ink, flex: 1 }]} numberOfLines={1}>
+                        {rv.authorLabel} · {rv.listingName}
+                      </Text>
+                      {typeof rv.overallRating === 'number' ? (
+                        <Text style={{ fontSize: 11, fontWeight: '800', color: colors.gold }}>
+                          ★ {rv.overallRating}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text style={[styles.body, { color: tc.textSecondary }]}>{rv.comment}</Text>
+                    {rv.partnerReply ? (
+                      <View
+                        style={{
+                          borderLeftWidth: 3,
+                          borderLeftColor: colors.emerald,
+                          backgroundColor: tc.emeraldSoft,
+                          borderRadius: 8,
+                          paddingHorizontal: 8,
+                          paddingVertical: 6
+                        }}
+                      >
+                        <Text style={[styles.body, { color: tc.ink }]}>{rv.partnerReply}</Text>
+                      </View>
+                    ) : null}
+                    <View style={styles.btnRow}>
+                      <TextInput
+                        value={replyDrafts[rv.id] ?? ''}
+                        onChangeText={(val) =>
+                          setReplyDrafts((prev) => ({ ...prev, [rv.id]: val }))
+                        }
+                        placeholder={isEn ? 'Write a public reply…' : 'Répondre publiquement…'}
+                        placeholderTextColor={tc.placeholder}
+                        style={[
+                          styles.qrInput,
+                          { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }
+                        ]}
+                      />
+                      <Pressable
+                        disabled={
+                          replyBusyId === rv.id || (replyDrafts[rv.id] ?? '').trim().length < 3
+                        }
+                        onPress={() => void submitReviewReply(rv.id)}
+                        style={[styles.primaryBtn, { paddingHorizontal: 12, backgroundColor: colors.emerald }]}
+                      >
+                        <Text style={styles.primaryText}>
+                          {replyBusyId === rv.id ? '…' : isEn ? 'Reply' : 'OK'}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ))}
               </View>
             ) : null}
 

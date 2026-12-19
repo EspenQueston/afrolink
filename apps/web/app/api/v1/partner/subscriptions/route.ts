@@ -37,7 +37,17 @@ const partnerPlanRequestSchema = z
     phoneOrWechat: z.string().trim().min(4).max(80),
     email: z.string().trim().email().max(160),
     cityCode: z.string().trim().min(2).max(40).default('guangzhou'),
-    notes: z.string().trim().max(500).optional()
+    notes: z.string().trim().max(500).optional(),
+    paymentMethod: z.enum(['wechat_pay', 'alipay', 'bank_transfer', 'free']).optional(),
+    paymentProofUrl: z
+      .string()
+      .trim()
+      .max(600)
+      .refine(
+        (v) => v.startsWith('/uploads/') || v.startsWith('https://') || v.startsWith('http://'),
+        'Invalid payment proof URL'
+      )
+      .optional()
   })
   .strict();
 
@@ -54,6 +64,8 @@ async function mirrorToSupabaseCloud(record: {
   cityCode: string;
   creditsGranted: number;
   notes: string | null;
+  paymentMethod?: string | null;
+  paymentProofUrl?: string | null;
   adminEmailTo: string;
   adminEmailStatus: string;
 }) {
@@ -82,6 +94,8 @@ async function mirrorToSupabaseCloud(record: {
         city_code: record.cityCode,
         credits_granted: record.creditsGranted,
         notes: record.notes,
+        payment_method: record.paymentMethod ?? null,
+        payment_proof_url: record.paymentProofUrl ?? null,
         admin_email_to: record.adminEmailTo,
         admin_email_status: record.adminEmailStatus
       })
@@ -170,7 +184,9 @@ export async function POST(request: Request) {
     phoneOrWechat: input.phoneOrWechat,
     email: input.email || actorEmail || '',
     cityCode: input.cityCode,
-    notes: input.notes ?? null
+    notes: input.notes ?? null,
+    paymentMethod: input.paymentMethod ?? (input.planCode === 'starter' ? 'free' : null),
+    paymentProofUrl: input.paymentProofUrl ?? null
   });
 
   const repos = createDataAccess({ actor: null, mode: resolveExecutionMode() });
@@ -184,6 +200,8 @@ export async function POST(request: Request) {
     email: input.email,
     cityCode: input.cityCode,
     notes: input.notes ?? null,
+    paymentMethod: input.paymentMethod ?? (input.planCode === 'starter' ? 'free' : null),
+    paymentProofUrl: input.paymentProofUrl ?? null,
     adminEmailTo: emailResult.to,
     adminEmailStatus: emailResult.status
   });

@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -43,8 +44,53 @@ export default function MobileSavedTripsScreen() {
   const [tab, setTab] = useState<'trips' | 'favorites'>('trips');
   const [favorites, setFavorites] = useState<FavRow[]>([]);
   const [trips, setTrips] = useState<TripRow[]>([]);
+  const [activeCollection, setActiveCollection] = useState<string>('ALL');
+  const [customLists, setCustomLists] = useState<string[]>([]);
+  const [showNewList, setShowNewList] = useState(false);
+  const [newListName, setNewListName] = useState('');
+  const [movingId, setMovingId] = useState<string | null>(null);
   const [needsAuth, setNeedsAuth] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const collections = useMemo(
+    () => Array.from(new Set([...favorites.map((f) => f.collectionName), ...customLists])),
+    [favorites, customLists]
+  );
+
+  const filteredFavorites = useMemo(
+    () =>
+      activeCollection === 'ALL'
+        ? favorites
+        : favorites.filter((f) => f.collectionName === activeCollection),
+    [favorites, activeCollection]
+  );
+
+  const createList = () => {
+    const trimmed = newListName.trim();
+    if (!trimmed) return;
+    if (!collections.includes(trimmed)) {
+      setCustomLists((prev) => [...prev, trimmed]);
+    }
+    setActiveCollection(trimmed);
+    setNewListName('');
+    setShowNewList(false);
+  };
+
+  const moveFavoriteToList = async (listingId: string, collectionName: string) => {
+    setMovingId(null);
+    setFavorites((prev) =>
+      prev.map((f) => (f.listingId === listingId ? { ...f, collectionName } : f))
+    );
+    try {
+      await mobileApiRequest('/favorites', {
+        method: 'POST',
+        body: { listingId, collectionName },
+        idempotencyPrefix: 'mob-fav-mv'
+      });
+    } catch {
+      void load();
+    }
+  };
 
   const listingNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -223,48 +269,167 @@ export default function MobileSavedTripsScreen() {
                 })}
               </View>
             )
-          ) : favorites.length === 0 ? (
-            <View style={[styles.emptyCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
-              <Ionicons name="heart-outline" size={22} color={tc.emerald} />
-              <Text style={[styles.favTitle, { color: tc.ink }]}>
-                {isEn ? 'No favorites yet' : 'Aucun favori'}
-              </Text>
-              <Text style={[styles.body, { color: tc.textMuted }]}>
-                {isEn
-                  ? 'Tap the heart on any market, hotel or restaurant to save it here.'
-                  : 'Appuyez sur le cœur d’un marché, hôtel ou restaurant pour le retrouver ici.'}
-              </Text>
-            </View>
           ) : (
-            <View style={styles.twoCol}>
-              {favorites.map((fav) => (
-                <View
-                  key={fav.listingId}
+            <View style={{ gap: 10 }}>
+              {/* Named Favorite Lists Bar */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
+              >
+                <Pressable
+                  onPress={() => setActiveCollection('ALL')}
                   style={[
-                    styles.favCard,
-                    { backgroundColor: tc.white, borderColor: tc.line }
+                    styles.listPill,
+                    {
+                      backgroundColor: activeCollection === 'ALL' ? tc.emerald : tc.white,
+                      borderColor: activeCollection === 'ALL' ? tc.emerald : tc.line
+                    }
                   ]}
                 >
-                  <View style={styles.favCardHead}>
-                    <Text style={[styles.tag, { color: tc.emerald }]} numberOfLines={1}>
-                      {fav.collectionName}
-                    </Text>
+                  <Text
+                    style={[
+                      styles.listPillText,
+                      { color: activeCollection === 'ALL' ? '#FFFFFF' : tc.ink }
+                    ]}
+                  >
+                    {isEn ? 'All' : 'Tout'}
+                  </Text>
+                </Pressable>
+                {collections.map((c) => {
+                  const active = activeCollection === c;
+                  return (
                     <Pressable
-                      onPress={() => void removeFavorite(fav.listingId)}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel={isEn ? 'Remove favorite' : 'Retirer des favoris'}
+                      key={c}
+                      onPress={() => setActiveCollection(c)}
+                      style={[
+                        styles.listPill,
+                        {
+                          backgroundColor: active ? tc.emerald : tc.white,
+                          borderColor: active ? tc.emerald : tc.line
+                        }
+                      ]}
                     >
-                      <Ionicons name="heart" size={16} color={colors.gold} />
+                      <Text style={[styles.listPillText, { color: active ? '#FFFFFF' : tc.ink }]}>
+                        {c}
+                      </Text>
                     </Pressable>
-                  </View>
-                  <Pressable onPress={() => router.push(`/listings/${fav.slug ?? fav.listingId}`)}>
-                    <Text numberOfLines={2} style={[styles.favTitle, { color: tc.ink }]}>
-                      {fav.title ?? listingNameById.get(fav.listingId) ?? fav.slug}
-                    </Text>
+                  );
+                })}
+                <Pressable
+                  onPress={() => setShowNewList((v) => !v)}
+                  style={[
+                    styles.listPill,
+                    { backgroundColor: tc.emeraldSoft, borderColor: tc.emerald }
+                  ]}
+                >
+                  <Text style={[styles.listPillText, { color: tc.emerald }]}>
+                    {isEn ? '+ List' : '+ Liste'}
+                  </Text>
+                </Pressable>
+              </ScrollView>
+
+              {showNewList ? (
+                <View style={styles.newListRow}>
+                  <TextInput
+                    value={newListName}
+                    onChangeText={setNewListName}
+                    placeholder={isEn ? 'e.g. Textile Markets, Hotels...' : 'Ex : Marchés Textile, Hôtels...'}
+                    placeholderTextColor={tc.textMuted}
+                    maxLength={40}
+                    style={[
+                      styles.newListInput,
+                      { backgroundColor: tc.white, borderColor: tc.line, color: tc.ink }
+                    ]}
+                  />
+                  <Pressable
+                    onPress={createList}
+                    style={[styles.newListBtn, { backgroundColor: colors.emerald }]}
+                  >
+                    <Text style={styles.primaryText}>{isEn ? 'Add' : 'Créer'}</Text>
                   </Pressable>
                 </View>
-              ))}
+              ) : null}
+
+              {filteredFavorites.length === 0 ? (
+                <View style={[styles.emptyCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
+                  <Ionicons name="heart-outline" size={22} color={tc.emerald} />
+                  <Text style={[styles.favTitle, { color: tc.ink }]}>
+                    {activeCollection === 'ALL'
+                      ? isEn
+                        ? 'No favorites yet'
+                        : 'Aucun favori'
+                      : isEn
+                        ? `Empty list “${activeCollection}”`
+                        : `Liste « ${activeCollection} » vide`}
+                  </Text>
+                </View>
+              ) : (
+                <View style={styles.twoCol}>
+                  {filteredFavorites.map((fav) => (
+                    <View
+                      key={fav.listingId}
+                      style={[
+                        styles.favCard,
+                        { backgroundColor: tc.white, borderColor: tc.line }
+                      ]}
+                    >
+                      <View style={styles.favCardHead}>
+                        <Pressable
+                          onPress={() =>
+                            setMovingId((cur) => (cur === fav.listingId ? null : fav.listingId))
+                          }
+                          style={[styles.folderBadge, { backgroundColor: tc.emeraldSoft }]}
+                        >
+                          <Text style={[styles.tag, { color: tc.emerald }]} numberOfLines={1}>
+                            {fav.collectionName} ▾
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => void removeFavorite(fav.listingId)}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                          accessibilityLabel={isEn ? 'Remove favorite' : 'Retirer des favoris'}
+                        >
+                          <Ionicons name="heart" size={16} color={colors.gold} />
+                        </Pressable>
+                      </View>
+                      {movingId === fav.listingId && collections.length > 0 ? (
+                        <View style={styles.moveWrap}>
+                          {collections.map((c) => (
+                            <Pressable
+                              key={c}
+                              onPress={() => void moveFavoriteToList(fav.listingId, c)}
+                              style={[
+                                styles.moveChip,
+                                {
+                                  backgroundColor:
+                                    c === fav.collectionName ? tc.emerald : tc.sand
+                                }
+                              ]}
+                            >
+                              <Text
+                                numberOfLines={1}
+                                style={[
+                                  styles.moveChipText,
+                                  { color: c === fav.collectionName ? '#FFFFFF' : tc.ink }
+                                ]}
+                              >
+                                {c}
+                              </Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      ) : null}
+                      <Pressable onPress={() => router.push(`/listings/${fav.slug ?? fav.listingId}`)}>
+                        <Text numberOfLines={2} style={[styles.favTitle, { color: tc.ink }]}>
+                          {fav.title ?? listingNameById.get(fav.listingId) ?? fav.slug}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
           )}
         </>
@@ -341,5 +506,41 @@ const styles = StyleSheet.create({
     paddingVertical: 2
   },
   countPillText: { fontSize: 10, fontWeight: '800' },
-  previewText: { fontSize: 12, fontWeight: '500' }
+  previewText: { fontSize: 12, fontWeight: '500' },
+  listPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6
+  },
+  listPillText: { fontSize: 11, fontWeight: '800' },
+  newListRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  newListInput: {
+    flex: 1,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 12
+  },
+  newListBtn: {
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  folderBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    maxWidth: '78%'
+  },
+  moveWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  moveChip: {
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 3
+  },
+  moveChipText: { fontSize: 10, fontWeight: '700' }
 });

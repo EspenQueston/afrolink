@@ -97,6 +97,16 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
   const [email, setEmail] = useState('');
   const [planCity, setPlanCity] = useState('guangzhou');
   const [notes, setNotes] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'wechat_pay' | 'alipay'>('wechat_pay');
+  const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null);
+  const [proofFileName, setProofFileName] = useState<string | null>(null);
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [paymentConfig, setPaymentConfig] = useState<{
+    wechatQrUrl: string | null;
+    alipayQrUrl: string | null;
+    wechatAccountName: string | null;
+    alipayAccountName: string | null;
+  } | null>(null);
   const [submittingPlan, setSubmittingPlan] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
   const [planReceipt, setPlanReceipt] = useState<{
@@ -104,10 +114,40 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
     planName: string;
   } | null>(null);
 
+  useEffect(() => {
+    void fetch('/api/v1/partner/payment-config', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.config) setPaymentConfig(d.config);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleUploadProof = async (file: File) => {
+    setUploadingProof(true);
+    setPlanError(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/v1/partner/payment-proof', { method: 'POST', body: fd });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+      if (!res.ok || !data.url) {
+        setPlanError(data.message ?? (isEn ? 'Proof upload failed.' : 'Échec d’envoi de la preuve.'));
+        return;
+      }
+      setPaymentProofUrl(data.url);
+      setProofFileName(file.name);
+    } finally {
+      setUploadingProof(false);
+    }
+  };
+
   const openPlanModal = (planId: PlanId) => {
     setSelectedPlan(planId);
     setPlanError(null);
     setPlanReceipt(null);
+    setPaymentProofUrl(null);
+    setProofFileName(null);
   };
 
   const closePlanModal = () => {
@@ -133,7 +173,9 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
           phoneOrWechat: phoneOrWechat.trim(),
           email: email.trim(),
           cityCode: planCity,
-          notes: notes.trim() || undefined
+          notes: notes.trim() || undefined,
+          paymentMethod: selectedPlan === 'starter' ? 'free' : paymentMethod,
+          paymentProofUrl: selectedPlan === 'starter' ? undefined : (paymentProofUrl ?? undefined)
         })
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -415,6 +457,94 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
                         ))}
                       </select>
                     </div>
+                    {selectedPlan !== 'starter' ? (
+                      <div className="space-y-2.5 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3 dark:border-[#223D32] dark:bg-[#091812]">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setPaymentMethod('wechat_pay')}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                                paymentMethod === 'wechat_pay'
+                                  ? 'bg-[#064E3B] text-white'
+                                  : 'bg-white text-[#0B1F17] dark:bg-[#0D2119] dark:text-[#C2D1C9]'
+                              }`}
+                            >
+                              WeChat Pay
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPaymentMethod('alipay')}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                                paymentMethod === 'alipay'
+                                  ? 'bg-[#064E3B] text-white'
+                                  : 'bg-white text-[#0B1F17] dark:bg-[#0D2119] dark:text-[#C2D1C9]'
+                              }`}
+                            >
+                              Alipay
+                            </button>
+                          </div>
+                          <span className="text-xs font-black text-[#064E3B] dark:text-[#34D399]">
+                            ${TIERS.find((t) => t.id === selectedPlan)?.monthlyUsd ?? 0}/{isEn ? 'mo' : 'mois'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          {(paymentMethod === 'wechat_pay'
+                            ? paymentConfig?.wechatQrUrl
+                            : paymentConfig?.alipayQrUrl) ? (
+                            <img
+                              src={
+                                (paymentMethod === 'wechat_pay'
+                                  ? paymentConfig?.wechatQrUrl
+                                  : paymentConfig?.alipayQrUrl) ?? ''
+                              }
+                              alt={paymentMethod === 'wechat_pay' ? 'WeChat Pay QR' : 'Alipay QR'}
+                              className="h-24 w-24 shrink-0 rounded-xl border border-[#E2E7DC] bg-white object-contain p-1"
+                            />
+                          ) : (
+                            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed border-[#064E3B]/40 bg-white text-center text-[10px] font-bold text-[#5F6E66]">
+                              QR {paymentMethod === 'wechat_pay' ? 'WeChat' : 'Alipay'}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <p className="text-[11px] font-bold text-[#0B1F17] dark:text-white">
+                              {(paymentMethod === 'wechat_pay'
+                                ? paymentConfig?.wechatAccountName
+                                : paymentConfig?.alipayAccountName) || 'AfroLink Official'}
+                            </p>
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#053F30]">
+                              {uploadingProof
+                                ? isEn
+                                  ? 'Uploading…'
+                                  : 'Envoi…'
+                                : paymentProofUrl
+                                  ? isEn
+                                    ? 'Change proof ✓'
+                                    : 'Preuve jointe ✓'
+                                  : isEn
+                                    ? 'Upload payment proof'
+                                    : 'Joindre preuve de paiement'}
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp,application/pdf"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) void handleUploadProof(f);
+                                }}
+                              />
+                            </label>
+                            {proofFileName ? (
+                              <p className="truncate text-[10px] font-semibold text-[#064E3B] dark:text-[#34D399]">
+                                ✓ {proofFileName}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+
                     <textarea
                       rows={2}
                       value={notes}

@@ -16,6 +16,7 @@ interface ModerationReview {
   listingSlug?: string;
   overallRating?: number;
   comment: string;
+  partnerReply?: string | null;
   status: string;
   createdAt?: string;
 }
@@ -35,6 +36,30 @@ export function AdminModerationManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyBusyId, setReplyBusyId] = useState<string | null>(null);
+
+  const sendAdminReply = async (reviewId: string) => {
+    const reply = (replyDrafts[reviewId] ?? '').trim();
+    if (reply.length < 3) return;
+    setReplyBusyId(reviewId);
+    try {
+      const res = await fetch('/api/admin/moderation/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reviewId, reply })
+      });
+      if (res.ok) {
+        setToast('Réponse officielle publiée ✓');
+        setReplyDrafts((prev) => ({ ...prev, [reviewId]: '' }));
+        await load();
+      } else {
+        setToast('Impossible de publier la réponse.');
+      }
+    } finally {
+      setReplyBusyId(null);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -162,6 +187,33 @@ export function AdminModerationManager() {
                   <p className="mt-0.5 font-mono text-[10px] text-[#5F6E66] dark:text-[#8FA49A]">{r.listingSlug}</p>
                 ) : null}
                 <p className="mt-1.5 text-[#0B1F17] dark:text-[#E6EEE9]">{r.comment}</p>
+                {r.partnerReply ? (
+                  <div className="mt-2 rounded-lg border-l-2 border-[#064E3B] bg-[#064E3B]/10 px-2.5 py-1.5 text-[11px] text-[#0B1F17] dark:text-[#D5E6DD]">
+                    <span className="font-bold text-[#064E3B] dark:text-[#34D399]">Réponse : </span>
+                    {r.partnerReply}
+                  </div>
+                ) : null}
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={replyDrafts[r.id] ?? ''}
+                    onChange={(e) =>
+                      setReplyDrafts((prev) => ({ ...prev, [r.id]: e.target.value }))
+                    }
+                    placeholder={
+                      r.partnerReply ? 'Modifier la réponse officielle…' : 'Réponse officielle…'
+                    }
+                    className="min-w-0 flex-1 rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1 text-[11px] text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={replyBusyId === r.id || (replyDrafts[r.id] ?? '').trim().length < 3}
+                    onClick={() => void sendAdminReply(r.id)}
+                    className="rounded-lg bg-[#0B1F17] px-2.5 py-1 font-bold text-[#F59E0B] disabled:opacity-40"
+                  >
+                    {replyBusyId === r.id ? '…' : 'Répondre'}
+                  </button>
+                </div>
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"

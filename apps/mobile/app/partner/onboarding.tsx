@@ -1,12 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as ImagePicker from 'expo-image-picker';
 import { formatCityLabel, GUANGDONG_CITIES, type GuangdongCityKey } from '@afrolink/config/guangdong';
 import type { ListingPublicSummary } from '@afrolink/schemas';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
-import { mobileApiRequest } from '../../src/services/api';
+import {
+  mobileApiRequest,
+  mobileUploadPaymentProof,
+  resolveMobileAssetUrl
+} from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
@@ -29,8 +34,50 @@ export default function MobilePartnerOnboardingScreen() {
   const [contactName, setContactName] = useState('');
   const [phoneOrWechat, setPhoneOrWechat] = useState('');
   const [email, setEmail] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'wechat_pay' | 'alipay'>('wechat_pay');
+  const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null);
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [paymentConfig, setPaymentConfig] = useState<{
+    wechatQrUrl: string | null;
+    alipayQrUrl: string | null;
+    wechatAccountName: string | null;
+    alipayAccountName: string | null;
+  } | null>(null);
   const [submittingPlan, setSubmittingPlan] = useState(false);
   const [planMessage, setPlanMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    void mobileApiRequest<{ config?: typeof paymentConfig }>('/partner/payment-config')
+      .then((res) => {
+        if (res.ok && res.data.config) setPaymentConfig(res.data.config);
+      })
+      .catch(() => {});
+  }, []);
+
+  const pickPaymentProof = async () => {
+    setUploadingProof(true);
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.8
+      });
+      if (picked.canceled || !picked.assets?.[0]) return;
+      const asset = picked.assets[0];
+      const up = await mobileUploadPaymentProof({
+        uri: asset.uri,
+        mimeType: asset.mimeType ?? 'image/jpeg',
+        fileName: asset.fileName ?? 'payment-proof.jpg'
+      });
+      if (up.ok && up.url) {
+        setPaymentProofUrl(up.url);
+        setPlanMessage(isEn ? 'Payment proof attached ✓' : 'Preuve de paiement jointe ✓');
+      } else {
+        setPlanMessage(up.message ?? (isEn ? 'Upload failed.' : 'Échec du téléversement.'));
+      }
+    } finally {
+      setUploadingProof(false);
+    }
+  };
   const plansScrollRef = useRef<ScrollView | null>(null);
   const [planScrollX, setPlanScrollX] = useState(0);
   const maxPlanScrollX = (planCardWidth + 8) * 2;
@@ -61,7 +108,9 @@ export default function MobilePartnerOnboardingScreen() {
             contactName: contactName.trim(),
             phoneOrWechat: phoneOrWechat.trim(),
             email: email.trim(),
-            cityCode: city || 'guangzhou'
+            cityCode: city || 'guangzhou',
+            paymentMethod: selectedPlan === 'starter' ? 'free' : paymentMethod,
+            paymentProofUrl: selectedPlan === 'starter' ? undefined : (paymentProofUrl ?? undefined)
           }
         }
       );
@@ -341,6 +390,101 @@ export default function MobilePartnerOnboardingScreen() {
               placeholderTextColor={tc.placeholder}
               style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
             />
+            {selectedPlan !== 'starter' ? (
+              <View style={{ backgroundColor: tc.sand, borderColor: tc.line, borderWidth: 1, borderRadius: 12, padding: 10, gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {(['wechat_pay', 'alipay'] as const).map((m) => (
+                      <Pressable
+                        key={m}
+                        onPress={() => setPaymentMethod(m)}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: 8,
+                          backgroundColor: paymentMethod === m ? colors.emerald : tc.white
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '800', color: paymentMethod === m ? '#FFFFFF' : tc.ink }}>
+                          {m === 'wechat_pay' ? 'WeChat Pay' : 'Alipay'}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <Text style={{ fontSize: 12, fontWeight: '900', color: colors.emerald }}>
+                    ${selectedPlan === 'verified' ? 79 : selectedPlan === 'growth' ? 199 : 399}/{isEn ? 'mo' : 'mois'}
+                  </Text>
+                </View>
+
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  {resolveMobileAssetUrl(
+                    paymentMethod === 'wechat_pay'
+                      ? paymentConfig?.wechatQrUrl
+                      : paymentConfig?.alipayQrUrl
+                  ) ? (
+                    <Image
+                      source={{
+                        uri: resolveMobileAssetUrl(
+                          paymentMethod === 'wechat_pay'
+                            ? paymentConfig?.wechatQrUrl
+                            : paymentConfig?.alipayQrUrl
+                        )!
+                      }}
+                      style={{ width: 84, height: 84, borderRadius: 10, backgroundColor: '#FFFFFF' }}
+                      resizeMode="contain"
+                    />
+                  ) : (
+                    <View
+                      style={{
+                        width: 72,
+                        height: 72,
+                        borderRadius: 10,
+                        borderWidth: 1,
+                        borderStyle: 'dashed',
+                        borderColor: colors.emerald,
+                        backgroundColor: tc.white,
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
+                      <Ionicons name="qr-code-outline" size={24} color={colors.emerald} />
+                    </View>
+                  )}
+                  <View style={{ flex: 1, gap: 6 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: tc.ink }}>
+                      {(paymentMethod === 'wechat_pay'
+                        ? paymentConfig?.wechatAccountName
+                        : paymentConfig?.alipayAccountName) || 'AfroLink Official'}
+                    </Text>
+                    <Pressable
+                      disabled={uploadingProof}
+                      onPress={() => void pickPaymentProof()}
+                      style={{
+                        backgroundColor: colors.emerald,
+                        borderRadius: 8,
+                        paddingVertical: 7,
+                        paddingHorizontal: 10,
+                        alignItems: 'center'
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#FFFFFF' }}>
+                        {uploadingProof
+                          ? isEn
+                            ? 'Uploading…'
+                            : 'Envoi…'
+                          : paymentProofUrl
+                            ? isEn
+                              ? 'Proof attached ✓'
+                              : 'Preuve jointe ✓'
+                            : isEn
+                              ? 'Upload payment proof'
+                              : 'Joindre preuve paiement'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+            ) : null}
             <Pressable
               disabled={submittingPlan}
               onPress={() => void submitPlanRequest()}

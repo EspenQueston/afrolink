@@ -24,11 +24,27 @@ interface IncomingPlanRequest {
   cityCode: string;
   creditsGranted: number;
   notes: string | null;
+  paymentMethod?: 'wechat_pay' | 'alipay' | 'bank_transfer' | 'free' | null;
+  paymentProofUrl?: string | null;
   adminEmailTo: string;
   adminEmailStatus: 'sent' | 'logged_no_provider' | 'failed';
   activatedAt: string | null;
   expiresAt: string | null;
   createdAt: string;
+}
+
+interface PlatformPaymentConfig {
+  wechatQrUrl: string | null;
+  alipayQrUrl: string | null;
+  wechatAccountName: string | null;
+  alipayAccountName: string | null;
+}
+
+function resolveProofHref(url: string): string {
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  const webOrigin =
+    process.env.NEXT_PUBLIC_WEB_URL?.trim() || 'http://localhost:3100';
+  return `${webOrigin.replace(/\/$/, '')}${url.startsWith('/') ? url : `/${url}`}`;
 }
 
 export function AdminBillingManager() {
@@ -44,15 +60,22 @@ export function AdminBillingManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [wechatQrUrl, setWechatQrUrl] = useState('');
+  const [alipayQrUrl, setAlipayQrUrl] = useState('');
+  const [wechatAccountName, setWechatAccountName] = useState('');
+  const [alipayAccountName, setAlipayAccountName] = useState('');
+  const [savingQr, setSavingQr] = useState(false);
+  const [uploadingQr, setUploadingQr] = useState<'wechat' | 'alipay' | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [bRes, pRes, sRes] = await Promise.all([
+      const [bRes, pRes, sRes, qRes] = await Promise.all([
         fetch('/api/admin/billing', { cache: 'no-store' }),
         fetch('/api/admin/partners', { cache: 'no-store' }),
-        fetch('/api/admin/subscriptions', { cache: 'no-store' })
+        fetch('/api/admin/subscriptions', { cache: 'no-store' }),
+        fetch('/api/admin/payment-config', { cache: 'no-store' })
       ]);
       const bData = await bRes.json().catch(() => ({}));
       if (!bRes.ok) {
@@ -71,12 +94,65 @@ export function AdminBillingManager() {
         const sData = await sRes.json().catch(() => ({}));
         setPlanRequests((sData.items ?? []) as IncomingPlanRequest[]);
       }
+      if (qRes.ok) {
+        const qData = (await qRes.json().catch(() => ({}))) as {
+          config?: PlatformPaymentConfig;
+        };
+        if (qData.config) {
+          setWechatQrUrl(qData.config.wechatQrUrl ?? '');
+          setAlipayQrUrl(qData.config.alipayQrUrl ?? '');
+          setWechatAccountName(qData.config.wechatAccountName ?? '');
+          setAlipayAccountName(qData.config.alipayAccountName ?? '');
+        }
+      }
     } catch {
       setError('Impossible de joindre /api/admin/billing.');
     } finally {
       setLoading(false);
     }
   }, [organizationId]);
+
+  const handleQrUpload = async (channel: 'wechat' | 'alipay', file: File) => {
+    setUploadingQr(channel);
+    setMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('channel', channel);
+      const res = await fetch('/api/admin/payment-config/upload', { method: 'POST', body: fd });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+      if (!res.ok || !data.url) {
+        setMsg(data.message ?? 'Échec de téléversement du QR.');
+        return;
+      }
+      if (channel === 'wechat') setWechatQrUrl(data.url);
+      else setAlipayQrUrl(data.url);
+      setMsg(`QR ${channel === 'wechat' ? 'WeChat Pay' : 'Alipay'} téléversé ✓ (cliquez Enregistrer)`);
+    } finally {
+      setUploadingQr(null);
+    }
+  };
+
+  const saveQrConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingQr(true);
+    setMsg(null);
+    try {
+      const res = await fetch('/api/admin/payment-config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          wechatQrUrl: wechatQrUrl.trim() || null,
+          alipayQrUrl: alipayQrUrl.trim() || null,
+          wechatAccountName: wechatAccountName.trim() || null,
+          alipayAccountName: alipayAccountName.trim() || null
+        })
+      });
+      setMsg(res.ok ? 'QR Codes WeChat Pay & Alipay enregistrés ✓' : 'Erreur de sauvegarde QR.');
+    } finally {
+      setSavingQr(false);
+    }
+  };
 
   const handlePlanRequestAction = async (
     id: string,
@@ -162,6 +238,108 @@ export function AdminBillingManager() {
         </div>
       ) : null}
 
+      {/* Platform WeChat Pay & Alipay QR Config */}
+      <form
+        onSubmit={saveQrConfig}
+        className="space-y-3 rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
+            QR Codes Paiement (WeChat Pay &amp; Alipay)
+          </h2>
+          <button
+            type="submit"
+            disabled={savingQr}
+            className="rounded-xl bg-[#064E3B] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#053F30] disabled:opacity-50"
+          >
+            {savingQr ? 'Enregistrement…' : 'Enregistrer les QR'}
+          </button>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="space-y-2 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-3 dark:border-[#223D32] dark:bg-[#091812]">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                WeChat Pay QR
+              </span>
+              <label className="cursor-pointer rounded-lg bg-[#064E3B] px-2.5 py-1 text-[11px] font-bold text-white">
+                {uploadingQr === 'wechat' ? '…' : 'Importer image'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleQrUpload('wechat', f);
+                  }}
+                />
+              </label>
+            </div>
+            <input
+              type="text"
+              value={wechatAccountName}
+              onChange={(e) => setWechatAccountName(e.target.value)}
+              placeholder="Nom du compte WeChat Pay (ex: AfroLink Co.)"
+              className="w-full rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-xs dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+            />
+            <input
+              type="text"
+              value={wechatQrUrl}
+              onChange={(e) => setWechatQrUrl(e.target.value)}
+              placeholder="URL image QR WeChat Pay"
+              className="w-full rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 font-mono text-[11px] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+            />
+            {wechatQrUrl ? (
+              <img
+                src={resolveProofHref(wechatQrUrl)}
+                alt="WeChat Pay QR"
+                className="h-24 w-24 rounded-lg border border-[#E2E7DC] bg-white object-contain p-1"
+              />
+            ) : null}
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-3 dark:border-[#223D32] dark:bg-[#091812]">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                Alipay QR
+              </span>
+              <label className="cursor-pointer rounded-lg bg-[#064E3B] px-2.5 py-1 text-[11px] font-bold text-white">
+                {uploadingQr === 'alipay' ? '…' : 'Importer image'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleQrUpload('alipay', f);
+                  }}
+                />
+              </label>
+            </div>
+            <input
+              type="text"
+              value={alipayAccountName}
+              onChange={(e) => setAlipayAccountName(e.target.value)}
+              placeholder="Nom du compte Alipay (ex: AfroLink Co.)"
+              className="w-full rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-xs dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+            />
+            <input
+              type="text"
+              value={alipayQrUrl}
+              onChange={(e) => setAlipayQrUrl(e.target.value)}
+              placeholder="URL image QR Alipay"
+              className="w-full rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 font-mono text-[11px] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+            />
+            {alipayQrUrl ? (
+              <img
+                src={resolveProofHref(alipayQrUrl)}
+                alt="Alipay QR"
+                className="h-24 w-24 rounded-lg border border-[#E2E7DC] bg-white object-contain p-1"
+              />
+            ) : null}
+          </div>
+        </div>
+      </form>
+
       {/* Incoming Partner Plan Requests (from /partner/join & Mobile) */}
       <section className="rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
         <div className="flex items-center justify-between gap-2 pb-3">
@@ -205,6 +383,25 @@ export function AdminBillingManager() {
                     <span className="text-[10px] text-[#5F6E66]">
                       Email ({req.adminEmailTo}): {req.adminEmailStatus === 'sent' ? '✓ Sent' : 'Logged'}
                     </span>
+                    {req.paymentMethod && req.paymentMethod !== 'free' ? (
+                      <span className="rounded-full bg-[#F59E0B]/20 px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] dark:text-[#F59E0B]">
+                        {req.paymentMethod === 'wechat_pay'
+                          ? 'WeChat Pay'
+                          : req.paymentMethod === 'alipay'
+                            ? 'Alipay'
+                            : req.paymentMethod}
+                      </span>
+                    ) : null}
+                    {req.paymentProofUrl ? (
+                      <a
+                        href={resolveProofHref(req.paymentProofUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10px] font-extrabold text-white hover:bg-[#053F30]"
+                      >
+                        Voir la preuve ↗
+                      </a>
+                    ) : null}
                   </div>
                   <p className="font-black text-[#0B1F17] dark:text-white">
                     {req.companyName} · <span className="font-semibold">{req.contactName}</span>

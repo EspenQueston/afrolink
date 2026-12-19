@@ -42,6 +42,9 @@ export function SavedTripsInteractive({
   const [favorites, setFavorites] = useState(initialFavorites);
   const [trips, setTrips] = useState(initialTrips);
   const [activeCollection, setActiveCollection] = useState<string>('ALL');
+  const [customLists, setCustomLists] = useState<string[]>([]);
+  const [showNewList, setShowNewList] = useState(false);
+  const [newListName, setNewListName] = useState('');
   const [newTripTitle, setNewTripTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -51,11 +54,49 @@ export function SavedTripsInteractive({
     setTimeout(() => setToast((c) => (c === msg ? null : c)), 3000);
   };
 
-  const collections = Array.from(new Set(favorites.map((f) => f.collectionName)));
+  const collections = Array.from(
+    new Set([...favorites.map((f) => f.collectionName), ...customLists])
+  );
   const filteredFavs =
     activeCollection === 'ALL'
       ? favorites
       : favorites.filter((f) => f.collectionName === activeCollection);
+
+  const handleCreateList = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newListName.trim();
+    if (!trimmed) return;
+    if (!collections.includes(trimmed)) {
+      setCustomLists((prev) => [...prev, trimmed]);
+    }
+    setActiveCollection(trimmed);
+    setNewListName('');
+    setShowNewList(false);
+    notify(`Liste « ${trimmed} » créée ✓`);
+  };
+
+  const handleMoveFavorite = async (listingId: string, targetCollection: string) => {
+    const trimmed = targetCollection.trim();
+    if (!trimmed) return;
+    setFavorites((prev) =>
+      prev.map((f) => (f.listingId === listingId ? { ...f, collectionName: trimmed } : f))
+    );
+    try {
+      const res = await fetch('/api/v1/favorites', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idem('fav-mv')
+        },
+        body: JSON.stringify({ listingId, collectionName: trimmed })
+      });
+      if (res.ok) {
+        notify(`Déplacé vers « ${trimmed} » ✓`);
+      }
+    } catch {
+      // Optimistic state kept
+    }
+  };
 
   const handleRemoveFavorite = async (listingId: string) => {
     setBusy(true);
@@ -155,46 +196,73 @@ export function SavedTripsInteractive({
         </div>
       ) : null}
 
-      {/* Favorites Section (2-column mobile feed!) */}
+      {/* Favorites Section (2-column mobile feed + named lists) */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
             Favoris ({favorites.length})
           </h2>
-          {collections.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setActiveCollection('ALL')}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                activeCollection === 'ALL'
+                  ? 'bg-[#064E3B] text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Tout
+            </button>
+            {collections.map((c) => (
               <button
+                key={c}
                 type="button"
-                onClick={() => setActiveCollection('ALL')}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                  activeCollection === 'ALL'
-                    ? 'bg-emerald-900 text-white'
-                    : 'bg-slate-100 text-slate-600'
+                onClick={() => setActiveCollection(c)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                  activeCollection === c
+                    ? 'bg-[#064E3B] text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                Tout
+                {c}
               </button>
-              {collections.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setActiveCollection(c)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                    activeCollection === c
-                      ? 'bg-emerald-900 text-white'
-                      : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          ) : null}
+            ))}
+            <button
+              type="button"
+              onClick={() => setShowNewList((v) => !v)}
+              className="rounded-full border border-[#064E3B]/30 bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-[#064E3B] hover:bg-emerald-100"
+            >
+              + Liste
+            </button>
+          </div>
         </div>
+
+        {showNewList ? (
+          <form onSubmit={handleCreateList} className="flex gap-2">
+            <input
+              type="text"
+              required
+              maxLength={40}
+              value={newListName}
+              onChange={(e) => setNewListName(e.target.value)}
+              placeholder="Ex : Marchés Textile, Hôtels Canton..."
+              className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-xl bg-[#064E3B] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#053D2E]"
+            >
+              Créer
+            </button>
+          </form>
+        ) : null}
 
         {filteredFavs.length === 0 ? (
           <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-500">
-            Aucun lieu enregistré. Parcourez le catalogue pour ajouter vos favoris.
+            {activeCollection === 'ALL'
+              ? 'Aucun lieu enregistré.'
+              : `Aucun lieu dans « ${activeCollection} ».`}
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
@@ -204,9 +272,20 @@ export function SavedTripsInteractive({
                 className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-xs"
               >
                 <div>
-                  <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
-                    {fav.collectionName}
-                  </span>
+                  <div className="flex items-center justify-between gap-1">
+                    <select
+                      aria-label="Liste"
+                      value={fav.collectionName}
+                      onChange={(e) => void handleMoveFavorite(fav.listingId, e.target.value)}
+                      className="max-w-[140px] truncate rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] outline-none"
+                    >
+                      {Array.from(new Set([fav.collectionName, ...collections])).map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <Link
                     href={`/${locale}/places/${fav.slug ?? fav.listingId}`}
                     className="mt-1.5 block line-clamp-2 font-bold text-slate-900 hover:text-emerald-800"

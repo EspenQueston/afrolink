@@ -159,6 +159,8 @@ export async function notifyAdminOfPartnerPlanRequest(params: {
   email: string;
   cityCode: string;
   notes?: string | null;
+  paymentMethod?: 'wechat_pay' | 'alipay' | 'bank_transfer' | 'free' | null;
+  paymentProofUrl?: string | null;
 }): Promise<AdminEmailDispatchResult> {
   const adminEmail =
     process.env.AFROLINK_ADMIN_EMAIL?.trim() ||
@@ -177,6 +179,13 @@ export async function notifyAdminOfPartnerPlanRequest(params: {
     growth: 'Growth (Populaire)',
     business: 'Business (Multi-sites)'
   };
+  const paymentLabels: Record<string, string> = {
+    wechat_pay: 'WeChat Pay (QR)',
+    alipay: 'Alipay (QR)',
+    bank_transfer: 'Virement',
+    free: 'Gratuit'
+  };
+  const paymentLabel = params.paymentMethod ? (paymentLabels[params.paymentMethod] ?? params.paymentMethod) : null;
   const subject = `[AfroLink] Demande Plan B2B ${planLabels[params.planCode]} — ${params.companyName} (${params.referenceCode})`;
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;padding:20px;border:1px solid #E2E7DC;border-radius:16px;">
@@ -188,6 +197,8 @@ export async function notifyAdminOfPartnerPlanRequest(params: {
       <p style="margin:4px 0;"><strong>Téléphone / WhatsApp / WeChat :</strong> ${escapeHtml(params.phoneOrWechat)}</p>
       <p style="margin:4px 0;"><strong>Email :</strong> ${escapeHtml(params.email)}</p>
       <p style="margin:4px 0;"><strong>Ville :</strong> ${escapeHtml(params.cityCode)}</p>
+      ${paymentLabel ? `<p style="margin:4px 0;"><strong>Paiement :</strong> ${escapeHtml(paymentLabel)}</p>` : ''}
+      ${params.paymentProofUrl ? `<p style="margin:6px 0;"><strong>Preuve de paiement :</strong> <a href="${escapeHtml(params.paymentProofUrl)}" style="color:#064E3B;font-weight:700;">Ouvrir le justificatif</a></p>` : ''}
       ${params.notes ? `<p style="margin:4px 0;"><strong>Note :</strong> ${escapeHtml(params.notes)}</p>` : ''}
       <hr style="border:none;border-top:1px solid #E2E7DC;margin:16px 0;" />
       <p style="font-size:12px;color:#5F6E66;margin:0;">Activez ce plan en 1 clic dans votre Admin Panel → Offres &amp; Facturation (/billing).</p>
