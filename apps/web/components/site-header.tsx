@@ -181,8 +181,8 @@ export function SiteHeader({
           {/* Current Location GPS selector (Desktop bar + compact on Mobile bar!) */}
           <LocationSelectorButton locale={locale} compact />
 
-          {/* Desktop theme switcher (Light / System / Dark) */}
-          <div className={viewer ? 'hidden 2xl:inline-flex' : 'hidden lg:inline-flex'}>
+          {/* Desktop theme switcher (Light / System / Dark) — always visible on desktop */}
+          <div className="hidden lg:inline-flex">
             <ThemeSwitcher locale={locale} variant="compact" />
           </div>
 

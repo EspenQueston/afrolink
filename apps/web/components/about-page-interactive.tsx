@@ -979,7 +979,7 @@ export function AboutPageInteractive({ locale }: { locale: PublicLocale }) {
             {/* SECTION 6: 2-Column Accordion FAQ */}
             <section
               id="faq"
-              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-gradient-to-br from-white via-[#F3F5EE] to-[#064E3B]/10 p-5 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:from-[#0D2119] dark:via-[#091812] dark:to-[#064E3B]/25 sm:p-8"
+              className="scroll-mt-24 rounded-[22px] border border-[#E2E7DC] bg-[#F3F5EE] p-5 shadow-[0_12px_36px_rgba(11,31,23,0.05)] dark:border-[#223D32] dark:bg-[#0D2119] sm:p-8"
             >
               <div className="mx-auto max-w-xl text-center">
                 <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[#064E3B] dark:text-[#F59E0B]">

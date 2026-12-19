@@ -7,10 +7,21 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+const safeQrUrlSchema = z
+  .string()
+  .trim()
+  .max(600)
+  .refine(
+    (v) => v === '' || v.startsWith('/uploads/') || v.startsWith('https://'),
+    'QR URL must be https:// or /uploads/...'
+  )
+  .nullable()
+  .optional();
+
 const updateConfigSchema = z
   .object({
-    wechatQrUrl: z.string().trim().max(600).nullable().optional(),
-    alipayQrUrl: z.string().trim().max(600).nullable().optional(),
+    wechatQrUrl: safeQrUrlSchema,
+    alipayQrUrl: safeQrUrlSchema,
     wechatAccountName: z.string().trim().max(120).nullable().optional(),
     alipayAccountName: z.string().trim().max(120).nullable().optional()
   })
@@ -52,6 +63,7 @@ async function mirrorPaymentConfigToSupabase(config: {
 export async function GET(request: Request) {
   const { repos, requestId } = await getAdminRequestContext(request);
   try {
+    await repos.auth.requireStaffPermission('sales:manage_credits');
     const config = await repos.partnerSubscriptions.getPaymentConfig();
     return adminJsonResponse({ config }, 200, { 'X-Request-Id': requestId });
   } catch (err) {

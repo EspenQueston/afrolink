@@ -76,6 +76,22 @@ export async function POST(request: Request) {
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
+  const matchesMagicBytes = (buf: Buffer, mime: string): boolean => {
+    if (buf.length < 8) return false;
+    if (mime === 'image/jpeg') return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    if (mime === 'image/png')
+      return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+    if (mime === 'image/webp')
+      return buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+    if (mime === 'application/pdf') return buf.subarray(0, 5).toString('ascii') === '%PDF-';
+    return false;
+  };
+  if (!matchesMagicBytes(buffer, file.type)) {
+    return NextResponse.json(
+      { error: 'INVALID_FILE_SIGNATURE', message: 'Contenu du fichier non conforme au format déclaré.' },
+      { status: 400 }
+    );
+  }
   const fileName = `proof-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
 
   // Prefer Supabase Storage partner-media bucket when configured.
