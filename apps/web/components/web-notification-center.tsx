@@ -131,8 +131,10 @@ export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
   const pathname = usePathname();
   const isEn = locale === 'en';
   const isAuthPage = pathname?.includes('/auth/') ?? false;
+  const isUpdatesPage = pathname?.includes('/updates') ?? false;
 
   const [announcement, setAnnouncement] = useState<PlatformAnnouncement | null>(null);
+  const [recentCount, setRecentCount] = useState(0);
   const [showPrompt, setShowPrompt] = useState(false);
 
   const activeSecondsRef = useRef(0);
@@ -155,7 +157,10 @@ export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
           seen = [];
         }
         const unseen = data.items.find((a) => !seen.includes(a.id));
-        if (unseen) setAnnouncement(unseen);
+        if (unseen) {
+          setAnnouncement(unseen);
+          setRecentCount(data.items.length);
+        }
       })
       .catch(() => {});
     return () => {
@@ -272,15 +277,16 @@ export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
     await subscribeBrowserNotifications(locale);
   };
 
-  if (isAuthPage) return null;
+  const showUpdatesToast = Boolean(announcement) && !isUpdatesPage;
+  if (isAuthPage || (!showUpdatesToast && !showPrompt)) return null;
 
   return (
-    <>
-      {/* 1. On-Entry Platform Updates ("Nouveautés") Toast */}
-      {announcement && !showPrompt ? (
+    <div className="pointer-events-none fixed bottom-20 left-3 right-3 z-50 mx-auto flex max-w-sm flex-col gap-2.5 sm:bottom-5 sm:left-auto sm:right-5">
+      {/* 1. Stacked On-Entry "Nouveautés" Card — redirects to dedicated /[locale]/updates page */}
+      {showUpdatesToast && announcement ? (
         <div
           role="status"
-          className="fixed bottom-20 left-3 right-3 z-40 mx-auto max-w-sm rounded-2xl border border-[#064E3B]/25 bg-white p-3.5 shadow-xl dark:border-[#223D32] dark:bg-[#0D2119] sm:bottom-5 sm:left-auto sm:right-5"
+          className="pointer-events-auto rounded-2xl border border-[#064E3B]/25 bg-white p-3.5 shadow-xl dark:border-[#223D32] dark:bg-[#0D2119]"
         >
           <div className="flex items-start gap-2.5">
             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#064E3B] text-[#F59E0B]">
@@ -288,9 +294,15 @@ export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
             </span>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-[#064E3B]/10 px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#064E3B] dark:text-[#34D399]">
-                  {isEn ? 'New' : 'Nouveauté'}
-                </span>
+                <Link
+                  href={`/${locale}/updates`}
+                  onClick={dismissAnnouncement}
+                  className="rounded-full bg-[#064E3B]/10 px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#064E3B] hover:bg-[#064E3B]/20 dark:text-[#34D399]"
+                >
+                  {isEn
+                    ? `What’s New${recentCount > 1 ? ` (${recentCount})` : ''}`
+                    : `Nouveautés${recentCount > 1 ? ` (${recentCount})` : ''}`}
+                </Link>
                 <button
                   type="button"
                   onClick={dismissAnnouncement}
@@ -300,33 +312,33 @@ export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
                   ✕
                 </button>
               </div>
-              <p className="text-xs font-black text-[#0B1F17] dark:text-white">
-                {isEn ? announcement.titleEn : announcement.titleFr}
-              </p>
-              <p className="line-clamp-2 text-[11px] leading-snug text-[#4B5B53] dark:text-[#C2D1C9]">
-                {isEn ? announcement.bodyEn : announcement.bodyFr}
-              </p>
-              {announcement.ctaHref ? (
-                <Link
-                  href={`/${locale}${announcement.ctaHref.startsWith('/') ? announcement.ctaHref : `/${announcement.ctaHref}`}`}
-                  onClick={dismissAnnouncement}
-                  className="inline-block pt-0.5 text-[11px] font-extrabold text-[#064E3B] hover:underline dark:text-[#34D399]"
-                >
-                  {isEn ? 'Discover →' : 'Découvrir →'}
-                </Link>
-              ) : null}
+              <Link
+                href={`/${locale}/updates`}
+                onClick={dismissAnnouncement}
+                className="block space-y-0.5"
+              >
+                <p className="text-xs font-black text-[#0B1F17] hover:text-[#064E3B] dark:text-white dark:hover:text-[#34D399]">
+                  {isEn ? announcement.titleEn : announcement.titleFr}
+                </p>
+                <p className="line-clamp-2 text-[11px] leading-snug text-[#4B5B53] dark:text-[#C2D1C9]">
+                  {isEn ? announcement.bodyEn : announcement.bodyFr}
+                </p>
+                <span className="inline-block pt-0.5 text-[11px] font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                  {isEn ? 'See all updates →' : 'Voir toutes les nouveautés →'}
+                </span>
+              </Link>
             </div>
           </div>
         </div>
       ) : null}
 
-      {/* 2. Smart Engagement-Gated Web Notification Activation Pop-up */}
+      {/* 2. Stacked Smart Web Notification Activation Card — never overlaps card 1 */}
       {showPrompt ? (
         <div
           role="dialog"
           aria-modal="false"
           aria-label={isEn ? 'Enable notifications' : 'Activer les notifications'}
-          className="fixed bottom-20 left-3 right-3 z-50 mx-auto max-w-sm overflow-hidden rounded-2xl border border-[#064E3B]/30 bg-white shadow-2xl dark:border-[#223D32] dark:bg-[#0D2119] sm:bottom-6 sm:left-auto sm:right-6"
+          className="pointer-events-auto overflow-hidden rounded-2xl border border-[#064E3B]/30 bg-white shadow-2xl dark:border-[#223D32] dark:bg-[#0D2119]"
         >
           <div className="h-1 w-full bg-[#064E3B]" />
           <div className="space-y-3 p-4">
@@ -365,6 +377,6 @@ export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
           </div>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }

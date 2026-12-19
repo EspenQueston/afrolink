@@ -15,6 +15,7 @@ const publishSchema = z
     bodyEn: z.string().trim().max(500).optional(),
     audience: z.enum(['all', 'buyers', 'partners']).default('all'),
     ctaHref: z.string().trim().max(240).nullable().optional(),
+    expiresAfterDays: z.number().int().min(1).max(30).default(7),
     sendEmail: z.boolean().default(true)
   })
   .strict();

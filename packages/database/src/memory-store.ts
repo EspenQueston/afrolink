@@ -313,6 +313,7 @@ export interface StoredPlatformAnnouncement {
   bodyEn: string;
   audience: 'all' | 'buyers' | 'partners';
   ctaHref: string | null;
+  expiresAfterDays: number;
   sendEmail: boolean;
   emailsSentCount: number;
   publishedBy: string;
@@ -753,19 +754,46 @@ function createFreshMemoryState(): MemoryDatabaseState {
     },
     platformAnnouncements: [
       {
-        id: 'ann-2026-12-qr-favs',
-        titleFr: 'Nouveautés AfroLink Guangdong',
-        titleEn: 'What’s New on AfroLink',
-        bodyFr:
-          'Paiement QR WeChat Pay & Alipay, listes de favoris nommées et réponses partenaires sur les avis sont désormais en ligne.',
-        bodyEn:
-          'WeChat Pay & Alipay QR checkout, named favorite lists, and partner replies on reviews are now live.',
+        id: 'ann-2026-12-qr-pay',
+        titleFr: 'Paiement QR WeChat Pay & Alipay',
+        titleEn: 'WeChat Pay & Alipay QR Checkout',
+        bodyFr: 'Activez votre plan Partenaire B2B par QR code avec envoi direct de preuve de paiement.',
+        bodyEn: 'Activate your B2B Partner plan via QR code with direct payment proof upload.',
         audience: 'all',
         ctaHref: '/partner/join',
+        expiresAfterDays: 7,
         sendEmail: false,
         emailsSentCount: 0,
         publishedBy: 'system',
-        createdAt: new Date().toISOString()
+        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+      },
+      {
+        id: 'ann-2026-12-fav-lists',
+        titleFr: 'Listes de favoris nommées',
+        titleEn: 'Named Favorite Lists',
+        bodyFr: 'Classez vos marchés, hôtels et transitaires par dossiers personnalisés (Web & Mobile).',
+        bodyEn: 'Organize your markets, hotels, and freight forwarders into custom folders (Web & Mobile).',
+        audience: 'all',
+        ctaHref: '/account',
+        expiresAfterDays: 7,
+        sendEmail: false,
+        emailsSentCount: 0,
+        publishedBy: 'system',
+        createdAt: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString()
+      },
+      {
+        id: 'ann-2026-12-partner-reply',
+        titleFr: 'Réponses officielles partenaires sur les avis',
+        titleEn: 'Official Partner Replies on Reviews',
+        bodyFr: 'Les partenaires vérifiés répondent désormais publiquement aux avis clients.',
+        bodyEn: 'Verified partners can now publish official replies under buyer reviews.',
+        audience: 'all',
+        ctaHref: '/partner',
+        expiresAfterDays: 7,
+        sendEmail: false,
+        emailsSentCount: 0,
+        publishedBy: 'system',
+        createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
       }
     ],
     webPushSubscriptions: new Map(),

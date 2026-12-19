@@ -13,6 +13,7 @@ interface PlatformAnnouncementItem {
   bodyFr: string;
   audience: 'all' | 'buyers' | 'partners';
   ctaHref: string | null;
+  expiresAfterDays?: number;
   sendEmail: boolean;
   emailsSentCount: number;
   createdAt: string;
@@ -26,6 +27,7 @@ export function AdminCampaignsManager() {
   const [annBodyFr, setAnnBodyFr] = useState('');
   const [annAudience, setAnnAudience] = useState<'all' | 'buyers' | 'partners'>('all');
   const [annCtaHref, setAnnCtaHref] = useState('/partner/join');
+  const [annExpiresDays, setAnnExpiresDays] = useState<number>(7);
   const [annSendEmail, setAnnSendEmail] = useState(true);
   const [annBusy, setAnnBusy] = useState(false);
   const [organizationId, setOrganizationId] = useState('');
@@ -72,6 +74,7 @@ export function AdminCampaignsManager() {
           bodyFr: annBodyFr.trim(),
           audience: annAudience,
           ctaHref: annCtaHref.trim() || null,
+          expiresAfterDays: annExpiresDays,
           sendEmail: annSendEmail
         })
       });
@@ -173,27 +176,37 @@ export function AdminCampaignsManager() {
               <option value="buyers">Acheteurs</option>
               <option value="partners">Partenaires</option>
             </select>
+            <select
+              value={annExpiresDays}
+              onChange={(e) => setAnnExpiresDays(Number(e.target.value))}
+              className="w-1/2 rounded-xl border border-[#E2E7DC] px-2.5 py-2 text-xs font-bold dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            >
+              <option value={3}>Actif 3j</option>
+              <option value={7}>Actif 7j</option>
+              <option value={14}>Actif 14j</option>
+              <option value={30}>Actif 30j (max)</option>
+            </select>
+          </div>
+          <div className="flex items-center justify-between gap-2">
             <input
               value={annCtaHref}
               onChange={(e) => setAnnCtaHref(e.target.value)}
               placeholder="/partner/join"
-              className="w-1/2 rounded-xl border border-[#E2E7DC] px-2.5 py-2 font-mono text-xs dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+              className="min-w-0 flex-1 rounded-xl border border-[#E2E7DC] px-2.5 py-2 font-mono text-xs dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
             />
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-[#0B1F17] dark:text-white">
+            <label className="flex shrink-0 cursor-pointer items-center gap-1 text-[11px] font-bold text-[#0B1F17] dark:text-white">
               <input
                 type="checkbox"
                 checked={annSendEmail}
                 onChange={(e) => setAnnSendEmail(e.target.checked)}
                 className="accent-[#064E3B]"
               />
-              Email Resend
+              Email
             </label>
             <button
               type="submit"
               disabled={annBusy || !annTitleFr.trim() || !annBodyFr.trim()}
-              className="rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#053F30] disabled:opacity-50"
+              className="shrink-0 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#053F30] disabled:opacity-50"
             >
               {annBusy ? 'Envoi…' : 'Publier'}
             </button>
@@ -211,7 +224,7 @@ export function AdminCampaignsManager() {
                   <span className="ml-2 text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">{a.bodyFr}</span>
                 </div>
                 <span className="shrink-0 rounded-full bg-[#064E3B]/10 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] dark:text-[#34D399]">
-                  {a.audience} · {a.emailsSentCount} email(s)
+                  {a.audience} · {a.expiresAfterDays ?? 7}j · {a.emailsSentCount} email(s)
                 </span>
               </div>
             ))}

@@ -142,15 +142,24 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
             <span className="font-extrabold text-[#0B1F17] dark:text-white">
               Notifications ({unread})
             </span>
-            {unread > 0 ? (
-              <button
-                type="button"
-                onClick={() => void markAllRead()}
+            <div className="flex items-center gap-2.5">
+              <Link
+                href={`/${locale}/updates`}
+                onClick={() => setOpen(false)}
                 className="font-bold text-[#064E3B] hover:underline dark:text-[#34D399]"
               >
-                {isEn ? 'Read all' : 'Tout lire'}
-              </button>
-            ) : null}
+                {isEn ? 'What’s New →' : 'Nouveautés →'}
+              </Link>
+              {unread > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => void markAllRead()}
+                  className="font-bold text-[#5F6E66] hover:underline dark:text-[#8FA49A]"
+                >
+                  {isEn ? 'Read all' : 'Tout lire'}
+                </button>
+              ) : null}
+            </div>
           </div>
           <div className="max-h-60 divide-y divide-[#F3F5EE] overflow-y-auto text-xs dark:divide-[#223D32]">
             {items.length === 0 ? (

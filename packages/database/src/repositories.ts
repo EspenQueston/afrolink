@@ -4786,11 +4786,155 @@ export function createRepositories(ctx: RepositoryContext) {
 
   const announcements = {
     listActive(audience?: 'all' | 'buyers' | 'partners') {
-      const items = [...(store.platformAnnouncements ?? [])].sort((a, b) =>
-        b.createdAt.localeCompare(a.createdAt)
-      );
+      const now = Date.now();
+      const items = [...(store.platformAnnouncements ?? [])]
+        .filter((a) => {
+          const ttlDays = Math.min(30, Math.max(1, a.expiresAfterDays ?? 7));
+          const ageMs = now - Date.parse(a.createdAt);
+          return Number.isNaN(ageMs) ? true : ageMs <= ttlDays * 24 * 60 * 60 * 1000;
+        })
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       if (!audience || audience === 'all') return items;
       return items.filter((a) => a.audience === 'all' || a.audience === audience);
+    },
+
+    listFeed(params?: {
+      days?: number;
+      category?: string;
+      audience?: 'all' | 'buyers' | 'partners';
+    }) {
+      const MAX_FILTER_DAYS = 30;
+      const DEFAULT_ACTIVE_DAYS = 7;
+      const requestedDays = Math.min(
+        MAX_FILTER_DAYS,
+        Math.max(1, Number(params?.days) || DEFAULT_ACTIVE_DAYS)
+      );
+      const categoryFilter = (params?.category ?? 'all').toLowerCase();
+      const audience = params?.audience ?? 'all';
+      const now = Date.now();
+      const cutoffMs = requestedDays * 24 * 60 * 60 * 1000;
+
+      const mapMobileHref = (href: string | null): string => {
+        if (!href) return '/(tabs)/home';
+        if (href.startsWith('/places/')) return `/listings/${href.slice('/places/'.length)}`;
+        if (href === '/partner/join') return '/partner/onboarding';
+        if (href === '/partner') return '/partner/dashboard';
+        if (href === '/account') return '/(tabs)/saved';
+        return '/(tabs)/home';
+      };
+
+      type FeedEntry = {
+        id: string;
+        kind: 'platform' | 'listing';
+        category: string;
+        titleFr: string;
+        titleEn: string;
+        summaryFr: string;
+        summaryEn: string;
+        href: string;
+        mobileHref: string;
+        cityCode: string | null;
+        createdAt: string;
+        expiresAfterDays: number;
+        isArchived: boolean;
+      };
+
+      const entries: FeedEntry[] = [];
+
+      // 1. Platform announcements (within requestedDays, max 30 days)
+      for (const a of store.platformAnnouncements ?? []) {
+        if (audience !== 'all' && a.audience !== 'all' && a.audience !== audience) continue;
+        const ts = Date.parse(a.createdAt);
+        const ageMs = Number.isNaN(ts) ? 0 : Math.max(0, now - ts);
+        if (ageMs > cutoffMs) continue;
+        const ttl = Math.min(MAX_FILTER_DAYS, Math.max(1, a.expiresAfterDays ?? DEFAULT_ACTIVE_DAYS));
+        const href = a.ctaHref || '/updates';
+        entries.push({
+          id: a.id,
+          kind: 'platform',
+          category: 'platform',
+          titleFr: a.titleFr,
+          titleEn: a.titleEn,
+          summaryFr: a.bodyFr,
+          summaryEn: a.bodyEn,
+          href,
+          mobileHref: mapMobileHref(href),
+          cityCode: null,
+          createdAt: a.createdAt,
+          expiresAfterDays: ttl,
+          isArchived: ageMs > ttl * 24 * 60 * 60 * 1000
+        });
+      }
+
+      // 2. Newly added published listings (cargos/fret, hotels, markets, restaurants, sourcing, interpreters, offices)
+      const listingCategoryLabelsFr: Record<string, string> = {
+        freight: 'Nouveau transitaire / cargo',
+        hotels: 'Nouvel hôtel',
+        markets: 'Nouveau marché',
+        restaurants: 'Nouveau restaurant',
+        sourcing: 'Nouvel agent sourcing',
+        interpreters: 'Nouvel interprète',
+        offices: 'Nouveau bureau'
+      };
+      const listingCategoryLabelsEn: Record<string, string> = {
+        freight: 'New freight / cargo',
+        hotels: 'New hotel',
+        markets: 'New market',
+        restaurants: 'New restaurant',
+        sourcing: 'New sourcing agent',
+        interpreters: 'New interpreter',
+        offices: 'New office'
+      };
+
+      const publishedListings = Array.from(store.listings.values())
+        .filter((l) => l.status === 'published')
+        .sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt));
+
+      let recentCount = 0;
+      for (const l of publishedListings) {
+        const refIso = l.updatedAt || l.createdAt;
+        const ts = Date.parse(refIso);
+        const ageMs = Number.isNaN(ts) ? 0 : Math.max(0, now - ts);
+        if (ageMs > cutoffMs) continue;
+        if (recentCount >= 24) break;
+        recentCount += 1;
+        const nameFr = l.commonName ?? l.translations.fr?.title ?? l.officialName;
+        const nameEn = l.commonName ?? l.translations.en?.title ?? l.officialName;
+        const cat = l.categoryKey;
+        entries.push({
+          id: `listing-${l.id}`,
+          kind: 'listing',
+          category: cat,
+          titleFr: nameFr,
+          titleEn: nameEn,
+          summaryFr:
+            l.translations.fr?.summary?.slice(0, 120) ||
+            `${listingCategoryLabelsFr[cat] ?? 'Nouvelle fiche'} à ${l.cityCode}`,
+          summaryEn:
+            l.translations.en?.summary?.slice(0, 120) ||
+            `${listingCategoryLabelsEn[cat] ?? 'New listing'} in ${l.cityCode}`,
+          href: `/places/${l.slug}`,
+          mobileHref: `/listings/${l.slug}`,
+          cityCode: l.cityCode,
+          createdAt: refIso,
+          expiresAfterDays: DEFAULT_ACTIVE_DAYS,
+          isArchived: ageMs > DEFAULT_ACTIVE_DAYS * 24 * 60 * 60 * 1000
+        });
+      }
+
+      const filtered =
+        categoryFilter === 'all'
+          ? entries
+          : entries.filter((e) => e.category.toLowerCase() === categoryFilter);
+
+      filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+      return {
+        items: filtered,
+        days: requestedDays,
+        activeWindowDays: DEFAULT_ACTIVE_DAYS,
+        maxFilterDays: MAX_FILTER_DAYS
+      };
     },
 
     registerWebPush(input: {
@@ -4822,10 +4966,12 @@ export function createRepositories(ctx: RepositoryContext) {
       bodyEn?: string;
       audience: 'all' | 'buyers' | 'partners';
       ctaHref?: string | null;
+      expiresAfterDays?: number;
       sendEmail?: boolean;
     }) {
       const actor = requireStaff(store, ctx.actor, 'moderation:act');
       const nowIso = new Date().toISOString();
+      const ttlDays = Math.min(30, Math.max(1, Number(input.expiresAfterDays) || 7));
       const announcement = {
         id: crypto.randomUUID(),
         titleFr: input.titleFr.trim(),
@@ -4834,6 +4980,7 @@ export function createRepositories(ctx: RepositoryContext) {
         bodyEn: (input.bodyEn?.trim() || input.bodyFr.trim()),
         audience: input.audience,
         ctaHref: input.ctaHref?.trim() || null,
+        expiresAfterDays: ttlDays,
         sendEmail: Boolean(input.sendEmail),
         emailsSentCount: 0,
         publishedBy: actor.userId,

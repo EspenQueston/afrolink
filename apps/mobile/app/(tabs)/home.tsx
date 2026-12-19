@@ -299,7 +299,7 @@ export default function HomeScreen() {
               <Ionicons name="notifications" size={15} color={colors.gold} />
             </View>
             <Pressable
-              onPress={() => router.push('/notifications')}
+              onPress={() => router.push('/updates')}
               style={{ flex: 1, gap: 1 }}
             >
               <Text style={{ fontSize: 11, fontWeight: '900', color: tc.ink }} numberOfLines={1}>
