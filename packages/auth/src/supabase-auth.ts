@@ -247,17 +247,33 @@ export interface SignInResult {
 }
 
 export async function supabaseSignIn(email: string, password: string): Promise<SignInResult> {
+  if (!deployedEnvironment() && isSupabaseCircuitOpen()) {
+    throw new AuthServiceError(
+      'AUTH_SERVICE_UNREACHABLE',
+      503,
+      'Authentication service is temporarily unreachable.'
+    );
+  }
   const client = anonClient();
   let data: { session: Session | null } | null = null;
   let error: { message?: string; code?: string; status?: number } | null = null;
   try {
-    const res = await client.auth.signInWithPassword({ email, password });
+    const res = await withTimeout(
+      client.auth.signInWithPassword({ email, password }),
+      deployedEnvironment() ? 8000 : 2500
+    );
     data = res.data;
     error = res.error;
   } catch (err) {
+    tripSupabaseCircuit();
     throw mapAuthError({ message: err instanceof Error ? err.message : 'fetch failed', status: 0 });
   }
-  if (error || !data?.session) throw mapAuthError(error);
+  if (error || !data?.session) {
+    const mapped = mapAuthError(error);
+    if (mapped.code === 'AUTH_SERVICE_UNREACHABLE') tripSupabaseCircuit();
+    throw mapped;
+  }
+  clearSupabaseCircuit();
   const state = stateFromSession(data.session);
   const factors = await listVerifiedTotp(client);
   return { state, hasVerifiedFactor: factors.length > 0, mfaRequired: factors.length > 0 && state.aal !== 'aal2' };
@@ -428,6 +444,36 @@ export interface ActorDirectory {
 
 const DIRECTORY_CACHE_MS = 30_000;
 const directoryCache = new Map<string, { at: number; value: ActorDirectory }>();
+const SUPABASE_OUTAGE_KEY = '__AFROLINK_SUPABASE_OUTAGE_UNTIL__';
+const SUPABASE_OUTAGE_COOLDOWN_MS = 60_000;
+
+function isSupabaseCircuitOpen(): boolean {
+  const until = (globalThis as Record<string, unknown>)[SUPABASE_OUTAGE_KEY];
+  return typeof until === 'number' && Date.now() < until;
+}
+
+function tripSupabaseCircuit(): void {
+  (globalThis as Record<string, unknown>)[SUPABASE_OUTAGE_KEY] =
+    Date.now() + SUPABASE_OUTAGE_COOLDOWN_MS;
+}
+
+function clearSupabaseCircuit(): void {
+  (globalThis as Record<string, unknown>)[SUPABASE_OUTAGE_KEY] = 0;
+}
+
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), ms);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 export async function loadActorDirectory(
   userId: string,
@@ -436,18 +482,36 @@ export async function loadActorDirectory(
   const cached = directoryCache.get(userId);
   if (!options.fresh && cached && Date.now() - cached.at < DIRECTORY_CACHE_MS) return cached.value;
 
+  if (isSupabaseCircuitOpen()) {
+    throw new AuthServiceError('DIRECTORY_UNAVAILABLE', 503, 'Could not load account permissions.');
+  }
+
   const db =
     tryServiceClient() ??
     (options.accessToken ? authenticatedUserClient(options.accessToken) : serviceClient());
   const nowIso = new Date().toISOString();
-  const [profile, roles, members] = await Promise.all([
-    db.from('profiles').select('display_name, phone_e164, is_blocked, deletion_requested_at').eq('id', userId).maybeSingle(),
-    db.from('user_roles').select('role_key, expires_at').eq('user_id', userId),
-    db.from('organization_members').select('organization_id, member_role, status').eq('user_id', userId).eq('status', 'active')
-  ]);
-  if (profile.error || roles.error || members.error) {
+  const timeoutMs = deployedEnvironment() ? 4500 : 1800;
+  let profile: { data: unknown; error: unknown };
+  let roles: { data: unknown; error: unknown };
+  let members: { data: unknown; error: unknown };
+  try {
+    [profile, roles, members] = await withTimeout(
+      Promise.all([
+        db.from('profiles').select('display_name, phone_e164, is_blocked, deletion_requested_at').eq('id', userId).maybeSingle(),
+        db.from('user_roles').select('role_key, expires_at').eq('user_id', userId),
+        db.from('organization_members').select('organization_id, member_role, status').eq('user_id', userId).eq('status', 'active')
+      ]),
+      timeoutMs
+    );
+  } catch {
+    tripSupabaseCircuit();
     throw new AuthServiceError('DIRECTORY_UNAVAILABLE', 503, 'Could not load account permissions.');
   }
+  if (profile.error || roles.error || members.error) {
+    tripSupabaseCircuit();
+    throw new AuthServiceError('DIRECTORY_UNAVAILABLE', 503, 'Could not load account permissions.');
+  }
+  clearSupabaseCircuit();
   const p = profile.data as { display_name: string; phone_e164: string | null; is_blocked: boolean; deletion_requested_at: string | null } | null;
   const value: ActorDirectory = {
     displayName: p?.display_name ?? null,
@@ -525,7 +589,11 @@ export async function hydrateActor(actor: RequestActor | null): Promise<RequestA
     const dir = await loadActorDirectory(actor.userId);
     return { ...actor, isBlocked: dir.isBlocked, staffRoles: dir.staffRoles, orgMemberships: dir.orgMemberships };
   } catch {
-    // Fail closed: without the directory the session keeps no privileges.
+    if (!deployedEnvironment()) {
+      // Local dev resilience when Supabase Cloud is unreachable: keep HMAC-verified session claims.
+      return actor;
+    }
+    // Fail closed in production/staging: without the directory the session keeps no privileges.
     return { ...actor, staffRoles: [], orgMemberships: [] };
   }
 }

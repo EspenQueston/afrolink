@@ -22,7 +22,8 @@ export async function GET() {
               apikey: anonOrService,
               Authorization: `Bearer ${anonOrService}`
             },
-            cache: 'no-store'
+            cache: 'no-store',
+            signal: AbortSignal.timeout(1500)
           }
         );
         if (res.ok) {

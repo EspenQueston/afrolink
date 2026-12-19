@@ -4,6 +4,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { SupportedLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
+import {
+  NOTIFICATIONS_CHANGED_EVENT,
+  subscribeBrowserNotifications
+} from '@/components/web-notification-center';
 
 interface NotificationItem {
   id: string;
@@ -50,6 +54,20 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [promoEnabled, setPromoEnabled] = useState(false);
+  const [pushPerm, setPushPerm] = useState<NotificationPermission | 'unsupported'>('default');
+
+  useEffect(() => {
+    const syncPerm = () => {
+      if (typeof window === 'undefined' || !('Notification' in window)) {
+        setPushPerm('unsupported');
+      } else {
+        setPushPerm(Notification.permission);
+      }
+    };
+    syncPerm();
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, syncPerm);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, syncPerm);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -161,6 +179,31 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
                 </Link>
               ))
             )}
+          </div>
+          <div className="flex items-center justify-between border-t border-[#E2E7DC] bg-[#F3F5EE]/70 px-3 py-2 text-[11px] dark:border-[#223D32] dark:bg-[#091812]">
+            <span className="font-semibold text-[#4B5B53] dark:text-[#C2D1C9]">
+              {isEn ? 'Browser push' : 'Push navigateur'}
+            </span>
+            {pushPerm === 'granted' ? (
+              <span className="rounded-full bg-[#064E3B]/15 px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                {isEn ? 'Active ✓' : 'Actif ✓'}
+              </span>
+            ) : pushPerm === 'denied' ? (
+              <span className="text-[10px] font-bold text-[#5F6E66]">
+                {isEn ? 'Blocked' : 'Bloqué'}
+              </span>
+            ) : pushPerm === 'default' ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  const p = await subscribeBrowserNotifications(locale);
+                  setPushPerm(p);
+                }}
+                className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10px] font-extrabold text-white hover:bg-[#053F30]"
+              >
+                {isEn ? 'Enable' : 'Activer'}
+              </button>
+            ) : null}
           </div>
           <div className="flex items-center justify-between border-t border-[#E2E7DC] bg-[#F3F5EE]/70 px-3 py-2 text-[11px] dark:border-[#223D32] dark:bg-[#091812]">
             <span className="font-semibold text-[#4B5B53] dark:text-[#C2D1C9]">

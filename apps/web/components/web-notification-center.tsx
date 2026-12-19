@@ -20,12 +20,14 @@ interface PlatformAnnouncement {
 interface PromptState {
   dismissCount: number;
   nextAskAt: number;
+  resolved?: 'granted' | 'denied';
 }
 
 const PROMPT_STORAGE_KEY = 'afrolink_web_push_prompt_v1';
 const SEEN_ANN_STORAGE_KEY = 'afrolink_seen_announcements_v1';
+export const NOTIFICATIONS_CHANGED_EVENT = 'afrolink:notifications-changed';
 
-// Engagement-Gated Exponential Backoff Constants:
+// Engagement-Gated Exponential Backoff:
 // E(t) = 0.45 * min(t_active / 12, 1) + 0.25 * min(scrollPct / 30, 1) + 0.30 * min(clicks, 1)
 const ENGAGEMENT_THRESHOLD = 0.7;
 const BASE_BACKOFF_MS = 24 * 60 * 60 * 1000; // 24h
@@ -34,6 +36,24 @@ const MAX_BACKOFF_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 function computeBackoffMs(dismissCount: number): number {
   const exp = Math.max(0, dismissCount - 1);
   return Math.min(BASE_BACKOFF_MS * Math.pow(2, exp), MAX_BACKOFF_MS);
+}
+
+function readPromptState(): PromptState {
+  try {
+    const raw = localStorage.getItem(PROMPT_STORAGE_KEY);
+    if (raw) return JSON.parse(raw) as PromptState;
+  } catch {
+    // ignore
+  }
+  return { dismissCount: 0, nextAskAt: 0 };
+}
+
+function writePromptState(state: PromptState): void {
+  try {
+    localStorage.setItem(PROMPT_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -46,6 +66,67 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return output;
 }
 
+export async function subscribeBrowserNotifications(locale: string): Promise<NotificationPermission> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'denied';
+  const permission =
+    Notification.permission === 'granted'
+      ? 'granted'
+      : await Notification.requestPermission();
+
+  if (permission === 'granted' || permission === 'denied') {
+    writePromptState({
+      ...readPromptState(),
+      resolved: permission,
+      nextAskAt: Number.MAX_SAFE_INTEGER
+    });
+    window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
+  }
+
+  if (permission === 'granted') {
+    // Fire confirmation & backend registration asynchronously so UI closes in 0ms
+    try {
+      new Notification('AfroLink', {
+        body:
+          locale === 'en'
+            ? 'Notifications enabled! You will receive live updates & account alerts.'
+            : 'Notifications activées ! Vous recevrez les nouveautés et alertes de votre compte.'
+      });
+    } catch {
+      // Mobile browsers may require ServiceWorkerRegistration.showNotification
+    }
+
+    void (async () => {
+      let endpoint = `browser-local://${window.location.origin}/${Date.now()}`;
+      let p256dh: string | undefined;
+      let auth: string | undefined;
+      const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+      if ('serviceWorker' in navigator && vapidKey) {
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidKey)
+          });
+          const json = sub.toJSON();
+          if (json.endpoint) endpoint = json.endpoint;
+          p256dh = json.keys?.p256dh;
+          auth = json.keys?.auth;
+        } catch {
+          // Keep browser-local fallback
+        }
+      }
+      await fetch('/api/v1/notifications/web-push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({ endpoint, p256dh, auth, locale })
+      }).catch(() => {});
+    })();
+  }
+
+  return permission;
+}
+
 export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
   const pathname = usePathname();
   const isEn = locale === 'en';
@@ -53,13 +134,13 @@ export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
 
   const [announcement, setAnnouncement] = useState<PlatformAnnouncement | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
-  const [activating, setActivating] = useState(false);
 
   const activeSecondsRef = useRef(0);
   const maxScrollPctRef = useRef(0);
   const clickCountRef = useRef(0);
+  const stoppedRef = useRef(false);
 
-  // 1. On-entry Platform Updates ("Nouveautés") fetch
+  // 1. On-entry Platform Updates ("Nouveautés") fetch — runs once per session
   useEffect(() => {
     if (isAuthPage) return;
     let cancelled = false;
@@ -91,30 +172,47 @@ export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
         localStorage.setItem(SEEN_ANN_STORAGE_KEY, JSON.stringify(seen.slice(-30)));
       }
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
     setAnnouncement(null);
   };
 
-  // 2. Engagement-Gated Exponential Backoff Trigger for Browser Notifications
+  // 2. Engagement-Gated Exponential Backoff Trigger — stops permanently once triggered or resolved
   useEffect(() => {
     if (isAuthPage || typeof window === 'undefined' || !('Notification' in window)) return;
-    if (Notification.permission !== 'default') return;
-
-    let state: PromptState = { dismissCount: 0, nextAskAt: 0 };
-    try {
-      const raw = localStorage.getItem(PROMPT_STORAGE_KEY);
-      if (raw) state = JSON.parse(raw) as PromptState;
-    } catch {
-      // ignore
+    const state = readPromptState();
+    if (
+      Notification.permission !== 'default' ||
+      state.resolved === 'granted' ||
+      state.resolved === 'denied' ||
+      Date.now() < state.nextAskAt
+    ) {
+      stoppedRef.current = true;
+      setShowPrompt(false);
+      return;
     }
-    if (Date.now() < state.nextAskAt) return;
+
+    stoppedRef.current = false;
+
+    const cleanup = () => {
+      stoppedRef.current = true;
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('click', onClick);
+      window.clearInterval(interval);
+    };
 
     const evaluateScore = () => {
+      if (stoppedRef.current) return;
+      if (Notification.permission !== 'default') {
+        cleanup();
+        setShowPrompt(false);
+        return;
+      }
       const timeTerm = 0.45 * Math.min(activeSecondsRef.current / 12, 1);
       const scrollTerm = 0.25 * Math.min(maxScrollPctRef.current / 30, 1);
       const clickTerm = 0.3 * Math.min(clickCountRef.current, 1);
       if (timeTerm + scrollTerm + clickTerm >= ENGAGEMENT_THRESHOLD) {
+        cleanup();
         setShowPrompt(true);
       }
     };
@@ -143,78 +241,35 @@ export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
       }
     }, 1000);
 
+    const onExternalChange = () => {
+      if (Notification.permission !== 'default') {
+        cleanup();
+        setShowPrompt(false);
+      }
+    };
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, onExternalChange);
+
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('click', onClick);
-      window.clearInterval(interval);
+      cleanup();
+      window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, onExternalChange);
     };
   }, [isAuthPage]);
 
   const dismissPromptLater = () => {
+    stoppedRef.current = true;
     setShowPrompt(false);
-    try {
-      const raw = localStorage.getItem(PROMPT_STORAGE_KEY);
-      const prev: PromptState = raw ? (JSON.parse(raw) as PromptState) : { dismissCount: 0, nextAskAt: 0 };
-      const nextCount = prev.dismissCount + 1;
-      const next: PromptState = {
-        dismissCount: nextCount,
-        nextAskAt: Date.now() + computeBackoffMs(nextCount)
-      };
-      localStorage.setItem(PROMPT_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
+    const prev = readPromptState();
+    const nextCount = prev.dismissCount + 1;
+    writePromptState({
+      dismissCount: nextCount,
+      nextAskAt: Date.now() + computeBackoffMs(nextCount)
+    });
   };
 
   const activateNotifications = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    setActivating(true);
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission === 'granted') {
-        let endpoint = `browser-local://${window.location.origin}/${Date.now()}`;
-        let p256dh: string | undefined;
-        let auth: string | undefined;
-
-        const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
-        if ('serviceWorker' in navigator && vapidKey) {
-          try {
-            const reg = await navigator.serviceWorker.ready;
-            const sub = await reg.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: urlBase64ToUint8Array(vapidKey)
-            });
-            const json = sub.toJSON();
-            if (json.endpoint) endpoint = json.endpoint;
-            p256dh = json.keys?.p256dh;
-            auth = json.keys?.auth;
-          } catch {
-            // Fallback to local browser notification channel
-          }
-        }
-
-        await fetch('/api/v1/notifications/web-push', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ endpoint, p256dh, auth, locale })
-        }).catch(() => {});
-
-        try {
-          new Notification('AfroLink', {
-            body: isEn
-              ? 'Notifications enabled! You will receive live updates & account alerts.'
-              : 'Notifications activées ! Vous recevrez les nouveautés et alertes de votre compte.'
-          });
-        } catch {
-          // Some mobile browsers require ServiceWorkerRegistration.showNotification
-        }
-        setShowPrompt(false);
-      } else {
-        setShowPrompt(false);
-      }
-    } finally {
-      setActivating(false);
-    }
+    stoppedRef.current = true;
+    setShowPrompt(false); // Instant 0ms close!
+    await subscribeBrowserNotifications(locale);
   };
 
   if (isAuthPage) return null;
@@ -294,15 +349,10 @@ export function WebNotificationCenter({ locale }: { locale: PublicLocale }) {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                disabled={activating}
                 onClick={() => void activateNotifications()}
-                className="flex-1 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-60"
+                className="flex-1 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
               >
-                {activating
-                  ? '…'
-                  : isEn
-                    ? 'Enable notifications'
-                    : 'Activer les notifications'}
+                {isEn ? 'Enable notifications' : 'Activer les notifications'}
               </button>
               <button
                 type="button"

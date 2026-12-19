@@ -101,6 +101,26 @@ export default function HomeScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [guides, setGuides] = useState<GuideItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [announcement, setAnnouncement] = useState<{
+    id: string;
+    titleFr: string;
+    titleEn: string;
+    bodyFr: string;
+    bodyEn: string;
+  } | null>(null);
+  const [dismissedAnnIds, setDismissedAnnIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    void mobileApiRequest<{
+      items?: Array<{ id: string; titleFr: string; titleEn: string; bodyFr: string; bodyEn: string }>;
+    }>('/announcements')
+      .then((res) => {
+        if (res.ok && res.data.items?.[0]) {
+          setAnnouncement(res.data.items[0]);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -250,6 +270,53 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={tc.emerald} />}
       >
         <MobileOfflineBanner visible={isOffline} locale={locale} />
+
+        {announcement && !dismissedAnnIds.includes(announcement.id) ? (
+          <View
+            style={{
+              marginHorizontal: 10,
+              marginTop: 8,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: tc.emerald,
+              backgroundColor: tc.white,
+              padding: 10,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10
+            }}
+          >
+            <View
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 10,
+                backgroundColor: colors.emerald,
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <Ionicons name="notifications" size={15} color={colors.gold} />
+            </View>
+            <Pressable
+              onPress={() => router.push('/notifications')}
+              style={{ flex: 1, gap: 1 }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '900', color: tc.ink }} numberOfLines={1}>
+                {locale === 'en' ? announcement.titleEn : announcement.titleFr}
+              </Text>
+              <Text style={{ fontSize: 10.5, color: tc.textSecondary }} numberOfLines={1}>
+                {locale === 'en' ? announcement.bodyEn : announcement.bodyFr}
+              </Text>
+            </Pressable>
+            <Pressable
+              hitSlop={10}
+              onPress={() => setDismissedAnnIds((prev) => [...prev, announcement.id])}
+            >
+              <Ionicons name="close" size={16} color={tc.textMuted} />
+            </Pressable>
+          </View>
+        ) : null}
 
         {/* Dianping-Style King Kong (金刚区) 5×2 Squircle Category Panel */}
         <View style={[styles.dianpingCard, { backgroundColor: tc.white, borderColor: tc.line }]}>
