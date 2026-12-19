@@ -180,6 +180,21 @@ function mapAuthError(err: { message?: string; code?: string; status?: number } 
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || err?.status === 429) {
     return new AuthServiceError('RATE_LIMITED', 429, 'Too many attempts. Please wait a moment.');
   }
+  if (
+    err?.status === 0 ||
+    msg.includes('fetch failed') ||
+    msg.includes('enotfound') ||
+    msg.includes('etimedout') ||
+    msg.includes('econnrefused') ||
+    msg.includes('network') ||
+    msg.includes('timeout')
+  ) {
+    return new AuthServiceError(
+      'AUTH_SERVICE_UNREACHABLE',
+      503,
+      'Authentication service is temporarily unreachable.'
+    );
+  }
   return new AuthServiceError('AUTH_ERROR', 400, err?.message ?? 'Authentication failed.');
 }
 
@@ -233,8 +248,16 @@ export interface SignInResult {
 
 export async function supabaseSignIn(email: string, password: string): Promise<SignInResult> {
   const client = anonClient();
-  const { data, error } = await client.auth.signInWithPassword({ email, password });
-  if (error || !data.session) throw mapAuthError(error);
+  let data: { session: Session | null } | null = null;
+  let error: { message?: string; code?: string; status?: number } | null = null;
+  try {
+    const res = await client.auth.signInWithPassword({ email, password });
+    data = res.data;
+    error = res.error;
+  } catch (err) {
+    throw mapAuthError({ message: err instanceof Error ? err.message : 'fetch failed', status: 0 });
+  }
+  if (error || !data?.session) throw mapAuthError(error);
   const state = stateFromSession(data.session);
   const factors = await listVerifiedTotp(client);
   return { state, hasVerifiedFactor: factors.length > 0, mfaRequired: factors.length > 0 && state.aal !== 'aal2' };

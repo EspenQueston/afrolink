@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import {
   assertDemoAuthAllowed,
+  isAuthServiceError,
   readRefreshToken,
   resolveAuthMode,
   supabaseSignIn,
@@ -16,13 +18,51 @@ import {
   signedOutResponse
 } from '@/lib/auth-api';
 
+function deterministicDevUserId(email: string): string {
+  const hash = crypto.createHash('sha256').update(`afrolink-local:${email.toLowerCase()}`).digest('hex');
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+}
+
 /** POST /api/v1/auth/session — sign in with email + password. */
 export const POST = authRoute(async (request, { body, requestId }) => {
   if (resolveAuthMode() === 'supabase') {
     const { email, password } = passwordSignInSchema.parse(body);
-    const result = await supabaseSignIn(email, password);
-    if (result.mfaRequired) return pendingMfaResponse(request, result.state.refreshToken);
-    return respondWithSupabaseSession(request, result.state, { mfaEnabled: result.hasVerifiedFactor }, { status: 201 });
+    try {
+      const result = await supabaseSignIn(email, password);
+      if (result.mfaRequired) return pendingMfaResponse(request, result.state.refreshToken);
+      return respondWithSupabaseSession(request, result.state, { mfaEnabled: result.hasVerifiedFactor }, { status: 201 });
+    } catch (err) {
+      const env = process.env.AFROLINK_ENV ?? process.env.NEXT_PUBLIC_AFROLINK_ENV ?? 'local';
+      const isDeployed = env === 'production' || env === 'staging';
+      if (isDeployed || !isAuthServiceError(err) || err.code !== 'AUTH_SERVICE_UNREACHABLE') {
+        throw err;
+      }
+      // Local dev resilience when Supabase Cloud DNS/VPN is offline:
+      const actor: RequestActor = {
+        userId: deterministicDevUserId(email),
+        email,
+        aal: 'aal1',
+        isBlocked: false,
+        staffRoles: [],
+        orgMemberships: [],
+        exp: Math.floor(Date.now() / 1000) + 7 * 24 * 3600
+      };
+      const repos = createDataAccess({ mode: resolveExecutionMode(), actor, requestId });
+      await repos.account.ensureProfile(email.split('@')[0]);
+      return sessionResponse(
+        request,
+        actor,
+        null,
+        {
+          authenticated: true,
+          userId: actor.userId,
+          email: actor.email,
+          aal: actor.aal,
+          offlineDevFallback: true
+        },
+        201
+      );
+    }
   }
 
   // Local demo mode (developer machine and automated tests only): no password check.

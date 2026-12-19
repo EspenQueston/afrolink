@@ -112,6 +112,7 @@ const fr = {
     PHONE_NOT_ALLOWED: 'Chine ou pays africain uniquement.',
     VALIDATION_ERROR: 'Vérifiez les champs en rouge.',
     AUTH_NOT_CONFIGURED: 'Service indisponible. Réessayez plus tard.',
+    AUTH_SERVICE_UNREACHABLE: 'Service d’authentification inaccessible (vérifiez internet ou VPN).',
     NETWORK: 'Connexion impossible. Réessayez.',
     DEFAULT: 'Une erreur est survenue.'
   }
@@ -231,6 +232,7 @@ const en: AuthDictionary = {
     PHONE_NOT_ALLOWED: 'China or African countries only.',
     VALIDATION_ERROR: 'Check the fields in red.',
     AUTH_NOT_CONFIGURED: 'Service unavailable. Try again later.',
+    AUTH_SERVICE_UNREACHABLE: 'Authentication service unreachable (check internet or VPN).',
     NETWORK: 'Can’t connect. Please try again.',
     DEFAULT: 'Something went wrong.'
   }
