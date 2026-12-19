@@ -134,6 +134,7 @@ export function SiteHeader({
     }
   };
 
+  const isEn = locale === 'en';
   const initials = viewer ? initialsFrom(viewer.displayName, viewer.email) : '';
 
   return (
@@ -159,8 +160,8 @@ export function SiteHeader({
           </span>
         </Link>
 
-        {/* Desktop primary navigation */}
-        <nav aria-label={labels.menu} className="hidden items-center gap-0.5 lg:flex xl:gap-1">
+        {/* Desktop primary navigation — subtle separation from left brand logo */}
+        <nav aria-label={labels.menu} className="hidden items-center gap-0.5 lg:ml-7 lg:flex xl:ml-9 xl:gap-1">
           {navItems.map((item) => (
             <Link
               key={item.href}
@@ -181,9 +182,9 @@ export function SiteHeader({
           {/* Current Location GPS selector (Desktop bar + compact on Mobile bar!) */}
           <LocationSelectorButton locale={locale} compact />
 
-          {/* Desktop theme switcher (Light / System / Dark) — always visible on desktop */}
+          {/* Desktop single-icon 1-click theme toggle (Light ↔ Dark) */}
           <div className="hidden lg:inline-flex">
-            <ThemeSwitcher locale={locale} variant="compact" />
+            <ThemeSwitcher locale={locale} variant="icon" />
           </div>
 
           {/* Desktop secondary actions */}
@@ -217,13 +218,14 @@ export function SiteHeader({
                   {labels.admin}
                 </a>
               ) : null}
-              <Link
-                href={`/${locale}/account`}
-                onClick={() => setMenuOpen(false)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-2 py-1.5 text-xs font-bold text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F3F6F1] sm:px-2.5"
-                title={viewer.email}
-              >
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#064E3B] text-[10px] font-extrabold text-white">
+              {/* Avatar-only Account button with hover tooltip */}
+              <div className="group relative inline-flex">
+                <Link
+                  href={`/${locale}/account`}
+                  onClick={() => setMenuOpen(false)}
+                  aria-label={isEn ? 'My account' : 'Aller sur mon compte'}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#064E3B] text-[11px] font-extrabold text-white ring-2 ring-[#E2E7DC] transition hover:ring-[#064E3B] dark:ring-[#223D32] dark:hover:ring-[#34D399]"
+                >
                   {viewer.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -234,26 +236,78 @@ export function SiteHeader({
                   ) : (
                     initials
                   )}
+                </Link>
+                <span
+                  role="tooltip"
+                  className="pointer-events-none absolute right-0 top-full z-50 mt-2 whitespace-nowrap rounded-lg bg-[#0B1F17] px-2.5 py-1 text-[11px] font-bold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 dark:border dark:border-[#223D32] dark:bg-[#12271F]"
+                >
+                  {isEn ? 'My account' : 'Aller sur mon compte'}
                 </span>
-                <span className="hidden max-w-[92px] truncate sm:inline">{viewer.displayName}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                disabled={signingOut}
-                className="hidden whitespace-nowrap rounded-lg border border-[#E2E7DC] px-2.5 py-2 text-xs font-semibold text-[#5F6E66] transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:border-[#223D32] dark:text-[#C2D1C9] xl:inline-flex"
-              >
-                {signingOut ? labels.signingOut : labels.signOut}
-              </button>
+              </div>
+
+              {/* Icon-only Sign-Out button with hover tooltip */}
+              <div className="group relative hidden lg:inline-flex">
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  disabled={signingOut}
+                  aria-label={labels.signOut}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E7DC] bg-white text-[#5F6E66] transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#C2D1C9] dark:hover:border-red-500/40 dark:hover:text-red-400"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                </button>
+                <span
+                  role="tooltip"
+                  className="pointer-events-none absolute right-0 top-full z-50 mt-2 whitespace-nowrap rounded-lg bg-[#0B1F17] px-2.5 py-1 text-[11px] font-bold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 dark:border dark:border-[#223D32] dark:bg-[#12271F]"
+                >
+                  {signingOut ? labels.signingOut : labels.signOut}
+                </span>
+              </div>
             </>
           ) : (
-            <Link
-              href={`/${locale}/auth/sign-in`}
-              onClick={() => setMenuOpen(false)}
-              className="inline-flex whitespace-nowrap items-center rounded-lg bg-[#064E3B] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#053F30] sm:px-4 sm:py-2"
-            >
-              {labels.signIn}
-            </Link>
+            /* Icon-only Sign-In button with hover tooltip */
+            <div className="group relative inline-flex">
+              <Link
+                href={`/${locale}/auth/sign-in`}
+                onClick={() => setMenuOpen(false)}
+                aria-label={isEn ? 'Sign in' : 'Connectez-vous'}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#064E3B] text-white transition hover:bg-[#053F30]"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                >
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                  <polyline points="10 17 15 12 10 7" />
+                  <line x1="15" y1="12" x2="3" y2="12" />
+                </svg>
+              </Link>
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute right-0 top-full z-50 mt-2 whitespace-nowrap rounded-lg bg-[#0B1F17] px-2.5 py-1 text-[11px] font-bold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 dark:border dark:border-[#223D32] dark:bg-[#12271F]"
+              >
+                {isEn ? 'Sign in' : 'Connectez-vous'}
+              </span>
+            </div>
           )}
 
           {/* Mobile & tablet menu toggle */}

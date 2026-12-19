@@ -50,10 +50,10 @@ export function ThemeSwitcher({
   tone = 'surface'
 }: {
   locale?: PublicLocale;
-  variant?: 'compact' | 'labeled';
+  variant?: 'compact' | 'labeled' | 'icon';
   tone?: 'surface' | 'darkFooter';
 }) {
-  const { preference, setPreference } = useTheme();
+  const { preference, resolvedTheme, setPreference } = useTheme();
 
   const labels: Record<ThemePreference, string> =
     locale === 'en'
@@ -62,6 +62,37 @@ export function ThemeSwitcher({
 
   const groupLabel = locale === 'en' ? 'Appearance theme' : 'Thème d’affichage';
   const options: ThemePreference[] = ['light', 'system', 'dark'];
+
+  if (variant === 'icon') {
+    const nextMode: ThemePreference = resolvedTheme === 'dark' ? 'light' : 'dark';
+    const tooltipText =
+      locale === 'en'
+        ? nextMode === 'dark'
+          ? 'Dark mode'
+          : 'Light mode'
+        : nextMode === 'dark'
+          ? 'Mode sombre'
+          : 'Mode clair';
+
+    return (
+      <div className="group relative inline-flex">
+        <button
+          type="button"
+          onClick={() => setPreference(nextMode)}
+          aria-label={tooltipText}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] text-[#064E3B] transition hover:border-[#064E3B] hover:bg-white dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F59E0B] dark:hover:border-[#34D399]"
+        >
+          <ThemeGlyph mode={resolvedTheme === 'dark' ? 'dark' : 'light'} className="h-4 w-4" />
+        </button>
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#0B1F17] px-2.5 py-1 text-[11px] font-bold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 dark:border dark:border-[#223D32] dark:bg-[#12271F]"
+        >
+          {tooltipText}
+        </span>
+      </div>
+    );
+  }
 
   const containerClass =
     tone === 'darkFooter'
