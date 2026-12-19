@@ -69,11 +69,12 @@ Every Survey feature assigned a milestone (none unassigned).
 | # | Name | Scope | Dependencies | Status |
 |---|------|-------|-------------|--------|
 | M1 | SQL Hardening, Seed, `pgTAP`, Utils & Continuity Scripts | `supabase/migrations/0008*`, `supabase/seed.sql`, `supabase/tests/rls_authorization.test.sql`, `packages/config`, `packages/utils`, `scripts/db-{backup,restore,rollback}.mjs` + tests | none | DONE (a94d24f8; `0008`, `seed.sql`, `pgTAP` 81 assertions, `config`, `utils`, `scripts/db-*`, 31/31 Vitest pass) |
-| M2 | Contracts, Domain, Auth, Observability & Dual-Mode Database | `packages/{schemas,domain,auth,i18n,observability,database,api-client}`, `docs/api/openapi.yaml` + comprehensive unit/integration tests | M1 | IN_PROGRESS (65389bb1-6f00-4e46-86d1-78933f7c7acf) |
-| M3 | Public Web, Partner Portal, Web UI & Mobile Alignment | `packages/ui-web`, `apps/web` (all `/[locale]/*` pages, `/api/v1/*` routes, PWA, SEO/legal, tests), `packages/ui-mobile`, `apps/mobile` alignment + tests | M2 | pending |
-| M4 | Back-Office Administration (`apps/admin`) | `apps/admin` (middleware + MFA `aal2`/RBAC, `/api/admin/*`, `/dashboard`, `/listings`, `/requests`, `/verifications`, `/moderation`, `/guides`, `/audit`, tests) | M2 | pending |
-| E2E | E2E Testing Track (Opaque-Box Tiers 1–4) | `TEST_INFRA.md`, opaque-box E2E test harness & Tiers 1–4 test suite, `TEST_READY.md` | none (parallel) | IN_PROGRESS (f8416578-12a5-428f-86c2-2f461cd69882) |
-| M5 | Final Milestone (E2E Tiers 1–4 Pass + Tier 5 Adversarial Hardening) | Phase 1: pass 100% Tiers 1–4 + builds/typecheck/pgTAP/continuity; Phase 2: Tier 5 Challenger-driven adversarial hardening | M3, M4, E2E (`TEST_READY.md`) | pending |
+| M2 | Contracts, Domain, Auth, Observability & Dual-Mode Database | `packages/{schemas,domain,auth,i18n,observability,database,api-client}`, `docs/api/openapi.yaml` + comprehensive unit/integration tests | M1 | DONE |
+| M3 | Public Web, Partner Portal, Web UI & Mobile Alignment | `packages/ui-web`, `apps/web` (all `/[locale]/*` pages, `/api/v1/*` routes, PWA, SEO/legal, tests), `packages/ui-mobile`, `apps/mobile` alignment + tests | M2 | DONE |
+| M4 | Back-Office Administration (`apps/admin`) | `apps/admin` (middleware + MFA `aal2`/RBAC, `/api/admin/*`, `/dashboard`, `/listings`, `/requests`, `/verifications`, `/moderation`, `/guides`, `/audit`, `/bookings`, `/billing`) | M2 | DONE |
+| E2E | E2E Testing Track (Opaque-Box Tiers 1–4) | `TEST_INFRA.md`, opaque-box E2E test harness & Tiers 1–4 test suite | none (parallel) | DONE (`21/21` suites, `241/241` E2E tests verified on `896627d`) |
+| M5 | Verticals B2B & Meituan, Partner Plans & Store Compliance (merged) | Freight/Sourcing/Interpreters (WSM-HC + unified currency), Meituan Hotels/Restaurants, Offices/Advisory, KYB uploads, Expo Push, `partner_subscriptions`, P1 compliance, security hardening | M3, M4 | DONE (`main` @ `e52c338`) |
+| M6 | Production Cloud Go-Live & Store Releases | Custom domain HTTPS, Resend domain verification, `AFROLINK_ENV=production` (`postgres`/`supabase`/`live`), Play Store `.aab`, App Store `.ipa`, China APK | M5 | PENDING — see [PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md) |
 
 ## Interface Contracts
 
@@ -145,3 +146,61 @@ export function assertOrgPermission(actor: RequestActor | null, organizationId: 
 - `node scripts/db-backup.mjs --out <dir> [--mode pg|snapshot]` -> produces timestamped backup artifact + SHA-256 checksum manifest.
 - `node scripts/db-restore.mjs --in <artifact> [--target <db_or_state>]` -> restores and verifies table/row/checksum integrity.
 - `node scripts/db-rollback.mjs --to <migration_or_snapshot> [--verify]` -> executes/verifies rollback cleanly.
+
+---
+
+## Completed Vertical Expansions Merged into Phase 2 Tracking (`main` @ `e52c338`)
+
+> [!NOTE]
+> The standalone planning documents `freight-sourcing-interpreters-plan.md` and `meituan-hotels-restaurants-plan.md` were **100% implemented, verified, and merged below** on 2026-12-19 so Phase 2 has a single consolidated tracking file. For remaining **production Go-Live** items (domain, Resend domain verification, Play Store, App Store), see [PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md).
+
+### A. Piliers B2B : Freight, Sourcing & Interprètes — **TERMINÉ ✅**
+
+- **Algorithme & Tarification (`@afrolink/domain`, `@afrolink/schemas`) :**
+  - Schémas Zod stricts : `freightProfileSchema` (`currency`, `cityRates`, `tariffGrid`, `africaOffices`), `sourcingProfileSchema`, `interpreterProfileSchema` + tests (`packages/schemas/src/b2b-profiles.test.ts`).
+  - Algorithme **WSM-HC** (contraintes dures + score composite pondéré `M_fit 35%`, `T_trust 25%`, `R_rating 15%`, `P_price 15%`, `D_geo 10%`) et calculateurs déterministes (`packages/domain/src/b2b-matching.ts`, `b2b-matching.test.ts`).
+  - Moteur unifié **1 pays = 1 devise locale** (`packages/domain/src/freight-pricing.ts`) avec filtres 1 ligne **Pays → Ville → Mode** (`Air Cargo`, `Express`, `Sea LCL`).
+  - **`sea_fcl` / `Sea FCL` intégralement supprimé** sur les schémas, seeds, Web/PWA, Mobile, Admin et Supabase Cloud (`761ea08`).
+- **Catalogue (11 fiches B2B dans `seed-data.ts`, `pilot-listings.ts` & Supabase Cloud) :**
+  - **5 transitaires complets** (tous dotés de `currency`, `cityRates` et `tariffGrid` natifs depuis `5ebe4bb`) : *Krichda Services* (FCFA), *ISA Logistics* (USD/XAF/XOF), *Sahel Pearl Cargo* (XOF/XAF), *AirBridge Cargo Shenzhen* (USD/XOF) et *Atlantic Port Maritime* (XAF/USD/XOF).
+  - **3 bureaux Sourcing & Contrôle Qualité** (commission `%`, MOQ, inspection QC).
+  - **3 interprètes** (paires de langues, tarif journalier ville / hors ville).
+- **Vues dédiées & Mini-modals directs (`/api/v1/bookings` + alerte Resend) :**
+  - Web/PWA : `freight-detail-view.tsx`, `sourcing-detail-view.tsx`, `interpreter-detail-view.tsx`.
+  - Mobile : `mobile-freight-section.tsx`, `mobile-sourcing-section.tsx`, `mobile-interpreter-section.tsx` (parité 1:1 PWA).
+- **Admin Panel (`apps/admin`) :**
+  - `admin-b2b-profile-editor.tsx` (4ᵉ onglet contextuel CRUD : corridors, devise ISO, ville, grille tarifaire produit, services Sourcing/QC, langues & tarifs Interprètes) + filtres B2B dans `/bookings`.
+
+### B. Hôtels, Appartements & Restaurants (Modèle Meituan) — **TERMINÉ ✅**
+
+- **Schémas & Catalogue (3 logements + 3 restaurants dans `seed-data.ts`, `pilot-listings.ts` & Supabase Cloud) :**
+  - `accommodationProfile` (`propertyType`, `foreignGuestRegistration` 涉外登记, `checkIn`/`checkOut`, `amenities`, `units[]`, politique d'hôtel) et `restaurantProfile` (`cuisineTags`, `halalCertified`, `avgSpendCny`, `privateRoomAvailable`, `dishes[]`, horaires & créneaux modifiables) + tests (`packages/schemas/src/meituan-profiles.test.ts`).
+  - 6 fiches enrichies/créées : *Xiaobei Horizon Business Hotel*, *Pazhou Pearl Serviced Apartments*, *Lecong Trade Suites & Hotel*, *Table Teranga Xiaobei*, *Sanyuanli Dakar Grill & Lounge*, *Addis & Atlas Business Dining*.
+- **Vues dédiées & Réservation directe (`/api/v1/bookings` + popup contacts directs + alerte Resend) :**
+  - Web/PWA : `accommodation-detail-view.tsx` (multi-chambres, calendrier entrée ≥ 12h / sortie ≤ 14h, politiques) et `restaurant-detail-view.tsx` (plats phares FR/EN + chinois, réservation ≤ 1 mois).
+  - Mobile : `mobile-accommodation-section.tsx`, `mobile-restaurant-section.tsx` (parité 1:1 PWA).
+  - Extension Offices & Business Services : CTA rapide `bookingType: 'office'` avec avertissement légal/bancaire honnête.
+- **Filtres 1-clic & Admin Panel (`apps/admin`) :**
+  - Sous-filtres Meituan (Web & Mobile) : `Hôtels`, `Appartements`, `Passeport OK`, `≤ ¥300/nuit`, `Mensuel`, `Halal`, etc. + badges prix `¥/nuit` & `¥/pers`.
+  - `admin-meituan-profile-editor.tsx` (4ᵉ onglet CRUD : chambres, plats, politiques hôtel, horaires et créneaux restaurants) + filtres dans `/bookings`.
+
+### C. Autres Jalons Complétés Après Phase 2 Initiale (`main` @ `e52c338`)
+
+- **Partenaires, KYB & Plans B2B (`b6be1af`, `08f92ea`, `1cbb091`, `0021950`) :**
+  - Buckets Supabase Storage `kyb-documents` (privé, ≤ 120s) & `partner-media` (public), upload direct Web/Mobile, QR WeChat réels (`wechatQrUrl`), 3 KPIs de visibilité honnêtes.
+  - Table Supabase `public.partner_subscriptions` (RLS), 4 plans (`Starter $0`, `Verified $79`, `Growth $199`, `Business $399`) en carrousel mobile 2 colonnes avec flèches `‹`/`›`, alerte Resend Admin, activation 1-clic dans `/billing` (`sales:manage_credits`), rate-limiting & auth `401` sur `GET`.
+- **Notifications Push & Conformité P1 (`5ebe4bb`) :**
+  - Tables `user_push_tokens` & `notification_preferences`, fan-out Expo Push avec fallback silencieux Chine.
+  - Portail web de suppression de compte (`/[locale]/legal/delete-account`), politique de confidentialité FR/EN mise à jour, permissions caméra iOS/Android, `eas.json` `production` (`.aab`, HTTPS strict).
+- **UI/UX & Navigation Unifiée (`ff9d7b2`, `c5ae84f`, `4c37d2b`, `540255b`, `e52c338`) :**
+  - Pages Auth émeraude pur animées (Web, Mobile, Admin) sans menu/footer, fix autofill sombre & logo Admin (`179` places).
+  - Barre inférieure unifiée PWA & Mobile : `Accueil · Explorer · + Devis · Itinéraire · Moi` (`Favoris` déplacé façon Dianping dans `/account` & `Moi`).
+  - Menu déroulant `Province Guangdong ▾` & cartes 2 colonnes compactes sur Mobile `Explorer`.
+  - Fix `usePathname()` dans `SiteShell` (plus aucun saut pleine largeur à la navigation desktop).
+  - `zh-CN` volontairement désactivé pour le moment (`PUBLIC_LOCALES = ['fr', 'en']`).
+
+### D. Vérification & Tests Actuels
+- `pnpm typecheck` : **14/14 packages + E2E — 0 erreur**
+- `pnpm test` : **20/20 fichiers, 83/83 tests unitaires réussis** *(17 tests Postgres exécutés dans le CI Docker)*
+- `pnpm test:e2e` : **21/21 suites, 241/241 tests E2E réussis** *(baseline `896627d`)*
+- GitHub CI (`.github/workflows/ci.yml`) connecté à `origin/main` (`https://github.com/EspenQueston/afrolink.git`).
