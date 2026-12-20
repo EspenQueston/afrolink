@@ -892,6 +892,12 @@ export function syncMemoryStoreFromDisk(): void {
         (store as unknown as Record<string, unknown>)[k] = v;
       }
     }
+    // Backfill any newly added seed listings without overwriting existing customized listings.
+    for (const seeded of createInitialSeedListings()) {
+      if (!store.listings.has(seeded.id)) {
+        store.listings.set(seeded.id, seeded);
+      }
+    }
     meta.lastMtimeMs = stat.mtimeMs;
   } catch {
     // Never break a request if another process is mid-write; next call will sync cleanly.

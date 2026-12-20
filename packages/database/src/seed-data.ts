@@ -2642,6 +2642,781 @@ export function createInitialSeedListings(): StoredListing[] {
       publishedAt: nowIso,
       createdAt: nowIso,
       updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333321',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
+      categoryKey: 'freight',
+      slug: 'sup-cargo-guangzhou-afrique',
+      officialName: 'SUP CARGO (速波国际物流)',
+      commonName: 'SUP CARGO',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'guangzhou',
+      districtId: '11111111-1111-4111-8111-111111111101',
+      districtSlug: 'yuexiu-xiaobei',
+      districtName: 'Yuexiu (Xiaobei / Xiatang West)',
+      addressZh: '广东省广州市越秀区下塘西路70号速波国际物流转孟龙 (收件人：MIKE转)',
+      nearestMetroOrLandmark: '70 Xiatang West Rd, Yuexiu, Guangzhou · Tracking: https://sp.bpm.mg86.com/',
+      coordinatesWgs84: { lat: 23.1538, lng: 113.2756 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: nowIso,
+      verificationExpiresAt: '2027-12-20T00:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 94,
+      aliases: ['SUP CARGO', '速波国际物流', 'MIKE', 'SARON', 'sp.bpm.mg86.com'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777743', channel: 'whatsapp', contactValue: '+8615779572870', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777744', channel: 'wechat', contactValue: '+8615779572870', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777745', channel: 'whatsapp', contactValue: '+8618818801467', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777746', channel: 'phone', contactValue: '+8615779572870', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('09:00', '19:30', []),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888829', url: VERIFIED_PHOTOS.cargo1, mediaType: 'image', creditText: 'SUP CARGO Transport Aérien Chine–Afrique' },
+        { id: '88888888-8888-4888-8888-888888888830', url: VERIFIED_PHOTOS.warehouse1, mediaType: 'image', creditText: 'Entrepôt Guangzhou Yuexiu' }
+      ],
+      attributes: {
+        websiteUrl: 'https://sp.bpm.mg86.com/',
+        freightProfile: {
+          modes: ['air_cargo', 'express'],
+          currency: 'XOF',
+          ddpAvailable: true,
+          freeStorageDays: 14,
+          minWeightKg: 1,
+          minVolumeCbm: 0.1,
+          docFeeUsd: 0,
+          warehouseCity: 'Guangzhou Yuexiu',
+          paymentTermsFr: 'Frais de dédouanement inclus · Paiement à la livraison accepté · Suivi colis en temps réel sur https://sp.bpm.mg86.com/ · Colis en port dû (拒收到付件) refusés.',
+          paymentTermsEn: 'Customs clearance included · Pay on delivery accepted · Live parcel tracking at https://sp.bpm.mg86.com/ · Freight-collect parcels rejected.',
+          acceptedGoods: ['Colis ordinaires', 'Appareils électroniques', 'Produits cosmétiques', 'Mode & Accessoires'],
+          restrictedGoods: ['Colis en port dû (拒收到付件)', 'Colis sans marque client (nom + téléphone étranger obligatoire)'],
+          corridors: [
+            {
+              countryCode: 'CI',
+              countryNameFr: 'Côte d’Ivoire',
+              countryNameEn: 'Côte d’Ivoire',
+              portOrHub: 'Abidjan',
+              currency: 'XOF',
+              airRatePerKg: 9500,
+              airTransitDays: '10–12j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Abidjan', airRatePerKg: 9500, airTransitDays: '10–12j' }]
+            },
+            {
+              countryCode: 'CG',
+              countryNameFr: 'Congo-Brazzaville',
+              countryNameEn: 'Congo-Brazzaville',
+              portOrHub: 'Brazzaville',
+              currency: 'XAF',
+              airRatePerKg: 10500,
+              airTransitDays: '7–10j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Brazzaville', airRatePerKg: 10500, airTransitDays: '7–10j' }]
+            },
+            {
+              countryCode: 'ML',
+              countryNameFr: 'Mali',
+              countryNameEn: 'Mali',
+              portOrHub: 'Bamako',
+              currency: 'XOF',
+              airRatePerKg: 9500,
+              airTransitDays: '7–10j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Bamako', airRatePerKg: 9500, airTransitDays: '7–10j' }]
+            },
+            {
+              countryCode: 'BF',
+              countryNameFr: 'Burkina Faso',
+              countryNameEn: 'Burkina Faso',
+              portOrHub: 'Ouagadougou',
+              currency: 'XOF',
+              airRatePerKg: 9800,
+              airTransitDays: '7–10j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Ouagadougou', airRatePerKg: 9800, airTransitDays: '7–10j' }]
+            },
+            {
+              countryCode: 'SN',
+              countryNameFr: 'Sénégal',
+              countryNameEn: 'Senegal',
+              portOrHub: 'Dakar',
+              currency: 'XOF',
+              airRatePerKg: 9500,
+              airTransitDays: '7–10j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Dakar', airRatePerKg: 9500, airTransitDays: '7–10j' }]
+            }
+          ],
+          tariffGrid: [
+            { id: 'sup-ci-1', countryCode: 'CI', city: 'Abidjan', productCategoryFr: 'Fret Aérien (dédouanement inclus)', productCategoryEn: 'Air Freight (customs included)', mode: 'air_cargo', unit: 'kg', price: 9500, currency: 'XOF', transitDays: '10–12 jours', destinationNote: 'Abidjan' },
+            { id: 'sup-cg-1', countryCode: 'CG', city: 'Brazzaville', productCategoryFr: 'Fret Aérien (électronique & cosmétiques)', productCategoryEn: 'Air Freight (electronics & cosmetics)', mode: 'air_cargo', unit: 'kg', price: 10500, currency: 'XAF', transitDays: '7–10 jours', destinationNote: 'Brazzaville' },
+            { id: 'sup-ml-1', countryCode: 'ML', city: 'Bamako', productCategoryFr: 'Fret Aérien (dédouanement inclus)', productCategoryEn: 'Air Freight (customs included)', mode: 'air_cargo', unit: 'kg', price: 9500, currency: 'XOF', transitDays: '7–10 jours', destinationNote: 'Bamako' },
+            { id: 'sup-bf-1', countryCode: 'BF', city: 'Ouagadougou', productCategoryFr: 'Fret Aérien (dédouanement inclus)', productCategoryEn: 'Air Freight (customs included)', mode: 'air_cargo', unit: 'kg', price: 9800, currency: 'XOF', transitDays: '7–10 jours', destinationNote: 'Ouagadougou' },
+            { id: 'sup-sn-1', countryCode: 'SN', city: 'Dakar', productCategoryFr: 'Fret Aérien (dédouanement inclus)', productCategoryEn: 'Air Freight (customs included)', mode: 'air_cargo', unit: 'kg', price: 9500, currency: 'XOF', transitDays: '7–10 jours', destinationNote: 'Dakar' }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'SUP CARGO — Fret Aérien Chine–Afrique (7–12j · Suivi en temps réel)',
+          summary: 'Transport aérien 7–12 jours vers Côte d’Ivoire, Congo-Brazzaville, Mali, Burkina Faso et Sénégal. Électronique & cosmétiques acceptés, paiement à l’arrivée, suivi sur sp.bpm.mg86.com.',
+          description: 'Entrepôt à Guangzhou Yuexiu (70 Xiatang West Rd, contact MIKE +86 157 7957 2870 & SARON +86 188 1880 1467). Marquage obligatoire du colis (nom + téléphone étranger). Colis en port dû refusés.',
+          addressTranslated: '70 Xiatang West Rd, Yuexiu, Guangzhou (Supo Intl Logistics — MIKE)',
+          servicesTags: ['Côte d’Ivoire', 'Congo-Brazzaville', 'Mali', 'Burkina Faso', 'Sénégal'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'SUP CARGO — China–Africa Air Freight (7–12d · Live Tracking)',
+          summary: '7–12 day air cargo to Côte d’Ivoire, Congo-Brazzaville, Mali, Burkina Faso & Senegal. Electronics & cosmetics accepted, pay on delivery, live tracking at sp.bpm.mg86.com.',
+          description: 'Guangzhou Yuexiu warehouse (70 Xiatang West Rd, MIKE +86 157 7957 2870 & SARON +86 188 1880 1467). Customer shipping mark (name + foreign phone) required. Freight-collect rejected.',
+          addressTranslated: '70 Xiatang West Rd, Yuexiu, Guangzhou (Supo Intl Logistics — MIKE)',
+          servicesTags: ['Côte d’Ivoire', 'Congo-Brazzaville', 'Mali', 'Burkina Faso', 'Senegal'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333322',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
+      categoryKey: 'freight',
+      slug: '606-cargo-foshan-congo-mali',
+      officialName: '606 - CARGO Foshan Nanhai',
+      commonName: '606 - CARGO',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'foshan',
+      districtId: '11111111-1111-4111-8111-111111111105',
+      districtSlug: 'chancheng-ceramics',
+      districtName: 'Nanhai — Lishui (Entrepôts Fret)',
+      addressZh: '广东省佛山市南海区里水镇五一村大道国宏产业园E区104至107 606Cargo',
+      nearestMetroOrLandmark: 'Guohong Industrial Park Zone E 104–107, Lishui, Nanhai, Foshan',
+      coordinatesWgs84: { lat: 23.2045, lng: 113.1592 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: nowIso,
+      verificationExpiresAt: '2027-12-20T00:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 91,
+      aliases: ['606 Cargo', '606-CARGO', '国宏产业园', 'Congo Mali Cargo'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777747', channel: 'phone', contactValue: '+8618520465881', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777748', channel: 'phone', contactValue: '+8613078883702', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777749', channel: 'phone', contactValue: '+8613160848717', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('10:00', '19:00', []),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888831', url: VERIFIED_PHOTOS.cargo2, mediaType: 'image', creditText: '606 - CARGO Foshan Nanhai' }
+      ],
+      attributes: {
+        freightProfile: {
+          modes: ['sea_lcl'],
+          currency: 'XAF',
+          ddpAvailable: true,
+          freeStorageDays: 30,
+          minWeightKg: 1,
+          minVolumeCbm: 0.1,
+          docFeeUsd: 0,
+          warehouseCity: 'Foshan Nanhai (Lishui)',
+          paymentTermsFr: 'Ouvert 7j/7 (10h00–19h00). Indiquer clairement le pays, la ville, le destinataire et le téléphone (sans mention, colis non réceptionné). Stockage max 6 mois au dépôt.',
+          paymentTermsEn: 'Open daily 10:00–19:00. Clearly label country, destination city, recipient name and phone (unlabeled parcels rejected). Max 6 months warehouse storage.',
+          acceptedGoods: ['Marchandises générales', 'Groupage maritime (CBM)', 'Meubles & matériaux Foshan'],
+          restrictedGoods: ['Colis sans pays/destination/téléphone', 'Stockage > 6 mois au dépôt'],
+          corridors: [
+            {
+              countryCode: 'CG',
+              countryNameFr: 'Congo-Brazzaville',
+              countryNameEn: 'Congo-Brazzaville',
+              portOrHub: 'Brazzaville & Pointe-Noire',
+              currency: 'XAF',
+              seaRatePerCbm: 225000,
+              seaTransitDays: '45–60j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [
+                { city: 'Pointe-Noire', seaRatePerCbm: 225000, seaTransitDays: '45–55j' },
+                { city: 'Brazzaville', seaRatePerCbm: 250000, seaTransitDays: '50–60j' }
+              ]
+            },
+            {
+              countryCode: 'CD',
+              countryNameFr: 'RD Congo',
+              countryNameEn: 'DR Congo',
+              portOrHub: 'Kinshasa',
+              currency: 'USD',
+              seaRatePerCbm: 270,
+              seaTransitDays: '45–60j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Kinshasa', seaRatePerCbm: 270, seaTransitDays: '45–60j' }]
+            },
+            {
+              countryCode: 'ML',
+              countryNameFr: 'Mali',
+              countryNameEn: 'Mali',
+              portOrHub: 'Bamako',
+              currency: 'XOF',
+              seaRatePerCbm: 240000,
+              seaTransitDays: '45–60j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Bamako', seaRatePerCbm: 240000, seaTransitDays: '45–60j' }]
+            }
+          ],
+          tariffGrid: [
+            { id: 'c606-cg-1', countryCode: 'CG', city: 'Pointe-Noire', productCategoryFr: 'Groupage Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 225000, currency: 'XAF', transitDays: '45–55 jours', destinationNote: 'Pointe-Noire' },
+            { id: 'c606-cg-2', countryCode: 'CG', city: 'Brazzaville', productCategoryFr: 'Groupage Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 250000, currency: 'XAF', transitDays: '50–60 jours', destinationNote: 'Brazzaville' },
+            { id: 'c606-cd-1', countryCode: 'CD', city: 'Kinshasa', productCategoryFr: 'Groupage Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 270, currency: 'USD', transitDays: '45–60 jours', destinationNote: 'Kinshasa' },
+            { id: 'c606-ml-1', countryCode: 'ML', city: 'Bamako', productCategoryFr: 'Groupage Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 240000, currency: 'XOF', transitDays: '45–60 jours', destinationNote: 'Bamako' }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: '606 - CARGO — Fret Maritime Foshan → Congo BZV/PN, Kinshasa & Mali',
+          summary: 'Entrepôt ouvert 7j/7 (10h–19h) à Foshan Lishui (Zone E 104–107). Expéditions maritimes vers Congo-Brazzaville, Pointe-Noire, Kinshasa et Mali.',
+          description: '606-CARGO réceptionne vos colis tous les jours de 10h00 à 19h00 à Guohong Industrial Park (Lishui, Nanhai). Marquage pays + ville + nom + téléphone obligatoire.',
+          addressTranslated: 'Zone E 104–107, Guohong Industrial Park, Wuyi Village Ave, Lishui, Nanhai, Foshan',
+          servicesTags: ['Congo BZV & PN', 'Congo Kinshasa', 'Mali', 'Ouvert 7j/7'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: '606 - CARGO — Sea Freight Foshan → Congo BZV/PN, Kinshasa & Mali',
+          summary: 'Open daily 10:00–19:00 in Foshan Lishui (Zone E 104–107). Sea consolidation to Congo-Brazzaville, Pointe-Noire, Kinshasa, and Mali.',
+          description: '606-CARGO receives parcels daily from 10:00 to 19:00 at Guohong Industrial Park (Lishui, Nanhai). Clear destination, name and phone marking mandatory.',
+          addressTranslated: 'Zone E 104–107, Guohong Industrial Park, Wuyi Village Ave, Lishui, Nanhai, Foshan',
+          servicesTags: ['Congo BZV & PN', 'DR Congo', 'Mali', 'Open 7d/7'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333323',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
+      categoryKey: 'freight',
+      slug: 'tf-cargo-foshan-afrique',
+      officialName: 'T&F CARGO (创可利仓库)',
+      commonName: 'T&F CARGO',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'foshan',
+      districtId: '11111111-1111-4111-8111-111111111105',
+      districtSlug: 'chancheng-ceramics',
+      districtName: 'Nanhai — Lishui (Entrepôts Fret)',
+      addressZh: '佛山市里水南边工业区水口大道津晶电器厂区仓库内 (创可利仓库)',
+      nearestMetroOrLandmark: 'Métro L6 Xunfenggang (Sortie A) → Bus 佛252 / 里07 arrêt Taihang (太行站)',
+      coordinatesWgs84: { lat: 23.2118, lng: 113.1514 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: nowIso,
+      verificationExpiresAt: '2027-12-20T00:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 92,
+      aliases: ['T&F CARGO', '创可利仓库', 'TFCARGO', '津晶电器'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777750', channel: 'whatsapp', contactValue: '+8618923105086', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777751', channel: 'wechat', contactValue: '+8618923105086', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777752', channel: 'whatsapp', contactValue: '+8618924165892', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777753', channel: 'phone', contactValue: '+8675785689850', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777754', channel: 'email', contactValue: 'TFCARGO@126.com', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('09:30', '19:00', [5]),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888832', url: VERIFIED_PHOTOS.warehouse1, mediaType: 'image', creditText: 'T&F CARGO Entrepôt Foshan Lishui' }
+      ],
+      attributes: {
+        freightProfile: {
+          modes: ['sea_lcl', 'air_cargo'],
+          currency: 'XOF',
+          ddpAvailable: true,
+          freeStorageDays: 14,
+          minWeightKg: 1,
+          minVolumeCbm: 0.1,
+          docFeeUsd: 0,
+          warehouseCity: 'Foshan Nanhai (Lishui)',
+          paymentTermsFr: 'Fermé le vendredi (星期五休息 / Friday off). Contact bureau : 0757-85689850 / 85680851 · Email : TFCARGO@126.com.',
+          paymentTermsEn: 'Closed on Fridays (Friday off). Office tel: 0757-85689850 / 85680851 · Email: TFCARGO@126.com.',
+          acceptedGoods: ['Marchandises générales', 'Groupage maritime & aérien', 'Équipements & cartons commerciaux'],
+          restrictedGoods: ['Marchandises interdites en douane'],
+          corridors: [
+            {
+              countryCode: 'CG',
+              countryNameFr: 'Congo-Brazzaville',
+              countryNameEn: 'Congo-Brazzaville',
+              portOrHub: 'Brazzaville & Pointe-Noire',
+              currency: 'XAF',
+              seaRatePerCbm: 225000,
+              airRatePerKg: 10500,
+              seaTransitDays: '45–60j',
+              airTransitDays: '10–14j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [
+                { city: 'Pointe-Noire', seaRatePerCbm: 225000, airRatePerKg: 10500, seaTransitDays: '45–55j', airTransitDays: '10–14j' },
+                { city: 'Brazzaville', seaRatePerCbm: 250000, airRatePerKg: 10500, seaTransitDays: '50–60j', airTransitDays: '10–14j' }
+              ]
+            },
+            {
+              countryCode: 'CD',
+              countryNameFr: 'RD Congo',
+              countryNameEn: 'DR Congo',
+              portOrHub: 'Kinshasa',
+              currency: 'USD',
+              seaRatePerCbm: 270,
+              airRatePerKg: 16,
+              seaTransitDays: '45–60j',
+              airTransitDays: '10–14j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Kinshasa', seaRatePerCbm: 270, airRatePerKg: 16, seaTransitDays: '45–60j', airTransitDays: '10–14j' }]
+            },
+            {
+              countryCode: 'CI',
+              countryNameFr: 'Côte d’Ivoire',
+              countryNameEn: 'Côte d’Ivoire',
+              portOrHub: 'Abidjan',
+              currency: 'XOF',
+              seaRatePerCbm: 195000,
+              airRatePerKg: 9000,
+              seaTransitDays: '40–50j',
+              airTransitDays: '10–12j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Abidjan', seaRatePerCbm: 195000, airRatePerKg: 9000, seaTransitDays: '40–50j', airTransitDays: '10–12j' }]
+            },
+            {
+              countryCode: 'ML',
+              countryNameFr: 'Mali',
+              countryNameEn: 'Mali',
+              portOrHub: 'Bamako',
+              currency: 'XOF',
+              seaRatePerCbm: 235000,
+              airRatePerKg: 9500,
+              seaTransitDays: '45–55j',
+              airTransitDays: '10–14j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Bamako', seaRatePerCbm: 235000, airRatePerKg: 9500, seaTransitDays: '45–55j', airTransitDays: '10–14j' }]
+            }
+          ],
+          tariffGrid: [
+            { id: 'tf-cg-1', countryCode: 'CG', city: 'Brazzaville', productCategoryFr: 'Groupage Maritime', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 250000, currency: 'XAF', transitDays: '50–60 jours', destinationNote: 'Brazzaville' },
+            { id: 'tf-cd-1', countryCode: 'CD', city: 'Kinshasa', productCategoryFr: 'Groupage Maritime', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 270, currency: 'USD', transitDays: '45–60 jours', destinationNote: 'Kinshasa' },
+            { id: 'tf-ci-1', countryCode: 'CI', city: 'Abidjan', productCategoryFr: 'Groupage Maritime', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 195000, currency: 'XOF', transitDays: '40–50 jours', destinationNote: 'Abidjan' },
+            { id: 'tf-ml-1', countryCode: 'ML', city: 'Bamako', productCategoryFr: 'Groupage Maritime', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 235000, currency: 'XOF', transitDays: '45–55 jours', destinationNote: 'Bamako' }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'T&F CARGO (创可利仓库) — Fret Congo BZV/PN, Kinshasa, Côte d’Ivoire & Mali',
+          summary: 'Entrepôt à Foshan Lishui (Zone industrielle Nanbian, Shuikou Ave). Dessert Congo-Brazzaville, Congo-Kinshasa, Côte d’Ivoire et Mali. Fermé le vendredi.',
+          description: 'Accès facile via Métro Ligne 6 Xunfenggang (Sortie A) puis Bus 佛252 ou 里07 arrêt Taihang. Contacts WhatsApp/WeChat +86 189 2310 5086 / +86 189 2416 5892.',
+          addressTranslated: 'Jinjing Electric Factory Warehouse, Shuikou Ave, Nanbian Industrial Zone, Lishui, Foshan',
+          servicesTags: ['Congo BZV & PN', 'Congo Kinshasa', 'Côte d’Ivoire', 'Mali', 'Fermé vendredi'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'T&F CARGO — Freight Foshan → Congo BZV/PN, Kinshasa, Côte d’Ivoire & Mali',
+          summary: 'Foshan Lishui warehouse (Nanbian Industrial Zone, Shuikou Ave) serving Congo-Brazzaville, DR Congo, Côte d’Ivoire, and Mali. Closed on Fridays.',
+          description: 'Reachable via Metro Line 6 Xunfenggang (Exit A) then Bus 佛252 or 里07 to Taihang stop. WhatsApp/WeChat +86 189 2310 5086 / +86 189 2416 5892.',
+          addressTranslated: 'Jinjing Electric Factory Warehouse, Shuikou Ave, Nanbian Industrial Zone, Lishui, Foshan',
+          servicesTags: ['Congo BZV & PN', 'DR Congo', 'Côte d’Ivoire', 'Mali', 'Friday off'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333324',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
+      categoryKey: 'freight',
+      slug: 'salam-cargo-foshan-abidjan-bamako',
+      officialName: 'SALAM CARGO (萨兰姆仓库)',
+      commonName: 'SALAM CARGO',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'foshan',
+      districtId: '11111111-1111-4111-8111-111111111105',
+      districtSlug: 'chancheng-ceramics',
+      districtName: 'Nanhai — Lishui (Entrepôts Fret)',
+      addressZh: '广东省佛山市南海区里水河塱沙市场成品八库 (萨兰姆仓库)',
+      nearestMetroOrLandmark: 'Métro L6 Xunfenggang → Bus 231 (Wanggang) → Bus 里01 arrêt Zhigao Electronics',
+      coordinatesWgs84: { lat: 23.1968, lng: 113.1642 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: nowIso,
+      verificationExpiresAt: '2027-12-20T00:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 93,
+      aliases: ['SALAM CARGO', '萨兰姆仓库', 'Abidjan Cargo', 'Bamako Cargo', 'Chengpin Ba Ku'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777755', channel: 'whatsapp', contactValue: '+8613710277572', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777756', channel: 'wechat', contactValue: '+8613719497595', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777757', channel: 'whatsapp', contactValue: '+8613710857785', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777758', channel: 'phone', contactValue: '+8613710857784', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('09:00', '21:30', []),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888833', url: VERIFIED_PHOTOS.cargo1, mediaType: 'image', creditText: 'SALAM CARGO Abidjan & Bamako' }
+      ],
+      attributes: {
+        freightProfile: {
+          modes: ['sea_lcl', 'air_cargo'],
+          currency: 'XOF',
+          ddpAvailable: true,
+          freeStorageDays: 14,
+          minWeightKg: 1,
+          minVolumeCbm: 0.1,
+          docFeeUsd: 0,
+          warehouseCity: 'Foshan Nanhai (Lishui Helangsha)',
+          paymentTermsFr: 'Ouvert 7j/7 (09h00–21h30). Déchargement gratuit à l’entrepôt (本仓库卸，不收费用). Packing list : +86 137 1085 7784.',
+          paymentTermsEn: 'Open daily 09:00–21:30. Free unloading at warehouse. Packing list contact: +86 137 1085 7784.',
+          acceptedGoods: ['Marchandises générales', 'Groupage maritime & aérien', 'Colis commerciaux Abidjan & Bamako'],
+          restrictedGoods: ['Marchandises interdites en douane'],
+          corridors: [
+            {
+              countryCode: 'CI',
+              countryNameFr: 'Côte d’Ivoire',
+              countryNameEn: 'Côte d’Ivoire',
+              portOrHub: 'Abidjan',
+              currency: 'XOF',
+              seaRatePerCbm: 195000,
+              airRatePerKg: 9000,
+              seaTransitDays: '40–50j',
+              airTransitDays: '10–12j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Abidjan', seaRatePerCbm: 195000, airRatePerKg: 9000, seaTransitDays: '40–50j', airTransitDays: '10–12j' }]
+            },
+            {
+              countryCode: 'ML',
+              countryNameFr: 'Mali',
+              countryNameEn: 'Mali',
+              portOrHub: 'Bamako',
+              currency: 'XOF',
+              seaRatePerCbm: 235000,
+              airRatePerKg: 9500,
+              seaTransitDays: '45–55j',
+              airTransitDays: '10–14j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Bamako', seaRatePerCbm: 235000, airRatePerKg: 9500, seaTransitDays: '45–55j', airTransitDays: '10–14j' }]
+            }
+          ],
+          tariffGrid: [
+            { id: 'sal-ci-1', countryCode: 'CI', city: 'Abidjan', productCategoryFr: 'Groupage Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 195000, currency: 'XOF', transitDays: '40–50 jours', destinationNote: 'Abidjan' },
+            { id: 'sal-ci-2', countryCode: 'CI', city: 'Abidjan', productCategoryFr: 'Fret Aérien', productCategoryEn: 'Air Freight', mode: 'air_cargo', unit: 'kg', price: 9000, currency: 'XOF', transitDays: '10–12 jours', destinationNote: 'Abidjan' },
+            { id: 'sal-ml-1', countryCode: 'ML', city: 'Bamako', productCategoryFr: 'Groupage Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 235000, currency: 'XOF', transitDays: '45–55 jours', destinationNote: 'Bamako' },
+            { id: 'sal-ml-2', countryCode: 'ML', city: 'Bamako', productCategoryFr: 'Fret Aérien', productCategoryEn: 'Air Freight', mode: 'air_cargo', unit: 'kg', price: 9500, currency: 'XOF', transitDays: '10–14 jours', destinationNote: 'Bamako' }
+          ],
+          africaOffices: [
+            { city: 'Abidjan (Côte d’Ivoire)', address: 'Bureau Salam Cargo Abidjan', phone: '+225 07 09 75 09 32', contactName: 'GK · OK (+225 07 08 00 16 98)' },
+            { city: 'Bamako (Mali)', address: 'Bureau Salam Cargo Bamako', phone: '+223 73 27 34 95', contactName: 'SOUMI' }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'SALAM CARGO (萨兰姆仓库) — Fret Foshan → Abidjan & Bamako (7j/7)',
+          summary: 'Entrepôt ouvert tous les jours de 09h00 à 21h30 à Foshan Lishui (Helangsha Market). Déchargement gratuit · Bureaux locaux à Abidjan et Bamako.',
+          description: 'Contacts Chine : Abdoul (+86 137 1027 7572), MC (+86 137 1949 7595), Dimo (+86 137 1085 7785), Packing list (+86 137 1085 7784). Déchargement gratuit à l’entrepôt.',
+          addressTranslated: 'Chengpin Ba Ku, Lishui Helangsha Market, Nanhai District, Foshan',
+          servicesTags: ['Abidjan', 'Bamako', 'Ouvert 7j/7', 'Déchargement gratuit'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'SALAM CARGO — Freight Foshan → Abidjan & Bamako (Open Daily)',
+          summary: 'Open daily 09:00–21:30 at Lishui Helangsha Market, Foshan. Free warehouse unloading · Local offices in Abidjan and Bamako.',
+          description: 'China desk: Abdoul (+86 137 1027 7572), MC (+86 137 1949 7595), Dimo (+86 137 1085 7785), Packing list (+86 137 1085 7784).',
+          addressTranslated: 'Chengpin Ba Ku, Lishui Helangsha Market, Nanhai District, Foshan',
+          servicesTags: ['Abidjan', 'Bamako', 'Open 7d/7', 'Free unloading'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333325',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
+      categoryKey: 'freight',
+      slug: 'cac-chine-afrique-cargo-foshan',
+      officialName: 'Chine Afrique Cargo (C.A.C 仓库)',
+      commonName: 'Chine Afrique Cargo (C.A.C)',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'foshan',
+      districtId: '11111111-1111-4111-8111-111111111105',
+      districtSlug: 'chancheng-ceramics',
+      districtName: 'Nanhai — Lishui (Entrepôts Fret)',
+      addressZh: '佛山市南海区里水镇湖州村湖州大道10号（导航：锦丰压花冲孔）',
+      nearestMetroOrLandmark: 'No. 10 Huzhou Ave, Lishui, Nanhai, Foshan (Nav: 锦丰压花冲孔)',
+      coordinatesWgs84: { lat: 23.2174, lng: 113.1688 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: nowIso,
+      verificationExpiresAt: '2027-12-20T00:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 91,
+      aliases: ['Chine Afrique Cargo', 'C.A.C', 'CAC Cargo', 'Diaby', 'Daisy', 'Gabon Mali Cargo'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777759', channel: 'whatsapp', contactValue: '+8613825016747', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777760', channel: 'wechat', contactValue: '+8618818840612', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777761', channel: 'whatsapp', contactValue: '+8613725207494', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777762', channel: 'phone', contactValue: '+8617278827180', isPublic: true, isVerified: true }
+      ],
+      hours: [
+        { dayOfWeek: 1, opensAt: '09:30', closesAt: '20:00', isClosed: false },
+        { dayOfWeek: 2, opensAt: '09:30', closesAt: '20:00', isClosed: false },
+        { dayOfWeek: 3, opensAt: '09:30', closesAt: '20:00', isClosed: false },
+        { dayOfWeek: 4, opensAt: '09:30', closesAt: '20:00', isClosed: false },
+        { dayOfWeek: 5, opensAt: '09:30', closesAt: '20:00', isClosed: false },
+        { dayOfWeek: 6, opensAt: '09:30', closesAt: '20:00', isClosed: false },
+        { dayOfWeek: 0, opensAt: '09:30', closesAt: '18:00', isClosed: false }
+      ],
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888834', url: VERIFIED_PHOTOS.cargo2, mediaType: 'image', creditText: 'Chine Afrique Cargo C.A.C Gabon & Mali' }
+      ],
+      attributes: {
+        freightProfile: {
+          modes: ['air_cargo', 'sea_lcl'],
+          currency: 'XAF',
+          ddpAvailable: true,
+          freeStorageDays: 14,
+          minWeightKg: 1,
+          minVolumeCbm: 0.1,
+          docFeeUsd: 0,
+          warehouseCity: 'Foshan Nanhai (Lishui Huzhou)',
+          paymentTermsFr: 'Lun–Sam 09h30–20h00 · Dim 09h30–18h00. Contacts Chine : Cargo (+86 138 2501 6747), Diaby (+86 188 1884 0612), Daisy (+86 137 2520 7494), Entrepôt (+86 172 7882 7180).',
+          paymentTermsEn: 'Mon–Sat 09:30–20:00 · Sun 09:30–18:00. China contacts: Cargo (+86 138 2501 6747), Diaby (+86 188 1884 0612), Daisy (+86 137 2520 7494), Warehouse (+86 172 7882 7180).',
+          acceptedGoods: ['Colis aériens', 'Groupage maritime (CBM)', 'Marchandises générales Gabon & Mali'],
+          restrictedGoods: ['Marchandises interdites en douane'],
+          corridors: [
+            {
+              countryCode: 'GA',
+              countryNameFr: 'Gabon',
+              countryNameEn: 'Gabon',
+              portOrHub: 'Libreville',
+              currency: 'XAF',
+              seaRatePerCbm: 230000,
+              airRatePerKg: 10500,
+              seaTransitDays: '45–55j',
+              airTransitDays: '10–14j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Libreville', seaRatePerCbm: 230000, airRatePerKg: 10500, seaTransitDays: '45–55j', airTransitDays: '10–14j' }]
+            },
+            {
+              countryCode: 'ML',
+              countryNameFr: 'Mali',
+              countryNameEn: 'Mali',
+              portOrHub: 'Bamako',
+              currency: 'XOF',
+              seaRatePerCbm: 235000,
+              airRatePerKg: 9500,
+              seaTransitDays: '45–55j',
+              airTransitDays: '10–14j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Bamako', seaRatePerCbm: 235000, airRatePerKg: 9500, seaTransitDays: '45–55j', airTransitDays: '10–14j' }]
+            }
+          ],
+          tariffGrid: [
+            { id: 'cac-ga-1', countryCode: 'GA', city: 'Libreville', productCategoryFr: 'Groupage Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 230000, currency: 'XAF', transitDays: '45–55 jours', destinationNote: 'Libreville' },
+            { id: 'cac-ga-2', countryCode: 'GA', city: 'Libreville', productCategoryFr: 'Fret Aérien', productCategoryEn: 'Air Freight', mode: 'air_cargo', unit: 'kg', price: 10500, currency: 'XAF', transitDays: '10–14 jours', destinationNote: 'Libreville' },
+            { id: 'cac-ml-1', countryCode: 'ML', city: 'Bamako', productCategoryFr: 'Groupage Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 235000, currency: 'XOF', transitDays: '45–55 jours', destinationNote: 'Bamako' },
+            { id: 'cac-ml-2', countryCode: 'ML', city: 'Bamako', productCategoryFr: 'Fret Aérien', productCategoryEn: 'Air Freight', mode: 'air_cargo', unit: 'kg', price: 9500, currency: 'XOF', transitDays: '10–14 jours', destinationNote: 'Bamako' }
+          ],
+          africaOffices: [
+            { city: 'Libreville (Gabon)', address: 'Agence Chine Afrique Cargo Gabon', phone: '+241 07 38 59 57', contactName: 'Bureau Gabon' },
+            { city: 'Bamako (Mali)', address: 'Agence Chine Afrique Cargo Mali', phone: '+223 83 91 61 31', contactName: 'Bureau Mali (+223 72 02 16 96)' }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'Chine Afrique Cargo (C.A.C) — Fret Avion & Bateau vers Gabon & Mali',
+          summary: 'Entrepôt à Foshan Lishui (10 Huzhou Ave) ouvert 7j/7. Expéditions aériennes et maritimes dédiées Gabon (Libreville) et Mali (Bamako).',
+          description: 'C.A.C Cargo propose un suivi direct WhatsApp/WeChat (Diaby, Daisy, Cargo) et des bureaux de retrait dédiés au Gabon (+241 07 38 59 57) et au Mali (+223 83 91 61 31).',
+          addressTranslated: 'No. 10 Huzhou Ave, Huzhou Village, Lishui Town, Nanhai, Foshan',
+          servicesTags: ['Gabon', 'Mali', 'Avion & Bateau', 'Ouvert 7j/7'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'Chine Afrique Cargo (C.A.C) — Air & Sea Freight to Gabon & Mali',
+          summary: 'Foshan Lishui warehouse (10 Huzhou Ave) open daily. Dedicated air and sea lines to Gabon (Libreville) and Mali (Bamako).',
+          description: 'Direct WhatsApp/WeChat desk (Diaby, Daisy, Cargo) with local pickup offices in Gabon (+241 07 38 59 57) and Mali (+223 83 91 61 31).',
+          addressTranslated: 'No. 10 Huzhou Ave, Huzhou Village, Lishui Town, Nanhai, Foshan',
+          servicesTags: ['Gabon', 'Mali', 'Air & Sea', 'Open 7d/7'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333326',
+      organizationId: null,
+      primaryCategoryId: CATEGORY_ID_BY_KEY.freight,
+      categoryKey: 'freight',
+      slug: 'aic-africa-international-cargo-foshan',
+      officialName: 'A.I.C CARGO — Africa International Cargo (非洲国际货运)',
+      commonName: 'A.I.C CARGO',
+      status: 'published',
+      trustStatus: 'identity_checked',
+      cityCode: 'foshan',
+      districtId: '11111111-1111-4111-8111-111111111105',
+      districtSlug: 'chancheng-ceramics',
+      districtName: 'Nanhai — Lishui (Entrepôts Fret)',
+      addressZh: '广东省佛山市南海区里水镇草场工业区草场市场B栋5号（导航虹桥酒店）',
+      nearestMetroOrLandmark: 'Métro L6 Xunfenggang → GZ Bus 290/231 ou Foshan Bus 07/657/974 (Caochang Market B-5)',
+      coordinatesWgs84: { lat: 23.1992, lng: 113.1731 },
+      spokenLanguages: ['fr', 'en', 'zh-CN'],
+      priceBand: 2,
+      lastCheckedAt: nowIso,
+      verificationExpiresAt: '2027-12-20T00:00:00.000Z',
+      isSponsoredPlacement: false,
+      popularityScore: 90,
+      aliases: ['AIC Cargo', 'A.I.C CARGO', 'Africa International Cargo', '非洲国际货运', 'Keita Tidiane', 'Sacko Mamadou'],
+      contacts: [
+        { id: '77777777-7777-4777-8777-777777777763', channel: 'whatsapp', contactValue: '+8613160838934', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777764', channel: 'whatsapp', contactValue: '+8613286837645', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777765', channel: 'phone', contactValue: '+8618588542042', isPublic: true, isVerified: true },
+        { id: '77777777-7777-4777-8777-777777777766', channel: 'phone', contactValue: '+8617846991231', isPublic: true, isVerified: true }
+      ],
+      hours: makeDailyHours('09:30', '19:30', []),
+      trustSignals: [
+        { signalKey: 'on_site_check_year', source: 'afrolink_field_audit', observationWindow: '2026', publishedValue: '2026' }
+      ],
+      media: [
+        { id: '88888888-8888-4888-8888-888888888835', url: VERIFIED_PHOTOS.warehouse1, mediaType: 'image', creditText: 'A.I.C CARGO Entrepôt Foshan Caochang' }
+      ],
+      attributes: {
+        freightProfile: {
+          modes: ['sea_lcl', 'air_cargo'],
+          currency: 'XAF',
+          ddpAvailable: true,
+          freeStorageDays: 14,
+          minWeightKg: 1,
+          minVolumeCbm: 0.1,
+          docFeeUsd: 0,
+          warehouseCity: 'Foshan Nanhai (Lishui Caochang)',
+          paymentTermsFr: 'Contacts Chine : Keita Tidiane (+86 131 6083 8934), Sacko Mamadou (+86 132 8683 7645), Entrepôt (+86 185 8854 2042 / 178 4699 1231).',
+          paymentTermsEn: 'China contacts: Keita Tidiane (+86 131 6083 8934), Sacko Mamadou (+86 132 8683 7645), Warehouse (+86 185 8854 2042 / 178 4699 1231).',
+          acceptedGoods: ['Groupage maritime (CBM)', 'Fret aérien', 'Pressage / compactage balles & textiles'],
+          restrictedGoods: ['Marchandises interdites en douane'],
+          corridors: [
+            {
+              countryCode: 'GA',
+              countryNameFr: 'Gabon',
+              countryNameEn: 'Gabon',
+              portOrHub: 'Libreville',
+              currency: 'XAF',
+              seaRatePerCbm: 230000,
+              airRatePerKg: 10500,
+              seaTransitDays: '45–55j',
+              airTransitDays: '10–14j',
+              frequencyFr: 'Hebdomadaire',
+              frequencyEn: 'Weekly',
+              directRoute: true,
+              cityRates: [{ city: 'Libreville', seaRatePerCbm: 230000, airRatePerKg: 10500, seaTransitDays: '45–55j', airTransitDays: '10–14j' }]
+            }
+          ],
+          tariffGrid: [
+            { id: 'aic-ga-1', countryCode: 'GA', city: 'Libreville', productCategoryFr: 'Groupage Maritime (Bateau)', productCategoryEn: 'Sea Freight LCL', mode: 'sea_lcl', unit: 'cbm', price: 230000, currency: 'XAF', transitDays: '45–55 jours', destinationNote: 'Libreville' },
+            { id: 'aic-ga-2', countryCode: 'GA', city: 'Libreville', productCategoryFr: 'Fret Aérien', productCategoryEn: 'Air Freight', mode: 'air_cargo', unit: 'kg', price: 10500, currency: 'XAF', transitDays: '10–14 jours', destinationNote: 'Libreville' }
+          ],
+          africaOffices: [
+            { city: 'Libreville (Gabon)', address: 'Bureau A.I.C Cargo Gabon', phone: '+241 74 157 415', contactName: 'Bureau Gabon (+241 65 807 280)' }
+          ]
+        }
+      },
+      translations: {
+        fr: {
+          locale: 'fr',
+          title: 'A.I.C CARGO — Africa International Cargo Chine → Gabon (Libreville)',
+          summary: 'Transitaire spécialisé Chine–Gabon à Foshan Lishui (Caochang Market B-5). Compactage balles, fret maritime et aérien avec bureau direct au Gabon.',
+          description: 'Entrepôt accessible via Métro L6 Xunfenggang + Bus 290/231/974 (Navigation : Hongqiao Hotel). Responsables Chine : Keita Tidiane & Sacko Mamadou.',
+          addressTranslated: 'No. 5, Building B, Caochang Market, Caochang Industrial Zone, Lishui Town, Nanhai, Foshan',
+          servicesTags: ['Gabon', 'Libreville', 'Compactage balles', 'Bateau & Avion'],
+          translationStatus: 'published'
+        },
+        en: {
+          locale: 'en',
+          title: 'A.I.C CARGO — Africa International Cargo China → Gabon (Libreville)',
+          summary: 'China–Gabon specialist forwarder in Foshan Lishui (Caochang Market B-5). Bale pressing, sea & air freight with local Gabon desk.',
+          description: 'Reachable via Metro Line 6 Xunfenggang + Bus 290/231/974 (Nav: Hongqiao Hotel). China contacts: Keita Tidiane & Sacko Mamadou.',
+          addressTranslated: 'No. 5, Building B, Caochang Market, Caochang Industrial Zone, Lishui Town, Nanhai, Foshan',
+          servicesTags: ['Gabon', 'Libreville', 'Bale pressing', 'Sea & Air'],
+          translationStatus: 'published'
+        }
+      },
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
     }
   ];
 
