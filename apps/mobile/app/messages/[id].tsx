@@ -497,19 +497,19 @@ export default function MobileChatThreadScreen() {
         </View>
       ) : null}
 
-      {/* Emoji Bar */}
+      {/* Emoji Grid — wraps automatically onto multiple rows */}
       {emojiOpen ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.emojiBar, { backgroundColor: tc.white, borderTopColor: tc.line }]}
-        >
+        <View style={[styles.emojiGrid, { backgroundColor: tc.white, borderTopColor: tc.line }]}>
           {EMOJIS.map((em) => (
-            <Pressable key={em} onPress={() => setDraft((d) => `${d}${em}`)} style={styles.emojiBtn}>
-              <Text style={{ fontSize: 20 }}>{em}</Text>
+            <Pressable
+              key={em}
+              onPress={() => setDraft((d) => `${d}${em}`)}
+              style={({ pressed }) => [styles.emojiBtn, pressed && { opacity: 0.65 }]}
+            >
+              <Text style={{ fontSize: 22 }}>{em}</Text>
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
       ) : null}
 
       {/* Internal AfroLink Place Link Picker */}
@@ -668,13 +668,13 @@ export default function MobileChatThreadScreen() {
                 </Pressable>
               </View>
               {moreReactOpen ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
+                <View style={styles.moreReactGrid}>
                   {EMOJIS.map((em) => (
-                    <Pressable key={em} onPress={() => void reactMessage(selectedMsg.id, em)} style={styles.quickReactBtn}>
-                      <Text style={{ fontSize: 20 }}>{em}</Text>
+                    <Pressable key={em} onPress={() => void reactMessage(selectedMsg.id, em)} style={styles.emojiBtn}>
+                      <Text style={{ fontSize: 21 }}>{em}</Text>
                     </Pressable>
                   ))}
-                </ScrollView>
+                </View>
               ) : null}
               <Pressable
                 onPress={() => {
@@ -751,7 +751,19 @@ const styles = StyleSheet.create({
   barStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1 },
   barQuote: { flex: 1, borderLeftWidth: 3, paddingLeft: 8 },
   emojiBar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: 1 },
-  emojiBtn: { padding: 4 },
+  emojiGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    borderTopWidth: 1
+  },
+  moreReactGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingVertical: 4
+  },
+  emojiBtn: { width: '12.5%', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   linkChip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, paddingHorizontal: 10, paddingTop: 8, borderTopWidth: 1 },
   toolBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },

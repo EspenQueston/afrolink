@@ -23,7 +23,7 @@ import { mobileApiRequest } from '../../src/services/api';
 import { loadProfile, restoreSession, signOut, WEB_BASE_URL } from '../../src/services/auth';
 import { registerForPushNotificationsAsync, unregisterPushTokenAsync } from '../../src/services/push';
 import { useMobileUiStore } from '../../src/store/ui-store';
-import { colors, radius, shadow, useAppTheme } from '../../src/theme';
+import { colors, radius, shadow, tactile, useAppTheme } from '../../src/theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -368,43 +368,52 @@ export default function MeScreen() {
         </View>
 
         {email ? (
-          <View style={[styles.card, { backgroundColor: themeColors.white }]}>
-            <View style={styles.cardHead}>
-              <Text style={[styles.cardTitle, { color: themeColors.ink }]}>
-                {isEn ? 'Encrypted Messages' : 'Messagerie chiffrée'}
-              </Text>
-              <Pressable onPress={() => router.push('/messages')}>
-                <Text style={[styles.cardLink, { color: themeColors.emerald, fontWeight: '800' }]}>
-                  {isEn ? 'Open →' : 'Ouvrir →'}
+          <View style={styles.quickRow}>
+            <Pressable
+              onPress={() => router.push('/messages')}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.quickTile,
+                { backgroundColor: themeColors.white, borderColor: themeColors.line },
+                pressed && tactile.cardPressed
+              ]}
+            >
+              <View style={[styles.quickTileIcon, { backgroundColor: themeColors.emeraldSoft }]}>
+                <Ionicons name="chatbubbles-outline" size={20} color={themeColors.emerald} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.quickTileTitle, { color: themeColors.ink }]} numberOfLines={1}>
+                  {isEn ? 'Messages' : 'Messagerie'}
                 </Text>
-              </Pressable>
-            </View>
-            <Text style={[styles.statLabel, { color: themeColors.textMuted }]}>
-              {isEn
-                ? 'Encrypted conversation · photos, videos, quotes & read receipts.'
-                : 'Conversation chiffrée · photos, vidéos, citations et accusés de lecture.'}
-            </Text>
-          </View>
-        ) : null}
+                <Text style={[styles.quickTileSub, { color: themeColors.emerald }]} numberOfLines={1}>
+                  {isEn ? 'Encrypted' : 'Chiffrée'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={themeColors.textMuted} />
+            </Pressable>
 
-        {email ? (
-          <View style={[styles.card, { backgroundColor: themeColors.white }]}>
-            <View style={styles.cardHead}>
-              <Text style={[styles.cardTitle, { color: themeColors.ink }]}>
-                {isEn ? 'Notifications & Alerts' : 'Notifications & Alertes'}
-              </Text>
-              <Pressable onPress={() => router.push('/settings/notifications')}>
-                <Text style={[styles.cardLink, { color: themeColors.emerald, fontWeight: '800' }]}>
-                  {isEn ? 'Manage →' : 'Gérer →'}
+            <Pressable
+              onPress={() => router.push('/settings/notifications')}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.quickTile,
+                { backgroundColor: themeColors.white, borderColor: themeColors.line },
+                pressed && tactile.cardPressed
+              ]}
+            >
+              <View style={[styles.quickTileIcon, { backgroundColor: colors.goldSoft }]}>
+                <Ionicons name="notifications-outline" size={20} color={colors.goldText} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.quickTileTitle, { color: themeColors.ink }]} numberOfLines={1}>
+                  {isEn ? 'Alerts' : 'Alertes'}
                 </Text>
-              </Pressable>
-            </View>
-            <Text style={[styles.statLabel, { color: themeColors.textMuted }]}>
-              {pushStatus ??
-                (isEn
-                  ? 'Manage quote alerts, security notices, and device push sync.'
-                  : 'Gérez vos alertes devis, sécurité et synchronisation push.')}
-            </Text>
+                <Text style={[styles.quickTileSub, { color: themeColors.textMuted }]} numberOfLines={1}>
+                  {pushStatus ? (isEn ? 'Synced' : 'Actives') : isEn ? 'Manage' : 'Gérer'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={themeColors.textMuted} />
+            </Pressable>
           </View>
         ) : null}
 
@@ -436,13 +445,30 @@ export default function MeScreen() {
         </View>
 
         <View style={[styles.card, { backgroundColor: themeColors.white }]}>
-          <View style={styles.row}>
+          <View style={styles.toolsGrid}>
             {tools.map((tool) => (
-              <Pressable key={tool.key} onPress={tool.onPress} style={styles.cell}>
-                <View style={[styles.toolIcon, { backgroundColor: themeColors.emeraldSoft }]}>
-                  <Ionicons name={tool.icon} size={22} color={themeColors.emerald} />
+              <Pressable
+                key={tool.key}
+                onPress={tool.onPress}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.toolTile,
+                  { backgroundColor: themeColors.sand, borderColor: themeColors.line },
+                  pressed && tactile.cardPressed
+                ]}
+              >
+                <View style={styles.toolTileTop}>
+                  <View style={[styles.toolIcon, { backgroundColor: themeColors.emeraldSoft }]}>
+                    <Ionicons name={tool.icon} size={19} color={themeColors.emerald} />
+                  </View>
+                  <Ionicons name="chevron-forward" size={13} color={themeColors.textMuted} />
                 </View>
-                <Text style={[styles.cellText, { color: themeColors.textSecondary }]} numberOfLines={1}>
+                <Text
+                  style={[styles.toolLabel, { color: themeColors.ink }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.84}
+                >
                   {t.tools[tool.key]}
                 </Text>
               </Pressable>
@@ -753,7 +779,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4
   },
   dotBadgeText: { fontSize: 10, fontWeight: '900', color: colors.ink },
-  toolIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.emeraldSoft, alignItems: 'center', justifyContent: 'center' },
+  toolIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.emeraldSoft, alignItems: 'center', justifyContent: 'center' },
+  quickRow: { flexDirection: 'row', gap: 10, marginHorizontal: 12, marginTop: 12 },
+  quickTile: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: radius.lg,
+    borderWidth: 1
+  },
+  quickTileIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  quickTileTitle: { fontSize: 13.5, fontWeight: '900' },
+  quickTileSub: { fontSize: 11, fontWeight: '700', marginTop: 1 },
+  toolsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  toolTile: {
+    width: '31.5%',
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 10,
+    gap: 8
+  },
+  toolTileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  toolLabel: { fontSize: 12, fontWeight: '800' },
   themeRow: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: radius.md },
   themeBtn: {
     flex: 1,

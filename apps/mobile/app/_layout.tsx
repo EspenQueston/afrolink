@@ -27,6 +27,7 @@ import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MobileLocationPromptModal } from '../src/components/location-prompt-modal';
+import { MobileNotificationPromptModal } from '../src/components/mobile-notification-prompt';
 import { WebPhoneFrame } from '../src/components/web-phone-frame';
 import { useLiveForegroundSync } from '../src/hooks/use-live-sync';
 import { restoreSession } from '../src/services/auth';
@@ -143,6 +144,7 @@ export default function MobileRootLayout() {
           }}
         />
         <MobileLocationPromptModal />
+        <MobileNotificationPromptModal />
       </WebPhoneFrame>
     </QueryClientProvider>
   );

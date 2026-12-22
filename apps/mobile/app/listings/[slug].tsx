@@ -917,6 +917,33 @@ export default function MobileListingDetailScreen() {
             </View>
           )}
 
+          {/* Direct Encrypted Chat CTA */}
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: '/messages',
+                params: { with: listing.slug }
+              })
+            }
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.toggleBar,
+              {
+                backgroundColor: tc.emeraldSoft,
+                borderColor: colors.emerald + '55'
+              },
+              pressed && { opacity: 0.82 }
+            ]}
+          >
+            <View style={styles.toggleLeft}>
+              <Ionicons name="chatbubbles" size={16} color={colors.emerald} />
+              <Text style={[styles.toggleText, { color: tc.emerald, fontWeight: '900' }]}>
+                {isEn ? 'Direct encrypted chat' : 'Messagerie directe'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={15} color={tc.emerald} />
+          </Pressable>
+
           {/* WeChat ID + QR Card Trigger (only when supplied) */}
           {wechatHandle || listing.wechatQrUrl ? (
             <View style={[styles.wechatBar, { backgroundColor: tc.sand, borderColor: tc.line }]}>

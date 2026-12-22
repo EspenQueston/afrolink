@@ -297,6 +297,20 @@ export function PlaceInteractiveActions({
         </div>
       )}
 
+      {/* Direct Encrypted Chat Entry Point (Web & PWA) */}
+      <Link
+        href={`/${locale}/messages?with=${encodeURIComponent(slug)}`}
+        className="flex w-full items-center justify-between rounded-xl border border-[#064E3B]/35 bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#10B981]/35 dark:bg-[#0B2920] dark:text-[#34D399] dark:hover:bg-[#064E3B] dark:hover:text-white"
+      >
+        <span className="inline-flex items-center gap-2">
+          <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>{isEn ? 'Direct encrypted chat' : 'Messagerie directe'}</span>
+        </span>
+        <span className="text-[11px] font-black">→</span>
+      </Link>
+
       {/* Direct In-App Contact Form Toggle */}
       <button
         type="button"
