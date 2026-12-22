@@ -157,38 +157,12 @@ html.dark .afl-card-interactive:hover {
 }
 
 /* ============================================================================
-   AfroLink Mono-Color Liquid-Metal Global Button Physics
+   AfroLink Calm Tactile B2B Button Physics (Desktop & PWA)
    Strictly honors AfroLink's 5 brand colors (#064E3B, #F59E0B, #0B1F17, #FFFFFF, #F3F5EE):
-   - Pure MONO-COLOR rotating metallic rim & pointer sheen chosen per button type for peak contrast:
-     • Light/surface buttons  -> Deep Emerald (#064E3B) mono-color sweep (Dark mode: #34D399)
-     • Emerald/dark buttons   -> Golden Amber (#F59E0B) mono-color sweep
-     • Gold CTA buttons       -> Forest Ink (#0B1F17) rim + Pure White (#FFFFFF) sheen
-     • Translucent glass btns -> Pure White (#FFFFFF) mono-color sweep
-   - Spring lift + multi-layer shadow + pressed inset depth + 300ms click speed-surge + click-origin ripple
+   - Zero infinite idle animations, zero text-washing color halos (WCAG AA/AAA preserved)
+   - Clear 3-tier hierarchy: Primary CTAs get subtle pure-white satin hover + soft lift;
+     Secondary/icon buttons get crisp border/surface transitions; All buttons share tactile tap.
    ============================================================================ */
-@property --afl-lm-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-
-@keyframes afl-lm-spin {
-  to {
-    --afl-lm-angle: 360deg;
-  }
-}
-
-@keyframes afl-lm-ripple-expand {
-  0% {
-    transform: translate(-50%, -50%) scale(0);
-    opacity: 0.6;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(4.2);
-    opacity: 0;
-  }
-}
-
 :where(
   button:not(:disabled):not([data-no-liquid]),
   [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
@@ -201,209 +175,59 @@ html.dark .afl-card-interactive:hover {
   a[class*="rounded-full"][class*="border"]:not([data-no-liquid]),
   a[data-afl-btn]:not([data-no-liquid])
 ) {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  --lm-x: 50%;
-  --lm-y: 50%;
-  --afl-lm-angle: 45deg;
-  /* Default mono-color (light/white/alabaster buttons): Deep Emerald #064E3B */
-  --lm-rim-rgb: 6, 78, 59;
-  --lm-glow-rgb: 6, 78, 59;
-  --lm-glow-alpha: 0.14;
-  --lm-ripple-alpha: 0.28;
   transition:
-    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 220ms cubic-bezier(0.4, 0, 0.2, 1),
-    background-color 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease;
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease-out,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
 }
 
-/* Dark-mode light/surface buttons: crisp Emerald Mint mono-color */
-html.dark :where(
-  button:not(:disabled):not([data-no-liquid]),
-  [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
-  a[class*="rounded-xl"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-lg"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-full"][class*="border"]:not([data-no-liquid]),
-  a[data-afl-btn]:not([data-no-liquid])
-) {
-  --lm-rim-rgb: 52, 211, 153;
-  --lm-glow-rgb: 52, 211, 153;
-  --lm-glow-alpha: 0.16;
-  --lm-ripple-alpha: 0.3;
-}
-
-/* Emerald & Dark Forest primary buttons -> Pure Gold (#F59E0B) mono-color */
+/* Primary CTA satin finish (pure-white subtle top gloss on hover — never tints text) */
 :where(
   button[class*="bg-[#064E3B]"]:not(:disabled):not([data-no-liquid]),
   button[class*="bg-emerald-"]:not(:disabled):not([data-no-liquid]),
   button[class*="bg-[#0B1F17]"]:not(:disabled):not([data-no-liquid]),
-  a[class*="bg-[#064E3B]"]:not([data-no-liquid]),
-  a[class*="bg-emerald-"]:not([data-no-liquid]),
-  a[class*="bg-[#0B1F17]"]:not([data-no-liquid])
-) {
-  --lm-rim-rgb: 245, 158, 11;
-  --lm-glow-rgb: 245, 158, 11;
-  --lm-glow-alpha: 0.24;
-  --lm-ripple-alpha: 0.42;
-}
-
-/* Gold CTA buttons (#F59E0B) -> Pure Forest Ink (#0B1F17) rim + crisp Pure White sheen */
-:where(
   button[class*="bg-[#F59E0B]"]:not(:disabled):not([data-no-liquid]),
   button[class*="bg-amber-"]:not(:disabled):not([data-no-liquid]),
+  a[class*="bg-[#064E3B]"]:not([data-no-liquid]),
+  a[class*="bg-emerald-"]:not([data-no-liquid]),
+  a[class*="bg-[#0B1F17]"]:not([data-no-liquid]),
   a[class*="bg-[#F59E0B]"]:not([data-no-liquid]),
   a[class*="bg-amber-"]:not([data-no-liquid])
 ) {
-  --lm-rim-rgb: 11, 31, 23;
-  --lm-glow-rgb: 255, 255, 255;
-  --lm-glow-alpha: 0.34;
-  --lm-ripple-alpha: 0.48;
+  position: relative;
+  overflow: hidden;
 }
 
-/* Translucent hero glass buttons -> Pure White (#FFFFFF) mono-color */
-:where(
-  button[class*="backdrop-blur"]:not(:disabled):not([data-no-liquid]),
-  a[class*="backdrop-blur"]:not([data-no-liquid])
-) {
-  --lm-rim-rgb: 255, 255, 255;
-  --lm-glow-rgb: 255, 255, 255;
-  --lm-glow-alpha: 0.24;
-  --lm-ripple-alpha: 0.4;
+@media (hover: hover) {
+  :where(
+    button[class*="bg-[#064E3B]"]:not(:disabled):not([data-no-liquid]),
+    button[class*="bg-emerald-"]:not(:disabled):not([data-no-liquid]),
+    button[class*="bg-[#0B1F17]"]:not(:disabled):not([data-no-liquid]),
+    a[class*="bg-[#064E3B]"]:not([data-no-liquid]),
+    a[class*="bg-emerald-"]:not([data-no-liquid]),
+    a[class*="bg-[#0B1F17]"]:not([data-no-liquid])
+  ):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -8px rgba(6, 78, 59, 0.42);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 100%);
+  }
+
+  :where(
+    button[class*="bg-[#F59E0B]"]:not(:disabled):not([data-no-liquid]),
+    button[class*="bg-amber-"]:not(:disabled):not([data-no-liquid]),
+    a[class*="bg-[#F59E0B]"]:not([data-no-liquid]),
+    a[class*="bg-amber-"]:not([data-no-liquid])
+  ):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -8px rgba(245, 158, 11, 0.45);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%);
+  }
 }
 
-/* Pure mono-color liquid-metal rotating rim (single hue, opacity-only metallic specular sweep) */
-:where(
-  button:not(:disabled):not([data-no-liquid]),
-  [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
-  a[class*="bg-[#064E3B]"]:not([data-no-liquid]),
-  a[class*="bg-[#F59E0B]"]:not([data-no-liquid]),
-  a[class*="bg-emerald-"]:not([data-no-liquid]),
-  a[class*="bg-[#0B1F17]"]:not([data-no-liquid]),
-  a[class*="rounded-xl"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-lg"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-full"][class*="border"]:not([data-no-liquid]),
-  a[data-afl-btn]:not([data-no-liquid])
-)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1.5px;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 1;
-  background: conic-gradient(
-    from var(--afl-lm-angle),
-    rgba(var(--lm-rim-rgb), 0.08) 0deg,
-    rgba(var(--lm-rim-rgb), 0.95) 68deg,
-    rgba(var(--lm-rim-rgb), 0.14) 136deg,
-    rgba(var(--lm-rim-rgb), 0.06) 205deg,
-    rgba(var(--lm-rim-rgb), 0.82) 278deg,
-    rgba(var(--lm-rim-rgb), 0.08) 360deg
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  opacity: 0;
-  animation: afl-lm-spin 6.5s linear infinite;
-  transition: opacity 260ms ease;
-}
-
-/* Primary emerald & gold buttons display subtle ambient mono-color rim at rest */
-:where(
-  button[class*="bg-[#064E3B]"]:not(:disabled):not([data-no-liquid]),
-  button[class*="bg-[#F59E0B]"]:not(:disabled):not([data-no-liquid]),
-  button[class*="bg-emerald-"]:not(:disabled):not([data-no-liquid]),
-  a[class*="bg-[#064E3B]"]:not([data-no-liquid]),
-  a[class*="bg-[#F59E0B]"]:not([data-no-liquid]),
-  a[class*="bg-emerald-"]:not([data-no-liquid])
-)::before {
-  opacity: 0.55;
-}
-
-/* Mono-color pointer-tracking liquid specular highlight */
-:where(
-  button:not(:disabled):not([data-no-liquid]),
-  [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
-  a[class*="bg-[#064E3B]"]:not([data-no-liquid]),
-  a[class*="bg-[#F59E0B]"]:not([data-no-liquid]),
-  a[class*="bg-emerald-"]:not([data-no-liquid]),
-  a[class*="bg-[#0B1F17]"]:not([data-no-liquid]),
-  a[class*="rounded-xl"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-lg"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-full"][class*="border"]:not([data-no-liquid]),
-  a[data-afl-btn]:not([data-no-liquid])
-)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 1;
-  opacity: 0;
-  background: radial-gradient(
-    circle 72px at var(--lm-x) var(--lm-y),
-    rgba(var(--lm-glow-rgb), var(--lm-glow-alpha)) 0%,
-    rgba(var(--lm-glow-rgb), 0) 72%
-  );
-  transition: opacity 220ms ease;
-}
-
-/* Hover state: faster mono-color liquid rim + crisp elevation */
-:where(
-  button:not(:disabled):not([data-no-liquid]),
-  [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
-  a[class*="bg-[#064E3B]"]:not([data-no-liquid]),
-  a[class*="bg-[#F59E0B]"]:not([data-no-liquid]),
-  a[class*="bg-emerald-"]:not([data-no-liquid]),
-  a[class*="bg-[#0B1F17]"]:not([data-no-liquid]),
-  a[class*="rounded-xl"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-lg"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-full"][class*="border"]:not([data-no-liquid]),
-  a[data-afl-btn]:not([data-no-liquid])
-):hover {
-  transform: translateY(-1px) scale(1.015);
-  box-shadow:
-    0 12px 10px -4px rgba(11, 31, 23, 0.08),
-    0 6px 6px -2px rgba(6, 78, 59, 0.12),
-    0 2px 3px 0 rgba(11, 31, 23, 0.14);
-}
-
-:where(
-  button:not(:disabled):not([data-no-liquid]),
-  [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
-  a[class*="bg-[#064E3B]"]:not([data-no-liquid]),
-  a[class*="bg-[#F59E0B]"]:not([data-no-liquid]),
-  a[class*="bg-emerald-"]:not([data-no-liquid]),
-  a[class*="bg-[#0B1F17]"]:not([data-no-liquid]),
-  a[class*="rounded-xl"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-lg"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-full"][class*="border"]:not([data-no-liquid]),
-  a[data-afl-btn]:not([data-no-liquid])
-):hover::before {
-  opacity: 1;
-  animation-duration: 2.6s;
-}
-
-:where(
-  button:not(:disabled):not([data-no-liquid]),
-  [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
-  a[class*="bg-[#064E3B]"]:not([data-no-liquid]),
-  a[class*="bg-[#F59E0B]"]:not([data-no-liquid]),
-  a[class*="bg-emerald-"]:not([data-no-liquid]),
-  a[class*="bg-[#0B1F17]"]:not([data-no-liquid]),
-  a[class*="rounded-xl"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-lg"][class*="border"]:not([data-no-liquid]),
-  a[class*="rounded-full"][class*="border"]:not([data-no-liquid]),
-  a[data-afl-btn]:not([data-no-liquid])
-):hover::after {
-  opacity: 1;
-}
-
-/* Pressed state: physical press-down + inset shadow */
+/* Unified tactile press feedback (Desktop + PWA, matches React Native scale 0.97) */
 :where(
   button:not(:disabled):not([data-no-liquid]),
   [role="button"]:not([aria-disabled="true"]):not([data-no-liquid]),
@@ -416,60 +240,28 @@ html.dark :where(
   a[class*="rounded-full"][class*="border"]:not([data-no-liquid]),
   a[data-afl-btn]:not([data-no-liquid])
 ):active {
-  transform: translateY(1px) scale(0.975);
-  box-shadow:
-    inset 0 2px 4px rgba(11, 31, 23, 0.35),
-    inset 0 1px 2px rgba(11, 31, 23, 0.25),
-    0 1px 2px rgba(11, 31, 23, 0.2);
+  transform: scale(0.97);
 }
 
-/* 300ms click speed surge */
-[data-lm-surge="true"]::before {
-  opacity: 1 !important;
-  animation-duration: 0.9s !important;
-}
-
-/* Standalone LiquidMetalButton mono-color rim (inherits --lm-rim-rgb per variant) */
 .afl-lm-hero-btn {
-  --lm-rim-rgb: 245, 158, 11;
-  background: conic-gradient(
-    from var(--afl-lm-angle),
-    rgba(var(--lm-rim-rgb), 0.16) 0deg,
-    rgba(var(--lm-rim-rgb), 0.96) 70deg,
-    rgba(var(--lm-rim-rgb), 0.2) 150deg,
-    rgba(var(--lm-rim-rgb), 0.9) 270deg,
-    rgba(var(--lm-rim-rgb), 0.16) 360deg
-  );
-  animation: afl-lm-spin 5.5s linear infinite;
-  box-shadow:
-    0 14px 24px -10px rgba(6, 78, 59, 0.35),
-    0 4px 10px -2px rgba(11, 31, 23, 0.2);
+  background: #064e3b;
+  box-shadow: 0 10px 22px -10px rgba(6, 78, 59, 0.4);
+  transition: transform 160ms ease-out, box-shadow 180ms ease-out;
 }
 .afl-lm-hero-btn[data-variant="gold"] {
-  --lm-rim-rgb: 11, 31, 23;
+  background: #f59e0b;
 }
 .afl-lm-hero-btn[data-variant="surface"] {
-  --lm-rim-rgb: 6, 78, 59;
+  background: #ffffff;
 }
-.afl-lm-hero-btn:hover {
-  animation-duration: 2.2s;
+@media (hover: hover) {
+  .afl-lm-hero-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 26px -10px rgba(6, 78, 59, 0.45);
+  }
 }
-.afl-lm-hero-btn[data-lm-surge="true"] {
-  animation-duration: 0.85s;
-}
-
-/* Mono-color click-origin radial liquid ripple */
-.afl-lm-ripple {
-  position: absolute;
-  border-radius: 9999px;
-  pointer-events: none;
-  z-index: 20;
-  background: radial-gradient(
-    circle,
-    rgba(var(--lm-glow-rgb, 245, 158, 11), var(--lm-ripple-alpha, 0.4)) 0%,
-    rgba(var(--lm-glow-rgb, 245, 158, 11), 0) 72%
-  );
-  animation: afl-lm-ripple-expand 600ms ease-out forwards;
+.afl-lm-hero-btn:active {
+  transform: scale(0.97);
 }
 
 /* Automatic AfroLink Forest-Night dark-mode harmonization for pages & shared UI
@@ -707,256 +499,93 @@ html.dark .afl-auth-bg {
 }
 
 /* ============================================================================
-   AfroLink CardDeal Global Card Motion System (Desktop & Mobile)
-   Strictly honors AfroLink's 5 brand colors (#064E3B, #F59E0B, #0B1F17, #FFFFFF, #F3F5EE):
-   - Cards deal in on scroll from alternating lower corners with 3D perspective curl
-   - Top-right radial Deep Emerald + Warm Gold light sweeps across in flight & drains on landing
-   - Directional Deep Forest (#0B1F17) inner-edge shading during flight
-   - Pointer-tracking ambient emerald/gold glow shines behind the gaps between landed cards
+   AfroLink Calm Tactile Card & Block Physics (Desktop & PWA — 1:1 Mobile Parity)
+   - Instant render (no 3D flight delay, no radial wash obscuring photos)
+   - Desktop hover: smooth -2px elevation, calm emerald border, neutral shadow, image-only zoom
+   - Touch/PWA tap: crisp scale(0.985) matching React Native Pressable feedback
    ============================================================================ */
-@property --deal-fill {
-  syntax: "<percentage>";
-  initial-value: 0%;
-  inherits: false;
-}
-
-@keyframes afl-card-deal-flight {
-  0% {
-    opacity: 0;
-    transform:
-      perspective(1050px)
-      translate3d(calc(var(--deal-side, 1) * 28px), 42px, -22px)
-      rotateX(15deg)
-      rotateY(calc(var(--deal-side, 1) * -14deg))
-      rotateZ(calc(var(--deal-side, 1) * -4deg))
-      scale(0.94);
-  }
-  58% {
-    opacity: 1;
-    transform:
-      perspective(1050px)
-      translate3d(calc(var(--deal-side, 1) * -2px), -5px, 6px)
-      rotateX(-1.5deg)
-      rotateY(calc(var(--deal-side, 1) * 2deg))
-      rotateZ(calc(var(--deal-side, 1) * 0.5deg))
-      scale(1.006);
-  }
-  100% {
-    opacity: 1;
-    transform:
-      perspective(1050px)
-      translate3d(0, 0, 0)
-      rotateX(0deg)
-      rotateY(0deg)
-      rotateZ(0deg)
-      scale(1);
-  }
-}
-
-@keyframes afl-card-deal-flight-carousel {
-  0% {
-    opacity: 0;
-    transform:
-      perspective(900px)
-      translate3d(0, 22px, -14px)
-      rotateX(11deg)
-      rotateY(calc(var(--deal-side, 1) * -8deg))
-      scale(0.96);
-  }
-  65% {
-    opacity: 1;
-    transform:
-      perspective(900px)
-      translate3d(0, -2px, 3px)
-      rotateX(-1deg)
-      rotateY(0deg)
-      scale(1.004);
-  }
-  100% {
-    opacity: 1;
-    transform:
-      perspective(900px)
-      translate3d(0, 0, 0)
-      rotateX(0deg)
-      rotateY(0deg)
-      scale(1);
-  }
-}
-
-@keyframes afl-card-deal-light-wash {
-  0% {
-    --deal-fill: 0%;
-    opacity: 0;
-  }
-  26% {
-    --deal-fill: 118%;
-    opacity: 0.92;
-  }
-  56% {
-    --deal-fill: 142%;
-    opacity: 0.72;
-  }
-  100% {
-    --deal-fill: 0%;
-    opacity: 0;
-  }
-}
-
-@keyframes afl-card-deal-edge-shade {
-  0% {
-    opacity: 0.85;
-  }
-  55% {
-    opacity: 0.42;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-/* Parent card grid: clean stacking context (no oversized multi-color outer blob) */
-[data-deal-grid-active="true"] {
-  position: relative;
-  isolation: isolate;
-}
-
-[data-deal-grid-active="true"] > * {
-  position: relative;
-  z-index: 1;
-}
-
-/* Enhanced cards across Desktop & Mobile */
-[data-deal-enhanced="true"] {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  --deal-side: 1;
-  --deal-delay: 0ms;
-  --deal-cx: 50%;
-  --deal-cy: 50%;
-  --deal-fill: 0%;
-  /* Dynamic single-color brand accent: Deep Emerald on light, Warm Gold on dark */
-  --deal-accent-rgb: 6, 78, 59;
-  --deal-accent-hex: #064e3b;
-}
-
-html.dark [data-deal-enhanced="true"] {
-  --deal-accent-rgb: 245, 158, 11;
-  --deal-accent-hex: #f59e0b;
-}
-
-/* Waiting below the fold */
-[data-deal-enhanced="true"][data-deal-state="ready"] {
-  opacity: 0;
-  transform:
-    perspective(1050px)
-    translate3d(calc(var(--deal-side, 1) * 24px), 36px, -18px)
-    rotateX(12deg)
-    rotateY(calc(var(--deal-side, 1) * -12deg))
-    scale(0.95);
-}
-
-[data-deal-enhanced="true"][data-deal-carousel="true"][data-deal-state="ready"] {
-  transform: perspective(900px) translate3d(0, 20px, -10px) rotateX(9deg) scale(0.97);
-}
-
-/* Active deal-in flight */
-[data-deal-enhanced="true"][data-deal-state="dealing"] {
-  will-change: transform, opacity;
-  animation: afl-card-deal-flight 720ms cubic-bezier(0.2, 0.9, 0.25, 1) var(--deal-delay) both;
-}
-
-[data-deal-enhanced="true"][data-deal-carousel="true"][data-deal-state="dealing"] {
-  animation: afl-card-deal-flight-carousel 640ms cubic-bezier(0.2, 0.9, 0.25, 1) var(--deal-delay) both;
-}
-
-/* Top-right single-color radial light wash (fills in flight, drains on landing) */
-[data-deal-enhanced="true"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 25;
-  opacity: 0;
-  background: radial-gradient(
-    circle at 100% 0%,
-    rgba(var(--deal-accent-rgb), 0.36) 0%,
-    rgba(var(--deal-accent-rgb), 0.16) calc(var(--deal-fill) * 0.72),
-    rgba(var(--deal-accent-rgb), 0) var(--deal-fill)
-  );
-  transition: opacity 240ms ease;
-}
-
-[data-deal-enhanced="true"][data-deal-state="dealing"]::after {
-  animation: afl-card-deal-light-wash 860ms cubic-bezier(0.22, 0.86, 0.3, 1) var(--deal-delay) both;
-}
-
-/* Inner-edge curl shading in flight -> focused single-color pointer sheen on the card itself */
-[data-deal-enhanced="true"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 24;
-  opacity: 0;
-  background: linear-gradient(
-    calc(var(--deal-side, 1) * 90deg),
-    transparent 56%,
-    rgba(11, 31, 23, 0.28) 100%
-  );
-  transition: opacity 220ms ease;
-}
-
-[data-deal-enhanced="true"][data-deal-state="dealing"]::before {
-  animation: afl-card-deal-edge-shade 720ms ease-out var(--deal-delay) both;
-}
-
-/* Landed interactive polish: tight single-color focus shadow & centered sheen strictly on the hovered card */
-[data-deal-enhanced="true"][data-deal-state="landed"] {
-  will-change: auto;
+:where(
+  .afl-card-interactive,
+  a.group[class*="rounded-2xl"][class*="border"],
+  article[class*="rounded-2xl"][class*="border"],
+  article[class*="rounded-[22px]"][class*="border"]
+) {
   transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 200ms ease;
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
 }
 
-[data-deal-enhanced="true"][data-deal-state="landed"][data-deal-hover="true"] {
-  border-color: var(--deal-accent-hex);
-  box-shadow: 0 10px 22px -12px rgba(var(--deal-accent-rgb), 0.32);
+@media (hover: hover) {
+  :where(
+    .afl-card-interactive,
+    a.group[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-[22px]"][class*="border"]
+  ):hover {
+    transform: translateY(-2px);
+    border-color: rgba(6, 78, 59, 0.45);
+    box-shadow: 0 12px 24px -14px rgba(11, 31, 23, 0.18);
+  }
+
+  html.dark :where(
+    .afl-card-interactive,
+    a.group[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-[22px]"][class*="border"]
+  ):hover {
+    border-color: rgba(52, 211, 153, 0.4);
+    box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.55);
+  }
+
+  :where(
+    .afl-card-interactive,
+    a.group[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-[22px]"][class*="border"]
+  ) img {
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :where(
+    .afl-card-interactive,
+    a.group[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-[22px]"][class*="border"]
+  ):hover img {
+    transform: scale(1.03);
+  }
 }
 
-[data-deal-enhanced="true"][data-deal-state="landed"][data-deal-hover="true"]::before {
-  opacity: 1;
-  background: radial-gradient(
-    150px circle at var(--deal-cx) var(--deal-cy),
-    rgba(var(--deal-accent-rgb), 0.11) 0%,
-    rgba(var(--deal-accent-rgb), 0) 70%
-  );
-}
+@media (hover: none) {
+  :where(
+    .afl-card-interactive,
+    a.group[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-[22px]"][class*="border"]
+  ):active {
+    transform: scale(0.985);
+    border-color: rgba(6, 78, 59, 0.45);
+  }
 
-html.dark [data-deal-enhanced="true"][data-deal-state="landed"][data-deal-hover="true"]::before {
-  background: radial-gradient(
-    150px circle at var(--deal-cx) var(--deal-cy),
-    rgba(var(--deal-accent-rgb), 0.14) 0%,
-    rgba(var(--deal-accent-rgb), 0) 70%
-  );
+  html.dark :where(
+    .afl-card-interactive,
+    a.group[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-[22px]"][class*="border"]
+  ):active {
+    border-color: rgba(52, 211, 153, 0.4);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-deal-enhanced="true"],
-  [data-deal-enhanced="true"]::before,
-  [data-deal-enhanced="true"]::after {
-    animation: none !important;
-  }
-  [data-deal-enhanced="true"] {
-    opacity: 1 !important;
+  :where(
+    .afl-card-interactive,
+    a.group[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-2xl"][class*="border"],
+    article[class*="rounded-[22px]"][class*="border"]
+  ) {
+    transition: none !important;
     transform: none !important;
-  }
-  [data-deal-enhanced="true"]::after {
-    opacity: 0 !important;
   }
 }

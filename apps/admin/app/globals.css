@@ -114,25 +114,28 @@ html.dark input:-webkit-autofill:focus {
   caret-color: #f3f6f1;
 }
 
-/* Quick Access cards: staggered entrance, periodic sheen hint and hover affordance */
-@keyframes afl-qa-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes afl-qa-sheen {
-  0%, 72% { transform: translateX(-120%); }
-  100% { transform: translateX(220%); }
-}
-@keyframes afl-qa-nudge {
-  0%, 80%, 100% { transform: translate(0, 0); }
-  88% { transform: translate(2px, -2px); }
-}
+/* Quick Access & Admin Cards: Calm Tactile B2B hover & press (zero infinite idle loops) */
 .afl-qa-card {
   position: relative;
   overflow: hidden;
-  animation: afl-qa-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: var(--qa-delay, 0ms);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 200ms ease, background-color 200ms ease;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease-out,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+/* Unified Admin Button Tactile Physics */
+:where(button:not(:disabled), a[class*="bg-[#064E3B]"], a[class*="bg-[#F59E0B]"]) {
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease-out,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+:where(button:not(:disabled), a[class*="bg-[#064E3B]"], a[class*="bg-[#F59E0B]"]):active {
+  transform: scale(0.97);
 }
 
 /* Pure Emerald Animated Gradient for Admin Auth Pages */
@@ -158,34 +161,24 @@ html.dark .afl-auth-bg {
     animation: none !important;
   }
 }
-.afl-qa-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 0%, rgba(6, 78, 59, 0.08) 50%, transparent 100%);
-  animation: afl-qa-sheen 5.5s ease-in-out infinite;
-  animation-delay: calc(var(--qa-delay, 0ms) + 900ms);
+@media (hover: hover) {
+  .afl-qa-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(6, 78, 59, 0.45);
+    box-shadow: 0 12px 24px -14px rgba(11, 31, 23, 0.18);
+  }
+  html.dark .afl-qa-card:hover {
+    border-color: rgba(52, 211, 153, 0.4);
+    box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.55);
+  }
 }
-html.dark .afl-qa-card::after {
-  background: linear-gradient(105deg, transparent 0%, rgba(16, 185, 129, 0.1) 50%, transparent 100%);
-}
-.afl-qa-card:hover {
-  transform: translateY(-3px);
-  border-color: #064e3b;
-  box-shadow: 0 12px 24px -14px rgba(6, 78, 59, 0.45);
-}
-html.dark .afl-qa-card:hover {
-  border-color: #10b981;
+.afl-qa-card:active {
+  transform: scale(0.985);
 }
 .afl-qa-card .afl-qa-arrow {
-  animation: afl-qa-nudge 3.2s ease-in-out infinite;
-  animation-delay: var(--qa-delay, 0ms);
-  transition: transform 200ms ease, background-color 200ms ease, color 200ms ease;
+  transition: transform 180ms ease, background-color 180ms ease, color 180ms ease;
 }
 .afl-qa-card:hover .afl-qa-arrow {
-  animation: none;
   transform: translate(2px, -2px);
   background-color: #064e3b;
   color: #ffffff;

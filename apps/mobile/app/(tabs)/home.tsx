@@ -723,7 +723,7 @@ const styles = StyleSheet.create({
   },
   cityText: { color: colors.white, fontWeight: '800', fontSize: 13 },
   sheet: { flex: 1, backgroundColor: colors.sand, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.95, transform: [{ scale: 0.985 }] },
   dianpingCard: {
     marginHorizontal: 12,
     marginTop: 14,

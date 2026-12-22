@@ -47,7 +47,7 @@ import {
   setStoredMobileMapApp
 } from '../../src/services/maps';
 import { useMobileUiStore } from '../../src/store/ui-store';
-import { colors, useAppTheme } from '../../src/theme';
+import { colors, tactile, useAppTheme } from '../../src/theme';
 
 type CityFilter = '' | GuangdongCityKey;
 type CategoryFilter = '' | InitialCategoryKey;
@@ -976,6 +976,7 @@ export default function MobileExploreScreen() {
                 onPress={() => router.push(`/listings/${item.slug}`)}
                 accessibilityRole="button"
                 accessibilityLabel={item.title}
+                style={({ pressed }) => (pressed ? tactile.cardPressed : undefined)}
               >
                 <View style={styles.cardImageWrap}>
                   <Image

@@ -98,3 +98,8 @@ export const type = {
   small: { fontSize: 13, color: colors.textMuted },
   label: { fontSize: 13, fontWeight: '700' as const, color: '#34443C' }
 } as const;
+
+export const tactile = {
+  cardPressed: { opacity: 0.95, transform: [{ scale: 0.985 }] },
+  buttonPressed: { opacity: 0.94, transform: [{ scale: 0.97 }] }
+} as const;

@@ -142,15 +142,14 @@ export function MobilePrimaryButton({
 
   const animateIn = () => {
     Animated.parallel([
-      Animated.spring(scale, {
-        toValue: 0.965,
-        useNativeDriver: true,
-        speed: 35,
-        bounciness: 6
+      Animated.timing(scale, {
+        toValue: 0.97,
+        duration: 110,
+        useNativeDriver: true
       }),
       Animated.timing(sheen, {
         toValue: 1,
-        duration: 180,
+        duration: 110,
         useNativeDriver: true
       })
     ]).start();
@@ -158,15 +157,14 @@ export function MobilePrimaryButton({
 
   const animateOut = () => {
     Animated.parallel([
-      Animated.spring(scale, {
+      Animated.timing(scale, {
         toValue: 1,
-        useNativeDriver: true,
-        speed: 22,
-        bounciness: 10
+        duration: 150,
+        useNativeDriver: true
       }),
       Animated.timing(sheen, {
         toValue: 0,
-        duration: 320,
+        duration: 160,
         useNativeDriver: true
       })
     ]).start();
@@ -190,7 +188,7 @@ export function MobilePrimaryButton({
           pointerEvents="none"
           style={[
             styles.liquidSheenOverlay,
-            { opacity: sheen.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.34] }) }
+            { opacity: sheen.interpolate({ inputRange: [0, 1], outputRange: [0.06, 0.14] }) }
           ]}
         />
         <Text style={[styles.primaryButtonLabel, isGold ? styles.primaryButtonGoldLabel : null]}>
@@ -290,32 +288,32 @@ const styles = StyleSheet.create({
   primaryButton: {
     minHeight: designTokens.touchTargetMinPx,
     borderRadius: designTokens.radii.md,
-    borderWidth: 1.5,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
     paddingVertical: 12,
     overflow: 'hidden',
     shadowColor: '#0B1F17',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    elevation: 4
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 2
   },
   primaryButtonEmerald: {
     backgroundColor: designTokens.colors.brand.primary,
-    borderColor: '#F59E0B'
+    borderColor: 'rgba(255, 255, 255, 0.14)'
   },
   primaryButtonGold: {
     backgroundColor: '#F59E0B',
-    borderColor: '#064E3B'
+    borderColor: 'rgba(11, 31, 23, 0.14)'
   },
   liquidSheenOverlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: '52%',
+    height: '44%',
     backgroundColor: '#FFFFFF'
   },
   primaryButtonLabel: {
