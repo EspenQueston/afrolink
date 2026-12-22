@@ -305,7 +305,7 @@ export function EncryptedChatWorkspace({
     : ['Tarifs & disponibilité ?', 'Adresse entrepôt ?', 'Paiement à l’arrivée ?'];
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-148px)] min-h-[540px] max-w-6xl overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white shadow-sm dark:border-[#223D32] dark:bg-[#0B1D16]">
+    <div className="mx-auto mb-6 flex h-[calc(100dvh-204px)] min-h-[420px] max-w-6xl overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white shadow-sm dark:border-[#223D32] dark:bg-[#0B1D16] lg:mb-0 lg:h-[calc(100dvh-132px)] lg:min-h-[540px]">
       {/* LEFT PANE: Conversations List */}
       <aside
         className={`${
@@ -912,10 +912,10 @@ export function EncryptedChatWorkspace({
               </div>
             ) : null}
 
-            {/* Composer Bar (WhatsApp-clean: Emoji + "+" + spacious input + Send icon) */}
+            {/* Composer Bar (WhatsApp-clean: Emoji + "+" + multiline textarea + crisp 36px Send icon) */}
             <form
               onSubmit={handleSend}
-              className="flex items-center gap-2 border-t border-[#E2E7DC] bg-white p-2.5 dark:border-[#223D32] dark:bg-[#0B1D16]"
+              className="flex items-end gap-2 border-t border-[#E2E7DC] bg-white px-2.5 py-2 dark:border-[#223D32] dark:bg-[#0B1D16]"
             >
               <input
                 ref={fileInputRef}
@@ -949,7 +949,7 @@ export function EncryptedChatWorkspace({
                   setPlacePickerOpen(false);
                 }}
                 title="Emojis"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E2E7DC] text-lg hover:border-[#064E3B] dark:border-[#223D32]"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E2E7DC] text-base hover:border-[#064E3B] dark:border-[#223D32]"
               >
                 😊
               </button>
@@ -962,7 +962,7 @@ export function EncryptedChatWorkspace({
                   setPlacePickerOpen(false);
                 }}
                 title={isEn ? 'Attachments' : 'Pièces jointes'}
-                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-lg font-black transition disabled:opacity-50 ${
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-base font-black transition disabled:opacity-50 ${
                   attachMenuOpen
                     ? 'border-[#064E3B] bg-[#064E3B] text-white'
                     : 'border-[#E2E7DC] text-[#064E3B] hover:border-[#064E3B] dark:border-[#223D32] dark:text-[#34D399]'
@@ -971,11 +971,19 @@ export function EncryptedChatWorkspace({
                 {uploading ? '…' : '+'}
               </button>
 
-              <input
+              <textarea
+                rows={1}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter inserts a newline; only Ctrl/Cmd+Enter or the Send button submits
+                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    void handleSend();
+                  }
+                }}
                 placeholder={isEn ? 'Message…' : 'Écrire un message…'}
-                className="min-w-0 flex-1 rounded-full border border-[#E2E7DC] bg-[#F3F5EE]/70 px-4 py-2.5 text-sm font-medium text-[#0B1F17] outline-none focus:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                className="max-h-24 min-h-[36px] min-w-0 flex-1 resize-none rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-3.5 py-2 text-sm leading-5 font-medium text-[#0B1F17] outline-none focus:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
               />
 
               <button
@@ -983,9 +991,9 @@ export function EncryptedChatWorkspace({
                 disabled={sending || (!draft.trim() && !pendingMedia)}
                 aria-label={isEn ? 'Send' : 'Envoyer'}
                 title={isEn ? 'Send' : 'Envoyer'}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-white shadow-sm transition hover:bg-[#053F30] disabled:opacity-45"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-white shadow-sm transition hover:bg-[#053F30] disabled:opacity-45"
               >
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4.5 w-4.5 translate-x-[1px]" aria-hidden>
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 translate-x-[1px]" aria-hidden>
                   <path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z" />
                 </svg>
               </button>

@@ -616,6 +616,8 @@ export default function MobileChatThreadScreen() {
         <TextInput
           value={draft}
           onChangeText={setDraft}
+          multiline
+          blurOnSubmit={false}
           placeholder={isEn ? 'Message…' : 'Écrire un message…'}
           placeholderTextColor={tc.placeholder}
           style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
@@ -629,7 +631,7 @@ export default function MobileChatThreadScreen() {
             pressed && tactile.buttonPressed
           ]}
         >
-          <Ionicons name="send" size={16} color="#FFFFFF" />
+          <Ionicons name="send" size={15} color="#FFFFFF" />
         </Pressable>
       </View>
 
@@ -751,15 +753,15 @@ const styles = StyleSheet.create({
   emojiBar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: 1 },
   emojiBtn: { padding: 4 },
   linkChip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6 },
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingTop: 8, borderTopWidth: 1 },
-  toolBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, paddingHorizontal: 10, paddingTop: 8, borderTopWidth: 1 },
+  toolBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   plusBtn: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   attachTray: { flexDirection: 'row', gap: 8, padding: 10, borderTopWidth: 1 },
   attachItem: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
   attachLabel: { fontSize: 11, fontWeight: '800' },
   moreReactBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 9, fontSize: 14 },
-  sendBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.emerald, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, maxHeight: 96, minHeight: 36, borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, fontSize: 14 },
+  sendBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.emerald, alignItems: 'center', justifyContent: 'center' },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(11,31,23,0.5)', justifyContent: 'flex-end' },
   actionSheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 10 },
   quickReactBar: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 4 },
