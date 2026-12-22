@@ -3,6 +3,7 @@ import { getMemoryStore, syncMemoryStoreFromDisk, persistMemoryStoreToDisk } fro
 import { rankSponsoredCampaigns, type AdCampaignCandidate, type AdSlotKey } from '@afrolink/domain';
 import { resolvePublicLocale } from '@afrolink/i18n';
 import { getRequestContext, jsonErrorResponse } from '@/lib/api-helpers';
+import { signAdTrackingToken } from '@/lib/ad-tracking-token';
 
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -110,7 +111,10 @@ export async function GET(request: Request) {
       }
       items.push({
         listing: { ...listing, isSponsoredPlacement: true },
-        ad: w
+        ad: {
+          ...w,
+          trackingToken: signAdTrackingToken(w.campaignId, w.clearingCpcUsd)
+        }
       });
     }
 

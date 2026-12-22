@@ -17,6 +17,7 @@ import {
   buildOfflineTripBundle,
   canTransitionRequestStatus,
   clusterMapPoints,
+  computeBayesianRatingScore,
   evaluateEffectiveTrustLevel,
   getLeadCreditCost,
   isEligibleForLeadMatching,
@@ -2188,8 +2189,14 @@ export function createRepositories(ctx: RepositoryContext) {
           suspended: 0
         };
 
+        const creditCost = getLeadCreditCost(req.requestType);
+
         for (const org of store.organizations.values()) {
           if (org.status !== 'active' || org.trustStatus === 'suspended') continue;
+          // Credit balance gate: do not auto-assign partners who lack sufficient lead credits
+          const walletBalance = store.creditWallets.get(org.id) ?? 0;
+          if (walletBalance < creditCost) continue;
+
           const orgListings = Array.from(store.listings.values()).filter(
             (l) => l.organizationId === org.id && l.status === 'published'
           );
@@ -2207,11 +2214,23 @@ export function createRepositories(ctx: RepositoryContext) {
             if (!servesCountry) continue;
           }
 
+          const orgListingIds = new Set(orgListings.map((l) => l.id));
+          const orgReviews = Array.from(store.reviews.values()).filter(
+            (rv) => orgListingIds.has(rv.listingId) && rv.status === 'published' && typeof rv.overallRating === 'number'
+          );
+          const avgRating =
+            orgReviews.length > 0
+              ? orgReviews.reduce((acc, rv) => acc + (rv.overallRating ?? 0), 0) / orgReviews.length
+              : null;
+          const ratingScore = Math.round(computeBayesianRatingScore(avgRating, orgReviews.length) * 100);
+
           const fitScore = matchingListing.cityCode === req.city ? 100 : 72;
           const trustScore = trustMap[org.trustStatus] ?? 40;
           const activeLoad = orgActiveLoad.get(org.id) ?? 0;
           const fairnessScore = Math.max(40, 100 - activeLoad * 12);
-          const composite = Math.round(fitScore * 0.45 + trustScore * 0.35 + fairnessScore * 0.2);
+          const composite = Math.round(
+            fitScore * 0.4 + trustScore * 0.3 + ratingScore * 0.15 + fairnessScore * 0.15
+          );
           candidates.push({ orgId: org.id, score: composite });
         }
 

@@ -84,14 +84,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const dir = path.join(process.cwd(), 'public', 'uploads', 'chat');
+    const dir = path.join(process.cwd(), '.afrolink-private-media', 'chat');
     await fs.mkdir(dir, { recursive: true });
     const filename = `${crypto.randomUUID()}.${detected.ext}`;
     await fs.writeFile(path.join(dir, filename), buf);
 
+    const g = globalThis as unknown as Record<string, Map<string, string> | undefined>;
+    if (!g.__afrolinkChatMediaOwnersV1) g.__afrolinkChatMediaOwnersV1 = new Map();
+    g.__afrolinkChatMediaOwnersV1.set(filename, actor.userId);
+
     return NextResponse.json(
       {
-        url: `/uploads/chat/${filename}`,
+        url: `/api/v1/chat/media/${filename}`,
         mime: detected.mime,
         sizeBytes: buf.length,
         kind: detected.kind

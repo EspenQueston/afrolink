@@ -42,9 +42,32 @@ function applyDevCorsHeaders(request: NextRequest, response: NextResponse): Next
   return response;
 }
 
+function isAllowedMutationOrigin(request: NextRequest): boolean {
+  const method = request.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
+  const origin = request.headers.get('origin');
+  // Non-browser / native mobile clients omit Origin
+  if (!origin) return true;
+  if (IS_DEV && DEV_EXPO_ORIGINS.has(origin)) return true;
+  const host = request.headers.get('host');
+  if (!host) return true;
+  try {
+    const parsedOrigin = new URL(origin);
+    return parsedOrigin.host === host;
+  } catch {
+    return false;
+  }
+}
+
 async function handleApi(request: NextRequest): Promise<NextResponse> {
   if (IS_DEV && request.method === 'OPTIONS') {
     return applyDevCorsHeaders(request, new NextResponse(null, { status: 204 }));
+  }
+  if (!isAllowedMutationOrigin(request)) {
+    return NextResponse.json(
+      { error: 'CSRF_ORIGIN_DENIED', code: 'CSRF_ORIGIN_DENIED', message: 'Cross-site request origin rejected.' },
+      { status: 403 }
+    );
   }
   const rule = findRateLimitRule(WEB_RATE_LIMIT_RULES, request.method, request.nextUrl.pathname);
   if (!rule) return applyDevCorsHeaders(request, NextResponse.next());

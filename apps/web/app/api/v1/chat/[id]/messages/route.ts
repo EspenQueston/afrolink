@@ -22,7 +22,10 @@ const sendMessageSchema = z.object({
   attachmentUrl: z
     .string()
     .trim()
-    .refine((v) => v.startsWith('/uploads/chat/'), { message: 'Invalid attachment path.' })
+    .refine(
+      (v) => v.startsWith('/api/v1/chat/media/') || v.startsWith('/uploads/chat/'),
+      { message: 'Invalid attachment path.' }
+    )
     .nullable()
     .optional(),
   attachmentMime: z.string().trim().max(80).nullable().optional(),
@@ -76,6 +79,7 @@ export async function GET(
           avatarUrl: conv.partnerAvatarUrl,
           listingSlug: conv.listingSlug,
           listingContext,
+          status: conv.status,
           encrypted: true
         },
         messages
@@ -101,6 +105,13 @@ export async function POST(
     syncMemoryStoreFromDisk();
     const store = getMemoryStore();
     const { conv, role } = assertConversationParticipant(store.chatConversations.get(id), actor);
+    if (conv.status !== 'active') {
+      throw new DomainError(
+        'FORBIDDEN',
+        403,
+        'This conversation has been frozen by AfroLink moderation.'
+      );
+    }
     const parsed = sendMessageSchema.parse(await parseJsonBody(request));
 
     if (!parsed.text && !parsed.attachmentUrl) {
@@ -157,16 +168,48 @@ export async function POST(
     if (role === 'buyer') conv.buyerLastReadAt = nowIso;
     else conv.partnerLastReadAt = nowIso;
 
-    // Notify counterpart in-app
-    const recipientId = role === 'buyer' ? null : conv.buyerUserId;
-    if (recipientId) {
-      store.notifications.push({
+    // Notify counterpart(s) in-app (both Buyer -> Partner and Partner -> Buyer)
+    const recipientIds = new Set<string>();
+    if (role === 'partner') {
+      recipientIds.add(conv.buyerUserId);
+    } else if (conv.organizationId) {
+      const candidateEmails = new Set<string>();
+      for (const claim of store.claims.values()) {
+        if (claim.organizationId === conv.organizationId && claim.claimantUserId) {
+          recipientIds.add(claim.claimantUserId);
+        }
+      }
+      for (const sub of (store.partnerSubscriptions ?? new Map()).values()) {
+        if (sub.organizationId === conv.organizationId && sub.email) {
+          candidateEmails.add(sub.email.trim().toLowerCase());
+        }
+      }
+      for (const listing of store.listings.values()) {
+        if (listing.organizationId !== conv.organizationId) continue;
+        for (const c of listing.contacts) {
+          if (c.channel === 'email' && c.contactValue) {
+            candidateEmails.add(c.contactValue.trim().toLowerCase());
+          }
+        }
+      }
+      if (candidateEmails.size > 0) {
+        for (const prof of store.profiles.values()) {
+          if (candidateEmails.has(prof.email.trim().toLowerCase())) {
+            recipientIds.add(prof.id);
+          }
+        }
+      }
+    }
+    recipientIds.delete(actor.userId);
+    for (const recipientId of recipientIds) {
+      store.notifications.unshift({
         id: crypto.randomUUID(),
         recipientUserId: recipientId,
         notificationType: 'chat_message',
         payload: {
           conversationId: conv.id,
           senderName,
+          listingSlug: conv.listingSlug,
           preview: parsed.text ? parsed.text.slice(0, 80) : '📎 Média'
         },
         readAt: null,
