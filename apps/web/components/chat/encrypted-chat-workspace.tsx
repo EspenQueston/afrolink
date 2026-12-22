@@ -305,7 +305,7 @@ export function EncryptedChatWorkspace({
     : ['Tarifs & disponibilité ?', 'Adresse entrepôt ?', 'Paiement à l’arrivée ?'];
 
   return (
-    <div className="mx-auto mb-6 flex h-[calc(100dvh-204px)] min-h-[420px] max-w-6xl overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white shadow-sm dark:border-[#223D32] dark:bg-[#0B1D16] lg:mb-0 lg:h-[calc(100dvh-132px)] lg:min-h-[540px]">
+    <div className="mx-auto flex h-[calc(100dvh-146px)] min-h-[420px] max-w-6xl overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white shadow-sm dark:border-[#223D32] dark:bg-[#0B1D16] md:h-[calc(100dvh-96px)] md:min-h-[520px]">
       {/* LEFT PANE: Conversations List */}
       <aside
         className={`${

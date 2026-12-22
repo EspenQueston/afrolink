@@ -48,6 +48,8 @@ export function SiteShell({
       ? fullBleed
       : /^\/(fr|en)\/?$/.test(pathname) || /^\/(fr|en)\/about\/?$/.test(pathname);
 
+  const isMessagesRoute = /^\/(fr|en)\/messages(\/|$)/.test(pathname);
+
   if (resolvedAuthRoute) {
     return (
       <div id="top" className="afl-auth-bg flex min-h-screen flex-col">
@@ -96,12 +98,15 @@ export function SiteShell({
       <main className="flex-1 bg-[#F3F5EE] dark:bg-[#07140F]">
         {resolvedFullBleed ? (
           children
+        ) : isMessagesRoute ? (
+          <div className="mx-auto w-full max-w-6xl px-1.5 pb-[74px] pt-1.5 md:px-6 md:py-3">{children}</div>
         ) : (
           <div className="mx-auto w-full max-w-6xl px-2 py-3 sm:px-6 sm:py-6">{children}</div>
         )}
       </main>
 
-      {/* Architectural Dark Footer — Profitex B2B reference adapted to AfroLink 5-color identity */}
+      {/* Architectural Dark Footer — hidden on /messages for full-height app-like chat */}
+      {isMessagesRoute ? null : (
       <footer className="afl-footer-aurora relative overflow-hidden border-t border-white/10 pb-20 text-white/80 md:pb-0">
         {/* Subtle perspective grid floor */}
         <div
@@ -307,8 +312,11 @@ export function SiteShell({
           </span>
         </div>
       </footer>
+      )}
 
-      <BackToTopButton label={isEn ? 'Back to top' : 'Remonter en haut de la page'} />
+      {isMessagesRoute ? null : (
+        <BackToTopButton label={isEn ? 'Back to top' : 'Remonter en haut de la page'} />
+      )}
       <MobileBottomNav locale={locale} isAuthenticated={Boolean(viewer)} />
     </div>
   );
