@@ -30,7 +30,7 @@ import { PILOT_LISTINGS_SNAPSHOT } from '../src/data/pilot-listings';
 import { mobileApiRequest } from '../src/services/api';
 import { detectMobileCurrentLocation } from '../src/services/location';
 import { useMobileUiStore } from '../src/store/ui-store';
-import { colors, radius, shadow, useAppTheme } from '../src/theme';
+import { colors, radius, shadow, tactile, useAppTheme } from '../src/theme';
 
 type PlannerTab = 'plan' | 'places' | 'options';
 
@@ -87,14 +87,10 @@ export default function MobileItineraryPlannerScreen() {
   );
 
   const initialSelected = useMemo(() => {
-    const fromRoute = resolveRouteMarketIds(routeParam);
-    if (fromRoute.length > 0) return fromRoute;
-    const gz = snapshot.filter((l) => l.cityCode === 'guangzhou').slice(0, 2);
-    const fs = snapshot.filter((l) => l.cityCode === 'foshan').slice(0, 2);
-    return [...gz, ...fs].map((l) => l.id);
-  }, [snapshot, routeParam]);
+    return resolveRouteMarketIds(routeParam);
+  }, [routeParam]);
 
-  const [tab, setTab] = useState<PlannerTab>('plan');
+  const [tab, setTab] = useState<PlannerTab>(initialSelected.length > 0 ? 'plan' : 'places');
   const [activeRouteId, setActiveRouteId] = useState<string | null>(initialRoute?.id ?? null);
   const [selectedIds, setSelectedIds] = useState<string[]>(initialSelected);
   const [days, setDays] = useState<number>(initialRoute ? 1 : 2);
@@ -108,6 +104,7 @@ export default function MobileItineraryPlannerScreen() {
 
   const [query, setQuery] = useState('');
   const [cityFilter, setCityFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [activeDayIdx, setActiveDayIdx] = useState(0);
   const [plan, setPlan] = useState<ItineraryOptimizationResult | null>(null);
   const [saving, setSaving] = useState(false);
@@ -217,6 +214,7 @@ export default function MobileItineraryPlannerScreen() {
     const q = query.trim().toLowerCase();
     return listings.filter((l) => {
       if (cityFilter && l.cityCode !== cityFilter) return false;
+      if (categoryFilter && l.categoryKey !== categoryFilter) return false;
       if (!q) return true;
       return (
         (l.commonName ?? l.title).toLowerCase().includes(q) ||
@@ -224,7 +222,19 @@ export default function MobileItineraryPlannerScreen() {
         l.districtName.toLowerCase().includes(q)
       );
     });
-  }, [listings, query, cityFilter]);
+  }, [listings, query, cityFilter, categoryFilter]);
+
+  const quickCategories = useMemo(
+    () => [
+      { key: '', label: isEn ? 'All' : 'Tout' },
+      { key: 'markets', label: isEn ? 'Markets' : 'Marchés' },
+      { key: 'freight', label: isEn ? 'Freight' : 'Fret' },
+      { key: 'accommodation', label: isEn ? 'Hotels' : 'Hôtels' },
+      { key: 'restaurants', label: isEn ? 'Food' : 'Restos' },
+      { key: 'sourcing', label: 'Sourcing' }
+    ],
+    [isEn]
+  );
 
   const handleSaveTrip = async () => {
     if (!plan || plan.days.length === 0) return;
@@ -310,12 +320,12 @@ export default function MobileItineraryPlannerScreen() {
         </Pressable>
       </View>
 
-      {/* Clean 3-Tab Segmented Control (Zero Confusion!) */}
+      {/* Clean 3-Tab Segmented Control (Natural order: 1. Places → 2. My Plan → 3. Options) */}
       <View style={[styles.tabBar, { backgroundColor: tc.white, borderBottomColor: tc.line }]}>
         {(
           [
-            { k: 'plan' as const, label: isEn ? 'My Plan' : 'Mon Plan' },
-            { k: 'places' as const, label: `${isEn ? 'Places' : 'Lieux'} (${selectedIds.length})` },
+            { k: 'places' as const, label: isEn ? 'Places' : 'Lieux', count: selectedIds.length },
+            { k: 'plan' as const, label: isEn ? 'My Plan' : 'Mon Plan', ready: Boolean(plan && plan.days.length > 0) },
             { k: 'options' as const, label: isEn ? 'Options' : 'Réglages' }
           ]
         ).map((item) => {
@@ -324,20 +334,39 @@ export default function MobileItineraryPlannerScreen() {
             <Pressable
               key={item.k}
               onPress={() => setTab(item.k)}
-              style={[
+              style={({ pressed }) => [
                 styles.tabBtn,
-                active && { backgroundColor: colors.emerald }
+                active && { backgroundColor: colors.emerald },
+                pressed && tactile.buttonPressed
               ]}
             >
               <Text style={[styles.tabBtnText, { color: active ? colors.white : tc.textSecondary }]}>
                 {item.label}
               </Text>
+              {typeof item.count === 'number' && item.count > 0 ? (
+                <View
+                  style={[
+                    styles.tabBadge,
+                    { backgroundColor: active ? colors.gold : colors.emerald }
+                  ]}
+                >
+                  <Text style={[styles.tabBadgeText, { color: active ? colors.ink : colors.white }]}>
+                    {item.count}
+                  </Text>
+                </View>
+              ) : null}
+              {item.ready && !active ? <View style={styles.readyDot} /> : null}
             </Pressable>
           );
         })}
       </View>
 
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 36 }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.container,
+          { paddingBottom: insets.bottom + (tab === 'places' && selectedIds.length > 0 ? 92 : 32) }
+        ]}
+      >
         {/* TAB 1: MY PLAN */}
         {tab === 'plan' ? (
           plan && plan.days.length > 0 ? (
@@ -427,9 +456,18 @@ export default function MobileItineraryPlannerScreen() {
                             <Text style={[styles.stopMeta, { color: tc.textMuted }]}>
                               {step.visitMinutes} min
                             </Text>
-                            <Pressable onPress={() => void Linking.openURL(amapUrl)} style={styles.amapPill}>
-                              <Text style={styles.amapPillText}>Amap ↗</Text>
-                            </Pressable>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                              <Pressable
+                                onPress={() => togglePlace(step.stop.id)}
+                                style={[styles.removeStopPill, { backgroundColor: tc.white, borderColor: tc.line }]}
+                                accessibilityLabel={isEn ? 'Remove stop' : 'Retirer'}
+                              >
+                                <Text style={[styles.removeStopText, { color: tc.textMuted }]}>×</Text>
+                              </Pressable>
+                              <Pressable onPress={() => void Linking.openURL(amapUrl)} style={styles.amapPill}>
+                                <Text style={styles.amapPillText}>Amap ↗</Text>
+                              </Pressable>
+                            </View>
                           </View>
                         </View>
                       </View>
@@ -463,16 +501,45 @@ export default function MobileItineraryPlannerScreen() {
               </View>
             </View>
           ) : (
-            <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, alignItems: 'center', gap: 10 }]}>
-              <Text style={[styles.sectionTitle, { color: tc.ink }]}>
-                {isEn ? 'No places selected yet' : 'Aucun lieu sélectionné'}
-              </Text>
+            <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, alignItems: 'center', gap: 12, paddingVertical: 24 }]}>
+              <View style={[styles.emptyIconBox, { backgroundColor: tc.sand }]}>
+                <Ionicons name="compass-outline" size={26} color={colors.emerald} />
+              </View>
+              <View style={{ alignItems: 'center', gap: 3 }}>
+                <Text style={[styles.sectionTitle, { color: tc.ink }]}>
+                  {isEn ? 'Start your Guangdong route' : 'Composez votre itinéraire'}
+                </Text>
+                <Text style={[styles.emptySub, { color: tc.textMuted }]}>
+                  {isEn ? 'Select places or pick an express route.' : 'Choisissez vos lieux ou un circuit express.'}
+                </Text>
+              </View>
               <Pressable
                 onPress={() => setTab('places')}
-                style={[styles.saveBtn, { backgroundColor: colors.emerald, paddingHorizontal: 20 }]}
+                style={({ pressed }) => [
+                  styles.emptyPrimaryBtn,
+                  { backgroundColor: colors.emerald },
+                  pressed && tactile.buttonPressed
+                ]}
               >
-                <Text style={styles.saveBtnText}>{isEn ? '+ Choose places' : '+ Choisir des lieux'}</Text>
+                <Text style={styles.saveBtnText}>{isEn ? '+ Choose places' : '+ Choisir mes lieux'}</Text>
               </Pressable>
+              <View style={styles.emptyExpressWrap}>
+                {GUANGDONG_SOURCING_ROUTES.slice(0, 3).map((r) => (
+                  <Pressable
+                    key={r.id}
+                    onPress={() => applyExpressRoute(r.id)}
+                    style={({ pressed }) => [
+                      styles.chip,
+                      { backgroundColor: tc.sand, borderColor: tc.line },
+                      pressed && tactile.buttonPressed
+                    ]}
+                  >
+                    <Text style={[styles.chipText, { color: tc.ink }]}>
+                      ⚡ {isEn ? r.goalEn : r.goalFr}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
           )
         ) : null}
@@ -515,6 +582,29 @@ export default function MobileItineraryPlannerScreen() {
             />
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
+              {quickCategories.map((cat) => {
+                const active = categoryFilter === cat.key;
+                return (
+                  <Pressable
+                    key={cat.key || 'all-cat'}
+                    onPress={() => setCategoryFilter(cat.key)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: active ? colors.ink : tc.sand,
+                        borderColor: active ? colors.ink : tc.line
+                      }
+                    ]}
+                  >
+                    <Text style={[styles.chipText, { color: active ? colors.white : tc.ink }]}>
+                      {cat.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.hChips, { marginTop: 4 }]}>
               <Pressable
                 onPress={() => setCityFilter('')}
                 style={[
@@ -526,7 +616,7 @@ export default function MobileItineraryPlannerScreen() {
                 ]}
               >
                 <Text style={[styles.chipText, { color: cityFilter === '' ? colors.white : tc.ink }]}>
-                  {isEn ? 'All' : 'Tout'}
+                  {isEn ? 'All cities' : 'Toutes villes'}
                 </Text>
               </Pressable>
               {GUANGDONG_CITIES.map((c) => (
@@ -549,18 +639,19 @@ export default function MobileItineraryPlannerScreen() {
             </ScrollView>
 
             <View style={{ gap: 6, marginTop: 8 }}>
-              {filteredListings.slice(0, 30).map((item) => {
+              {filteredListings.slice(0, 40).map((item) => {
                 const checked = selectedIds.includes(item.id);
                 return (
                   <Pressable
                     key={item.id}
                     onPress={() => togglePlace(item.id)}
-                    style={[
+                    style={({ pressed }) => [
                       styles.pickRow,
                       {
                         backgroundColor: checked ? tc.emeraldSoft : tc.sand,
                         borderColor: checked ? colors.emerald : tc.line
-                      }
+                      },
+                      pressed && tactile.cardPressed
                     ]}
                   >
                     <View style={{ flex: 1 }}>
@@ -573,22 +664,13 @@ export default function MobileItineraryPlannerScreen() {
                     </View>
                     <Ionicons
                       name={checked ? 'checkmark-circle' : 'add-circle-outline'}
-                      size={20}
+                      size={22}
                       color={checked ? colors.emerald : tc.textMuted}
                     />
                   </Pressable>
                 );
               })}
             </View>
-
-            <Pressable
-              onPress={() => setTab('plan')}
-              style={[styles.saveBtn, { backgroundColor: colors.emerald, marginTop: 12 }]}
-            >
-              <Text style={styles.saveBtnText}>
-                {isEn ? `See my plan (${selectedIds.length}) →` : `Voir mon itinéraire (${selectedIds.length}) →`}
-              </Text>
-            </Pressable>
           </View>
         ) : null}
 
@@ -733,6 +815,45 @@ export default function MobileItineraryPlannerScreen() {
           </View>
         ) : null}
       </ScrollView>
+
+      {/* Floating Bottom Action Bar when picking places */}
+      {tab === 'places' && selectedIds.length > 0 ? (
+        <View
+          style={[
+            styles.floatingBar,
+            {
+              backgroundColor: tc.white,
+              borderTopColor: tc.line,
+              paddingBottom: Math.max(12, insets.bottom)
+            }
+          ]}
+        >
+          <Pressable
+            onPress={() => setSelectedIds([])}
+            style={({ pressed }) => [
+              styles.clearBtn,
+              { borderColor: tc.line, backgroundColor: tc.sand },
+              pressed && tactile.buttonPressed
+            ]}
+          >
+            <Text style={[styles.clearBtnText, { color: tc.textSecondary }]}>
+              {isEn ? 'Clear' : 'Vider'}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setTab('plan')}
+            style={({ pressed }) => [
+              styles.saveBtn,
+              { backgroundColor: colors.emerald },
+              pressed && tactile.buttonPressed
+            ]}
+          >
+            <Text style={styles.saveBtnText}>
+              {isEn ? `Generate plan (${selectedIds.length}) →` : `Générer le plan (${selectedIds.length}) →`}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -765,16 +886,29 @@ const styles = StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 9,
     borderRadius: 12
   },
   tabBtnText: { fontSize: 12, fontWeight: '800' },
-  container: { padding: 12, gap: 12 },
+  tabBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 5,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  tabBadgeText: { fontSize: 10, fontWeight: '900' },
+  readyDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#10B981' },
+  container: { padding: 10, gap: 10 },
   card: {
     borderRadius: radius.lg,
     borderWidth: 1,
-    padding: 14,
+    padding: 12,
     ...shadow.card
   },
   kicker: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8, marginBottom: 6 },
@@ -897,5 +1031,56 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     alignItems: 'center'
   },
-  saveBtnText: { color: colors.white, fontSize: 12.5, fontWeight: '900' }
+  saveBtnText: { color: colors.white, fontSize: 12.5, fontWeight: '900' },
+  emptyIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  emptySub: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  emptyPrimaryBtn: {
+    borderRadius: radius.pill,
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+    alignItems: 'center'
+  },
+  emptyExpressWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 2
+  },
+  removeStopPill: {
+    width: 26,
+    height: 24,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  removeStopText: { fontSize: 13, fontWeight: '900', lineHeight: 15 },
+  floatingBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    ...shadow.card
+  },
+  clearBtn: {
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    alignItems: 'center'
+  },
+  clearBtnText: { fontSize: 12, fontWeight: '800' }
 });

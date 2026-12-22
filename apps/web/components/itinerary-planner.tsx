@@ -64,15 +64,12 @@ export function ItineraryPlanner({
   );
 
   const defaultSelected = useMemo(() => {
-    const fromRoute = resolveRouteListingIds(initialRouteId);
-    if (fromRoute.length > 0) return fromRoute;
-    const gz = listings.filter((l) => l.cityCode === 'guangzhou').slice(0, 2);
-    const fs = listings.filter((l) => l.cityCode === 'foshan').slice(0, 2);
-    const seed = [...gz, ...fs];
-    return (seed.length > 0 ? seed : listings.slice(0, 4)).map((l) => l.id);
-  }, [listings, initialRouteId]);
+    return resolveRouteListingIds(initialRouteId);
+  }, [initialRouteId]);
 
-  const [mobileTab, setMobileTab] = useState<MobileTab>('plan');
+  const [mobileTab, setMobileTab] = useState<MobileTab>(
+    defaultSelected.length > 0 ? 'plan' : 'places'
+  );
   const [activeRouteId, setActiveRouteId] = useState<string | null>(initialRoute?.id ?? null);
   const [selectedIds, setSelectedIds] = useState<string[]>(defaultSelected);
   const [days, setDays] = useState<number>(initialRoute ? 1 : 2);
@@ -86,6 +83,7 @@ export function ItineraryPlanner({
 
   const [query, setQuery] = useState('');
   const [cityFilter, setCityFilter] = useState<string>('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('');
   const [activeDayIdx, setActiveDayIdx] = useState(0);
   const [plan, setPlan] = useState<ItineraryOptimizationResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -175,6 +173,7 @@ export function ItineraryPlanner({
     const q = query.trim().toLowerCase();
     return listings.filter((l) => {
       if (cityFilter && l.cityCode !== cityFilter) return false;
+      if (categoryFilter && l.categoryKey !== categoryFilter) return false;
       if (!q) return true;
       return (
         (l.commonName ?? l.title).toLowerCase().includes(q) ||
@@ -182,7 +181,19 @@ export function ItineraryPlanner({
         l.districtName.toLowerCase().includes(q)
       );
     });
-  }, [listings, query, cityFilter]);
+  }, [listings, query, cityFilter, categoryFilter]);
+
+  const quickCategories = useMemo(
+    () => [
+      { key: '', label: isEn ? 'All' : 'Tout' },
+      { key: 'markets', label: isEn ? 'Markets' : 'Marchés' },
+      { key: 'freight', label: isEn ? 'Freight' : 'Fret' },
+      { key: 'accommodation', label: isEn ? 'Hotels' : 'Hôtels' },
+      { key: 'restaurants', label: isEn ? 'Food' : 'Restos' },
+      { key: 'sourcing', label: 'Sourcing' }
+    ],
+    [isEn]
+  );
 
   const handleSaveTrip = async () => {
     if (!plan || plan.days.length === 0 || !isAuthenticated) return;
@@ -270,12 +281,12 @@ export function ItineraryPlanner({
         </div>
       </div>
 
-      {/* Mobile-Only 3-Step Segmented Switcher (Prevents scrolling overload!) */}
+      {/* Mobile-Only 3-Step Segmented Switcher (Natural journey order: 1. Places → 2. Plan → 3. Options) */}
       <div className="grid grid-cols-3 gap-1 rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-1 dark:border-[#223D32] dark:bg-[#091812] lg:hidden">
         {(
           [
-            { k: 'plan' as const, label: isEn ? 'My Plan' : 'Mon Plan' },
-            { k: 'places' as const, label: `${isEn ? 'Places' : 'Lieux'} (${selectedIds.length})` },
+            { k: 'places' as const, label: isEn ? 'Places' : 'Lieux', count: selectedIds.length },
+            { k: 'plan' as const, label: isEn ? 'My Plan' : 'Mon Plan', ready: Boolean(plan && plan.days.length > 0) },
             { k: 'options' as const, label: isEn ? 'Options' : 'Réglages' }
           ]
         ).map((tab) => (
@@ -283,13 +294,27 @@ export function ItineraryPlanner({
             key={tab.k}
             type="button"
             onClick={() => setMobileTab(tab.k)}
-            className={`truncate rounded-xl py-2 text-xs font-extrabold transition ${
+            className={`flex items-center justify-center gap-1.5 truncate rounded-xl py-2.5 text-xs font-extrabold transition ${
               mobileTab === tab.k
                 ? 'bg-[#064E3B] text-white shadow-sm'
                 : 'text-[#4B5B53] dark:text-[#C2D1C9]'
             }`}
           >
-            {tab.label}
+            <span className="truncate">{tab.label}</span>
+            {typeof tab.count === 'number' && tab.count > 0 ? (
+              <span
+                className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-black ${
+                  mobileTab === tab.k
+                    ? 'bg-[#F59E0B] text-[#0B1F17]'
+                    : 'bg-[#064E3B] text-white'
+                }`}
+              >
+                {tab.count}
+              </span>
+            ) : null}
+            {tab.ready && mobileTab !== tab.k ? (
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
+            ) : null}
           </button>
         ))}
       </div>
@@ -500,6 +525,23 @@ export function ItineraryPlanner({
             />
 
             <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-1">
+              {quickCategories.map((cat) => (
+                <button
+                  key={cat.key || 'all-cat'}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat.key)}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition ${
+                    categoryFilter === cat.key
+                      ? 'bg-[#0B1F17] text-white dark:bg-[#F59E0B] dark:text-[#0B1F17]'
+                      : 'border border-[#E2E7DC] bg-[#F3F5EE] text-[#4B5B53] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="no-scrollbar mt-1 flex gap-1.5 overflow-x-auto pb-1">
               <button
                 type="button"
                 onClick={() => setCityFilter('')}
@@ -509,7 +551,7 @@ export function ItineraryPlanner({
                     : 'border border-[#E2E7DC] bg-[#F3F5EE] text-[#4B5B53] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
                 }`}
               >
-                {isEn ? 'All' : 'Tout'}
+                {isEn ? 'All cities' : 'Toutes villes'}
               </button>
               {GUANGDONG_CITIES.map((c) => (
                 <button
@@ -527,7 +569,7 @@ export function ItineraryPlanner({
               ))}
             </div>
 
-            <div className="mt-2 max-h-[340px] space-y-1.5 overflow-y-auto pr-0.5">
+            <div className="mt-2 max-h-[380px] space-y-1.5 overflow-y-auto pr-0.5 lg:max-h-[340px]">
               {filteredListings.slice(0, 50).map((item) => {
                 const checked = selectedIds.includes(item.id);
                 return (
@@ -535,7 +577,7 @@ export function ItineraryPlanner({
                     key={item.id}
                     type="button"
                     onClick={() => togglePlace(item.id)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${
                       checked
                         ? 'border-[#064E3B] bg-[#064E3B]/10 dark:border-[#10B981] dark:bg-[#064E3B]/30'
                         : 'border-[#E2E7DC] bg-[#F3F5EE]/40 hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812]'
@@ -550,7 +592,7 @@ export function ItineraryPlanner({
                       </p>
                     </div>
                     <span
-                      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${
+                      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black ${
                         checked
                           ? 'bg-[#064E3B] text-[#F59E0B]'
                           : 'border border-[#E2E7DC] bg-white text-[#5F6E66] dark:border-[#223D32] dark:bg-[#12271F]'
@@ -563,13 +605,25 @@ export function ItineraryPlanner({
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setMobileTab('plan')}
-              className="mt-3 w-full rounded-full bg-[#064E3B] py-2.5 text-xs font-extrabold text-white lg:hidden"
-            >
-              {isEn ? `See my plan (${selectedIds.length}) →` : `Voir mon itinéraire (${selectedIds.length}) →`}
-            </button>
+            {/* Mobile sticky CTA bar when stops are selected */}
+            {selectedIds.length > 0 ? (
+              <div className="sticky bottom-0 mt-3 flex items-center gap-2 border-t border-[#E2E7DC] bg-white pt-2.5 dark:border-[#223D32] dark:bg-[#12271F] lg:hidden">
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="shrink-0 rounded-full border border-[#E2E7DC] px-3 py-2.5 text-xs font-extrabold text-[#5F6E66] dark:border-[#223D32] dark:text-[#C2D1C9]"
+                >
+                  {isEn ? 'Clear' : 'Vider'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileTab('plan')}
+                  className="flex-1 rounded-full bg-[#064E3B] py-2.5 text-xs font-extrabold text-white shadow-sm"
+                >
+                  {isEn ? `Generate plan (${selectedIds.length}) →` : `Générer le plan (${selectedIds.length}) →`}
+                </button>
+              </div>
+            ) : null}
           </section>
         </div>
 
@@ -584,24 +638,51 @@ export function ItineraryPlanner({
           ) : null}
 
           {!plan || plan.days.length === 0 ? (
-            <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 text-center">
-              <Icon name="compass" className="h-8 w-8 text-[#064E3B] opacity-50 dark:text-[#34D399]" />
-              <p className="text-xs font-extrabold text-[#0B1F17] dark:text-white">
-                {loading
-                  ? isEn
-                    ? 'Optimizing route…'
-                    : 'Calcul optimal…'
-                  : isEn
-                    ? 'Add places to generate your itinerary.'
-                    : 'Ajoutez des lieux pour générer votre itinéraire.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setMobileTab('places')}
-                className="rounded-full bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white lg:hidden"
-              >
-                {isEn ? '+ Choose places' : '+ Choisir des lieux'}
-              </button>
+            <div className="flex min-h-[260px] flex-col items-center justify-center gap-3.5 px-2 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3F5EE] text-[#064E3B] dark:bg-[#091812] dark:text-[#34D399]">
+                <Icon name="compass" className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-black text-[#0B1F17] dark:text-white">
+                  {loading
+                    ? isEn
+                      ? 'Optimizing route…'
+                      : 'Calcul optimal…'
+                    : isEn
+                      ? 'Start your Guangdong route'
+                      : 'Composez votre itinéraire'}
+                </p>
+                {!loading ? (
+                  <p className="text-xs font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+                    {isEn
+                      ? 'Select places or pick an express route below.'
+                      : 'Sélectionnez vos lieux ou un circuit express ci-dessous.'}
+                  </p>
+                ) : null}
+              </div>
+              {!loading ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setMobileTab('places')}
+                    className="rounded-full bg-[#064E3B] px-5 py-2.5 text-xs font-extrabold text-white lg:hidden"
+                  >
+                    {isEn ? '+ Choose places' : '+ Choisir mes lieux'}
+                  </button>
+                  <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                    {GUANGDONG_SOURCING_ROUTES.slice(0, 3).map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => applyExpressRoute(r.id)}
+                        className="rounded-full border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-1.5 text-[11px] font-bold text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                      >
+                        ⚡ {isEn ? r.goalEn : r.goalFr}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : null}
             </div>
           ) : (
             <div className="space-y-3.5">
@@ -690,14 +771,24 @@ export function ItineraryPlanner({
                             <span className="text-[10px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
                               {step.visitMinutes} min{step.outsideHoursWarning ? (isEn ? ' · Near close' : ' · Fin proche') : ''}
                             </span>
-                            <a
-                              href={amapUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="rounded-full bg-[#064E3B] px-2.5 py-1 text-[10px] font-extrabold text-white"
-                            >
-                              Amap ↗
-                            </a>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => togglePlace(step.stop.id)}
+                                aria-label={isEn ? 'Remove stop' : 'Retirer'}
+                                className="rounded-full border border-[#E2E7DC] bg-white px-2 py-1 text-[10px] font-extrabold text-[#5F6E66] hover:border-red-400 hover:text-red-600 dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#8FA49A]"
+                              >
+                                ×
+                              </button>
+                              <a
+                                href={amapUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="rounded-full bg-[#064E3B] px-2.5 py-1 text-[10px] font-extrabold text-white"
+                              >
+                                Amap ↗
+                              </a>
+                            </div>
                           </div>
                         </div>
                       </div>
