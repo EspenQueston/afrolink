@@ -56,10 +56,12 @@ function Glyph({ mode }: { mode: ThemePreference }) {
 
 export function AdminThemeSwitcher({
   initialPreference = 'system',
-  compact = false
+  compact = false,
+  variant = 'panel'
 }: {
   initialPreference?: ThemePreference;
   compact?: boolean;
+  variant?: 'panel' | 'icon';
 }) {
   const [preference, setPreference] = useState<ThemePreference>(initialPreference);
 
@@ -113,10 +115,31 @@ export function AdminThemeSwitcher({
   };
 
   const options: Array<{ id: ThemePreference; label: string }> = [
-    { id: 'light', label: 'Clair' },
-    { id: 'system', label: 'Système' },
-    { id: 'dark', label: 'Sombre' }
+    { id: 'light', label: 'Light' },
+    { id: 'system', label: 'System' },
+    { id: 'dark', label: 'Dark' }
   ];
+
+  const cycleTheme = () => {
+    const order: ThemePreference[] = ['light', 'dark', 'system'];
+    const next = order[(order.indexOf(preference) + 1) % order.length]!;
+    select(next);
+  };
+
+  if (variant === 'icon') {
+    const currentLabel = options.find((o) => o.id === preference)?.label ?? 'System';
+    return (
+      <button
+        type="button"
+        onClick={cycleTheme}
+        aria-label={`Theme: ${currentLabel}`}
+        title={`Theme: ${currentLabel} (click to switch)`}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E7DC] bg-[#F3F5EE]/70 text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F59E0B] dark:hover:border-[#34D399]"
+      >
+        <Glyph mode={preference} />
+      </button>
+    );
+  }
 
   return (
     <div className={compact ? 'border-t border-[#E2E7DC] pt-3 dark:border-white/10' : 'mt-6 border-t border-white/10 pt-4'}>

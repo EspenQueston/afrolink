@@ -317,7 +317,6 @@ export function AdminShell({
                 <path d="M11 4h5v5M16 4l-7 7" />
               </svg>
             </a>
-            <AdminThemeSwitcher initialPreference={themePref} compact={rail} />
           </div>
         </aside>
 
@@ -360,6 +359,7 @@ export function AdminShell({
             </div>
 
             <div className="flex items-center gap-2">
+              <AdminThemeSwitcher initialPreference={themePref} variant="icon" />
               <AdminNotificationBell />
               <Link
                 href="/account"
