@@ -261,6 +261,25 @@ export function AdminListingsManager() {
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'gallery'>('list');
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('afrolink_admin_places_view');
+      if (saved === 'list' || saved === 'gallery') setViewMode(saved);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const changeViewMode = (mode: 'list' | 'gallery') => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem('afrolink_admin_places_view', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const notify = (text: string, tone: 'ok' | 'err' = 'ok') => {
     setToast({ tone, text });
@@ -286,8 +305,11 @@ export function AdminListingsManager() {
             nextCursor?: string | null;
           };
           const incoming = data.items ?? [];
-          setItems((prev) => (append ? [...prev, ...incoming] : incoming));
-          setTotal(data.total ?? incoming.length);
+          setItems((prev) => {
+            const merged = append ? [...prev, ...incoming] : incoming;
+            setTotal(Math.max(data.total ?? 0, merged.length));
+            return merged;
+          });
           setNextCursor(data.nextCursor ?? null);
         }
       } finally {
@@ -639,11 +661,162 @@ export function AdminListingsManager() {
           <option value="suspended">Suspended</option>
           <option value="archived">Archived</option>
         </select>
+
+        {/* View Switcher: List vs Gallery */}
+        <div
+          role="group"
+          aria-label="Places view mode"
+          className="ml-auto inline-flex items-center rounded-full border border-[#E2E7DC] bg-white p-0.5 dark:border-[#223D32] dark:bg-[#091812]"
+        >
+          <button
+            type="button"
+            onClick={() => changeViewMode('list')}
+            aria-pressed={viewMode === 'list'}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
+              viewMode === 'list'
+                ? 'bg-[#064E3B] text-white shadow-sm'
+                : 'text-[#5F6E66] hover:text-[#0B1F17] dark:text-[#8FA49A] dark:hover:text-white'
+            }`}
+          >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="h-3.5 w-3.5" aria-hidden>
+              <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
+            </svg>
+            List
+          </button>
+          <button
+            type="button"
+            onClick={() => changeViewMode('gallery')}
+            aria-pressed={viewMode === 'gallery'}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
+              viewMode === 'gallery'
+                ? 'bg-[#064E3B] text-white shadow-sm'
+                : 'text-[#5F6E66] hover:text-[#0B1F17] dark:text-[#8FA49A] dark:hover:text-white'
+            }`}
+          >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
+              <rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1" />
+              <rect x="9" y="2.2" width="4.8" height="4.8" rx="1" />
+              <rect x="2.2" y="9" width="4.8" height="4.8" rx="1" />
+              <rect x="9" y="9" width="4.8" height="4.8" rx="1" />
+            </svg>
+            Gallery
+          </button>
+        </div>
       </div>
 
-      {/* Places Table */}
-      <div className="overflow-x-auto rounded-3xl border border-[#E2E7DC] bg-white dark:border-[#223D32] dark:bg-[#12271F]">
-        <table className="w-full min-w-[760px] text-left text-xs">
+      {/* Places View: List Table OR Gallery Grid */}
+      {viewMode === 'gallery' ? (
+        loading ? (
+          <div className="rounded-3xl border border-[#E2E7DC] bg-white px-4 py-12 text-center text-xs font-semibold text-[#5F6E66] dark:border-[#223D32] dark:bg-[#12271F]">
+            Loading places…
+          </div>
+        ) : items.length === 0 ? (
+          <div className="rounded-3xl border border-[#E2E7DC] bg-white px-4 py-12 text-center text-xs font-semibold text-[#5F6E66] dark:border-[#223D32] dark:bg-[#12271F]">
+            No places match these filters.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {items.map((item) => {
+              const thumb =
+                item.mediaUrls?.[0] ?? getListingMedia(item.categoryKey, item.slug).imageUrl;
+              return (
+                <article
+                  key={item.id}
+                  className="afl-qa-card group flex flex-col overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white dark:border-[#223D32] dark:bg-[#12271F]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => openEdit(item)}
+                    className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B1F17] text-left"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={thumb}
+                      alt={item.commonName ?? item.officialName}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-2.5">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold shadow-sm ${
+                          item.status === 'published'
+                            ? 'bg-[#064E3B] text-white'
+                            : item.status === 'draft'
+                              ? 'bg-[#FEF3C7] text-[#92400E]'
+                              : 'bg-white/90 text-[#0B1F17]'
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                      <span className="rounded-full bg-[#0B1F17]/80 px-2.5 py-0.5 text-[10px] font-bold capitalize text-white backdrop-blur-sm">
+                        {item.cityCode}
+                      </span>
+                    </div>
+                  </button>
+
+                  <div className="flex flex-1 flex-col p-3.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-black text-[#0B1F17] dark:text-white">
+                        {item.commonName ?? item.officialName}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+                        {item.addressZh || item.slug}
+                      </p>
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-full bg-[#F3F5EE] px-2.5 py-0.5 text-[10px] font-bold text-[#0B1F17] dark:bg-[#091812] dark:text-white">
+                        {item.categoryKey}
+                      </span>
+                      <span className="rounded-full border border-[#064E3B]/25 bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:border-[#10B981]/30 dark:bg-[#064E3B]/30 dark:text-[#34D399]">
+                        {item.trustLevel}
+                      </span>
+                    </div>
+
+                    <div className="mt-auto flex items-center gap-1.5 border-t border-[#E2E7DC] pt-3 dark:border-[#223D32]">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(item)}
+                        className="flex-1 rounded-full border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                      >
+                        Edit
+                      </button>
+                      {item.status !== 'published' ? (
+                        <button
+                          type="button"
+                          disabled={busyId === item.id}
+                          onClick={() => void runAction(item.id, 'publish')}
+                          className="flex-1 rounded-full bg-[#064E3B] px-2.5 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
+                        >
+                          Publish
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busyId === item.id}
+                          onClick={() => void runAction(item.id, 'suspend')}
+                          className="flex-1 rounded-full border border-[#F59E0B]/40 bg-[#FEF3C7]/60 px-2.5 py-1.5 text-[11px] font-extrabold text-[#92400E] transition hover:bg-[#FEF3C7] disabled:opacity-50"
+                        >
+                          Pause
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busyId === item.id}
+                        onClick={() => void runAction(item.id, 'archive')}
+                        className="rounded-full border border-[#E2E7DC] px-2.5 py-1.5 text-[11px] font-bold text-[#5F6E66] transition hover:border-red-400 hover:text-red-600 disabled:opacity-50 dark:border-[#223D32]"
+                      >
+                        Archive
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )
+      ) : (
+        <div className="overflow-x-auto rounded-3xl border border-[#E2E7DC] bg-white dark:border-[#223D32] dark:bg-[#12271F]">
+          <table className="w-full min-w-[760px] text-left text-xs">
           <thead className="border-b border-[#E2E7DC] bg-[#F3F5EE]/70 text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#8FA49A]">
             <tr>
               <th className="px-4 py-3">Place</th>
@@ -761,6 +934,7 @@ export function AdminListingsManager() {
           </tbody>
         </table>
       </div>
+      )}
 
       {nextCursor ? (
         <div className="flex justify-center">
