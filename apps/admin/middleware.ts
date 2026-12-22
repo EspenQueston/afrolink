@@ -65,6 +65,27 @@ export async function middleware(request: NextRequest) {
   const deny = (status: number, code: string, message: string) =>
     secure(NextResponse.json({ error: code, code, message }, { status }));
 
+  // Explicit CSRF Origin check on state-changing Admin API mutations
+  const method = request.method.toUpperCase();
+  if (
+    pathname.startsWith('/api/admin') &&
+    (method === 'POST' || method === 'PATCH' || method === 'PUT' || method === 'DELETE')
+  ) {
+    const origin = request.headers.get('origin');
+    const host = request.headers.get('host');
+    if (origin && host) {
+      let validOrigin = false;
+      try {
+        validOrigin = new URL(origin).host === host;
+      } catch {
+        validOrigin = false;
+      }
+      if (!validOrigin) {
+        return deny(403, 'CSRF_ORIGIN_DENIED', 'Cross-site request origin rejected.');
+      }
+    }
+  }
+
   const rule = findRateLimitRule(ADMIN_RATE_LIMIT_RULES, request.method, pathname);
   const skipDevRateLimit = IS_DEV && process.env.AFROLINK_RATE_LIMIT !== 'on';
   if (rule && !skipDevRateLimit) {

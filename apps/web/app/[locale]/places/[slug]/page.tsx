@@ -380,6 +380,7 @@ export default async function PlaceDetailPage({
             isOpenNow={listing.isOpenNow}
             trackingRef={sampleTrackingRef}
             mapLinks={listing.externalMapLinks}
+            trustLevel={listing.trustLevel}
             isAuthenticated={viewer.isAuthenticated}
             viewerName={viewer.displayName}
             viewerEmail={viewer.email}

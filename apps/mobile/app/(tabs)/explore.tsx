@@ -179,7 +179,7 @@ export default function MobileExploreScreen() {
   const [sponsoredEntries, setSponsoredEntries] = useState<
     Array<{
       listing: ListingPublicSummary;
-      ad: { campaignId: string; clearingCpcUsd: number };
+      ad: { campaignId: string; clearingCpcUsd: number; trackingToken?: string };
     }>
   >([]);
 
@@ -209,12 +209,14 @@ export default function MobileExploreScreen() {
     };
   }, [city, category, query, locale]);
 
-  const handleOpenSponsored = (item: ListingPublicSummary, campaignId: string, clearingCpcUsd: number) => {
-    void mobileApiRequest(`/campaigns/${encodeURIComponent(campaignId)}/track`, {
-      method: 'POST',
-      idempotencyPrefix: 'mob-ad-click',
-      body: { event: 'click', clearingCpcUsd }
-    }).catch(() => {});
+  const handleOpenSponsored = (item: ListingPublicSummary, campaignId: string, trackingToken?: string) => {
+    if (trackingToken) {
+      void mobileApiRequest(`/campaigns/${encodeURIComponent(campaignId)}/track`, {
+        method: 'POST',
+        idempotencyPrefix: 'mob-ad-click',
+        body: { event: 'click', trackingToken }
+      }).catch(() => {});
+    }
     router.push(`/listings/${item.slug}`);
   };
 
@@ -968,7 +970,7 @@ export default function MobileExploreScreen() {
                     return (
                       <Pressable
                         key={`ad-${ad.campaignId}`}
-                        onPress={() => handleOpenSponsored(listing, ad.campaignId, ad.clearingCpcUsd)}
+                        onPress={() => handleOpenSponsored(listing, ad.campaignId, ad.trackingToken)}
                         style={({ pressed }) => [
                           styles.card,
                           {

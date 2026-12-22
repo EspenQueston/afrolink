@@ -121,7 +121,7 @@ export function ExploreInteractiveHub({
   const [sponsoredEntries, setSponsoredEntries] = useState<
     Array<{
       listing: ListingItem;
-      ad: { campaignId: string; clearingCpcUsd: number; eCpmUsd: number };
+      ad: { campaignId: string; clearingCpcUsd: number; eCpmUsd: number; trackingToken?: string };
     }>
   >([]);
 
@@ -148,11 +148,12 @@ export function ExploreInteractiveHub({
     };
   }, [city, category, query, locale]);
 
-  const trackSponsoredClick = useCallback((campaignId: string, clearingCpcUsd: number) => {
+  const trackSponsoredClick = useCallback((campaignId: string, trackingToken?: string) => {
+    if (!trackingToken) return;
     void fetch(`/api/v1/campaigns/${encodeURIComponent(campaignId)}/track`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event: 'click', clearingCpcUsd }),
+      body: JSON.stringify({ event: 'click', trackingToken }),
       keepalive: true
     }).catch(() => {});
   }, []);
@@ -1080,7 +1081,7 @@ export function ExploreInteractiveHub({
               return (
                 <div
                   key={`ad-${ad.campaignId}`}
-                  onClick={() => trackSponsoredClick(ad.campaignId, ad.clearingCpcUsd)}
+                  onClick={() => trackSponsoredClick(ad.campaignId, ad.trackingToken)}
                   className="rounded-2xl ring-1 ring-[#F59E0B]/40"
                 >
                   <ListingSummaryCard

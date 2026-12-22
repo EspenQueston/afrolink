@@ -40,9 +40,15 @@ export async function POST(
       return NextResponse.json({ tracked: false }, { status: 404, headers: { 'X-Request-Id': requestId } });
     }
 
-    // If a trackingToken is supplied, it MUST pass HMAC verification (reject tampered tokens)
+    // Require a valid server-signed HMAC trackingToken on every billable click
     let verifiedCpc: number | null = null;
-    if (parsed.trackingToken) {
+    if (parsed.event === 'click') {
+      if (!parsed.trackingToken) {
+        return NextResponse.json(
+          { error: 'INVALID_TRACKING_TOKEN', tracked: false },
+          { status: 403, headers: { 'X-Request-Id': requestId } }
+        );
+      }
       const verified = verifyAdTrackingToken(parsed.trackingToken, campaign.id);
       if (!verified) {
         return NextResponse.json(

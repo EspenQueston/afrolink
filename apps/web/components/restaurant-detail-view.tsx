@@ -332,6 +332,7 @@ export function RestaurantDetailView({
           isOpenNow={listing.isOpenNow}
           trackingRef={trackingRef}
           mapLinks={listing.externalMapLinks}
+          trustLevel={listing.trustLevel}
           isAuthenticated={viewer.isAuthenticated}
           viewerName={viewer.displayName}
           viewerEmail={viewer.email}
