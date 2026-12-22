@@ -69,6 +69,7 @@ export default function MobileNewRequestScreen() {
 
   const [countryModalOpen, setCountryModalOpen] = useState(false);
   const [countrySearch, setCountrySearch] = useState('');
+  const [serviceDropdownOpen, setServiceDropdownOpen] = useState(false);
 
   const [summaryNeed, setSummaryNeed] = useState('');
   const [contactValue, setContactValue] = useState(userPhone ?? userEmail ?? '');
@@ -136,8 +137,76 @@ export default function MobileNewRequestScreen() {
     }
   };
 
+  const selectedVertical =
+    VERTICAL_ITEMS.find((v) => v.key === requestType) ?? VERTICAL_ITEMS[0]!;
+
+  const channelMeta = useMemo(() => {
+    switch (channel) {
+      case 'whatsapp':
+        return {
+          label: isEn ? 'WhatsApp number (include country code)' : 'Numéro WhatsApp (avec indicatif pays)',
+          placeholder: '+225 07 00 00 00 00',
+          keyboardType: 'phone-pad' as const
+        };
+      case 'phone':
+        return {
+          label: isEn ? 'Phone number (include country code)' : 'Numéro de téléphone (avec indicatif pays)',
+          placeholder: '+221 77 000 00 00',
+          keyboardType: 'phone-pad' as const
+        };
+      case 'email':
+        return {
+          label: isEn ? 'Email address' : 'Adresse e-mail',
+          placeholder: 'vous@entreprise.com',
+          keyboardType: 'email-address' as const
+        };
+      case 'wechat':
+        return {
+          label: isEn
+            ? 'WeChat ID or number (without country code)'
+            : 'WeChat ID ou numéro WeChat (sans indicatif)',
+          placeholder: isEn ? 'e.g. wxid_... or 13800138000' : 'ex. wxid_... ou 13800138000',
+          keyboardType: 'default' as const
+        };
+    }
+  }, [channel, isEn]);
+
+  const adjustDays = (delta: number) => {
+    const cur = Math.max(1, parseInt(durationDays, 10) || 1);
+    setDurationDays(String(Math.min(60, Math.max(1, cur + delta))));
+  };
+
   const submitDraft = async () => {
     setFeedback(null);
+    const trimmedContact = contactValue.trim();
+    if (!trimmedContact || trimmedContact.length < 4) {
+      setFeedback(
+        channel === 'whatsapp' || channel === 'phone'
+          ? isEn
+            ? 'Enter your number with country code (e.g. +225…).'
+            : 'Renseignez votre numéro avec l’indicatif pays (ex. +225…).'
+          : channel === 'email'
+            ? isEn
+              ? 'Enter a valid email address.'
+              : 'Renseignez votre adresse e-mail.'
+            : isEn
+              ? 'Enter your WeChat ID or number without country code.'
+              : 'Renseignez votre WeChat ID ou numéro WeChat sans indicatif.'
+      );
+      return;
+    }
+    if ((channel === 'whatsapp' || channel === 'phone') && !/^(?:\+|00)\d{6,}/.test(trimmedContact.replace(/[\s()-]/g, ''))) {
+      setFeedback(
+        isEn
+          ? 'Please include your country code (e.g. +225, +221, +86).'
+          : 'Ajoutez l’indicatif de votre pays devant le numéro (ex. +225, +221, +86).'
+      );
+      return;
+    }
+    if (channel === 'email' && !trimmedContact.includes('@')) {
+      setFeedback(isEn ? 'Enter a valid email address.' : 'Adresse e-mail invalide.');
+      return;
+    }
     if (summaryNeed.trim().length < 15) {
       setFeedback(isEn ? 'Describe your need in at least 15 characters.' : 'Décrivez votre besoin (15 caractères min).');
       return;
@@ -254,27 +323,63 @@ export default function MobileNewRequestScreen() {
         {step === 1 ? (
           <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
             <Text style={[styles.label, { color: tc.textSecondary }]}>
-              {isEn ? '1. Service vertical' : '1. Service recherché'}
+              {isEn ? '1. Service type' : '1. Type de service'}
             </Text>
-            <View style={styles.wrapRow}>
-              {VERTICAL_ITEMS.map((v) => {
-                const active = requestType === v.key;
-                return (
-                  <Pressable
-                    key={v.key}
-                    onPress={() => setRequestType(v.key)}
-                    style={[
-                      styles.pill,
-                      { borderColor: active ? colors.emerald : tc.line },
-                      active && { backgroundColor: colors.emerald }
-                    ]}
-                  >
-                    <Text style={[styles.pillText, { color: active ? '#FFFFFF' : tc.textSecondary }]}>
-                      {isEn ? v.en : v.fr}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+            <View>
+              <Pressable
+                onPress={() => setServiceDropdownOpen((v) => !v)}
+                accessibilityRole="button"
+                style={[
+                  styles.dropdownTrigger,
+                  {
+                    backgroundColor: tc.sand,
+                    borderColor: serviceDropdownOpen ? colors.emerald : tc.line
+                  }
+                ]}
+              >
+                <Text style={[styles.dropdownValue, { color: tc.ink }]}>
+                  {isEn ? selectedVertical.en : selectedVertical.fr}
+                </Text>
+                <Ionicons
+                  name={serviceDropdownOpen ? 'chevron-up' : 'chevron-down'}
+                  size={17}
+                  color={colors.emerald}
+                />
+              </Pressable>
+              {serviceDropdownOpen ? (
+                <View style={[styles.dropdownMenu, { backgroundColor: tc.white, borderColor: tc.line }]}>
+                  {VERTICAL_ITEMS.map((v, idx) => {
+                    const active = requestType === v.key;
+                    return (
+                      <Pressable
+                        key={v.key}
+                        onPress={() => {
+                          setRequestType(v.key);
+                          setServiceDropdownOpen(false);
+                        }}
+                        style={[
+                          styles.dropdownItem,
+                          idx < VERTICAL_ITEMS.length - 1 && {
+                            borderBottomWidth: StyleSheet.hairlineWidth,
+                            borderBottomColor: tc.line
+                          },
+                          active && { backgroundColor: tc.emeraldSoft }
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.dropdownItemTxt,
+                            { color: active ? colors.emerald : tc.ink, fontWeight: active ? '800' : '600' }
+                          ]}
+                        >
+                          {isEn ? v.en : v.fr}
+                        </Text>
+                        {active ? <Ionicons name="checkmark" size={16} color={colors.emerald} /> : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
             </View>
 
             <Text style={[styles.label, { color: tc.textSecondary }]}>
@@ -400,12 +505,29 @@ export default function MobileNewRequestScreen() {
                 <View style={styles.twoColRow}>
                   <View style={styles.twoColField}>
                     <Text style={[styles.subLabel, { color: tc.textMuted }]}>{isEn ? 'Days' : 'Jours'}</Text>
-                    <TextInput
-                      value={durationDays}
-                      onChangeText={setDurationDays}
-                      keyboardType="numeric"
-                      style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
-                    />
+                    <View style={[styles.stepperBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                      <Text style={[styles.stepperVal, { color: tc.ink }]}>
+                        {Math.max(1, parseInt(durationDays, 10) || 1)}
+                      </Text>
+                      <View style={styles.stepperBtns}>
+                        <Pressable
+                          onPress={() => adjustDays(-1)}
+                          accessibilityRole="button"
+                          accessibilityLabel={isEn ? 'Decrease days' : 'Diminuer'}
+                          style={[styles.stepBtn, { backgroundColor: tc.white, borderColor: tc.line }]}
+                        >
+                          <Ionicons name="remove" size={15} color={tc.ink} />
+                        </Pressable>
+                        <Pressable
+                          onPress={() => adjustDays(1)}
+                          accessibilityRole="button"
+                          accessibilityLabel={isEn ? 'Increase days' : 'Augmenter'}
+                          style={[styles.stepBtn, { backgroundColor: colors.emerald, borderColor: colors.emerald }]}
+                        >
+                          <Ionicons name="add" size={15} color="#FFFFFF" />
+                        </Pressable>
+                      </View>
+                    </View>
                   </View>
                   <Pressable
                     onPress={() =>
@@ -536,7 +658,14 @@ export default function MobileNewRequestScreen() {
                 return (
                   <Pressable
                     key={ch}
-                    onPress={() => setChannel(ch)}
+                    onPress={() => {
+                      setChannel(ch);
+                      if (ch === 'email' && userEmail && !contactValue.includes('@')) {
+                        setContactValue(userEmail);
+                      } else if ((ch === 'whatsapp' || ch === 'phone') && userPhone && contactValue.includes('@')) {
+                        setContactValue(userPhone);
+                      }
+                    }}
                     style={[
                       styles.pill,
                       { borderColor: active ? colors.emerald : tc.line },
@@ -549,6 +678,18 @@ export default function MobileNewRequestScreen() {
                   </Pressable>
                 );
               })}
+            </View>
+            <View style={{ gap: 4 }}>
+              <Text style={[styles.subLabel, { color: tc.emerald }]}>{channelMeta.label}</Text>
+              <TextInput
+                value={contactValue}
+                onChangeText={setContactValue}
+                keyboardType={channelMeta.keyboardType}
+                autoCapitalize="none"
+                placeholder={channelMeta.placeholder}
+                placeholderTextColor={tc.placeholder}
+                style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+              />
             </View>
 
             <Text style={[styles.label, { color: tc.textSecondary }]}>
@@ -747,6 +888,50 @@ const styles = StyleSheet.create({
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
   pillText: { fontSize: 11, fontWeight: '700' },
+  dropdownTrigger: {
+    borderWidth: 1,
+    borderRadius: 11,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between'
+  },
+  dropdownValue: { fontSize: 13.5, fontWeight: '800' },
+  dropdownMenu: {
+    marginTop: 6,
+    borderWidth: 1,
+    borderRadius: 12,
+    overflow: 'hidden'
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 11
+  },
+  dropdownItemTxt: { fontSize: 13 },
+  stepperBox: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingLeft: 12,
+    paddingRight: 6,
+    height: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between'
+  },
+  stepperVal: { fontSize: 14, fontWeight: '900' },
+  stepperBtns: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stepBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9, fontSize: 13 },
   textarea: { borderWidth: 1, borderRadius: 10, padding: 10, minHeight: 84, fontSize: 13, textAlignVertical: 'top' },
   primaryBtn: { borderRadius: 10, paddingVertical: 13, alignItems: 'center' },

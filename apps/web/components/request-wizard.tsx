@@ -248,6 +248,34 @@ export function RequestWizard({
     e.preventDefault();
     setError(null);
     setInfo(null);
+    const trimmedContact = contactValue.trim();
+    if (!trimmedContact || trimmedContact.length < 4) {
+      setError(
+        preferredChannel === 'whatsapp' || preferredChannel === 'phone'
+          ? isEn
+            ? 'Enter your number with country code (e.g. +225…).'
+            : 'Renseignez votre numéro avec l’indicatif pays (ex. +225…).'
+          : preferredChannel === 'email'
+            ? isEn
+              ? 'Enter a valid email address.'
+              : 'Renseignez votre adresse e-mail.'
+            : isEn
+              ? 'Enter your WeChat ID or number without country code.'
+              : 'Renseignez votre WeChat ID ou numéro WeChat sans indicatif.'
+      );
+      return;
+    }
+    if (
+      (preferredChannel === 'whatsapp' || preferredChannel === 'phone') &&
+      !/^(?:\+|00)\d{6,}/.test(trimmedContact.replace(/[\s()-]/g, ''))
+    ) {
+      setError(
+        isEn
+          ? 'Please include your country code (e.g. +225, +221, +86).'
+          : 'Ajoutez l’indicatif de votre pays devant le numéro (ex. +225, +221, +86).'
+      );
+      return;
+    }
     if (summaryNeed.trim().length < 15) {
       setError(
         isEn
@@ -578,34 +606,22 @@ export function RequestWizard({
           {/* STEP 1 */}
           {step === 1 ? (
             <form onSubmit={handleCreateDraft} className="space-y-4 text-xs sm:text-sm">
-              {/* 6 Verticals */}
+              {/* Service Type Dropdown */}
               <div>
                 <label className="text-xs font-extrabold text-[#0B1F17] dark:text-white">
-                  {isEn ? 'Service vertical' : 'Service recherché'}
+                  {isEn ? 'Service type' : 'Type de service'}
                 </label>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {VERTICALS.map((v) => {
-                    const active = requestType === v.key;
-                    return (
-                      <button
-                        key={v.key}
-                        type="button"
-                        onClick={() => setRequestType(v.key)}
-                        className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
-                          active
-                            ? 'border-[#064E3B] bg-[#064E3B] text-white shadow-sm'
-                            : 'border-[#E2E7DC] bg-[#F3F5EE]/50 text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F3F6F1]'
-                        }`}
-                      >
-                        <Icon
-                          name={v.icon}
-                          className={`h-4 w-4 shrink-0 ${active ? 'text-[#F59E0B]' : 'text-[#064E3B] dark:text-[#34D399]'}`}
-                        />
-                        <span className="truncate">{isEn ? v.labelEn : v.labelFr}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <select
+                  value={requestType}
+                  onChange={(e) => setRequestType(e.target.value as RequestType)}
+                  className={inputCls}
+                >
+                  {VERTICALS.map((v) => (
+                    <option key={v.key} value={v.key}>
+                      {isEn ? v.labelEn : v.labelFr}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* 6 Guangdong Cities + Channel */}
@@ -653,6 +669,51 @@ export function RequestWizard({
                     className={inputCls}
                   />
                 </div>
+              </div>
+
+              {/* Dynamic Channel Contact Input */}
+              <div>
+                <label className="text-xs font-bold text-[#064E3B] dark:text-[#34D399]">
+                  {preferredChannel === 'whatsapp'
+                    ? isEn
+                      ? 'WhatsApp number (include country code)'
+                      : 'Numéro WhatsApp (avec indicatif pays)'
+                    : preferredChannel === 'phone'
+                      ? isEn
+                        ? 'Phone number (include country code)'
+                        : 'Numéro de téléphone (avec indicatif pays)'
+                      : preferredChannel === 'email'
+                        ? isEn
+                          ? 'Email address'
+                          : 'Adresse e-mail'
+                        : isEn
+                          ? 'WeChat ID or number (without country code)'
+                          : 'WeChat ID ou numéro WeChat (sans indicatif)'}
+                </label>
+                <input
+                  type={
+                    preferredChannel === 'email'
+                      ? 'email'
+                      : preferredChannel === 'whatsapp' || preferredChannel === 'phone'
+                        ? 'tel'
+                        : 'text'
+                  }
+                  required
+                  value={contactValue}
+                  onChange={(e) => setContactValue(e.target.value)}
+                  placeholder={
+                    preferredChannel === 'whatsapp'
+                      ? '+225 07 00 00 00 00'
+                      : preferredChannel === 'phone'
+                        ? '+221 77 000 00 00'
+                        : preferredChannel === 'email'
+                          ? 'vous@entreprise.com'
+                          : isEn
+                            ? 'e.g. wxid_... or 13800138000'
+                            : 'ex. wxid_... ou 13800138000'
+                  }
+                  className={inputCls}
+                />
               </div>
 
               {/* Dynamic Vertical-Specific Parameters */}
@@ -805,14 +866,33 @@ export function RequestWizard({
                       <label className="text-xs font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
                         {isEn ? 'Days' : 'Jours'}
                       </label>
-                      <input
-                        type="number"
-                        min="1"
-                        max="60"
-                        value={durationDays}
-                        onChange={(e) => setDurationDays(e.target.value)}
-                        className={inputCls}
-                      />
+                      <div className="mt-1 flex h-[38px] items-center justify-between rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/60 pl-3 pr-1.5 dark:border-[#223D32] dark:bg-[#091812]">
+                        <span className="text-sm font-black text-[#0B1F17] dark:text-white">
+                          {Math.max(1, parseInt(durationDays, 10) || 1)}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDurationDays(String(Math.max(1, (parseInt(durationDays, 10) || 1) - 1)))
+                            }
+                            aria-label={isEn ? 'Decrease days' : 'Diminuer'}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#E2E7DC] bg-white text-sm font-black text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+                          >
+                            −
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDurationDays(String(Math.min(60, (parseInt(durationDays, 10) || 1) + 1)))
+                            }
+                            aria-label={isEn ? 'Increase days' : 'Augmenter'}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#064E3B] text-sm font-black text-white transition hover:bg-[#053F30]"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
                     </div>
                     <div>
                       <label className="text-xs font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
