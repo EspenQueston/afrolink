@@ -1,9 +1,8 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { DomainError } from '@afrolink/database';
 import { getRequestContext, jsonErrorResponse } from '@/lib/api-helpers';
+import { savePrivateChatMedia } from '@/lib/chat-media-storage';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB
@@ -84,10 +83,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const dir = path.join(process.cwd(), '.afrolink-private-media', 'chat');
-    await fs.mkdir(dir, { recursive: true });
     const filename = `${crypto.randomUUID()}.${detected.ext}`;
-    await fs.writeFile(path.join(dir, filename), buf);
+    await savePrivateChatMedia(filename, buf, detected.mime);
 
     const g = globalThis as unknown as Record<string, Map<string, string> | undefined>;
     if (!g.__afrolinkChatMediaOwnersV1) g.__afrolinkChatMediaOwnersV1 = new Map();

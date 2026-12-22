@@ -917,32 +917,91 @@ export default function MobileListingDetailScreen() {
             </View>
           )}
 
-          {/* Direct Encrypted Chat CTA */}
-          <Pressable
-            onPress={() =>
-              router.push({
-                pathname: '/messages',
-                params: { with: listing.slug }
-              })
-            }
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.toggleBar,
-              {
-                backgroundColor: tc.emeraldSoft,
-                borderColor: colors.emerald + '55'
-              },
-              pressed && { opacity: 0.82 }
-            ]}
-          >
-            <View style={styles.toggleLeft}>
-              <Ionicons name="chatbubbles" size={16} color={colors.emerald} />
-              <Text style={[styles.toggleText, { color: tc.emerald, fontWeight: '900' }]}>
-                {isEn ? 'Direct encrypted chat' : 'Messagerie directe'}
-              </Text>
+          {/* 3-Case Messaging Routing CTA (Markets -> Agent + Concierge | Unclaimed -> Concierge | Claimed -> Direct Chat) */}
+          {listing.categoryKey === 'markets' ? (
+            <View style={{ gap: 8 }}>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: '/requests/new',
+                    params: { city: listing.cityCode, type: 'sourcing' }
+                  })
+                }
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.toggleBar,
+                  { backgroundColor: tc.emeraldSoft, borderColor: colors.emerald + '55' },
+                  pressed && { opacity: 0.82 }
+                ]}
+              >
+                <View style={styles.toggleLeft}>
+                  <Ionicons name="people-outline" size={16} color={colors.emerald} />
+                  <Text style={[styles.toggleText, { color: tc.emerald, fontWeight: '900' }]}>
+                    {isEn ? 'Verified Sourcing / Interpreter' : 'Agent Sourcing / Interprète vérifié'}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={15} color={tc.emerald} />
+              </Pressable>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: '/messages',
+                    params: { with: listing.slug }
+                  })
+                }
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.toggleBar,
+                  { backgroundColor: tc.sand, borderColor: tc.line },
+                  pressed && { opacity: 0.82 }
+                ]}
+              >
+                <View style={styles.toggleLeft}>
+                  <Ionicons name="headset-outline" size={16} color={colors.emerald} />
+                  <Text style={[styles.toggleText, { color: tc.ink, fontWeight: '800' }]}>
+                    {isEn ? 'AfroLink Concierge' : 'Conciergerie AfroLink'}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={15} color={tc.textMuted} />
+              </Pressable>
             </View>
-            <Ionicons name="chevron-forward" size={15} color={tc.emerald} />
-          </Pressable>
+          ) : (
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: '/messages',
+                  params: { with: listing.slug }
+                })
+              }
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.toggleBar,
+                {
+                  backgroundColor: tc.emeraldSoft,
+                  borderColor: colors.emerald + '55'
+                },
+                pressed && { opacity: 0.82 }
+              ]}
+            >
+              <View style={styles.toggleLeft}>
+                <Ionicons
+                  name={listing.trustLevel === 'unclaimed' ? 'headset-outline' : 'chatbubbles'}
+                  size={16}
+                  color={colors.emerald}
+                />
+                <Text style={[styles.toggleText, { color: tc.emerald, fontWeight: '900' }]}>
+                  {listing.trustLevel === 'unclaimed'
+                    ? isEn
+                      ? 'AfroLink Concierge'
+                      : 'Conciergerie AfroLink'
+                    : isEn
+                      ? 'Direct encrypted chat'
+                      : 'Messagerie directe'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={15} color={tc.emerald} />
+            </Pressable>
+          )}
 
           {/* WeChat ID + QR Card Trigger (only when supplied) */}
           {wechatHandle || listing.wechatQrUrl ? (

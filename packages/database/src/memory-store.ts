@@ -370,6 +370,7 @@ export interface StoredChatConversation {
   listingSlug: string | null;
   partnerDisplayName: string;
   partnerAvatarUrl: string | null;
+  routingTarget?: 'partner' | 'admin_concierge';
   encryptedDek: string;
   status: 'active' | 'archived' | 'blocked';
   lastMessageAt: string;

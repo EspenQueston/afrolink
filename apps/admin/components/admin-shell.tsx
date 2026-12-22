@@ -21,6 +21,7 @@ const MENU_ITEMS: readonly NavItem[] = [
   { href: '/users', label: 'Users', icon: 'users' },
   { href: '/team', label: 'Team', icon: 'team' },
   { href: '/requests', label: 'Requests', icon: 'inbox' },
+  { href: '/concierge', label: 'Concierge', icon: 'inbox' },
   { href: '/partners', label: 'Partners', icon: 'building' },
   { href: '/verifications', label: 'KYB', icon: 'shield' },
   { href: '/moderation', label: 'Moderation', icon: 'flag' }

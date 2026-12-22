@@ -128,6 +128,22 @@ function collectRawAlerts(): Omit<AdminNotificationItem, 'isRead'>[] {
     });
   }
 
+  for (const conv of (store.chatConversations ?? new Map()).values()) {
+    if (conv.routingTarget !== 'admin_concierge') continue;
+    const msgs = store.chatMessages.get(conv.id) ?? [];
+    const unreadBuyer = msgs.filter((m) => m.senderRole === 'buyer' && !m.readAt && !m.recalledAt).length;
+    if (unreadBuyer === 0) continue;
+    items.push({
+      id: `conc-${conv.id}`,
+      category: 'request',
+      severity: 'high',
+      title: `Concierge message · ${conv.buyerDisplayName}`,
+      subtitle: `${conv.partnerDisplayName} (${unreadBuyer} unread)`,
+      href: '/concierge',
+      createdAt: conv.lastMessageAt
+    });
+  }
+
   items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   return items;
 }

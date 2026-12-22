@@ -55,6 +55,14 @@ export function getParticipantRole(
   actor: RequestActor
 ): 'buyer' | 'partner' | null {
   if (conv.buyerUserId === actor.userId) return 'buyer';
+  // Case 1 & 3: Unclaimed / Concierge conversations are handled by AfroLink staff (isolated from claimed partner threads)
+  if (
+    conv.routingTarget === 'admin_concierge' &&
+    actor.staffRoles.some((r) => r === 'admin' || r === 'sales')
+  ) {
+    return 'partner';
+  }
+  // Case 2: Claimed partner conversations are strictly exclusive to the partner organization
   if (
     conv.organizationId &&
     actor.orgMemberships.some((m) => m.organizationId === conv.organizationId)

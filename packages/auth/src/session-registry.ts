@@ -40,17 +40,116 @@ interface SessionRegistryState {
 }
 
 const REGISTRY_KEY = '__afrolinkSessionRegistryV1';
+const HYDRATED_KEY = '__afrolinkSessionRegistryHydratedV1';
+
+/**
+ * Edge-safe persistence helpers:
+ * - In Node.js runtime, persists session revocations & blocks to `.afrolink-sessions-state.json`
+ *   so restarts never resurrect revoked/banned cookies.
+ * - When UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN are configured, mirrors revocations
+ *   to Redis asynchronously for multi-instance production deployments.
+ */
+function getNodeFs(): {
+  readFileSync: (p: string, enc: string) => string;
+  writeFileSync: (p: string, data: string, enc: string) => void;
+  existsSync: (p: string) => boolean;
+} | null {
+  try {
+    if (typeof process === 'undefined' || !process.versions?.node) return null;
+    // Dynamic require hidden from Edge bundler
+    const req = (globalThis as unknown as { __non_webpack_require__?: (id: string) => unknown }).__non_webpack_require__ ??
+      (Function('return typeof require === "function" ? require : null')() as ((id: string) => unknown) | null);
+    if (!req) return null;
+    return req('node:fs') as {
+      readFileSync: (p: string, enc: string) => string;
+      writeFileSync: (p: string, data: string, enc: string) => void;
+      existsSync: (p: string) => boolean;
+    };
+  } catch {
+    return null;
+  }
+}
+
+function getSessionSnapshotPath(): string | null {
+  if (typeof process === 'undefined' || typeof process.cwd !== 'function') return null;
+  const raw = process.env.AFROLINK_SESSIONS_FILE?.trim();
+  if (raw) return raw;
+  return `${process.cwd()}/.afrolink-sessions-state.json`;
+}
+
+function persistRegistry(state: SessionRegistryState): void {
+  const fs = getNodeFs();
+  const filePath = getSessionSnapshotPath();
+  if (fs && filePath) {
+    try {
+      const payload = JSON.stringify({
+        sessions: Array.from(state.sessions.entries()),
+        revokedBeforeByUser: Array.from(state.revokedBeforeByUser.entries()),
+        blockedUsers: Array.from(state.blockedUsers.values())
+      });
+      fs.writeFileSync(filePath, payload, 'utf8');
+    } catch {
+      // Non-fatal in read-only filesystems
+    }
+  }
+
+  // Optional multi-instance Upstash Redis mirror
+  const redisUrl = typeof process !== 'undefined' ? process.env.UPSTASH_REDIS_REST_URL?.trim() : undefined;
+  const redisToken = typeof process !== 'undefined' ? process.env.UPSTASH_REDIS_REST_TOKEN?.trim() : undefined;
+  if (redisUrl && redisToken && typeof fetch === 'function') {
+    const payload = JSON.stringify({
+      revokedBeforeByUser: Array.from(state.revokedBeforeByUser.entries()),
+      blockedUsers: Array.from(state.blockedUsers.values())
+    });
+    void fetch(`${redisUrl.replace(/\/+$/, '')}/set/afrolink:session_revocations`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${redisToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: payload
+    }).catch(() => {});
+  }
+}
 
 function getRegistry(): SessionRegistryState {
-  const g = globalThis as unknown as Record<string, SessionRegistryState | undefined>;
+  const g = globalThis as unknown as Record<string, unknown>;
   if (!g[REGISTRY_KEY]) {
-    g[REGISTRY_KEY] = {
+    const initial: SessionRegistryState = {
       sessions: new Map(),
       revokedBeforeByUser: new Map(),
       blockedUsers: new Set()
     };
+    g[REGISTRY_KEY] = initial;
   }
-  return g[REGISTRY_KEY]!;
+  const state = g[REGISTRY_KEY] as SessionRegistryState;
+
+  if (!g[HYDRATED_KEY]) {
+    g[HYDRATED_KEY] = true;
+    const fs = getNodeFs();
+    const filePath = getSessionSnapshotPath();
+    if (fs && filePath && fs.existsSync(filePath)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as {
+          sessions?: Array<[string, TrackedSession]>;
+          revokedBeforeByUser?: Array<[string, number]>;
+          blockedUsers?: string[];
+        };
+        if (Array.isArray(parsed.sessions)) {
+          for (const [k, v] of parsed.sessions) state.sessions.set(k, v);
+        }
+        if (Array.isArray(parsed.revokedBeforeByUser)) {
+          for (const [k, v] of parsed.revokedBeforeByUser) state.revokedBeforeByUser.set(k, v);
+        }
+        if (Array.isArray(parsed.blockedUsers)) {
+          for (const u of parsed.blockedUsers) state.blockedUsers.add(u);
+        }
+      } catch {
+        // Ignore corrupt snapshot
+      }
+    }
+  }
+  return state;
 }
 
 /** Extracts a concise, human-readable device label from User-Agent + client headers. */
@@ -151,6 +250,7 @@ export function registerSession(params: {
     revokedAt: null
   };
   state.sessions.set(params.sid, record);
+  persistRegistry(state);
   return record;
 }
 
@@ -198,6 +298,7 @@ export function revokeSessionById(userId: string, sid: string): boolean {
   const s = state.sessions.get(sid);
   if (!s || s.userId !== userId) return false;
   s.revokedAt = new Date().toISOString();
+  persistRegistry(state);
   return true;
 }
 
@@ -213,6 +314,7 @@ export function revokeAllUserSessions(userId: string): number {
       count += 1;
     }
   }
+  persistRegistry(state);
   return count;
 }
 
@@ -223,6 +325,7 @@ export function markUserBlocked(userId: string, isBlocked: boolean): void {
     revokeAllUserSessions(userId);
   } else {
     state.blockedUsers.delete(userId);
+    persistRegistry(state);
   }
 }
 

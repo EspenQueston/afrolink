@@ -49,6 +49,7 @@ export function PlaceInteractiveActions({
   isOpenNow,
   trackingRef,
   mapLinks,
+  trustLevel,
   isAuthenticated,
   viewerName,
   viewerEmail
@@ -69,6 +70,7 @@ export function PlaceInteractiveActions({
   isOpenNow?: boolean;
   trackingRef: string;
   mapLinks: ExternalMapLinks;
+  trustLevel?: string;
   isAuthenticated: boolean;
   viewerName?: string | null;
   viewerEmail?: string | null;
@@ -297,19 +299,50 @@ export function PlaceInteractiveActions({
         </div>
       )}
 
-      {/* Direct Encrypted Chat Entry Point (Web & PWA) */}
-      <Link
-        href={`/${locale}/messages?with=${encodeURIComponent(slug)}`}
-        className="flex w-full items-center justify-between rounded-xl border border-[#064E3B]/35 bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#10B981]/35 dark:bg-[#0B2920] dark:text-[#34D399] dark:hover:bg-[#064E3B] dark:hover:text-white"
-      >
-        <span className="inline-flex items-center gap-2">
-          <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-          <span>{isEn ? 'Direct encrypted chat' : 'Messagerie directe'}</span>
-        </span>
-        <span className="text-[11px] font-black">→</span>
-      </Link>
+      {/* 3-Case Messaging Routing CTA (Markets -> Sourcing Agent + Concierge | Unclaimed -> Concierge | Claimed -> Direct Chat) */}
+      {categoryKey === 'markets' ? (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Link
+            href={`/${locale}/request?city=${encodeURIComponent(cityCode)}&type=sourcing&place=${encodeURIComponent(title)}`}
+            className="flex items-center justify-between rounded-xl border border-[#064E3B]/35 bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#10B981]/35 dark:bg-[#0B2920] dark:text-[#34D399]"
+          >
+            <span className="truncate">
+              {isEn ? 'Verified Sourcing / Interpreter' : 'Agent Sourcing / Interprète'}
+            </span>
+            <span className="ml-1 shrink-0 text-[11px] font-black">→</span>
+          </Link>
+          <Link
+            href={`/${locale}/messages?with=${encodeURIComponent(slug)}`}
+            className="flex items-center justify-between rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3.5 py-2.5 text-xs font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+          >
+            <span className="truncate">
+              {isEn ? 'AfroLink Concierge' : 'Conciergerie AfroLink'}
+            </span>
+            <span className="ml-1 shrink-0 text-[11px] font-black text-[#064E3B] dark:text-[#F59E0B]">→</span>
+          </Link>
+        </div>
+      ) : (
+        <Link
+          href={`/${locale}/messages?with=${encodeURIComponent(slug)}`}
+          className="flex w-full items-center justify-between rounded-xl border border-[#064E3B]/35 bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#10B981]/35 dark:bg-[#0B2920] dark:text-[#34D399] dark:hover:bg-[#064E3B] dark:hover:text-white"
+        >
+          <span className="inline-flex items-center gap-2">
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>
+              {trustLevel === 'unclaimed'
+                ? isEn
+                  ? 'AfroLink Concierge'
+                  : 'Conciergerie AfroLink'
+                : isEn
+                  ? 'Direct encrypted chat'
+                  : 'Messagerie directe'}
+            </span>
+          </span>
+          <span className="text-[11px] font-black">→</span>
+        </Link>
+      )}
 
       {/* Direct In-App Contact Form Toggle */}
       <button

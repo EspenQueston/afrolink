@@ -1,8 +1,7 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { DomainError, getMemoryStore, syncMemoryStoreFromDisk } from '@afrolink/database';
 import { getRequestContext, jsonErrorResponse } from '@/lib/api-helpers';
+import { loadPrivateChatMedia } from '@/lib/chat-media-storage';
 import { getParticipantRole } from '@/lib/chat-service';
 
 const SAFE_FILENAME_RE = /^[a-f0-9-]{36}\.(jpg|png|webp|mp4|mov|webm)$/i;
@@ -59,11 +58,8 @@ export async function GET(
       throw new DomainError('FORBIDDEN', 403, 'You do not have access to this media file.');
     }
 
-    const filePath = path.join(process.cwd(), '.afrolink-private-media', 'chat', filename);
-    let data: Buffer;
-    try {
-      data = await fs.readFile(filePath);
-    } catch {
+    const data = await loadPrivateChatMedia(filename);
+    if (!data) {
       throw new DomainError('NOT_FOUND', 404, 'Media file not found.');
     }
 

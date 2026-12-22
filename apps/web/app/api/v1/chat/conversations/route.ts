@@ -102,10 +102,28 @@ export async function POST(request: Request) {
           )
         : undefined;
 
-    const orgId = parsed.organizationId ?? listing?.organizationId ?? null;
-    const org = orgId ? store.organizations.get(orgId) : undefined;
-    const partnerName =
-      org?.displayName ?? listing?.commonName ?? listing?.officialName ?? 'Partenaire AfroLink';
+    // 3-Case Routing Rule:
+    // - Case 3 (Markets) or Case 1 (Unclaimed listing / no active partner org) -> AfroLink Concierge (isolated from future owners)
+    // - Case 2 (Claimed / Verified partner listing) -> Exclusive to Partner Organization
+    const isMarket = listing?.categoryKey === 'markets';
+    const rawOrgId = parsed.organizationId ?? listing?.organizationId ?? null;
+    const rawOrg = rawOrgId ? store.organizations.get(rawOrgId) : undefined;
+    const isClaimedPartner = Boolean(
+      !isMarket &&
+        rawOrgId &&
+        rawOrg &&
+        rawOrg.status === 'active' &&
+        (listing ? listing.trustStatus !== 'unclaimed' : true)
+    );
+    const routingTarget: 'partner' | 'admin_concierge' = isClaimedPartner
+      ? 'partner'
+      : 'admin_concierge';
+    // Keep concierge conversations strictly unlinked from organizationId so pre-claim threads are never exposed to future owners
+    const orgId = isClaimedPartner ? rawOrgId : null;
+    const listingLabel = listing?.commonName ?? listing?.officialName ?? 'AfroLink';
+    const partnerName = isClaimedPartner
+      ? rawOrg?.displayName ?? listingLabel
+      : `Conciergerie AfroLink · ${listingLabel}`;
 
     // Helper: append an auto-sent Pinterest-style rich listing preview card (deduped within 5 minutes)
     const maybeAppendListingCard = (
@@ -153,10 +171,11 @@ export async function POST(request: Request) {
       targetConv.lastMessageAt = cardNow;
     };
 
-    // Reuse existing active conversation between this buyer & partner/listing
+    // Reuse existing active conversation matching the exact same routing target (keeps pre-claim Concierge & post-claim Partner threads strictly isolated!)
     const existing = Array.from(store.chatConversations.values()).find(
       (c) =>
         c.buyerUserId === actor.userId &&
+        (c.routingTarget ?? 'partner') === routingTarget &&
         ((orgId && c.organizationId === orgId) || (listing && c.listingId === listing.id))
     );
     if (existing) {
@@ -188,6 +207,7 @@ export async function POST(request: Request) {
       partnerAvatarUrl: listing
         ? getListingMedia(listing.categoryKey, listing.slug).imageUrl
         : null,
+      routingTarget,
       encryptedDek: wrappedDek,
       status: 'active',
       lastMessageAt: nowIso,
