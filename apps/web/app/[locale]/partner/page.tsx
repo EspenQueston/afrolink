@@ -18,12 +18,20 @@ export default async function PartnerHubPage({
         <h1 className="text-lg font-black text-[#0B1F17] dark:text-white sm:text-xl">
           {dict.nav.partnerPortal}
         </h1>
-        <Link
-          href={`/${locale}/partner/join`}
-          className="rounded-xl bg-[#F59E0B] px-3.5 py-2 text-xs font-extrabold text-[#0B1F17] transition hover:bg-[#FBBF24]"
-        >
-          {locale === 'en' ? 'Join as Partner / Claim →' : 'Devenir Partenaire / Revendiquer →'}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/${locale}/messages`}
+            className="rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
+          >
+            🔒 {locale === 'en' ? 'Messages' : 'Messagerie'}
+          </Link>
+          <Link
+            href={`/${locale}/partner/join`}
+            className="rounded-xl bg-[#F59E0B] px-3.5 py-2 text-xs font-extrabold text-[#0B1F17] transition hover:bg-[#FBBF24]"
+          >
+            {locale === 'en' ? 'Join as Partner / Claim →' : 'Devenir Partenaire / Revendiquer →'}
+          </Link>
+        </div>
       </div>
       <PartnerHubInteractive locale={locale} />
     </section>

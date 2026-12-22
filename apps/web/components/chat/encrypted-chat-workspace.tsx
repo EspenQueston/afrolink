@@ -487,14 +487,39 @@ export function EncryptedChatWorkspace({
                   </p>
                 </div>
               </div>
-              {activeConv.listingSlug ? (
-                <Link
-                  href={`/${locale}/places/${activeConv.listingSlug}`}
-                  className="shrink-0 rounded-full border border-[#E2E7DC] px-3 py-1 text-[11px] font-extrabold text-[#064E3B] hover:border-[#064E3B] dark:border-[#223D32] dark:text-[#34D399]"
+              <div className="flex shrink-0 items-center gap-1.5">
+                {activeConv.listingSlug ? (
+                  <Link
+                    href={`/${locale}/places/${activeConv.listingSlug}`}
+                    className="rounded-full border border-[#E2E7DC] px-3 py-1 text-[11px] font-extrabold text-[#064E3B] hover:border-[#064E3B] dark:border-[#223D32] dark:text-[#34D399]"
+                  >
+                    {isEn ? 'View listing ↗' : 'Voir la fiche ↗'}
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    void fetch(`/api/v1/chat/${encodeURIComponent(activeConv.id)}/report`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        reason: 'Conversation flagged by user from Web/PWA.'
+                      })
+                    }).then((r) => {
+                      if (r.ok) {
+                        showToast(
+                          isEn
+                            ? 'Reported to AfroLink moderation.'
+                            : 'Signalé à la modération AfroLink.'
+                        );
+                      }
+                    });
+                  }}
+                  className="rounded-full border border-[#E2E7DC] px-2.5 py-1 text-[11px] font-bold text-[#5F6E66] hover:border-[#B91C1C] hover:text-[#B91C1C] dark:border-[#223D32] dark:text-[#8FA49A]"
                 >
-                  {isEn ? 'View listing ↗' : 'Voir la fiche ↗'}
-                </Link>
-              ) : null}
+                  {isEn ? 'Report' : 'Signaler'}
+                </button>
+              </div>
             </header>
 
             {toast ? (

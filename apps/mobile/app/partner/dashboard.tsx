@@ -295,7 +295,15 @@ export default function MobilePartnerDashboardScreen() {
         <Text style={[styles.topTitle, { color: tc.ink }]}>
           {isEn ? 'Partner Hub' : 'Espace Partenaire'}
         </Text>
-        <View style={{ width: 36 }} />
+        <Pressable
+          onPress={() => router.push('/messages')}
+          hitSlop={10}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel={isEn ? 'Encrypted Messages' : 'Messagerie chiffrée'}
+        >
+          <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.emerald} />
+        </Pressable>
       </View>
 
       <ScrollView

@@ -371,6 +371,26 @@ export default function MeScreen() {
           <View style={[styles.card, { backgroundColor: themeColors.white }]}>
             <View style={styles.cardHead}>
               <Text style={[styles.cardTitle, { color: themeColors.ink }]}>
+                {isEn ? 'Encrypted Messages' : 'Messagerie chiffrée'}
+              </Text>
+              <Pressable onPress={() => router.push('/messages')}>
+                <Text style={[styles.cardLink, { color: themeColors.emerald, fontWeight: '800' }]}>
+                  {isEn ? 'Open →' : 'Ouvrir →'}
+                </Text>
+              </Pressable>
+            </View>
+            <Text style={[styles.statLabel, { color: themeColors.textMuted }]}>
+              {isEn
+                ? 'AES-256 encrypted B2B chat · photos, videos, quotes & read receipts.'
+                : 'Chat B2B chiffré AES-256 · photos, vidéos, citations et accusés de lecture.'}
+            </Text>
+          </View>
+        ) : null}
+
+        {email ? (
+          <View style={[styles.card, { backgroundColor: themeColors.white }]}>
+            <View style={styles.cardHead}>
+              <Text style={[styles.cardTitle, { color: themeColors.ink }]}>
                 {isEn ? 'Notifications & Alerts' : 'Notifications & Alertes'}
               </Text>
               <Pressable onPress={() => router.push('/settings/notifications')}>

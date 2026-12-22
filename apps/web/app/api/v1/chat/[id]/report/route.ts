@@ -1,0 +1,58 @@
+import crypto from 'node:crypto';
+import { NextResponse } from 'next/server';
+import {
+  DomainError,
+  getMemoryStore,
+  persistMemoryStoreToDisk,
+  syncMemoryStoreFromDisk
+} from '@afrolink/database';
+import { z } from '@afrolink/schemas';
+import { getRequestContext, jsonErrorResponse, parseJsonBody } from '@/lib/api-helpers';
+import { assertConversationParticipant } from '@/lib/chat-service';
+
+const reportSchema = z.object({
+  reason: z.string().trim().min(3).max(500).default('Suspicious or abusive conversation.')
+});
+
+/**
+ * POST /api/v1/chat/[id]/report
+ * Submits a moderation report for an encrypted conversation into the Admin Moderation queue.
+ */
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const { actor, requestId } = await getRequestContext(request);
+  try {
+    if (!actor || actor.isBlocked) {
+      throw new DomainError('UNAUTHORIZED', 401, 'Authentication required.');
+    }
+    syncMemoryStoreFromDisk();
+    const store = getMemoryStore();
+    const { conv } = assertConversationParticipant(store.chatConversations.get(id), actor);
+    const parsed = reportSchema.parse(await parseJsonBody(request));
+
+    const reportId = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    store.reports.set(reportId, {
+      id: reportId,
+      entityType: 'partner',
+      entityId: conv.organizationId ?? conv.id,
+      reporterUserId: actor.userId,
+      category: 'chat_abuse',
+      description: `[Chat ${conv.id.slice(0, 8)} · ${conv.partnerDisplayName}] ${parsed.reason}`,
+      status: 'open',
+      createdAt: nowIso
+    });
+
+    persistMemoryStoreToDisk();
+
+    return NextResponse.json(
+      { reported: true, reportId },
+      { status: 201, headers: { 'X-Request-Id': requestId } }
+    );
+  } catch (err) {
+    return jsonErrorResponse(err, requestId);
+  }
+}
