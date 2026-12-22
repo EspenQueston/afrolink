@@ -10,6 +10,8 @@ import {
   loadActorDirectory,
   MOBILE_REFRESH_TTL_SECONDS,
   mintSignedSessionCookie,
+  parseDeviceLabel,
+  registerSession,
   secondsUntil,
   type AuthSessionState,
   type RequestActor
@@ -71,14 +73,14 @@ export async function respondWithSupabaseSession(
   request: Request,
   state: AuthSessionState,
   body: Record<string, unknown>,
-  options: { status?: number; recovery?: boolean; recoveryOnly?: boolean; displayNameHint?: string } = {}
+  options: { status?: number; recovery?: boolean; recoveryOnly?: boolean; displayNameHint?: string; existingSid?: string } = {}
 ): Promise<NextResponse> {
   const mobile = isMobileClient(request);
   const directory = await loadActorDirectory(state.userId, { fresh: true, accessToken: state.accessToken });
   if (directory.isBlocked) {
     throw new AuthServiceError('ACCOUNT_BLOCKED', 403, 'This account is suspended.');
   }
-  const actor: RequestActor = buildActor(state, directory, mobile ? 'mobile' : 'web');
+  const actor: RequestActor = buildActor(state, directory, mobile ? 'mobile' : 'web', options.existingSid);
   if (options.recovery) actor.recoveryUntil = Math.floor(Date.now() / 1000) + RECOVERY_WINDOW_SECONDS;
   if (options.recoveryOnly) {
     actor.recoveryOnly = true;
@@ -112,12 +114,31 @@ export async function sessionResponse(
   body: Record<string, unknown>,
   status = 200
 ): Promise<NextResponse> {
-  const token = await mintSignedSessionCookie(actor);
-  const maxAge = secondsUntil(actor.exp);
-  const res = NextResponse.json(body, { status });
+  const nowSec = Math.floor(Date.now() / 1000);
+  const enrichedActor: RequestActor = {
+    ...actor,
+    sid: actor.sid ?? globalThis.crypto.randomUUID(),
+    iat: actor.iat ?? nowSec
+  };
+  const expSeconds = enrichedActor.exp ?? nowSec + 86400;
+  const device = parseDeviceLabel(request);
+  registerSession({
+    sid: enrichedActor.sid!,
+    userId: enrichedActor.userId,
+    clientType: device.clientType,
+    deviceLabel: device.deviceLabel,
+    ipHint: device.ipHint,
+    expSeconds
+  });
+  const token = await mintSignedSessionCookie(enrichedActor);
+  const maxAge = secondsUntil(enrichedActor.exp);
+  const res = NextResponse.json(
+    { ...body, sid: enrichedActor.sid, expiresAt: new Date(expSeconds * 1000).toISOString() },
+    { status }
+  );
   res.headers.append('Set-Cookie', buildSetSessionCookieHeader(token, maxAge));
   if (refreshToken) {
-    const refreshAge = isMobileClient(request) ? MOBILE_REFRESH_TTL_SECONDS : maxAge;
+    const refreshAge = isMobileClient(request) ? MOBILE_REFRESH_TTL_SECONDS : Math.max(maxAge, 30 * 24 * 3600);
     res.headers.append('Set-Cookie', buildSetRefreshCookieHeader(refreshToken, refreshAge));
   }
   return res;

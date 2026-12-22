@@ -1,5 +1,6 @@
 import { createClient, type SupportedStorage } from '@supabase/supabase-js';
 import type { OrgMemberRole, StaffRoleKey } from '@afrolink/schemas';
+import { isSessionRevoked, touchSession } from './session-registry';
 
 export type { SupportedStorage };
 
@@ -53,6 +54,10 @@ export interface RequestActor {
   isBlocked: boolean;
   staffRoles: StaffRoleKey[];
   orgMemberships: OrgMembership[];
+  /** Tracked session identifier for per-device listing & revocation. */
+  sid?: string;
+  /** Issued-at Unix timestamp (seconds) used for immediate global revocation. */
+  iat?: number;
   exp?: number;
   /** Set after a password-reset link: allows choosing a new password without the old one. */
   recoveryUntil?: number;
@@ -299,7 +304,11 @@ export async function verifySignedSessionCookie(
       if (typeof rec.exp !== 'number' || !Number.isFinite(rec.exp)) return null;
       if (rec.exp < Math.floor(Date.now() / 1000)) return null;
     }
-    return rec as unknown as RequestActor;
+    const actor = rec as unknown as RequestActor;
+    if (isSessionRevoked(actor)) {
+      return null;
+    }
+    return actor;
   } catch {
     return null;
   }
@@ -341,6 +350,9 @@ export async function resolveRequestActor(
   }
   if (actor?.recoveryOnly && !options.allowRecoveryOnly) {
     return null;
+  }
+  if (actor?.sid) {
+    touchSession(actor.sid);
   }
   return actor;
 }
@@ -408,6 +420,7 @@ export function secondsUntil(exp: number | undefined, fallback = 86400): number 
 }
 
 export * from './supabase-auth';
+export * from './session-registry';
 
 /**
  * Crée un client Supabase public sécurisé (clé anon uniquement, RLS obligatoire).

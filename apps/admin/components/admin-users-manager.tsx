@@ -172,8 +172,30 @@ export function AdminUsersManager() {
         body: JSON.stringify({ isBlocked: !u.isBlocked })
       });
       if (res.ok) {
-        notify(u.isBlocked ? 'User unblocked.' : 'User blocked.');
+        notify(u.isBlocked ? 'User unblocked.' : 'User blocked & all sessions revoked.');
         await load();
+      } else {
+        const err = (await res.json()) as { message?: string };
+        notify(err.message ?? 'Action denied.', 'err');
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const revokeSessions = async (u: AdminUserRow) => {
+    setBusyId(u.id);
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idem('usr-revoke')
+        },
+        body: JSON.stringify({ revokeSessions: true })
+      });
+      if (res.ok) {
+        notify(`Sessions revoked for ${u.displayName}.`);
       } else {
         const err = (await res.json()) as { message?: string };
         notify(err.message ?? 'Action denied.', 'err');
@@ -415,6 +437,14 @@ export function AdminUsersManager() {
                               }`}
                             >
                               {u.isBlocked ? 'Unblock' : 'Block'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === u.id}
+                              onClick={() => void revokeSessions(u)}
+                              className="rounded-full border border-[#E2E7DC] bg-white px-2.5 py-1 text-[11px] font-bold text-[#0B1F17] hover:border-[#064E3B] hover:text-[#064E3B] disabled:opacity-50 dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                            >
+                              Revoke Sessions
                             </button>
                             <button
                               type="button"

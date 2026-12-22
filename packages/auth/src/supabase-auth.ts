@@ -9,6 +9,7 @@
 import { createClient, type SupabaseClient, type Session } from '@supabase/supabase-js';
 import type { OrgMemberRole, StaffRoleKey } from '@afrolink/schemas';
 import type { AuthenticatorAssuranceLevel, OrgMembership, RequestActor } from './index';
+import { isSessionRevoked, markUserBlocked } from './session-registry';
 
 export type AuthMode = 'local' | 'supabase';
 export type SessionKind = 'web' | 'admin' | 'mobile';
@@ -550,10 +551,18 @@ export async function updateProfilePhone(
 }
 
 /** Builds the app session (signed cookie payload) from a Supabase session + the database. */
-export function buildActor(state: AuthSessionState, directory: ActorDirectory, kind: SessionKind): RequestActor {
+export function buildActor(
+  state: AuthSessionState,
+  directory: ActorDirectory,
+  kind: SessionKind,
+  existingSid?: string
+): RequestActor {
   const now = Math.floor(Date.now() / 1000);
-  // Web and admin sessions end a fixed time after sign-in; mobile is renewed by refresh.
-  const exp = kind === 'mobile' ? now + SESSION_TTL_SECONDS.mobile : state.authTime + SESSION_TTL_SECONDS[kind];
+  // Web & mobile sessions slide on silent refresh; admin stays strictly bounded.
+  const exp =
+    kind === 'admin'
+      ? state.authTime + SESSION_TTL_SECONDS.admin
+      : now + SESSION_TTL_SECONDS[kind];
   if (exp <= now) {
     throw new AuthServiceError('SESSION_EXPIRED', 401, 'Session expired. Please sign in again.');
   }
@@ -564,18 +573,26 @@ export function buildActor(state: AuthSessionState, directory: ActorDirectory, k
     isBlocked: directory.isBlocked,
     staffRoles: directory.staffRoles,
     orgMemberships: directory.orgMemberships,
+    sid: existingSid ?? globalThis.crypto.randomUUID(),
+    iat: now,
     exp
   };
 }
 
-/** Re-reads roles / blocked flag for an existing session so revocations apply within ~30 s. */
+/** Re-reads roles / blocked flag for an existing session so revocations apply immediately. */
 export async function hydrateActor(actor: RequestActor | null): Promise<RequestActor | null> {
-  if (!actor || resolveAuthMode() !== 'supabase') return actor;
+  if (!actor) return null;
+  if (isSessionRevoked(actor)) return null;
+  if (resolveAuthMode() !== 'supabase') return actor;
   if (!tryServiceClient() && !deployedEnvironment()) {
     // Local dev without SUPABASE_SERVICE_ROLE_KEY: reuse cached RLS directory when fresh,
     // otherwise keep the HMAC-signed claims verified from Supabase Auth + RLS at sign-in/refresh.
     const cached = directoryCache.get(actor.userId);
     if (cached && Date.now() - cached.at < DIRECTORY_CACHE_MS) {
+      if (cached.value.isBlocked) {
+        markUserBlocked(actor.userId, true);
+        return null;
+      }
       return {
         ...actor,
         isBlocked: cached.value.isBlocked,
@@ -587,6 +604,10 @@ export async function hydrateActor(actor: RequestActor | null): Promise<RequestA
   }
   try {
     const dir = await loadActorDirectory(actor.userId);
+    if (dir.isBlocked) {
+      markUserBlocked(actor.userId, true);
+      return null;
+    }
     return { ...actor, isBlocked: dir.isBlocked, staffRoles: dir.staffRoles, orgMemberships: dir.orgMemberships };
   } catch {
     if (!deployedEnvironment()) {

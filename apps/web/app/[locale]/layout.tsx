@@ -14,6 +14,7 @@ import { SwRegistrar } from '@/components/sw-registrar';
 import { ThemeProvider } from '@/components/theme-provider';
 import { UserLocationProvider } from '@/components/user-location-provider';
 import { WebNotificationCenter } from '@/components/web-notification-center';
+import { WebSessionKeepAlive } from '@/components/auth/web-session-keepalive';
 import '../globals.css';
 
 export async function generateStaticParams() {
@@ -133,6 +134,7 @@ export default async function LocaleLayout({
             <CardDealEnhancer />
             <LocationPromptModal locale={locale} />
             <WebNotificationCenter locale={locale} />
+            {viewer ? <WebSessionKeepAlive locale={locale} /> : null}
             <SwRegistrar />
             <SiteShell
               locale={locale}

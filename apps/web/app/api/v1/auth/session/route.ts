@@ -4,6 +4,9 @@ import {
   isAuthServiceError,
   readRefreshToken,
   resolveAuthMode,
+  resolveRequestActor,
+  revokeAllUserSessions,
+  revokeSessionById,
   supabaseSignIn,
   supabaseSignOut,
   type RequestActor
@@ -91,8 +94,16 @@ export const POST = authRoute(async (request, { body, requestId }) => {
 
 /** DELETE /api/v1/auth/session — sign out (body { everywhere: true } revokes all devices). */
 export const DELETE = authRoute(async (request, { body }) => {
+  const everywhere = Boolean((body as { everywhere?: unknown } | null)?.everywhere);
+  const actor = await resolveRequestActor(request);
+  if (actor) {
+    if (everywhere) {
+      revokeAllUserSessions(actor.userId);
+    } else if (actor.sid) {
+      revokeSessionById(actor.userId, actor.sid);
+    }
+  }
   if (resolveAuthMode() === 'supabase') {
-    const everywhere = Boolean((body as { everywhere?: unknown } | null)?.everywhere);
     await supabaseSignOut(readRefreshToken(request), everywhere);
   }
   return signedOutResponse();

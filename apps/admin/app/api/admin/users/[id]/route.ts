@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { forgetActorDirectory } from '@afrolink/auth';
+import { forgetActorDirectory, markUserBlocked, revokeAllUserSessions } from '@afrolink/auth';
 import { appLocaleSchema } from '@afrolink/schemas';
 import { handleAdminIdempotentMutation } from '@/lib/admin-api';
 
@@ -8,7 +8,8 @@ const updateUserSchema = z.object({
   phoneE164: z.string().trim().max(32).nullable().optional(),
   countryCode: z.string().trim().max(4).nullable().optional(),
   preferredLocale: appLocaleSchema.optional(),
-  isBlocked: z.boolean().optional()
+  isBlocked: z.boolean().optional(),
+  revokeSessions: z.boolean().optional()
 });
 
 export async function PATCH(
@@ -20,9 +21,18 @@ export async function PATCH(
     request,
     async ({ body, repos }) => {
       const parsed = updateUserSchema.parse(body);
-      const user = await repos.audit.adminUpdateUser(id, parsed);
+      const { revokeSessions, ...profilePatch } = parsed;
+      const user = await repos.audit.adminUpdateUser(id, profilePatch);
+      if (parsed.isBlocked === true) {
+        markUserBlocked(id, true);
+      } else if (parsed.isBlocked === false) {
+        markUserBlocked(id, false);
+      }
+      if (revokeSessions) {
+        revokeAllUserSessions(id);
+      }
       forgetActorDirectory(id);
-      return { status: 200, body: { user, item: user } };
+      return { status: 200, body: { user, item: user, sessionsRevoked: Boolean(revokeSessions || parsed.isBlocked) } };
     },
     { requiredPermission: 'admin:manage_roles' }
   );
@@ -37,6 +47,7 @@ export async function DELETE(
     request,
     async ({ repos }) => {
       const res = await repos.audit.adminAnonymizeUser(id);
+      markUserBlocked(id, true);
       forgetActorDirectory(id);
       return { status: 200, body: res };
     },

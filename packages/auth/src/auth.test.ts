@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   hasStaffPermission,
+  listUserSessions,
+  markUserBlocked,
   mintSignedSessionCookie,
+  registerSession,
   resolveRequestActor,
+  revokeAllUserSessions,
+  revokeSessionById,
   SESSION_COOKIE_NAME,
   verifySignedSessionCookie,
   type RequestActor
@@ -72,5 +77,64 @@ describe('@afrolink/auth', () => {
     });
     expect(await resolveRequestActor(req)).toBeNull();
     expect((await resolveRequestActor(req, { allowRecoveryOnly: true }))?.recoveryOnly).toBe(true);
+  });
+
+  it('tracks device sessions and enforces immediate single-device, global, and ban revocation', async () => {
+    const userId = '22222222-2222-4222-8222-222222222222';
+    const now = Math.floor(Date.now() / 1000);
+    const exp = now + 7 * 24 * 3600;
+
+    registerSession({
+      sid: 'sid-web-1',
+      userId,
+      clientType: 'web',
+      deviceLabel: 'Chrome · Windows',
+      ipHint: 'Local',
+      expSeconds: exp
+    });
+    registerSession({
+      sid: 'sid-mob-2',
+      userId,
+      clientType: 'mobile',
+      deviceLabel: 'App Mobile · Android',
+      ipHint: '192.168.*.*',
+      expSeconds: exp
+    });
+
+    const active = listUserSessions(userId, 'sid-web-1');
+    expect(active).toHaveLength(2);
+    expect(active[0]?.sid).toBe('sid-web-1');
+    expect(active[0]?.isCurrent).toBe(true);
+
+    const webToken = await mintSignedSessionCookie(
+      { userId, aal: 'aal1', isBlocked: false, staffRoles: [], orgMemberships: [], sid: 'sid-web-1', iat: now, exp },
+      'test-secret'
+    );
+    const mobToken = await mintSignedSessionCookie(
+      { userId, aal: 'aal1', isBlocked: false, staffRoles: [], orgMemberships: [], sid: 'sid-mob-2', iat: now, exp },
+      'test-secret'
+    );
+
+    // Revoking only the mobile device invalidates mobToken immediately while webToken stays valid
+    expect(revokeSessionById(userId, 'sid-mob-2')).toBe(true);
+    expect(await verifySignedSessionCookie(mobToken, 'test-secret')).toBeNull();
+    expect((await verifySignedSessionCookie(webToken, 'test-secret'))?.sid).toBe('sid-web-1');
+
+    // Blocking the user immediately revokes webToken even before its 7-day expiry
+    markUserBlocked(userId, true);
+    expect(await verifySignedSessionCookie(webToken, 'test-secret')).toBeNull();
+    expect(listUserSessions(userId)).toHaveLength(0);
+
+    // Unblocking allows fresh sessions issued after the revocation timestamp
+    markUserBlocked(userId, false);
+    const futureToken = await mintSignedSessionCookie(
+      { userId, aal: 'aal1', isBlocked: false, staffRoles: [], orgMemberships: [], sid: 'sid-web-3', iat: now + 5, exp },
+      'test-secret'
+    );
+    expect((await verifySignedSessionCookie(futureToken, 'test-secret'))?.sid).toBe('sid-web-3');
+
+    // Global sign-out revokes sessions issued at or before the cutoff
+    revokeAllUserSessions(userId);
+    expect(await verifySignedSessionCookie(webToken, 'test-secret')).toBeNull();
   });
 });

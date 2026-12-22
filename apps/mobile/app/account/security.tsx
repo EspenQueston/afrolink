@@ -19,7 +19,32 @@ import { mobileApiRequest } from '../../src/services/api';
 import { loadProfile, signOut, type ApiError } from '../../src/services/auth';
 import { openSafeExternalUrl } from '../../src/services/safe-links';
 import { useMobileUiStore } from '../../src/store/ui-store';
-import { colors, radius, useAppTheme, type ThemeColors } from '../../src/theme';
+import { colors, radius, tactile, useAppTheme, type ThemeColors } from '../../src/theme';
+
+interface ActiveDeviceSession {
+  sid: string;
+  clientType: 'web' | 'pwa' | 'mobile' | 'admin';
+  deviceLabel: string;
+  ipHint: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  isCurrent: boolean;
+}
+
+function formatSessionTime(iso: string, isEn: boolean): string {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '';
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 1) return isEn ? 'Active now' : 'À l’instant';
+  if (diffMin < 60) return isEn ? `${diffMin}m ago` : `Il y a ${diffMin} min`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return isEn ? `${diffHr}h ago` : `Il y a ${diffHr} h`;
+  return new Date(ts).toLocaleDateString(isEn ? 'en-US' : 'fr-FR', {
+    day: '2-digit',
+    month: 'short'
+  });
+}
 
 function splitPhone(e164: string | null): { country: string; number: string } {
   if (!e164) return { country: 'CN', number: '' };
@@ -67,13 +92,41 @@ export default function SecurityScreen() {
   const [pwBusy, setPwBusy] = useState(false);
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const [sessions, setSessions] = useState<ActiveDeviceSession[] | null>(null);
+  const [revokingSid, setRevokingSid] = useState<string | null>(null);
+  const isEn = locale === 'en';
+
   useEffect(() => {
     if (!email) return;
     void (async () => {
-      const res = await mobileApiRequest<{ enabled?: boolean; factors?: Array<{ id: string }> }>('/auth/mfa').catch(() => null);
-      setMfa(res?.ok ? { enabled: Boolean(res.data.enabled), factors: res.data.factors ?? [] } : { enabled: false, factors: [] });
+      const [mfaRes, sessRes] = await Promise.all([
+        mobileApiRequest<{ enabled?: boolean; factors?: Array<{ id: string }> }>('/auth/mfa').catch(() => null),
+        mobileApiRequest<{ sessions?: ActiveDeviceSession[] }>('/auth/sessions').catch(() => null)
+      ]);
+      setMfa(mfaRes?.ok ? { enabled: Boolean(mfaRes.data.enabled), factors: mfaRes.data.factors ?? [] } : { enabled: false, factors: [] });
+      setSessions(sessRes?.ok && Array.isArray(sessRes.data.sessions) ? sessRes.data.sessions : []);
     })();
   }, [email]);
+
+  const revokeDevice = async (sid: string, isCurrent: boolean) => {
+    setRevokingSid(sid);
+    try {
+      const res = await mobileApiRequest<{ revoked?: boolean; isCurrent?: boolean }>(
+        `/auth/sessions/${encodeURIComponent(sid)}`,
+        { method: 'DELETE', body: {}, idempotencyPrefix: 'mob-sess-revoke' }
+      );
+      if (res.ok) {
+        if (isCurrent || res.data.isCurrent) {
+          await signOut(false);
+          router.replace('/(tabs)/me');
+          return;
+        }
+        setSessions((prev) => (prev ? prev.filter((s) => s.sid !== sid) : prev));
+      }
+    } finally {
+      setRevokingSid(null);
+    }
+  };
 
   if (sessionChecked && !email) return <Redirect href="/(auth)/sign-in" />;
 
@@ -246,6 +299,95 @@ export default function SecurityScreen() {
           />
         </Card>
 
+        <Card
+          title={isEn ? 'Connected devices' : 'Appareils connectés'}
+          tc={tc}
+          right={
+            sessions && sessions.length > 0 ? (
+              <Pressable
+                onPress={() => {
+                  void signOut(true).then(() => router.replace('/(tabs)/me'));
+                }}
+                hitSlop={8}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '800', color: tc.alert }}>
+                  {isEn ? 'Sign out all' : 'Tout déconnecter'}
+                </Text>
+              </Pressable>
+            ) : null
+          }
+        >
+          {sessions === null ? (
+            <Text style={[styles.muted, { color: tc.textMuted }]}>{isEn ? 'Loading…' : 'Chargement…'}</Text>
+          ) : sessions.length === 0 ? (
+            <Text style={[styles.muted, { color: tc.textMuted }]}>
+              {isEn ? 'No active sessions.' : 'Aucune session active.'}
+            </Text>
+          ) : (
+            <View style={{ gap: 8 }}>
+              {sessions.map((s) => {
+                const isPhone = s.clientType === 'mobile' || s.clientType === 'pwa';
+                return (
+                  <View
+                    key={s.sid}
+                    style={[
+                      styles.sessionRow,
+                      { backgroundColor: tc.sand, borderColor: tc.line }
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.sessionIcon,
+                        {
+                          backgroundColor: s.isCurrent ? colors.emerald : tc.white,
+                          borderColor: s.isCurrent ? colors.emerald : tc.line
+                        }
+                      ]}
+                    >
+                      <Ionicons
+                        name={isPhone ? 'phone-portrait-outline' : 'laptop-outline'}
+                        size={17}
+                        color={s.isCurrent ? colors.gold : tc.emerald}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text style={[styles.sessionDevice, { color: tc.ink }]} numberOfLines={1}>
+                          {s.deviceLabel}
+                        </Text>
+                        {s.isCurrent ? (
+                          <View style={styles.currentPill}>
+                            <Text style={styles.currentPillText}>
+                              {isEn ? 'This device' : 'Cet appareil'}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text style={[styles.sessionMeta, { color: tc.textMuted }]} numberOfLines={1}>
+                        {formatSessionTime(s.lastSeenAt, isEn)}
+                        {s.ipHint ? ` · ${s.ipHint}` : ''}
+                      </Text>
+                    </View>
+                    <Pressable
+                      disabled={revokingSid === s.sid}
+                      onPress={() => void revokeDevice(s.sid, s.isCurrent)}
+                      style={({ pressed }) => [
+                        styles.revokeBtn,
+                        { backgroundColor: tc.white, borderColor: tc.line },
+                        pressed && tactile.buttonPressed
+                      ]}
+                    >
+                      <Text style={[styles.revokeBtnText, { color: tc.ink }]}>
+                        {revokingSid === s.sid ? '…' : isEn ? 'Revoke' : 'Déconnecter'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </Card>
+
         <Pressable
           onPress={() => {
             void signOut(true).then(() => router.replace('/(tabs)/me'));
@@ -276,5 +418,37 @@ const styles = StyleSheet.create({
   secretValue: { fontSize: 15, fontWeight: '700', color: colors.ink, fontVariant: ['tabular-nums'] },
   muted: { color: colors.textMuted, fontWeight: '700' },
   msg: { marginTop: 8, fontSize: 13, fontWeight: '700' },
-  danger: { color: colors.alert, fontWeight: '800', fontSize: 15 }
+  danger: { color: colors.alert, fontWeight: '800', fontSize: 15 },
+  sessionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 10,
+    borderRadius: radius.md,
+    borderWidth: 1
+  },
+  sessionIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  sessionDevice: { fontSize: 13, fontWeight: '800', flexShrink: 1 },
+  sessionMeta: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  currentPill: {
+    backgroundColor: colors.emerald,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.pill
+  },
+  currentPillText: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800' },
+  revokeBtn: {
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 6
+  },
+  revokeBtnText: { fontSize: 11, fontWeight: '800' }
 });

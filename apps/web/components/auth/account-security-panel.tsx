@@ -27,14 +27,39 @@ function splitPhone(e164: string | null): { country: string; number: string } {
 
 function Section({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[#E2E7DC] bg-white p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="text-[15px] font-bold text-[#0B1F17]">{title}</h3>
+    <section className="rounded-2xl border border-[#E2E7DC] bg-white p-4 dark:border-[#223D32] dark:bg-[#0B1D16] sm:p-5">
+      <div className="mb-3.5 flex items-center justify-between gap-3">
+        <h3 className="text-[15px] font-bold text-[#0B1F17] dark:text-white">{title}</h3>
         {aside}
       </div>
       {children}
     </section>
   );
+}
+
+interface ActiveDeviceSession {
+  sid: string;
+  clientType: 'web' | 'pwa' | 'mobile' | 'admin';
+  deviceLabel: string;
+  ipHint: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  isCurrent: boolean;
+}
+
+function formatSessionTime(iso: string, locale: PublicLocale): string {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '';
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 1) return locale === 'en' ? 'Active now' : 'À l’instant';
+  if (diffMin < 60) return locale === 'en' ? `${diffMin}m ago` : `Il y a ${diffMin} min`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return locale === 'en' ? `${diffHr}h ago` : `Il y a ${diffHr} h`;
+  return new Date(ts).toLocaleDateString(locale === 'en' ? 'en-US' : 'fr-FR', {
+    day: '2-digit',
+    month: 'short'
+  });
 }
 
 export function AccountSecurityPanel({
@@ -70,12 +95,40 @@ export function AccountSecurityPanel({
   const [mfaError, setMfaError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  // Connected Devices / Active Sessions
+  const [sessions, setSessions] = useState<ActiveDeviceSession[] | null>(null);
+  const [revokingSid, setRevokingSid] = useState<string | null>(null);
+
   useEffect(() => {
     void (async () => {
-      const res = await authRequest<{ enabled: boolean; factors: Array<{ id: string }> }>('/api/v1/auth/mfa', { method: 'GET' });
-      setMfa(res.ok ? { enabled: res.data.enabled, factors: res.data.factors ?? [] } : { enabled: false, factors: [] });
+      const [mfaRes, sessRes] = await Promise.all([
+        authRequest<{ enabled: boolean; factors: Array<{ id: string }> }>('/api/v1/auth/mfa', { method: 'GET' }),
+        authRequest<{ sessions?: ActiveDeviceSession[] }>('/api/v1/auth/sessions', { method: 'GET' })
+      ]);
+      setMfa(mfaRes.ok ? { enabled: mfaRes.data.enabled, factors: mfaRes.data.factors ?? [] } : { enabled: false, factors: [] });
+      setSessions(sessRes.ok && Array.isArray(sessRes.data.sessions) ? sessRes.data.sessions : []);
     })();
   }, []);
+
+  const revokeDevice = async (sid: string, isCurrent: boolean) => {
+    setRevokingSid(sid);
+    try {
+      const res = await authRequest<{ revoked?: boolean; isCurrent?: boolean }>(
+        `/api/v1/auth/sessions/${encodeURIComponent(sid)}`,
+        { method: 'DELETE', body: {} }
+      );
+      if (res.ok) {
+        if (isCurrent || res.data.isCurrent) {
+          router.replace(`/${locale}/auth/sign-in`);
+          router.refresh();
+          return;
+        }
+        setSessions((prev) => (prev ? prev.filter((s) => s.sid !== sid) : prev));
+      }
+    } finally {
+      setRevokingSid(null);
+    }
+  };
 
   const savePhone = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -271,6 +324,83 @@ export function AccountSecurityPanel({
             </SubmitButton>
           </div>
         </form>
+      </Section>
+
+      <Section
+        title={locale === 'en' ? 'Connected devices' : 'Appareils connectés'}
+        aside={
+          sessions && sessions.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => void signOutEverywhere()}
+              className="text-xs font-extrabold text-[#B91C1C] hover:underline"
+            >
+              {locale === 'en' ? 'Sign out all' : 'Tout déconnecter'}
+            </button>
+          ) : null
+        }
+      >
+        {sessions === null ? (
+          <div className="flex items-center justify-center py-4">
+            <Spinner className="h-4 w-4 text-[#064E3B]" />
+          </div>
+        ) : sessions.length === 0 ? (
+          <p className="text-xs font-medium text-[#5F6E66] dark:text-[#9EB3A9]">
+            {locale === 'en' ? 'No active sessions.' : 'Aucune session active.'}
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {sessions.map((s) => {
+              const isPhone = s.clientType === 'mobile' || s.clientType === 'pwa';
+              return (
+                <div
+                  key={s.sid}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-3.5 py-2.5 dark:border-[#223D32] dark:bg-[#091812]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
+                        s.isCurrent
+                          ? 'bg-[#064E3B] text-[#F59E0B]'
+                          : 'bg-white text-[#064E3B] border border-[#E2E7DC] dark:bg-[#12271F] dark:border-[#223D32] dark:text-[#34D399]'
+                      }`}
+                    >
+                      {isPhone ? 'APP' : 'WEB'}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-xs font-extrabold text-[#0B1F17] dark:text-white">
+                          {s.deviceLabel}
+                        </p>
+                        {s.isCurrent ? (
+                          <span className="shrink-0 rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                            {locale === 'en' ? 'This device' : 'Cet appareil'}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="truncate text-[11px] font-semibold text-[#5F6E66] dark:text-[#9EB3A9]">
+                        {formatSessionTime(s.lastSeenAt, locale)}
+                        {s.ipHint ? ` · ${s.ipHint}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={revokingSid === s.sid}
+                    onClick={() => void revokeDevice(s.sid, s.isCurrent)}
+                    className="shrink-0 rounded-full border border-[#E2E7DC] bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#0B1F17] hover:border-[#B91C1C] hover:text-[#B91C1C] disabled:opacity-50 dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+                  >
+                    {revokingSid === s.sid
+                      ? '…'
+                      : locale === 'en'
+                        ? 'Revoke'
+                        : 'Déconnecter'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </Section>
 
       <button
