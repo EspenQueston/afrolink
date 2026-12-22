@@ -66,7 +66,8 @@ export async function middleware(request: NextRequest) {
     secure(NextResponse.json({ error: code, code, message }, { status }));
 
   const rule = findRateLimitRule(ADMIN_RATE_LIMIT_RULES, request.method, pathname);
-  if (rule) {
+  const skipDevRateLimit = IS_DEV && process.env.AFROLINK_RATE_LIMIT !== 'on';
+  if (rule && !skipDevRateLimit) {
     const result = await checkRateLimit(rateLimitStore, rule, clientIpFromHeaders(request.headers));
     if (!result.allowed) {
       return secure(

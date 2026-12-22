@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import {
   assertDemoAuthAllowed,
+  buildClearRefreshCookieHeader,
   buildSetSessionCookieHeader,
   isAuthServiceError,
   mintSignedSessionCookie,
@@ -64,6 +65,7 @@ export const POST = adminAuthRoute(async (_request, { body }) => {
         offlineDevFallback: true
       });
       res.headers.append('Set-Cookie', buildSetSessionCookieHeader(cookie, 8 * 3600));
+      res.headers.append('Set-Cookie', buildClearRefreshCookieHeader());
       return res;
     }
   }
