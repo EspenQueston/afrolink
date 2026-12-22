@@ -176,10 +176,47 @@ export default function MobileExploreScreen() {
   >('all');
   const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
   const [preferredMap, setPreferredMap] = useState<PreferredMapApp | null>(null);
+  const [sponsoredEntries, setSponsoredEntries] = useState<
+    Array<{
+      listing: ListingPublicSummary;
+      ad: { campaignId: string; clearingCpcUsd: number };
+    }>
+  >([]);
 
   useEffect(() => {
     void getStoredMobileMapApp().then(setPreferredMap);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const qs = new URLSearchParams({
+      slot: 'search_top_card',
+      locale,
+      limit: '2'
+    });
+    if (city) qs.set('city', city);
+    if (category) qs.set('category', category);
+    if (query.trim()) qs.set('q', query.trim());
+    void mobileApiRequest<{ items?: typeof sponsoredEntries }>(`/campaigns/sponsored?${qs.toString()}`)
+      .then((res) => {
+        if (active && res.ok && Array.isArray(res.data.items)) {
+          setSponsoredEntries(res.data.items);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [city, category, query, locale]);
+
+  const handleOpenSponsored = (item: ListingPublicSummary, campaignId: string, clearingCpcUsd: number) => {
+    void mobileApiRequest(`/campaigns/${encodeURIComponent(campaignId)}/track`, {
+      method: 'POST',
+      idempotencyPrefix: 'mob-ad-click',
+      body: { event: 'click', clearingCpcUsd }
+    }).catch(() => {});
+    router.push(`/listings/${item.slug}`);
+  };
 
   useEffect(() => {
     if (params.q !== undefined) setQuery(params.q);
@@ -915,6 +952,58 @@ export default function MobileExploreScreen() {
                 </Text>
               </Pressable>
             </View>
+
+            {/* AdRank B2B Sponsored Strip (max 2 cards, strictly separated from KYB verification) */}
+            {sponsoredEntries.length > 0 ? (
+              <View style={{ paddingHorizontal: 10, paddingBottom: 8, gap: 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 2 }}>
+                  <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.gold }} />
+                  <Text style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, color: colors.goldText }}>
+                    {isEn ? 'SPONSORED' : 'SPONSORISÉ'}
+                  </Text>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {sponsoredEntries.map(({ listing, ad }) => {
+                    const adMedia = getListingMedia(listing.categoryKey, listing.slug);
+                    return (
+                      <Pressable
+                        key={`ad-${ad.campaignId}`}
+                        onPress={() => handleOpenSponsored(listing, ad.campaignId, ad.clearingCpcUsd)}
+                        style={({ pressed }) => [
+                          styles.card,
+                          {
+                            flex: 1,
+                            maxWidth: '50%',
+                            backgroundColor: tc.white,
+                            borderColor: colors.gold,
+                            borderTopColor: colors.gold
+                          },
+                          pressed && tactile.cardPressed
+                        ]}
+                      >
+                        <View style={styles.cardImageWrap}>
+                          <Image source={{ uri: adMedia.imageUrl }} style={styles.cardImage} resizeMode="cover" />
+                        </View>
+                        <View style={styles.cardBodyTop}>
+                          <View style={[styles.badgeWrap, { flexDirection: 'row', flexWrap: 'wrap', gap: 4 }]}>
+                            <MobileSponsoredPill locale={locale} />
+                            <MobileTrustBadge trustLevel={listing.trustLevel} locale={locale} />
+                          </View>
+                          <Text numberOfLines={2} style={[styles.cardTitle, { color: tc.ink }]}>
+                            {listing.commonName ?? listing.title}
+                          </Text>
+                        </View>
+                        <View style={styles.cardBodyBottom}>
+                          <Text style={[styles.cardLangs, { color: tc.textMuted }]} numberOfLines={1}>
+                            {formatCityLabel(listing.cityCode)}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
           </View>
         }
         onEndReached={() => void loadMore()}

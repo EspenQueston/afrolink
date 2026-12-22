@@ -329,6 +329,35 @@ export interface StoredWebPushSubscription {
   createdAt: string;
 }
 
+export interface StoredSponsoredCampaign {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  listingId: string;
+  listingSlug: string;
+  name: string;
+  status: 'draft' | 'active' | 'paused' | 'ended';
+  slotKey: 'search_top_card' | 'city_banner' | 'guide_sponsor';
+  targetCityCode: string | null;
+  targetCategoryKey: string | null;
+  bidCpcUsd: number;
+  budgetUsd: number;
+  spentUsd: number;
+  impressionsCount: number;
+  clicksCount: number;
+  maxImpressions: number | null;
+  dailyFrequencyCap: number;
+  startsAt: string;
+  endsAt: string;
+  createdAt: string;
+}
+
+export interface StoredAdImpression {
+  campaignId: string;
+  viewerKey: string;
+  at: number;
+}
+
 export interface StoredIdempotencyRecord {
   scopeKey: string;
   payloadHash: string;
@@ -393,6 +422,8 @@ export interface MemoryDatabaseState {
   >;
   refundedAssignmentIds: Set<string>;
   refundReasonsByRequest: Map<string, CreditRefundReason>;
+  sponsoredCampaigns: Map<string, StoredSponsoredCampaign>;
+  adImpressionLog: StoredAdImpression[];
 }
 
 const GLOBAL_STORE_KEY = '__AFROLINK_PHASE2_MEMORY_STORE__';
@@ -445,7 +476,9 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
     pushTokens: new Map(),
     notificationPrefs: new Map(),
     refundedAssignmentIds: new Set(),
-    refundReasonsByRequest: new Map()
+    refundReasonsByRequest: new Map(),
+    sponsoredCampaigns: new Map(),
+    adImpressionLog: []
   };
 }
 
@@ -800,7 +833,60 @@ function createFreshMemoryState(): MemoryDatabaseState {
     pushTokens: new Map(),
     notificationPrefs: new Map(),
     refundedAssignmentIds: new Set(),
-    refundReasonsByRequest: new Map()
+    refundReasonsByRequest: new Map(),
+    sponsoredCampaigns: new Map<string, StoredSponsoredCampaign>([
+      [
+        'cmp-seed-sahel-gz',
+        {
+          id: 'cmp-seed-sahel-gz',
+          organizationId: '44444444-4444-4444-8444-444444444401',
+          organizationName: 'Sahel Pearl Cargo',
+          listingId: '33333333-3333-4333-8333-333333333301',
+          listingSlug: 'sahel-pearl-logistics-baiyun',
+          name: 'Fret Afrique Guangzhou — Top Recherche',
+          status: 'active',
+          slotKey: 'search_top_card',
+          targetCityCode: 'guangzhou',
+          targetCategoryKey: 'freight',
+          bidCpcUsd: 0.45,
+          budgetUsd: 350,
+          spentUsd: 42.5,
+          impressionsCount: 280,
+          clicksCount: 19,
+          maxImpressions: 12000,
+          dailyFrequencyCap: 3,
+          startsAt: new Date(Date.now() - 5 * 86400 * 1000).toISOString(),
+          endsAt: new Date(Date.now() + 25 * 86400 * 1000).toISOString(),
+          createdAt: new Date(Date.now() - 5 * 86400 * 1000).toISOString()
+        }
+      ],
+      [
+        'cmp-seed-kora-foshan',
+        {
+          id: 'cmp-seed-kora-foshan',
+          organizationId: '44444444-4444-4444-8444-444444444403',
+          organizationName: 'Kora Sourcing Foshan',
+          listingId: '33333333-3333-4333-8333-333333333303',
+          listingSlug: 'lecong-louvre-furniture-sourcing-desk',
+          name: 'Sourcing Mobilier Foshan — Top Recherche',
+          status: 'active',
+          slotKey: 'search_top_card',
+          targetCityCode: 'foshan',
+          targetCategoryKey: 'sourcing',
+          bidCpcUsd: 0.4,
+          budgetUsd: 250,
+          spentUsd: 24.0,
+          impressionsCount: 195,
+          clicksCount: 12,
+          maxImpressions: 10000,
+          dailyFrequencyCap: 3,
+          startsAt: new Date(Date.now() - 4 * 86400 * 1000).toISOString(),
+          endsAt: new Date(Date.now() + 26 * 86400 * 1000).toISOString(),
+          createdAt: new Date(Date.now() - 4 * 86400 * 1000).toISOString()
+        }
+      ]
+    ]),
+    adImpressionLog: []
   };
 }
 
@@ -809,7 +895,14 @@ export function getMemoryStore(): MemoryDatabaseState {
   if (!g[GLOBAL_STORE_KEY]) {
     g[GLOBAL_STORE_KEY] = createFreshMemoryState();
   }
-  return g[GLOBAL_STORE_KEY] as MemoryDatabaseState;
+  const st = g[GLOBAL_STORE_KEY] as MemoryDatabaseState;
+  if (!st.sponsoredCampaigns) {
+    st.sponsoredCampaigns = createFreshMemoryState().sponsoredCampaigns;
+  }
+  if (!st.adImpressionLog) {
+    st.adImpressionLog = [];
+  }
+  return st;
 }
 
 export function resetMemoryStore(): MemoryDatabaseState {

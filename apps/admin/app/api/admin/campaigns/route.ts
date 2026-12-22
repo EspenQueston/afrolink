@@ -14,11 +14,17 @@ import {
 const createCampaignSchema = z.object({
   organizationId: z.string().min(1),
   name: z.string().trim().min(3).max(140),
-  budgetUsd: z.number().min(0).max(100000),
+  budgetUsd: z.number().min(5).max(100000),
+  bidCpcUsd: z.number().min(0.05).max(20).default(0.35),
+  dailyFrequencyCap: z.number().int().min(1).max(20).default(3),
   startsAt: z.string().min(8),
   endsAt: z.string().min(8),
   slotKey: z.enum(['search_top_card', 'city_banner', 'guide_sponsor']).default('search_top_card'),
-  targetCityCode: z.enum(['guangzhou', 'foshan']).default('guangzhou'),
+  targetCityCode: z
+    .enum(['guangzhou', 'foshan', 'shenzhen', 'dongguan', 'zhongshan', 'zhaoqing'])
+    .nullable()
+    .default('guangzhou'),
+  targetCategoryKey: z.string().trim().nullable().optional(),
   listingId: z.string().nullable().optional(),
   maxImpressions: z.number().int().positive().nullable().optional()
 });

@@ -33,8 +33,11 @@ export function AdminCampaignsManager() {
   const [organizationId, setOrganizationId] = useState('');
   const [name, setName] = useState('');
   const [budgetUsd, setBudgetUsd] = useState('300');
+  const [bidCpcUsd, setBidCpcUsd] = useState('0.40');
+  const [dailyFrequencyCap, setDailyFrequencyCap] = useState('3');
   const [slotKey, setSlotKey] = useState<'search_top_card' | 'city_banner' | 'guide_sponsor'>('search_top_card');
-  const [targetCityCode, setTargetCityCode] = useState<'guangzhou' | 'foshan'>('guangzhou');
+  const [targetCityCode, setTargetCityCode] = useState<string>('guangzhou');
+  const [targetCategoryKey, setTargetCategoryKey] = useState<string>('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -111,11 +114,14 @@ export function AdminCampaignsManager() {
       body: JSON.stringify({
         organizationId,
         name: name.trim(),
-        budgetUsd: Number(budgetUsd) || 0,
+        budgetUsd: Number(budgetUsd) || 50,
+        bidCpcUsd: Number(bidCpcUsd) || 0.35,
+        dailyFrequencyCap: Number(dailyFrequencyCap) || 3,
         startsAt: now.toISOString(),
         endsAt: end.toISOString(),
         slotKey,
-        targetCityCode
+        targetCityCode: targetCityCode || null,
+        targetCategoryKey: targetCategoryKey || null
       })
     });
     setBusy(false);
@@ -232,11 +238,11 @@ export function AdminCampaignsManager() {
         ) : null}
       </section>
 
-      <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <form onSubmit={submit} className="grid gap-2.5 rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119] sm:grid-cols-2 lg:grid-cols-4">
         <select
           value={organizationId}
           onChange={(e) => setOrganizationId(e.target.value)}
-          className="rounded-xl border border-[#E2E7DC] px-3 py-2 text-xs"
+          className="rounded-xl border border-[#E2E7DC] px-3 py-2 text-xs font-semibold dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
         >
           {partners.map((p) => (
             <option key={p.organizationId} value={p.organizationId}>
@@ -248,83 +254,158 @@ export function AdminCampaignsManager() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Nom de la campagne..."
-          className="rounded-xl border border-[#E2E7DC] px-3 py-2 text-xs"
+          className="rounded-xl border border-[#E2E7DC] px-3 py-2 text-xs dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
         />
         <select
           value={slotKey}
           onChange={(e) => setSlotKey(e.target.value as typeof slotKey)}
-          className="rounded-xl border border-[#E2E7DC] px-3 py-2 text-xs"
+          className="rounded-xl border border-[#E2E7DC] px-3 py-2 text-xs font-semibold dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
         >
-          <option value="search_top_card">Top recherche</option>
+          <option value="search_top_card">Top recherche (AdRank)</option>
           <option value="city_banner">Bannière ville</option>
           <option value="guide_sponsor">Article guide sponsorisé</option>
         </select>
         <div className="flex gap-2">
           <select
             value={targetCityCode}
-            onChange={(e) => setTargetCityCode(e.target.value as 'guangzhou' | 'foshan')}
-            className="w-1/2 rounded-xl border border-[#E2E7DC] px-2 py-2 text-xs"
+            onChange={(e) => setTargetCityCode(e.target.value)}
+            className="w-1/2 rounded-xl border border-[#E2E7DC] px-2 py-2 text-xs font-semibold dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
           >
+            <option value="">Toutes villes</option>
             <option value="guangzhou">Guangzhou</option>
             <option value="foshan">Foshan</option>
+            <option value="shenzhen">Shenzhen</option>
+            <option value="dongguan">Dongguan</option>
+            <option value="zhongshan">Zhongshan</option>
+            <option value="zhaoqing">Zhaoqing</option>
           </select>
+          <select
+            value={targetCategoryKey}
+            onChange={(e) => setTargetCategoryKey(e.target.value)}
+            className="w-1/2 rounded-xl border border-[#E2E7DC] px-2 py-2 text-xs font-semibold dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+          >
+            <option value="">Toutes cat.</option>
+            <option value="freight">Fret / Cargo</option>
+            <option value="sourcing">Sourcing</option>
+            <option value="interpreters">Interprètes</option>
+            <option value="markets">Marchés</option>
+            <option value="hotels">Hôtels</option>
+            <option value="restaurants">Restaurants</option>
+            <option value="offices">Bureaux</option>
+          </select>
+        </div>
+        <div className="flex gap-2">
           <input
             type="number"
-            min="0"
+            min="5"
             value={budgetUsd}
             onChange={(e) => setBudgetUsd(e.target.value)}
-            placeholder="USD"
-            className="w-1/2 rounded-xl border border-[#E2E7DC] px-2 py-2 text-xs"
+            placeholder="Budget $"
+            title="Budget total (USD)"
+            className="w-1/2 rounded-xl border border-[#E2E7DC] px-2.5 py-2 text-xs font-mono dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+          />
+          <input
+            type="number"
+            min="0.05"
+            max="20"
+            step="0.05"
+            value={bidCpcUsd}
+            onChange={(e) => setBidCpcUsd(e.target.value)}
+            placeholder="CPC $"
+            title="Enchère max CPC (USD)"
+            className="w-1/2 rounded-xl border border-[#E2E7DC] px-2.5 py-2 text-xs font-mono dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
           />
         </div>
-        <button
-          type="submit"
-          disabled={busy || !name.trim()}
-          className="rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-bold text-white hover:bg-[#053F30] disabled:opacity-50"
-        >
-          {busy ? 'Création…' : 'Lancer campagne'}
-        </button>
+        <div className="flex items-center gap-2">
+          <select
+            value={dailyFrequencyCap}
+            onChange={(e) => setDailyFrequencyCap(e.target.value)}
+            title="Plafond de répétition / 24h"
+            className="flex-1 rounded-xl border border-[#E2E7DC] px-2.5 py-2 text-xs font-semibold dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+          >
+            <option value="2">Cap 2/24h</option>
+            <option value="3">Cap 3/24h</option>
+            <option value="5">Cap 5/24h</option>
+          </select>
+        </div>
+        <div className="sm:col-span-2 flex items-center justify-end">
+          <button
+            type="submit"
+            disabled={busy || !name.trim()}
+            className="w-full rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#053F30] disabled:opacity-50 sm:w-auto"
+          >
+            {busy ? 'Création…' : 'Lancer campagne AdRank'}
+          </button>
+        </div>
       </form>
 
       {msg ? <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">{msg}</p> : null}
 
-      <div className="overflow-x-auto rounded-2xl border border-[#E2E7DC] bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-[#E2E7DC] text-left text-xs sm:text-sm">
-          <thead className="bg-[#F3F5EE] text-xs font-bold uppercase text-[#5F6E66]">
+      <div className="overflow-x-auto rounded-2xl border border-[#E2E7DC] bg-white shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+        <table className="min-w-full divide-y divide-[#E2E7DC] text-left text-xs dark:divide-[#223D32]">
+          <thead className="bg-[#F3F5EE] text-[11px] font-extrabold uppercase text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]">
             <tr>
-              <th className="px-4 py-3">Campagne</th>
-              <th className="px-4 py-3">Partenaire</th>
-              <th className="px-4 py-3">Emplacement / Ville</th>
-              <th className="px-4 py-3">Budget</th>
-              <th className="px-4 py-3">Statut</th>
-              <th className="px-4 py-3">Action</th>
+              <th className="px-4 py-3">Campagne & Partenaire</th>
+              <th className="px-3 py-3">Ciblage</th>
+              <th className="px-3 py-3">eCPM · pCTR · CPC</th>
+              <th className="px-3 py-3">Impr / Clics</th>
+              <th className="px-3 py-3">Budget & Pacing</th>
+              <th className="px-3 py-3">Statut</th>
+              <th className="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E7DC]">
-            {campaigns.map((c) => (
-              <tr key={c.id}>
-                <td className="px-4 py-3 font-bold text-[#0B1F17]">{c.name}</td>
-                <td className="px-4 py-3 text-xs">{c.organizationName}</td>
-                <td className="px-4 py-3 font-mono text-xs">
-                  {c.slotKey} · {c.targetCityCode}
-                </td>
-                <td className="px-4 py-3 font-mono font-bold">${c.budgetUsd}</td>
-                <td className="px-4 py-3">
-                  <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#92400E]">
-                    {c.status}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => void toggleStatus(c)}
-                    className="rounded-lg border border-[#E2E7DC] px-2.5 py-1 text-xs font-bold hover:border-[#064E3B]"
-                  >
-                    {c.status === 'active' ? 'Mettre en pause' : 'Réactiver'}
-                  </button>
-                </td>
-              </tr>
-            ))}
+          <tbody className="divide-y divide-[#E2E7DC] dark:divide-[#223D32]">
+            {campaigns.map((c) => {
+              const spentPct = c.budgetUsd > 0 ? Math.min(100, Math.round((c.spentUsd / c.budgetUsd) * 100)) : 0;
+              return (
+                <tr key={c.id}>
+                  <td className="px-4 py-3">
+                    <p className="font-black text-[#0B1F17] dark:text-white">{c.name}</p>
+                    <p className="text-[11px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">{c.organizationName}</p>
+                  </td>
+                  <td className="px-3 py-3 font-mono text-[11px] text-[#0B1F17] dark:text-white">
+                    {c.targetCityCode ?? 'all'} · {c.targetCategoryKey ?? 'all'}
+                    <p className="text-[10px] text-[#5F6E66] dark:text-[#8FA49A]">Cap {c.dailyFrequencyCap}/24h</p>
+                  </td>
+                  <td className="px-3 py-3 font-mono text-[11px]">
+                    <span className="font-black text-[#064E3B] dark:text-[#34D399]">${c.eCpmUsd.toFixed(2)}</span>
+                    <span className="ml-1.5 text-[#5F6E66] dark:text-[#8FA49A]">{c.pCtrPercent}%</span>
+                    <p className="text-[10px] text-[#5F6E66] dark:text-[#8FA49A]">Bid ${c.bidCpcUsd.toFixed(2)}</p>
+                  </td>
+                  <td className="px-3 py-3 font-mono text-[11px] text-[#0B1F17] dark:text-white">
+                    {c.impressionsCount} · <span className="font-bold">{c.clicksCount}</span>
+                  </td>
+                  <td className="px-3 py-3 font-mono text-[11px]">
+                    <p className="font-bold text-[#0B1F17] dark:text-white">
+                      ${c.spentUsd.toFixed(2)} / ${c.budgetUsd} ({spentPct}%)
+                    </p>
+                    <p className="text-[10px] text-[#5F6E66] dark:text-[#8FA49A]">
+                      Pacing ×{c.pacingFactor.toFixed(2)}
+                    </p>
+                  </td>
+                  <td className="px-3 py-3">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                        c.status === 'active'
+                          ? 'bg-[#064E3B] text-white'
+                          : 'bg-[#FEF3C7] text-[#92400E]'
+                      }`}
+                    >
+                      {c.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => void toggleStatus(c)}
+                      className="rounded-full border border-[#E2E7DC] px-3 py-1 text-[11px] font-extrabold hover:border-[#064E3B] dark:border-[#223D32] dark:text-white"
+                    >
+                      {c.status === 'active' ? 'Pause' : 'Activer'}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

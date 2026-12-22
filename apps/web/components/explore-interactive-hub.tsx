@@ -118,6 +118,44 @@ export function ExploreInteractiveHub({
   const [language, setLanguage] = useState<string>('');
   const [verifiedOnly, setVerifiedOnly] = useState(initialVerifiedOnly);
   const [openNow, setOpenNow] = useState(false);
+  const [sponsoredEntries, setSponsoredEntries] = useState<
+    Array<{
+      listing: ListingItem;
+      ad: { campaignId: string; clearingCpcUsd: number; eCpmUsd: number };
+    }>
+  >([]);
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams({
+      slot: 'search_top_card',
+      locale,
+      limit: '2'
+    });
+    if (city) params.set('city', city);
+    if (category) params.set('category', category);
+    if (query.trim()) params.set('q', query.trim());
+    void fetch(`/api/v1/campaigns/sponsored?${params.toString()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { items?: typeof sponsoredEntries } | null) => {
+        if (active && Array.isArray(d?.items)) {
+          setSponsoredEntries(d.items);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [city, category, query, locale]);
+
+  const trackSponsoredClick = useCallback((campaignId: string, clearingCpcUsd: number) => {
+    void fetch(`/api/v1/campaigns/${encodeURIComponent(campaignId)}/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'click', clearingCpcUsd }),
+      keepalive: true
+    }).catch(() => {});
+  }, []);
   const [minRating, setMinRating] = useState<number | null>(initialMinRating);
   const [sortBy, setSortBy] = useState<SortKey>(initialSortBy);
   const [nearPoint, setNearPoint] = useState<{ label: string; lat: number; lng: number } | null>(null);
@@ -1019,6 +1057,50 @@ export function ExploreInteractiveHub({
         </div>
       </section>
 
+      {/* AdRank B2B Sponsored Strip (max 2 cards, strictly separated from KYB verification) */}
+      {sponsoredEntries.length > 0 ? (
+        <section
+          aria-label={isEn ? 'Sponsored partners' : 'Partenaires sponsorisés'}
+          className="space-y-2"
+        >
+          <div className="flex items-center justify-between px-0.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#92400E] dark:text-[#F59E0B]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+              {isEn ? 'Sponsored' : 'Sponsorisé'}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
+            {sponsoredEntries.map(({ listing, ad }) => {
+              const links = buildExternalMapLinks({
+                name: listing.officialName,
+                addressZh: listing.addressZh,
+                wgs84: listing.coordinatesWgs84,
+                gcj02: listing.coordinatesGcj02
+              });
+              return (
+                <div
+                  key={`ad-${ad.campaignId}`}
+                  onClick={() => trackSponsoredClick(ad.campaignId, ad.clearingCpcUsd)}
+                  className="rounded-2xl ring-1 ring-[#F59E0B]/40"
+                >
+                  <ListingSummaryCard
+                    listing={{ ...listing, isSponsoredPlacement: true }}
+                    locale={locale}
+                    href={`/${locale}/places/${listing.slug}`}
+                    isOpenNow={listing.isOpenNow}
+                    isSaved={savedIds.has(listing.id)}
+                    onToggleSave={handleToggleSave}
+                    mapHref={getPreferredMapUrl(links, activeMapApp)}
+                    mapAppLabel={activeMapMeta.shortLabel}
+                    onAddressClick={handleAddressClick}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       {/* Responsive Directory Grid: 2 columns on mobile & tablet, 4 columns on desktop */}
       {items.length > 0 ? (
         <div className="space-y-5">
@@ -1029,6 +1111,7 @@ export function ExploreInteractiveHub({
             }`}
           >
             {[...items]
+              .filter((l) => !sponsoredEntries.some((s) => s.listing.id === l.id))
               .map((listing) => {
                 const computedDist = distanceTo(listing.coordinatesWgs84);
                 return computedDist !== null

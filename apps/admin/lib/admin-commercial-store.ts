@@ -1,10 +1,14 @@
 import crypto from 'node:crypto';
 import {
   getMemoryStore,
+  persistMemoryStoreToDisk,
   resolveExecutionMode,
+  syncMemoryStoreFromDisk,
   withRlsSession,
-  type RepositoryActor
+  type RepositoryActor,
+  type StoredSponsoredCampaign
 } from '@afrolink/database';
+import { computeBayesianCtr, computeBudgetPacingFactor } from '@afrolink/domain';
 
 export type PlanTier = 'starter' | 'verified' | 'growth' | 'business';
 
@@ -68,13 +72,22 @@ export interface CampaignItem {
   name: string;
   status: 'draft' | 'active' | 'paused' | 'ended';
   budgetUsd: number;
+  spentUsd: number;
+  bidCpcUsd: number;
   startsAt: string;
   endsAt: string;
   slotKey: string;
-  targetCityCode: 'guangzhou' | 'foshan';
+  targetCityCode: string | null;
+  targetCategoryKey: string | null;
   listingId: string | null;
   impressionsCount: number;
+  clicksCount: number;
   maxImpressions: number | null;
+  dailyFrequencyCap: number;
+  /** Live AdRank B2B telemetry computed by @afrolink/domain */
+  pCtrPercent: number;
+  eCpmUsd: number;
+  pacingFactor: number;
 }
 
 export interface SubscriptionItem {
@@ -90,7 +103,6 @@ export interface SubscriptionItem {
 }
 
 interface CommercialMemoryState {
-  campaigns: CampaignItem[];
   subscriptions: SubscriptionItem[];
 }
 
@@ -103,32 +115,11 @@ function getCommercialMemory(): CommercialMemoryState {
     const orgs = Array.from(store.organizations.values());
     const firstOrg = orgs[0];
     const secondOrg = orgs[1] ?? firstOrg;
-    const listings = Array.from(store.listings.values());
-    const sponsoredListing = listings.find((l) => l.isSponsoredPlacement) ?? listings[0];
     const now = new Date();
     const start = now.toISOString().slice(0, 10);
     const end = new Date(now.getTime() + 30 * 86400 * 1000).toISOString().slice(0, 10);
 
     g[GLOBAL_KEY] = {
-      campaigns: firstOrg
-        ? [
-            {
-              id: 'cmp-pilot-foshan-01',
-              organizationId: firstOrg.id,
-              organizationName: firstOrg.displayName,
-              name: 'Mise en avant Canton Fair — Corridor GZ/FS',
-              status: 'active',
-              budgetUsd: 450,
-              startsAt: now.toISOString(),
-              endsAt: new Date(now.getTime() + 30 * 86400 * 1000).toISOString(),
-              slotKey: 'search_top_card',
-              targetCityCode: 'foshan',
-              listingId: sponsoredListing?.id ?? null,
-              impressionsCount: 1420,
-              maxImpressions: 10000
-            }
-          ]
-        : [],
       subscriptions: [
         ...(firstOrg
           ? [
@@ -233,6 +224,38 @@ export async function listPartnersCrm(actor: RepositoryActor): Promise<PartnerCr
   });
 }
 
+function enrichCampaignItem(c: StoredSponsoredCampaign): CampaignItem {
+  const nowMs = Date.now();
+  const pCtr = computeBayesianCtr(c.impressionsCount, c.clicksCount);
+  const eCpmUsd = Number((c.bidCpcUsd * pCtr * 1000).toFixed(2));
+  const pacingFactor = Number(
+    computeBudgetPacingFactor(c.startsAt, c.endsAt, c.budgetUsd, c.spentUsd, nowMs).toFixed(2)
+  );
+  return {
+    id: c.id,
+    organizationId: c.organizationId,
+    organizationName: c.organizationName,
+    name: c.name,
+    status: c.status,
+    budgetUsd: c.budgetUsd,
+    spentUsd: c.spentUsd,
+    bidCpcUsd: c.bidCpcUsd,
+    startsAt: c.startsAt,
+    endsAt: c.endsAt,
+    slotKey: c.slotKey,
+    targetCityCode: c.targetCityCode,
+    targetCategoryKey: c.targetCategoryKey,
+    listingId: c.listingId,
+    impressionsCount: c.impressionsCount,
+    clicksCount: c.clicksCount,
+    maxImpressions: c.maxImpressions,
+    dailyFrequencyCap: c.dailyFrequencyCap,
+    pCtrPercent: Number((pCtr * 100).toFixed(2)),
+    eCpmUsd,
+    pacingFactor
+  };
+}
+
 export async function listCampaigns(actor: RepositoryActor): Promise<CampaignItem[]> {
   if (resolveExecutionMode() === 'postgres') {
     return withRlsSession(actor, async (tx) => {
@@ -247,7 +270,7 @@ export async function listCampaigns(actor: RepositoryActor): Promise<CampaignIte
           starts_at: Date;
           ends_at: Date;
           slot_key: string | null;
-          target_city_code: 'guangzhou' | 'foshan' | null;
+          target_city_code: string | null;
           listing_id: string | null;
           impressions_count: number | null;
           max_impressions: number | null;
@@ -261,24 +284,37 @@ export async function listCampaigns(actor: RepositoryActor): Promise<CampaignIte
         left join public.placements p on p.campaign_id = c.id
         order by c.starts_at desc
       `;
-      return rows.map((r) => ({
-        id: r.id,
-        organizationId: r.organization_id,
-        organizationName: r.organization_name,
-        name: r.name,
-        status: r.status,
-        budgetUsd: Number(r.budget_usd) || 0,
-        startsAt: r.starts_at.toISOString(),
-        endsAt: r.ends_at.toISOString(),
-        slotKey: r.slot_key ?? 'search_top_card',
-        targetCityCode: r.target_city_code ?? 'guangzhou',
-        listingId: r.listing_id,
-        impressionsCount: r.impressions_count ?? 0,
-        maxImpressions: r.max_impressions
-      }));
+      return rows.map((r) =>
+        enrichCampaignItem({
+          id: r.id,
+          organizationId: r.organization_id,
+          organizationName: r.organization_name,
+          listingId: r.listing_id ?? '',
+          listingSlug: '',
+          name: r.name,
+          status: r.status,
+          slotKey: (r.slot_key as StoredSponsoredCampaign['slotKey']) ?? 'search_top_card',
+          targetCityCode: r.target_city_code,
+          targetCategoryKey: null,
+          bidCpcUsd: 0.35,
+          budgetUsd: Number(r.budget_usd) || 0,
+          spentUsd: 0,
+          impressionsCount: r.impressions_count ?? 0,
+          clicksCount: 0,
+          maxImpressions: r.max_impressions,
+          dailyFrequencyCap: 3,
+          startsAt: r.starts_at.toISOString(),
+          endsAt: r.ends_at.toISOString(),
+          createdAt: r.starts_at.toISOString()
+        })
+      );
     });
   }
-  return getCommercialMemory().campaigns;
+  syncMemoryStoreFromDisk();
+  const store = getMemoryStore();
+  return Array.from(store.sponsoredCampaigns.values())
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .map(enrichCampaignItem);
 }
 
 export async function createCampaign(
@@ -287,14 +323,20 @@ export async function createCampaign(
     organizationId: string;
     name: string;
     budgetUsd: number;
+    bidCpcUsd?: number;
+    dailyFrequencyCap?: number;
     startsAt: string;
     endsAt: string;
-    slotKey: string;
-    targetCityCode: 'guangzhou' | 'foshan';
+    slotKey: 'search_top_card' | 'city_banner' | 'guide_sponsor';
+    targetCityCode: string | null;
+    targetCategoryKey?: string | null;
     listingId?: string | null;
     maxImpressions?: number | null;
   }
 ): Promise<CampaignItem> {
+  const bidCpcUsd = Math.max(0.05, Number(input.bidCpcUsd ?? 0.35));
+  const dailyFrequencyCap = Math.min(20, Math.max(1, Math.floor(input.dailyFrequencyCap ?? 3)));
+
   if (resolveExecutionMode() === 'postgres') {
     return withRlsSession(actor, async (tx) => {
       const id = crypto.randomUUID();
@@ -305,49 +347,74 @@ export async function createCampaign(
       if (input.listingId) {
         await tx`
           insert into public.placements (campaign_id, listing_id, slot_key, target_city_code, max_impressions)
-          values (${id}::uuid, ${input.listingId}::uuid, ${input.slotKey}, ${input.targetCityCode}, ${input.maxImpressions ?? null})
+          values (${id}::uuid, ${input.listingId}::uuid, ${input.slotKey}, ${input.targetCityCode ?? 'guangzhou'}, ${input.maxImpressions ?? null})
         `;
       }
       const orgs = await tx<Array<{ display_name: string }>>`
         select display_name from public.organizations where id = ${input.organizationId}::uuid limit 1
       `;
-      return {
+      return enrichCampaignItem({
         id,
         organizationId: input.organizationId,
         organizationName: orgs[0]?.display_name ?? input.organizationId,
+        listingId: input.listingId ?? '',
+        listingSlug: '',
         name: input.name,
         status: 'active',
-        budgetUsd: input.budgetUsd,
-        startsAt: input.startsAt,
-        endsAt: input.endsAt,
         slotKey: input.slotKey,
         targetCityCode: input.targetCityCode,
-        listingId: input.listingId ?? null,
+        targetCategoryKey: input.targetCategoryKey ?? null,
+        bidCpcUsd,
+        budgetUsd: input.budgetUsd,
+        spentUsd: 0,
         impressionsCount: 0,
-        maxImpressions: input.maxImpressions ?? null
-      };
+        clicksCount: 0,
+        maxImpressions: input.maxImpressions ?? null,
+        dailyFrequencyCap,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
+        createdAt: new Date().toISOString()
+      });
     });
   }
 
+  syncMemoryStoreFromDisk();
   const store = getMemoryStore();
   const org = store.organizations.get(input.organizationId);
-  const item: CampaignItem = {
+  // Resolve best published listing for this partner if not explicitly provided
+  const explicitListing = input.listingId ? store.listings.get(input.listingId) : null;
+  const orgListing =
+    explicitListing ??
+    Array.from(store.listings.values()).find(
+      (l) => l.organizationId === input.organizationId && l.status === 'published'
+    ) ??
+    Array.from(store.listings.values()).find((l) => l.status === 'published');
+
+  const stored: StoredSponsoredCampaign = {
     id: crypto.randomUUID(),
     organizationId: input.organizationId,
     organizationName: org?.displayName ?? input.organizationId,
+    listingId: orgListing?.id ?? '',
+    listingSlug: orgListing?.slug ?? '',
     name: input.name,
     status: 'active',
-    budgetUsd: input.budgetUsd,
-    startsAt: input.startsAt,
-    endsAt: input.endsAt,
     slotKey: input.slotKey,
     targetCityCode: input.targetCityCode,
-    listingId: input.listingId ?? null,
+    targetCategoryKey: input.targetCategoryKey ?? orgListing?.categoryKey ?? null,
+    bidCpcUsd,
+    budgetUsd: input.budgetUsd,
+    spentUsd: 0,
     impressionsCount: 0,
-    maxImpressions: input.maxImpressions ?? null
+    clicksCount: 0,
+    maxImpressions: input.maxImpressions ?? null,
+    dailyFrequencyCap,
+    startsAt: input.startsAt,
+    endsAt: input.endsAt,
+    createdAt: new Date().toISOString()
   };
-  getCommercialMemory().campaigns.unshift(item);
-  return item;
+  store.sponsoredCampaigns.set(stored.id, stored);
+  persistMemoryStoreToDisk();
+  return enrichCampaignItem(stored);
 }
 
 export async function updateCampaignStatus(
@@ -361,8 +428,13 @@ export async function updateCampaignStatus(
     });
     return { id: campaignId, status };
   }
-  const found = getCommercialMemory().campaigns.find((c) => c.id === campaignId);
-  if (found) found.status = status;
+  syncMemoryStoreFromDisk();
+  const store = getMemoryStore();
+  const found = store.sponsoredCampaigns.get(campaignId);
+  if (found) {
+    found.status = status;
+    persistMemoryStoreToDisk();
+  }
   return { id: campaignId, status };
 }
 
