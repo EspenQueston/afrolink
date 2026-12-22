@@ -6,10 +6,10 @@ export default function AdminAuditPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">
-          RBAC Staff & Journal d’Audit Append-Only
+          Audit Logs & Staff RBAC
         </h1>
-        <p className="text-xs text-slate-600 sm:text-sm">
-          Gestion nominative des habilitations et traçabilité rédigée des opérations sensibles.
+        <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+          Append-only traceability across security, routing, moderation, finance, and content operations.
         </p>
       </div>
       <AdminAuditManager />

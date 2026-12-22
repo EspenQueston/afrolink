@@ -30,7 +30,8 @@ const GENERAL_ITEMS: readonly NavItem[] = [
   { href: '/guides', label: 'Guides', icon: 'book' },
   { href: '/campaigns', label: 'Campaigns', icon: 'megaphone' },
   { href: '/billing', label: 'Billing', icon: 'card' },
-  { href: '/audit', label: 'Audit Logs', icon: 'lock' }
+  { href: '/audit', label: 'Audit Logs', icon: 'lock' },
+  { href: '/account', label: 'My Account', icon: 'users' }
 ];
 
 function NavIcon({ name, active }: { name: NavItem['icon']; active: boolean }) {
@@ -361,7 +362,8 @@ export function AdminShell({
             <div className="flex items-center gap-2">
               <AdminNotificationBell />
               <Link
-                href="/team"
+                href="/account"
+                title="My Admin Account"
                 className="flex items-center gap-2.5 rounded-full border border-[#E2E7DC] bg-[#F3F5EE]/60 py-1 pl-1.5 pr-3.5 transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F]"
               >
                 <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#064E3B] text-[11px] font-black text-[#F59E0B]">

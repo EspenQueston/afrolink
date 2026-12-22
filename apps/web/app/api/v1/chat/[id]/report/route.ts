@@ -42,8 +42,22 @@ export async function POST(
       entityId: conv.organizationId ?? conv.id,
       reporterUserId: actor.userId,
       category: 'chat_abuse',
-      description: `[Chat ${conv.id.slice(0, 8)} · ${conv.partnerDisplayName}] ${parsed.reason}`,
+      description: `[Chat ${conv.id} · ${conv.partnerDisplayName}] ${parsed.reason}`,
       status: 'open',
+      createdAt: nowIso
+    });
+
+    store.auditLogs.unshift({
+      id: crypto.randomUUID(),
+      actorId: actor.userId,
+      actorRole: 'user',
+      action: 'chat.reported',
+      resourceType: 'chat_conversation',
+      resourceId: conv.id,
+      requestId,
+      ipTruncated: null,
+      beforeRedacted: null,
+      afterRedacted: { reportId, partner: conv.partnerDisplayName, reason: parsed.reason.slice(0, 140) },
       createdAt: nowIso
     });
 

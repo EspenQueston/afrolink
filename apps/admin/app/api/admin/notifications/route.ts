@@ -114,14 +114,17 @@ function collectRawAlerts(): Omit<AdminNotificationItem, 'isRead'>[] {
 
   for (const req of store.serviceRequests.values()) {
     if (req.status !== 'consented' && req.status !== 'qualified') continue;
+    const isAmbiguous = Boolean(req.routingAmbiguityReason);
     items.push({
       id: `req-${req.id}`,
       category: 'request',
-      severity: 'normal',
-      title: `Devis B2B (${req.requestType}) · ${req.city}`,
-      subtitle: req.summaryNeed.slice(0, 80),
+      severity: isAmbiguous ? 'high' : 'normal',
+      title: isAmbiguous
+        ? `Manual assignment required · ${req.referenceCode}`
+        : `B2B Quote (${req.requestType}) · ${req.city}`,
+      subtitle: isAmbiguous ? req.routingAmbiguityReason! : req.summaryNeed.slice(0, 80),
       href: '/requests',
-      createdAt: req.createdAt
+      createdAt: req.updatedAt || req.createdAt
     });
   }
 

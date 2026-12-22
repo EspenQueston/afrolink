@@ -71,6 +71,8 @@ export interface StoredServiceRequest {
   verifiedContactEncrypted: string | null;
   contactVerifiedAt: string | null;
   status: RequestStatus;
+  routingAmbiguityReason?: string | null;
+  routingSuggestedOrgIds?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -463,6 +465,7 @@ export interface MemoryDatabaseState {
   >;
   refundedAssignmentIds: Set<string>;
   refundReasonsByRequest: Map<string, CreditRefundReason>;
+  leadRoutingMode?: 'auto_hybrid' | 'manual_only';
   sponsoredCampaigns: Map<string, StoredSponsoredCampaign>;
   adImpressionLog: StoredAdImpression[];
   chatConversations: Map<string, StoredChatConversation>;

@@ -2146,6 +2146,182 @@ export function createRepositories(ctx: RepositoryContext) {
         });
       }
 
+      // Hybrid Confidence-Gated Auto-Assignment Engine (runs automatically unless Admin set manual_only)
+      const routingMode = store.leadRoutingMode ?? 'auto_hybrid';
+      let autoAssigned = false;
+      let autoAssignedOrgIds: string[] = [];
+      let routingAmbiguityReason: string | null = null;
+      let routingSuggestedOrgIds: string[] = [];
+
+      if (routingMode === 'auto_hybrid' && req.status === 'consented') {
+        const categoryMap: Record<string, string> = {
+          freight: 'freight',
+          sourcing: 'sourcing',
+          interpretation: 'interpreters',
+          office: 'offices',
+          accommodation: 'hotels',
+          business_support: 'services'
+        };
+        const targetCategory = categoryMap[req.requestType] ?? req.requestType;
+        const detailsObj = (req.details ?? {}) as Record<string, unknown>;
+        const destCountry =
+          typeof detailsObj.destinationCountryCode === 'string'
+            ? detailsObj.destinationCountryCode.trim().toUpperCase()
+            : '';
+
+        // Count active load per organization for fairness penalty
+        const orgActiveLoad = new Map<string, number>();
+        for (const a of store.requestAssignments.values()) {
+          if (a.status === 'offered' || a.status === 'accepted') {
+            orgActiveLoad.set(a.organizationId, (orgActiveLoad.get(a.organizationId) ?? 0) + 1);
+          }
+        }
+
+        const candidates: Array<{ orgId: string; score: number }> = [];
+        const trustMap: Record<string, number> = {
+          performance_observed: 100,
+          identity_checked: 88,
+          location_checked: 72,
+          claimed: 52,
+          unclaimed: 20,
+          expired: 10,
+          suspended: 0
+        };
+
+        for (const org of store.organizations.values()) {
+          if (org.status !== 'active' || org.trustStatus === 'suspended') continue;
+          const orgListings = Array.from(store.listings.values()).filter(
+            (l) => l.organizationId === org.id && l.status === 'published'
+          );
+          const matchingListing = orgListings.find((l) => l.categoryKey === targetCategory);
+          if (!matchingListing) continue;
+
+          // Hard corridor filter for freight when destination country is specified
+          const freightCorridors = (
+            matchingListing as { freightProfile?: { corridors?: Array<{ countryCode: string }> } }
+          ).freightProfile?.corridors;
+          if (req.requestType === 'freight' && destCountry && freightCorridors?.length) {
+            const servesCountry = freightCorridors.some(
+              (c) => c.countryCode.trim().toUpperCase() === destCountry
+            );
+            if (!servesCountry) continue;
+          }
+
+          const fitScore = matchingListing.cityCode === req.city ? 100 : 72;
+          const trustScore = trustMap[org.trustStatus] ?? 40;
+          const activeLoad = orgActiveLoad.get(org.id) ?? 0;
+          const fairnessScore = Math.max(40, 100 - activeLoad * 12);
+          const composite = Math.round(fitScore * 0.45 + trustScore * 0.35 + fairnessScore * 0.2);
+          candidates.push({ orgId: org.id, score: composite });
+        }
+
+        candidates.sort((a, b) => b.score - a.score);
+        routingSuggestedOrgIds = candidates.slice(0, 3).map((c) => c.orgId);
+
+        const maxRec = Math.max(1, Math.min(2, input.maxRecipients));
+        const isHighStakes =
+          req.requestType === 'business_support' ||
+          (typeof req.budgetMaxUsd === 'number' && req.budgetMaxUsd >= 50_000);
+
+        if (isHighStakes) {
+          routingAmbiguityReason =
+            req.requestType === 'business_support'
+              ? 'High-sensitivity advisory request requires manual admin review.'
+              : 'High-value budget (>= $50,000) requires manual admin review.';
+        } else if (candidates.length === 0) {
+          routingAmbiguityReason = `No active verified partner matched (${req.requestType} · ${req.city}${destCountry ? ` · ${destCountry}` : ''}).`;
+        } else if (candidates[0]!.score < 65) {
+          routingAmbiguityReason = `Best match confidence too low (${candidates[0]!.score}/100 < 65).`;
+        } else if (
+          candidates.length > maxRec &&
+          candidates[maxRec - 1]!.score - candidates[maxRec]!.score < 3
+        ) {
+          routingAmbiguityReason = `Tight tie between ${candidates.length} partners (${candidates[maxRec - 1]!.score} vs ${candidates[maxRec]!.score} pts) — admin selection required.`;
+        } else {
+          // High confidence: auto-assign top 1..maxRecipients immediately
+          const winners = candidates.slice(0, maxRec);
+          const creditCost = getLeadCreditCost(req.requestType);
+          const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+          for (const w of winners) {
+            const assignment = {
+              id: crypto.randomUUID(),
+              requestId: req.id,
+              organizationId: w.orgId,
+              creditCost,
+              status: 'offered' as const,
+              expiresAt,
+              acceptedAt: null,
+              createdAt: nowIso,
+              updatedAt: nowIso
+            };
+            store.requestAssignments.set(assignment.id, assignment);
+            autoAssignedOrgIds.push(w.orgId);
+          }
+          req.status = 'matched';
+          req.routingAmbiguityReason = null;
+          req.routingSuggestedOrgIds = autoAssignedOrgIds;
+          req.updatedAt = nowIso;
+          autoAssigned = true;
+
+          store.requestEvents.push({
+            id: crypto.randomUUID(),
+            requestId: req.id,
+            actorId: null,
+            fromStatus: 'consented',
+            toStatus: 'matched',
+            note: `Auto-assigned to ${winners.length} verified partner(s) (top score ${winners[0]!.score}/100)`,
+            createdAt: nowIso
+          });
+
+          enqueueNotification(req.requesterId, 'request_matched', {
+            requestId: req.id,
+            referenceCode: req.referenceCode,
+            matchedCount: winners.length
+          });
+          for (const w of winners) {
+            for (const partnerUserId of resolveOrganizationRecipientUserIds(w.orgId)) {
+              enqueueNotification(partnerUserId, 'partner_lead_assigned', {
+                requestId: req.id,
+                referenceCode: req.referenceCode,
+                cityCode: req.city,
+                serviceType: req.requestType,
+                organizationId: w.orgId
+              });
+            }
+          }
+
+          recordAuditEntry({
+            actorId: null,
+            actorRole: 'system_auto_router',
+            action: 'request.auto_assigned',
+            resourceType: 'service_request',
+            resourceId: req.id,
+            after: {
+              referenceCode: req.referenceCode,
+              organizationIds: autoAssignedOrgIds,
+              topScore: winners[0]!.score
+            }
+          });
+        }
+
+        if (routingAmbiguityReason) {
+          req.routingAmbiguityReason = routingAmbiguityReason;
+          req.routingSuggestedOrgIds = routingSuggestedOrgIds;
+          recordAuditEntry({
+            actorId: null,
+            actorRole: 'system_auto_router',
+            action: 'request.routing_ambiguous',
+            resourceType: 'service_request',
+            resourceId: req.id,
+            after: {
+              referenceCode: req.referenceCode,
+              reason: routingAmbiguityReason,
+              suggestedOrgIds: routingSuggestedOrgIds
+            }
+          });
+        }
+      }
+
       return {
         id: req.id,
         requestId: req.id,
@@ -2155,7 +2331,12 @@ export function createRepositories(ctx: RepositoryContext) {
         maxRecipients: consentRecord.maxRecipients,
         policyVersion: consentRecord.policyVersion,
         consentTextHash: consentRecord.consentTextHash,
-        grantedAt: consentRecord.grantedAt
+        grantedAt: consentRecord.grantedAt,
+        routingMode,
+        autoAssigned,
+        autoAssignedOrgIds,
+        routingAmbiguityReason,
+        routingSuggestedOrgIds
       };
     },
 
@@ -2279,6 +2460,8 @@ export function createRepositories(ctx: RepositoryContext) {
         requestType: r.requestType,
         city: r.city,
         status: r.status,
+        routingAmbiguityReason: r.routingAmbiguityReason ?? null,
+        routingSuggestedOrgIds: r.routingSuggestedOrgIds ?? [],
         contactVerifiedAt: r.contactVerifiedAt,
         hasConsent: store.requestConsents.has(r.id),
         createdAt: r.createdAt
@@ -2408,6 +2591,7 @@ export function createRepositories(ctx: RepositoryContext) {
 
       const prevStatus = req.status;
       req.status = 'matched';
+      req.routingAmbiguityReason = null;
       req.updatedAt = nowIso;
 
       store.requestEvents.push({
