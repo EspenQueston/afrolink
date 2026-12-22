@@ -8,6 +8,7 @@ import {
 } from '@afrolink/database';
 import { z } from '@afrolink/schemas';
 import { getRequestContext, jsonErrorResponse, parseJsonBody } from '@/lib/api-helpers';
+import { notifyAdminCriticalEvent } from '@/lib/booking-email';
 import { assertConversationParticipant } from '@/lib/chat-service';
 
 const reportSchema = z.object({
@@ -47,6 +48,18 @@ export async function POST(
     });
 
     persistMemoryStoreToDisk();
+
+    void notifyAdminCriticalEvent({
+      category: 'Signalement Chat',
+      title: `Conversation signalée · ${conv.partnerDisplayName}`,
+      details: [
+        `Conversation ID : ${conv.id}`,
+        `Motif : ${parsed.reason}`,
+        `Signalé par : ${actor.email ?? actor.userId}`
+      ],
+      adminPath: '/moderation',
+      idempotencyKey: `adm-chat-rep-${reportId}`
+    });
 
     return NextResponse.json(
       { reported: true, reportId },

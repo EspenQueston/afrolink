@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ThemePreference } from '@afrolink/config';
 import { AdminThemeSwitcher } from '@/components/admin-theme-switcher';
+import { AdminNotificationBell } from '@/components/admin-notification-bell';
 
 interface NavItem {
   href: string;
@@ -358,13 +359,7 @@ export function AdminShell({
             </div>
 
             <div className="flex items-center gap-2">
-              <Link
-                href="/moderation"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E7DC] bg-[#F3F5EE]/70 text-xs font-black text-[#064E3B] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#F59E0B]"
-                title="Moderation Queue"
-              >
-                !
-              </Link>
+              <AdminNotificationBell />
               <Link
                 href="/team"
                 className="flex items-center gap-2.5 rounded-full border border-[#E2E7DC] bg-[#F3F5EE]/60 py-1 pl-1.5 pr-3.5 transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F]"

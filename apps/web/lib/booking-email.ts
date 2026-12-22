@@ -313,3 +313,67 @@ export async function sendPlatformUpdateEmails(params: {
   }
   return { sentCount, skippedNoProvider: false };
 }
+
+/**
+ * Sends a direct high-priority email alert to the AfroLink Admin inbox
+ * for critical platform events (abuse reports, chat flags, KYB submissions, B2B quote requests).
+ */
+export async function notifyAdminCriticalEvent(params: {
+  category: 'Abus & Modération' | 'Signalement Chat' | 'Vérification KYB' | 'Nouveau Devis B2B';
+  title: string;
+  details: string[];
+  adminPath: string;
+  idempotencyKey?: string;
+}): Promise<AdminEmailDispatchResult> {
+  const adminEmail =
+    process.env.AFROLINK_ADMIN_EMAIL?.trim() ||
+    process.env.ADMIN_NOTIFICATION_EMAIL?.trim() ||
+    'contact@afrolink.app';
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL?.trim() ||
+    process.env.AFROLINK_FROM_EMAIL?.trim() ||
+    process.env.AFROLINK_EMAIL_FROM?.trim() ||
+    'AfroLink <onboarding@resend.dev>';
+  const adminUrl = (process.env.NEXT_PUBLIC_ADMIN_URL ?? 'http://localhost:3101').replace(/\/+$/, '');
+  const link = `${adminUrl}${params.adminPath.startsWith('/') ? params.adminPath : `/${params.adminPath}`}`;
+
+  if (!resendKey) {
+    return { to: adminEmail, status: 'logged_no_provider' };
+  }
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;padding:20px;border:1px solid #E2E7DC;border-radius:16px;">
+      <p style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#B45309;text-transform:uppercase;margin:0;">
+        AfroLink Admin · ${escapeHtml(params.category)}
+      </p>
+      <h2 style="margin:8px 0 12px;color:#0B1F17;">${escapeHtml(params.title)}</h2>
+      <ul style="padding-left:18px;margin:0 0 16px;color:#4B5B53;font-size:13px;line-height:1.5;">
+        ${params.details.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
+      </ul>
+      <a href="${escapeHtml(link)}" style="display:inline-block;background:#064E3B;color:#FFFFFF;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:10px;font-size:13px;">
+        Ouvrir dans l’Admin Panel →
+      </a>
+    </div>
+  `;
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+        ...(params.idempotencyKey ? { 'Idempotency-Key': params.idempotencyKey } : {})
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [adminEmail],
+        subject: `[AfroLink Admin] ${params.category} — ${params.title}`,
+        html
+      })
+    });
+    return { to: adminEmail, status: res.ok ? 'sent' : 'failed' };
+  } catch {
+    return { to: adminEmail, status: 'failed' };
+  }
+}
