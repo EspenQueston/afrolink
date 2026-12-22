@@ -54,13 +54,26 @@ export default async function AccountPage({
         <h1 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-2xl">
           {dict.nav.account}
         </h1>
-        <Link
-          href={`/${locale}/messages`}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#064E3B] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
-        >
-          <span>🔒</span>
-          <span>{isEn ? 'Messages' : 'Messagerie'}</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/${locale}/messages`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#064E3B] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
+          >
+            <span>🔒</span>
+            <span>{isEn ? 'Messages' : 'Messagerie'}</span>
+          </Link>
+          <Link
+            href={`/${locale}/account/settings`}
+            aria-label={isEn ? 'Settings' : 'Paramètres'}
+            title={isEn ? 'Settings' : 'Paramètres'}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E7DC] bg-[#F3F5EE] text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </Link>
+        </div>
       </div>
 
       {/* Dianping-style Personal Shortcuts (Favorites · Planner · Quotes · Guides) */}
@@ -129,7 +142,7 @@ export default async function AccountPage({
         <ThemeSwitcher locale={locale} variant="labeled" />
       </div>
 
-      <div className="border-t border-[#E2E7DC] pt-6">
+      <div id="security" className="border-t border-[#E2E7DC] pt-6">
         <AccountSecurityPanel
           locale={locale}
           phoneE164={profile.phoneE164 ?? null}

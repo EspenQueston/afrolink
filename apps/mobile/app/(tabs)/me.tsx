@@ -231,11 +231,8 @@ export default function MeScreen() {
       icon: 'id-card-outline',
       onPress: () => (email ? openProfileEditor() : router.push('/(auth)/sign-in'))
     },
-    { key: 'security', icon: 'shield-checkmark-outline', onPress: () => router.push('/account/security') },
-    { key: 'notifications', icon: 'notifications-outline', onPress: () => router.push('/notifications') },
-    { key: 'language', icon: 'language-outline', onPress: () => setLocale(locale === 'fr' ? 'en' : 'fr') },
     { key: 'partner', icon: 'storefront-outline', onPress: () => router.push('/partner/dashboard') },
-    { key: 'legal', icon: 'lock-closed-outline', onPress: () => router.push('/settings/privacy') }
+    { key: 'language', icon: 'language-outline', onPress: () => setLocale(locale === 'fr' ? 'en' : 'fr') }
   ];
 
   const themeOptions: Array<{ id: ThemePreference; label: string; icon: IconName }> = [
@@ -252,6 +249,18 @@ export default function MeScreen() {
       >
         <View style={[styles.header, { paddingTop: insets.top + 18 }]}>
           <View style={styles.headerDecor} />
+          <Pressable
+            onPress={() => router.push('/settings')}
+            accessibilityRole="button"
+            accessibilityLabel={isEn ? 'Settings' : 'Paramètres'}
+            style={({ pressed }) => [
+              styles.settingsGearBtn,
+              { top: insets.top + 12 },
+              pressed && { opacity: 0.7 }
+            ]}
+          >
+            <Ionicons name="settings-outline" size={20} color="#FFFFFF" />
+          </Pressable>
           {email ? (
             <Pressable onPress={openProfileEditor} style={styles.profileRow} accessibilityRole="button">
               <View style={styles.avatar}>
@@ -393,7 +402,7 @@ export default function MeScreen() {
             </Pressable>
 
             <Pressable
-              onPress={() => router.push('/settings/notifications')}
+              onPress={() => router.push('/notifications')}
               accessibilityRole="button"
               style={({ pressed }) => [
                 styles.quickTile,
@@ -409,7 +418,7 @@ export default function MeScreen() {
                   {isEn ? 'Alerts' : 'Alertes'}
                 </Text>
                 <Text style={[styles.quickTileSub, { color: themeColors.textMuted }]} numberOfLines={1}>
-                  {pushStatus ? (isEn ? 'Synced' : 'Actives') : isEn ? 'Manage' : 'Gérer'}
+                  {isEn ? 'Inbox' : 'Boîte'}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={themeColors.textMuted} />
@@ -810,6 +819,19 @@ const styles = StyleSheet.create({
   },
   toolTileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   toolLabel: { fontSize: 12, fontWeight: '800' },
+  settingsGearBtn: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   themeRow: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: radius.md },
   themeBtn: {
     flex: 1,

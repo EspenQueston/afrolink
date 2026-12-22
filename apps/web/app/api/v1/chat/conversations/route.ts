@@ -107,6 +107,52 @@ export async function POST(request: Request) {
     const partnerName =
       org?.displayName ?? listing?.commonName ?? listing?.officialName ?? 'Partenaire AfroLink';
 
+    // Helper: append an auto-sent Pinterest-style rich listing preview card (deduped within 5 minutes)
+    const maybeAppendListingCard = (
+      targetConv: StoredChatConversation,
+      targetListingSlug: string | null
+    ) => {
+      if (!targetListingSlug) return;
+      const msgs = store.chatMessages.get(targetConv.id) ?? [];
+      const fiveMinAgo = Date.now() - 5 * 60 * 1000;
+      const recentlySent = msgs.some(
+        (m) =>
+          m.messageType === 'link_card' &&
+          m.afrolinkPreviewSlug === targetListingSlug &&
+          !m.recalledAt &&
+          Date.parse(m.createdAt) >= fiveMinAgo
+      );
+      if (recentlySent) return;
+      const cardNow = new Date().toISOString();
+      const cardEnc = encryptChatMessage('', targetConv.encryptedDek);
+      const senderProf = store.profiles.get(actor.userId);
+      const cardMsg: StoredChatMessage = {
+        id: crypto.randomUUID(),
+        conversationId: targetConv.id,
+        senderUserId: actor.userId,
+        senderName: senderProf?.displayName ?? actor.email?.split('@')[0] ?? 'Vous',
+        senderRole: 'buyer',
+        messageType: 'link_card',
+        ciphertext: cardEnc.ciphertext,
+        iv: cardEnc.iv,
+        authTag: cardEnc.authTag,
+        replyToMessageId: null,
+        attachmentUrl: null,
+        attachmentMime: null,
+        attachmentSizeBytes: null,
+        afrolinkPreviewKind: 'place',
+        afrolinkPreviewSlug: targetListingSlug,
+        reactions: {},
+        deliveredAt: cardNow,
+        readAt: null,
+        recalledAt: null,
+        createdAt: cardNow
+      };
+      msgs.push(cardMsg);
+      store.chatMessages.set(targetConv.id, msgs);
+      targetConv.lastMessageAt = cardNow;
+    };
+
     // Reuse existing active conversation between this buyer & partner/listing
     const existing = Array.from(store.chatConversations.values()).find(
       (c) =>
@@ -114,6 +160,12 @@ export async function POST(request: Request) {
         ((orgId && c.organizationId === orgId) || (listing && c.listingId === listing.id))
     );
     if (existing) {
+      if (listing?.slug) {
+        existing.listingSlug = listing.slug;
+        existing.listingId = listing.id;
+        maybeAppendListingCard(existing, listing.slug);
+        persistMemoryStoreToDisk();
+      }
       return NextResponse.json(
         { conversation: { id: existing.id, partnerDisplayName: existing.partnerDisplayName, listingSlug: existing.listingSlug } },
         { status: 200, headers: { 'X-Request-Id': requestId } }
@@ -172,6 +224,9 @@ export async function POST(request: Request) {
 
     store.chatConversations.set(convId, conv);
     store.chatMessages.set(convId, [welcomeMsg]);
+    if (listing?.slug) {
+      maybeAppendListingCard(conv, listing.slug);
+    }
     persistMemoryStoreToDisk();
 
     return NextResponse.json(

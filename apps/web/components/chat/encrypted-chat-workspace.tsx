@@ -51,6 +51,14 @@ export function EncryptedChatWorkspace({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessageDto[]>([]);
   const [loadingList, setLoadingList] = useState(true);
+  const [activeListingCtx, setActiveListingCtx] = useState<{
+    slug: string;
+    title: string;
+    subtitle: string;
+    imageUrl: string;
+    categoryKey?: string;
+  } | null>(null);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [searchConv, setSearchConv] = useState('');
 
@@ -104,7 +112,21 @@ export function EncryptedChatWorkspace({
           cache: 'no-store'
         });
         if (!res.ok) return;
-        const data = (await res.json()) as { messages?: ChatMessageDto[] };
+        const data = (await res.json()) as {
+          conversation?: {
+            listingContext?: {
+              slug: string;
+              title: string;
+              subtitle: string;
+              imageUrl: string;
+              categoryKey?: string;
+            } | null;
+          };
+          messages?: ChatMessageDto[];
+        };
+        if (data.conversation && 'listingContext' in data.conversation) {
+          setActiveListingCtx(data.conversation.listingContext ?? null);
+        }
         setMessages(data.messages ?? []);
         if (markRead) {
           void fetch(`/api/v1/chat/${encodeURIComponent(convId)}/read`, { method: 'POST' });
@@ -150,6 +172,7 @@ export function EncryptedChatWorkspace({
   // Load messages when active conversation changes + live 3s sync when tab visible
   useEffect(() => {
     if (!activeId) return;
+    setBannerDismissed(false);
     setLoadingMsgs(true);
     void loadMessages(activeId, true);
 
@@ -531,6 +554,40 @@ export function EncryptedChatWorkspace({
               </div>
             ) : null}
 
+            {/* Taobao / Pinduoduo-style Pinned Listing Context Banner */}
+            {activeListingCtx && !bannerDismissed ? (
+              <div className="flex items-center gap-3 border-b border-[#E2E7DC] bg-[#F3F5EE]/90 px-3.5 py-2 dark:border-[#223D32] dark:bg-[#091812]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={activeListingCtx.imageUrl}
+                  alt=""
+                  className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-black/10"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-black text-[#0B1F17] dark:text-white">
+                    {activeListingCtx.title}
+                  </p>
+                  <p className="truncate text-[10.5px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                    {activeListingCtx.subtitle}
+                  </p>
+                </div>
+                <Link
+                  href={`/${locale}/places/${activeListingCtx.slug}`}
+                  className="shrink-0 rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-extrabold text-white transition hover:bg-[#053F30]"
+                >
+                  {isEn ? 'View ↗' : 'Voir ↗'}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setBannerDismissed(true)}
+                  aria-label="Fermer"
+                  className="text-xs font-black text-[#5F6E66] hover:text-[#0B1F17] dark:text-[#8FA49A]"
+                >
+                  ×
+                </button>
+              </div>
+            ) : null}
+
             {/* Messages Timeline */}
             <div className="flex-1 space-y-3 overflow-y-auto bg-[#F3F5EE]/40 p-3.5 dark:bg-[#07140F]/60">
               {loadingMsgs && messages.length === 0 ? (
@@ -630,29 +687,41 @@ export function EncryptedChatWorkspace({
                           </p>
                         ) : null}
 
-                        {/* Direct AfroLink Link Preview Card */}
+                        {/* Direct AfroLink Pinterest-style Visual Listing Card */}
                         {m.linkPreview ? (
                           <Link
                             href={m.linkPreview.href}
-                            className={`mt-2 flex items-center gap-2.5 overflow-hidden rounded-xl border p-2 transition ${
+                            onClick={(e) => e.stopPropagation()}
+                            className={`mt-1.5 block w-56 overflow-hidden rounded-2xl border shadow-sm transition hover:opacity-95 sm:w-64 ${
                               m.isMine
-                                ? 'border-white/20 bg-white/10 text-white hover:bg-white/15'
-                                : 'border-[#E2E7DC] bg-[#F3F5EE] text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white'
+                                ? 'border-white/20 bg-white/10 text-white'
+                                : 'border-[#E2E7DC] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white'
                             }`}
                           >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={m.linkPreview.imageUrl}
-                              alt=""
-                              className="h-12 w-12 shrink-0 rounded-lg object-cover"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-black">{m.linkPreview.title}</p>
-                              <p className="truncate text-[10px] opacity-80">
+                            <div className="relative h-32 w-full overflow-hidden bg-[#0B1F17]/10">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={m.linkPreview.imageUrl}
+                                alt={m.linkPreview.title}
+                                className="h-full w-full object-cover"
+                              />
+                              <span className="absolute left-2 top-2 rounded-full bg-[#0B1F17]/75 px-2 py-0.5 text-[9.5px] font-extrabold text-[#F59E0B] backdrop-blur-sm">
+                                AfroLink
+                              </span>
+                            </div>
+                            <div className="space-y-0.5 p-2.5">
+                              <p className="line-clamp-1 text-xs font-black">{m.linkPreview.title}</p>
+                              <p className="line-clamp-1 text-[10.5px] opacity-80">
                                 {m.linkPreview.subtitle}
                               </p>
+                              <p
+                                className={`pt-1 text-[10.5px] font-extrabold ${
+                                  m.isMine ? 'text-[#F59E0B]' : 'text-[#064E3B] dark:text-[#34D399]'
+                                }`}
+                              >
+                                {isEn ? 'Open listing ↗' : 'Voir la fiche ↗'}
+                              </p>
                             </div>
-                            <span className="shrink-0 text-xs font-black">↗</span>
                           </Link>
                         ) : null}
 
@@ -849,22 +918,33 @@ export function EncryptedChatWorkspace({
               </div>
             ) : null}
 
-            {/* Internal AfroLink Place Link Picker */}
+            {/* Internal AfroLink Place Link Picker — 2-column grid sending direct visual card */}
             {placePickerOpen ? (
-              <div className="max-h-40 space-y-1 overflow-y-auto border-t border-[#E2E7DC] bg-white p-2.5 dark:border-[#223D32] dark:bg-[#0D2119]">
-                {quickPlaces.slice(0, 8).map((p) => (
+              <div className="grid max-h-44 grid-cols-2 gap-1.5 overflow-y-auto border-t border-[#E2E7DC] bg-white p-2.5 dark:border-[#223D32] dark:bg-[#0D2119]">
+                {quickPlaces.slice(0, 10).map((p) => (
                   <button
                     key={p.slug}
                     type="button"
                     onClick={() => {
-                      setDraft((d) => `${d ? `${d} ` : ''}/${locale}/places/${p.slug}`);
                       setPlacePickerOpen(false);
+                      if (!activeId) return;
+                      void fetch(`/api/v1/chat/${encodeURIComponent(activeId)}/messages`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text: `/${locale}/places/${p.slug}`, locale })
+                      }).then(async (res) => {
+                        if (res.ok) {
+                          const data = (await res.json()) as { message?: ChatMessageDto };
+                          if (data.message) setMessages((prev) => [...prev, data.message!]);
+                          void loadConversations();
+                        }
+                      });
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-[#F3F5EE] dark:hover:bg-[#091812]"
+                    className="flex items-center gap-1.5 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-2.5 py-2 text-left text-xs transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812]"
                   >
                     <span className="truncate font-bold text-[#0B1F17] dark:text-white">{p.title}</span>
-                    <span className="shrink-0 text-[10px] font-bold text-[#064E3B] dark:text-[#34D399]">
-                      + Lien
+                    <span className="ml-auto shrink-0 text-[10px] font-black text-[#064E3B] dark:text-[#34D399]">
+                      ↗
                     </span>
                   </button>
                 ))}

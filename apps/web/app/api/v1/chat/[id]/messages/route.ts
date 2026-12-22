@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { formatCityLabel } from '@afrolink/config/guangdong';
+import { getListingMedia } from '@afrolink/config/media';
 import {
   DomainError,
   encryptChatMessage,
@@ -50,6 +52,21 @@ export async function GET(
       projectMessageForClient(m, conv, rawMessages, actor, locale)
     );
 
+    const ctxListing = conv.listingSlug
+      ? Array.from(store.listings.values()).find(
+          (l) => l.slug.toLowerCase() === conv.listingSlug!.toLowerCase()
+        )
+      : undefined;
+    const listingContext = ctxListing
+      ? {
+          slug: ctxListing.slug,
+          title: ctxListing.commonName ?? ctxListing.officialName,
+          subtitle: `${formatCityLabel(ctxListing.cityCode)} · ${ctxListing.districtName}`,
+          imageUrl: getListingMedia(ctxListing.categoryKey, ctxListing.slug).imageUrl,
+          categoryKey: ctxListing.categoryKey
+        }
+      : null;
+
     return NextResponse.json(
       {
         conversation: {
@@ -58,6 +75,7 @@ export async function GET(
           counterpartName: role === 'buyer' ? conv.partnerDisplayName : conv.buyerDisplayName,
           avatarUrl: conv.partnerAvatarUrl,
           listingSlug: conv.listingSlug,
+          listingContext,
           encrypted: true
         },
         messages
@@ -96,7 +114,12 @@ export async function POST(
         ? 'link_card'
         : 'text';
 
-    const enc = encryptChatMessage(parsed.text, conv.encryptedDek);
+    // When a message is purely an internal AfroLink URL, keep text empty so it renders cleanly as a visual card
+    const isPureInternalLink = Boolean(
+      previewTarget && /^(?:https?:\/\/[^\s]+)?\/(?:fr|en)\/(?:places|guides)\/[a-z0-9-]+\/?$/i.test(parsed.text.trim())
+    );
+    const storedText = isPureInternalLink ? '' : parsed.text;
+    const enc = encryptChatMessage(storedText, conv.encryptedDek);
     const nowIso = new Date().toISOString();
     const profile = store.profiles.get(actor.userId);
     const senderName =

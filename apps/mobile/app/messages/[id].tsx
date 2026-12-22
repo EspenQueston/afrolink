@@ -71,6 +71,13 @@ export default function MobileChatThreadScreen() {
 
   const [counterpart, setCounterpart] = useState('AfroLink');
   const [listingSlug, setListingSlug] = useState<string | null>(null);
+  const [listingCtx, setListingCtx] = useState<{
+    slug: string;
+    title: string;
+    subtitle: string;
+    imageUrl: string;
+  } | null>(null);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const [messages, setMessages] = useState<MobileChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState('');
@@ -105,13 +112,25 @@ export default function MobileChatThreadScreen() {
     if (!id) return;
     try {
       const res = await mobileApiRequest<{
-        conversation?: { counterpartName: string; listingSlug: string | null };
+        conversation?: {
+          counterpartName: string;
+          listingSlug: string | null;
+          listingContext?: {
+            slug: string;
+            title: string;
+            subtitle: string;
+            imageUrl: string;
+          } | null;
+        };
         messages?: MobileChatMessage[];
       }>(`/chat/${encodeURIComponent(id)}/messages?locale=${locale}`);
       if (res.ok) {
         if (res.data.conversation) {
           setCounterpart(res.data.conversation.counterpartName);
           setListingSlug(res.data.conversation.listingSlug);
+          if ('listingContext' in res.data.conversation) {
+            setListingCtx(res.data.conversation.listingContext ?? null);
+          }
         }
         setMessages(res.data.messages ?? []);
         void mobileApiRequest(`/chat/${encodeURIComponent(id)}/read`, {
@@ -314,6 +333,30 @@ export default function MobileChatThreadScreen() {
         </View>
       ) : null}
 
+      {/* Taobao / Pinduoduo-style Pinned Listing Context Banner */}
+      {listingCtx && !bannerDismissed ? (
+        <View style={[styles.pinnedBanner, { backgroundColor: tc.white, borderBottomColor: tc.line }]}>
+          <Image source={{ uri: listingCtx.imageUrl }} style={styles.pinnedThumb} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.pinnedTitle, { color: tc.ink }]} numberOfLines={1}>
+              {listingCtx.title}
+            </Text>
+            <Text style={[styles.pinnedSub, { color: tc.textMuted }]} numberOfLines={1}>
+              {listingCtx.subtitle}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => router.push(`/listings/${listingCtx.slug}`)}
+            style={styles.pinnedBtn}
+          >
+            <Text style={styles.pinnedBtnTxt}>{isEn ? 'View ↗' : 'Voir ↗'}</Text>
+          </Pressable>
+          <Pressable onPress={() => setBannerDismissed(true)} hitSlop={8}>
+            <Ionicons name="close" size={16} color={tc.textMuted} />
+          </Pressable>
+        </View>
+      ) : null}
+
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.emerald} />
@@ -409,15 +452,15 @@ export default function MobileChatThreadScreen() {
                         )
                       }
                       style={[
-                        styles.linkCard,
+                        styles.pinCard,
                         {
-                          backgroundColor: m.isMine ? 'rgba(255,255,255,0.14)' : tc.sand,
+                          backgroundColor: m.isMine ? 'rgba(255,255,255,0.12)' : tc.sand,
                           borderColor: m.isMine ? 'rgba(255,255,255,0.22)' : tc.line
                         }
                       ]}
                     >
-                      <Image source={{ uri: m.linkPreview.imageUrl }} style={styles.linkThumb} />
-                      <View style={{ flex: 1 }}>
+                      <Image source={{ uri: m.linkPreview.imageUrl }} style={styles.pinImg} resizeMode="cover" />
+                      <View style={styles.pinBody}>
                         <Text
                           numberOfLines={1}
                           style={[styles.linkTitle, { color: m.isMine ? '#FFFFFF' : tc.ink }]}
@@ -426,12 +469,14 @@ export default function MobileChatThreadScreen() {
                         </Text>
                         <Text
                           numberOfLines={1}
-                          style={[styles.linkSub, { color: m.isMine ? 'rgba(255,255,255,0.8)' : tc.textMuted }]}
+                          style={[styles.linkSub, { color: m.isMine ? 'rgba(255,255,255,0.82)' : tc.textMuted }]}
                         >
                           {m.linkPreview.subtitle}
                         </Text>
+                        <Text style={[styles.pinCta, { color: m.isMine ? colors.gold : colors.emerald }]}>
+                          {isEn ? 'Open listing ↗' : 'Voir la fiche ↗'}
+                        </Text>
                       </View>
-                      <Ionicons name="open-outline" size={15} color={m.isMine ? colors.gold : colors.emerald} />
                     </Pressable>
                   ) : null}
 
@@ -512,24 +557,40 @@ export default function MobileChatThreadScreen() {
         </View>
       ) : null}
 
-      {/* Internal AfroLink Place Link Picker */}
+      {/* Internal AfroLink Place Link Picker — wraps automatically in 2-column grid */}
       {placePickerOpen ? (
         <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.emojiBar, { backgroundColor: tc.white, borderTopColor: tc.line }]}
+          style={{ maxHeight: 175, backgroundColor: tc.white, borderTopWidth: 1, borderTopColor: tc.line }}
+          contentContainerStyle={styles.placeGrid}
         >
           {quickPlaces.map((p) => (
             <Pressable
               key={p.slug}
               onPress={() => {
-                setDraft((d) => `${d ? `${d} ` : ''}/${locale}/places/${p.slug}`);
                 setPlacePickerOpen(false);
+                if (!id) return;
+                void mobileApiRequest<{ message?: MobileChatMessage }>(
+                  `/chat/${encodeURIComponent(id)}/messages`,
+                  {
+                    method: 'POST',
+                    idempotencyPrefix: 'mob-chat-card',
+                    body: { text: `/${locale}/places/${p.slug}`, locale }
+                  }
+                ).then((res) => {
+                  if (res.ok && res.data.message) {
+                    setMessages((prev) => [...prev, res.data.message!]);
+                  }
+                });
               }}
-              style={[styles.linkChip, { backgroundColor: tc.sand, borderColor: tc.line }]}
+              style={({ pressed }) => [
+                styles.placeTile,
+                { backgroundColor: tc.sand, borderColor: tc.line },
+                pressed && tactile.cardPressed
+              ]}
             >
-              <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '800', color: tc.ink, maxWidth: 140 }}>
-                🔗 {p.commonName ?? p.title}
+              <Ionicons name="location-outline" size={14} color={colors.emerald} />
+              <Text numberOfLines={1} style={[styles.placeTileTxt, { color: tc.ink }]}>
+                {p.commonName ?? p.title}
               </Text>
             </Pressable>
           ))}
@@ -741,6 +802,41 @@ const styles = StyleSheet.create({
   recalledText: { fontSize: 12, fontStyle: 'italic' },
   linkCard: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, padding: 7 },
   linkThumb: { width: 42, height: 42, borderRadius: 8 },
+  pinCard: { width: 224, borderRadius: 14, borderWidth: 1, overflow: 'hidden', marginTop: 2 },
+  pinImg: { width: '100%', height: 124 },
+  pinBody: { padding: 9, gap: 2 },
+  pinCta: { fontSize: 10.5, fontWeight: '900', marginTop: 3 },
+  pinnedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1
+  },
+  pinnedThumb: { width: 40, height: 40, borderRadius: 10 },
+  pinnedTitle: { fontSize: 12.5, fontWeight: '900' },
+  pinnedSub: { fontSize: 10.5, fontWeight: '600' },
+  pinnedBtn: { backgroundColor: colors.emerald, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
+  pinnedBtnTxt: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' },
+  placeGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    padding: 10,
+    rowGap: 8
+  },
+  placeTile: {
+    width: '48.5%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8
+  },
+  placeTileTxt: { flex: 1, fontSize: 11.5, fontWeight: '800' },
   linkTitle: { fontSize: 12, fontWeight: '900' },
   linkSub: { fontSize: 10, fontWeight: '600' },
   metaRow: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 4 },
