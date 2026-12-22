@@ -78,7 +78,14 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (pathname.startsWith('/_next') || pathname === '/favicon.ico' || PUBLIC_ADMIN_PATHS.has(pathname)) {
+  if (
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/brand/') ||
+    pathname === '/favicon.ico' ||
+    pathname === '/icon.png' ||
+    /\.(png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(pathname) ||
+    PUBLIC_ADMIN_PATHS.has(pathname)
+  ) {
     return pass();
   }
 

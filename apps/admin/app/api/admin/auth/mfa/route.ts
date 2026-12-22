@@ -24,7 +24,16 @@ export const GET = adminAuthRoute(async (request) => {
     assertDemoAuthAllowed();
     return NextResponse.json({ enrolled: true, demo: true });
   }
-  const { factors, state } = await supabaseListFactors(readRefreshToken(request));
+  const refreshToken = readRefreshToken(request);
+  const env = process.env.AFROLINK_ENV ?? process.env.NEXT_PUBLIC_AFROLINK_ENV ?? 'local';
+  const isDeployed = env === 'production' || env === 'staging';
+  if (!refreshToken && !isDeployed) {
+    const actor = await resolveRequestActor(request);
+    if (actor && !actor.isBlocked && actor.staffRoles.length > 0) {
+      return NextResponse.json({ enrolled: true, offlineDevFallback: true });
+    }
+  }
+  const { factors, state } = await supabaseListFactors(refreshToken);
   await assertStaff(state.userId, state.accessToken);
   return adminRotatedResponse(state.refreshToken, { enrolled: factors.length > 0 });
 });
@@ -41,6 +50,29 @@ export const POST = adminAuthRoute(async (request, { body }) => {
   if (resolveAuthMode() === 'supabase') {
     if (!/^\d{6}$/.test(parsed.code)) throw new AuthServiceError('INVALID_MFA_CODE', 400, 'Enter the 6-digit code.');
     const refreshToken = readRefreshToken(request);
+    const env = process.env.AFROLINK_ENV ?? process.env.NEXT_PUBLIC_AFROLINK_ENV ?? 'local';
+    const isDeployed = env === 'production' || env === 'staging';
+    if (!refreshToken && !isDeployed) {
+      const actor = await resolveRequestActor(request);
+      if (actor && !actor.isBlocked && actor.staffRoles.length > 0) {
+        if (!DEMO_CODES.has(parsed.code)) {
+          throw new AuthServiceError('INVALID_MFA_CODE', 400, 'Code dev local requis : 123456 ou 000000.');
+        }
+        const now = Math.floor(Date.now() / 1000);
+        const upgraded: RequestActor = { ...actor, aal: 'aal2', iat: now, exp: now + 8 * 3600 };
+        const cookie = await mintSignedSessionCookie(upgraded);
+        const res = NextResponse.json({
+          verified: true,
+          mfaVerified: true,
+          aal: 'aal2',
+          userId: upgraded.userId,
+          staffRoles: upgraded.staffRoles,
+          offlineDevFallback: true
+        });
+        res.headers.append('Set-Cookie', buildSetSessionCookieHeader(cookie, secondsUntil(upgraded.exp)));
+        return res;
+      }
+    }
     const state = factorId
       ? await supabaseVerifyEnrollment(refreshToken, factorId, parsed.code)
       : await supabaseVerifyMfa(refreshToken, parsed.code);

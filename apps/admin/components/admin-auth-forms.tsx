@@ -16,6 +16,8 @@ const ERRORS: Record<string, string> = {
   RATE_LIMITED: 'Trop de tentatives. Patientez un instant.',
   VALIDATION_ERROR: 'Vérifiez les champs.',
   AUTH_NOT_CONFIGURED: 'Service indisponible.',
+  AUTH_SERVICE_UNREACHABLE: 'Serveur d’authentification temporairement injoignable.',
+  DIRECTORY_UNAVAILABLE: 'Impossible de vérifier vos droits équipe pour le moment.',
   NETWORK: 'Connexion impossible. Réessayez.'
 };
 const message = (code?: string) => (code && ERRORS[code]) || 'Une erreur est survenue.';
