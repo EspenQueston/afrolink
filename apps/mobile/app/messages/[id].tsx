@@ -53,7 +53,7 @@ interface MobileChatMessage {
 }
 
 const EMOJIS = ['👋', '🙏', '👍', '✅', '📦', '✈️', '🚢', '🏨', '🍽️', '📍', '💰', '🔥', '⭐', '❤️'] as const;
-const QUICK_REACT = ['👍', '✅', '🙏', '❤️'] as const;
+const QUICK_REACT = ['👍', '✅', '❤️'] as const;
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
@@ -84,8 +84,10 @@ export default function MobileChatThreadScreen() {
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [placePickerOpen, setPlacePickerOpen] = useState(false);
   const [selectedMsg, setSelectedMsg] = useState<MobileChatMessage | null>(null);
+  const [moreReactOpen, setMoreReactOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const listRef = useRef<FlatList<MobileChatMessage> | null>(null);
@@ -177,6 +179,7 @@ export default function MobileChatThreadScreen() {
     if (!text && !pendingMedia) return;
     setSending(true);
     setEmojiOpen(false);
+    setAttachMenuOpen(false);
     setPlacePickerOpen(false);
     try {
       const res = await mobileApiRequest<{ message?: MobileChatMessage }>(
@@ -269,7 +272,9 @@ export default function MobileChatThreadScreen() {
           <Text style={[styles.headerTitle, { color: tc.ink }]} numberOfLines={1}>
             {counterpart}
           </Text>
-          <Text style={styles.headerSub}>🔒 AES-256-GCM</Text>
+          <Text style={styles.headerSub}>
+            🔒 {isEn ? 'Encrypted conversation' : 'Conversation chiffrée'}
+          </Text>
         </View>
         {listingSlug ? (
           <Pressable
@@ -531,29 +536,87 @@ export default function MobileChatThreadScreen() {
         </ScrollView>
       ) : null}
 
-      {/* Composer */}
+      {/* "+" Attachment Tray */}
+      {attachMenuOpen ? (
+        <View style={[styles.attachTray, { backgroundColor: tc.white, borderTopColor: tc.line }]}>
+          <Pressable
+            disabled={uploading}
+            onPress={() => {
+              setAttachMenuOpen(false);
+              void pickMedia(false);
+            }}
+            style={[styles.attachItem, { backgroundColor: tc.sand, borderColor: tc.line }]}
+          >
+            <Ionicons name="images-outline" size={20} color={colors.emerald} />
+            <Text style={[styles.attachLabel, { color: tc.ink }]}>
+              {isEn ? 'Photo / Video' : 'Photo / Vidéo'}
+            </Text>
+          </Pressable>
+          <Pressable
+            disabled={uploading}
+            onPress={() => {
+              setAttachMenuOpen(false);
+              void pickMedia(true);
+            }}
+            style={[styles.attachItem, { backgroundColor: tc.sand, borderColor: tc.line }]}
+          >
+            <Ionicons name="camera-outline" size={20} color={colors.emerald} />
+            <Text style={[styles.attachLabel, { color: tc.ink }]}>
+              {isEn ? 'Camera' : 'Caméra'}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setAttachMenuOpen(false);
+              setPlacePickerOpen(true);
+            }}
+            style={[styles.attachItem, { backgroundColor: tc.sand, borderColor: tc.line }]}
+          >
+            <Ionicons name="link-outline" size={20} color={colors.emerald} />
+            <Text style={[styles.attachLabel, { color: tc.ink }]}>
+              {isEn ? 'Share link' : 'Lien AfroLink'}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Composer (WhatsApp-clean: Emoji + "+" + spacious input + Send icon) */}
       <View
         style={[
           styles.composer,
           { backgroundColor: tc.white, borderTopColor: tc.line, paddingBottom: Math.max(10, insets.bottom) }
         ]}
       >
-        <Pressable onPress={() => { setEmojiOpen((v) => !v); setPlacePickerOpen(false); }} style={styles.toolBtn}>
-          <Ionicons name="happy-outline" size={20} color={colors.emerald} />
+        <Pressable
+          onPress={() => {
+            setEmojiOpen((v) => !v);
+            setAttachMenuOpen(false);
+            setPlacePickerOpen(false);
+          }}
+          style={styles.toolBtn}
+        >
+          <Ionicons name="happy-outline" size={22} color={colors.emerald} />
         </Pressable>
-        <Pressable disabled={uploading} onPress={() => void pickMedia(false)} style={styles.toolBtn}>
-          <Ionicons name="images-outline" size={20} color={colors.emerald} />
-        </Pressable>
-        <Pressable disabled={uploading} onPress={() => void pickMedia(true)} style={styles.toolBtn}>
-          <Ionicons name="camera-outline" size={20} color={colors.emerald} />
-        </Pressable>
-        <Pressable onPress={() => { setPlacePickerOpen((v) => !v); setEmojiOpen(false); }} style={styles.toolBtn}>
-          <Ionicons name="link-outline" size={20} color={colors.emerald} />
+        <Pressable
+          disabled={uploading}
+          onPress={() => {
+            setAttachMenuOpen((v) => !v);
+            setEmojiOpen(false);
+            setPlacePickerOpen(false);
+          }}
+          style={[
+            styles.plusBtn,
+            attachMenuOpen
+              ? { backgroundColor: colors.emerald, borderColor: colors.emerald }
+              : { borderColor: tc.line }
+          ]}
+        >
+          <Ionicons name="add" size={20} color={attachMenuOpen ? '#FFFFFF' : colors.emerald} />
         </Pressable>
         <TextInput
           value={draft}
           onChangeText={setDraft}
-          placeholder={isEn ? 'Encrypted message…' : 'Message chiffré…'}
+          placeholder={isEn ? 'Message…' : 'Écrire un message…'}
           placeholderTextColor={tc.placeholder}
           style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
         />
@@ -570,14 +633,23 @@ export default function MobileChatThreadScreen() {
         </Pressable>
       </View>
 
-      {/* Message Action Sheet (Quote · React · Recall <= 5m) */}
+      {/* Message Action Sheet (3 Reactions + "+" · Quote · Recall <= 5m) */}
       <Modal
         visible={Boolean(selectedMsg)}
         transparent
         animationType="fade"
-        onRequestClose={() => setSelectedMsg(null)}
+        onRequestClose={() => {
+          setSelectedMsg(null);
+          setMoreReactOpen(false);
+        }}
       >
-        <Pressable style={styles.sheetBackdrop} onPress={() => setSelectedMsg(null)}>
+        <Pressable
+          style={styles.sheetBackdrop}
+          onPress={() => {
+            setSelectedMsg(null);
+            setMoreReactOpen(false);
+          }}
+        >
           {selectedMsg ? (
             <View style={[styles.actionSheet, { backgroundColor: tc.white, paddingBottom: insets.bottom + 14 }]}>
               <View style={styles.quickReactBar}>
@@ -586,7 +658,22 @@ export default function MobileChatThreadScreen() {
                     <Text style={{ fontSize: 22 }}>{em}</Text>
                   </Pressable>
                 ))}
+                <Pressable
+                  onPress={() => setMoreReactOpen((v) => !v)}
+                  style={[styles.moreReactBtn, { borderColor: tc.line }]}
+                >
+                  <Ionicons name="add" size={20} color={colors.emerald} />
+                </Pressable>
               </View>
+              {moreReactOpen ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
+                  {EMOJIS.map((em) => (
+                    <Pressable key={em} onPress={() => void reactMessage(selectedMsg.id, em)} style={styles.quickReactBtn}>
+                      <Text style={{ fontSize: 20 }}>{em}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              ) : null}
               <Pressable
                 onPress={() => {
                   setReplyTo(selectedMsg);
@@ -664,10 +751,15 @@ const styles = StyleSheet.create({
   emojiBar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: 1 },
   emojiBtn: { padding: 4 },
   linkChip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6 },
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingTop: 8, borderTopWidth: 1 },
-  toolBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, fontSize: 13 },
-  sendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.emerald, alignItems: 'center', justifyContent: 'center' },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingTop: 8, borderTopWidth: 1 },
+  toolBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  plusBtn: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  attachTray: { flexDirection: 'row', gap: 8, padding: 10, borderTopWidth: 1 },
+  attachItem: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
+  attachLabel: { fontSize: 11, fontWeight: '800' },
+  moreReactBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 9, fontSize: 14 },
+  sendBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.emerald, alignItems: 'center', justifyContent: 'center' },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(11,31,23,0.5)', justifyContent: 'flex-end' },
   actionSheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 10 },
   quickReactBar: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 4 },

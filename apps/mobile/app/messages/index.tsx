@@ -132,9 +132,6 @@ export default function MobileMessagesListScreen() {
           <Text style={[styles.headerTitle, { color: tc.ink }]}>
             {isEn ? 'Messages' : 'Messagerie'}
           </Text>
-          <View style={styles.aesPill}>
-            <Text style={styles.aesPillText}>AES-256</Text>
-          </View>
         </View>
         <Pressable
           onPress={() => setPickerOpen(true)}

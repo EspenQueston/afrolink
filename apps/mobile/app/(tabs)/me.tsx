@@ -381,8 +381,8 @@ export default function MeScreen() {
             </View>
             <Text style={[styles.statLabel, { color: themeColors.textMuted }]}>
               {isEn
-                ? 'AES-256 encrypted B2B chat · photos, videos, quotes & read receipts.'
-                : 'Chat B2B chiffré AES-256 · photos, vidéos, citations et accusés de lecture.'}
+                ? 'Encrypted conversation · photos, videos, quotes & read receipts.'
+                : 'Conversation chiffrée · photos, vidéos, citations et accusés de lecture.'}
             </Text>
           </View>
         ) : null}

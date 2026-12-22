@@ -29,7 +29,7 @@ const EMOJI_PALETTE = [
   '🍽️', '📍', '💰', '📄', '🤝', '🔥', '⭐', '❤️'
 ] as const;
 
-const QUICK_REACTIONS = ['👍', '✅', '🙏', '❤️'] as const;
+const QUICK_REACTIONS = ['👍', '✅', '❤️'] as const;
 
 function formatMsgTime(iso: string): string {
   const d = new Date(iso);
@@ -66,7 +66,10 @@ export function EncryptedChatWorkspace({
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [placePickerOpen, setPlacePickerOpen] = useState(false);
+  const [activeActionMsgId, setActiveActionMsgId] = useState<string | null>(null);
+  const [expandedReactMsgId, setExpandedReactMsgId] = useState<string | null>(null);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [lightboxMedia, setLightboxMedia] = useState<{ url: string; kind: 'image' | 'video' } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -199,6 +202,7 @@ export function EncryptedChatWorkspace({
 
     setSending(true);
     setEmojiOpen(false);
+    setAttachMenuOpen(false);
     setPlacePickerOpen(false);
     try {
       const res = await fetch(`/api/v1/chat/${encodeURIComponent(activeId)}/messages`, {
@@ -262,6 +266,8 @@ export function EncryptedChatWorkspace({
 
   const handleReact = async (msgId: string, emoji: string) => {
     if (!activeId) return;
+    setActiveActionMsgId(null);
+    setExpandedReactMsgId(null);
     const res = await fetch(
       `/api/v1/chat/${encodeURIComponent(activeId)}/messages/${encodeURIComponent(msgId)}/react`,
       {
@@ -311,9 +317,6 @@ export function EncryptedChatWorkspace({
             <h1 className="text-base font-black text-[#0B1F17] dark:text-white">
               {isEn ? 'Messages' : 'Messagerie'}
             </h1>
-            <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
-              AES-256
-            </span>
           </div>
           <button
             type="button"
@@ -483,7 +486,7 @@ export function EncryptedChatWorkspace({
                     {activeConv.counterpartName}
                   </p>
                   <p className="text-[10px] font-bold text-[#064E3B] dark:text-[#34D399]">
-                    🔒 {isEn ? 'Encrypted AES-256-GCM' : 'Chiffré AES-256-GCM'}
+                    🔒 {isEn ? 'Encrypted conversation' : 'Conversation chiffrée'}
                   </p>
                 </div>
               </div>
@@ -555,9 +558,14 @@ export function EncryptedChatWorkspace({
                       className={`group flex flex-col ${m.isMine ? 'items-end' : 'items-start'}`}
                     >
                       <div
-                        className={`max-w-[84%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[70%] ${
+                        onClick={() => {
+                          if (m.recalledAt) return;
+                          setActiveActionMsgId((cur) => (cur === m.id ? null : m.id));
+                          setExpandedReactMsgId(null);
+                        }}
+                        className={`max-w-[84%] cursor-pointer rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[70%] ${
                           m.recalledAt
-                            ? 'border border-dashed border-[#CBD5CD] bg-white/70 text-[#5F6E66] italic dark:border-[#223D32] dark:bg-[#0D2119]/60 dark:text-[#8FA49A]'
+                            ? 'cursor-default border border-dashed border-[#CBD5CD] bg-white/70 text-[#5F6E66] italic dark:border-[#223D32] dark:bg-[#0D2119]/60 dark:text-[#8FA49A]'
                             : m.isMine
                               ? 'rounded-br-md bg-[#064E3B] text-white'
                               : 'rounded-bl-md border border-[#E2E7DC] bg-white text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white'
@@ -674,48 +682,85 @@ export function EncryptedChatWorkspace({
                         </div>
                       </div>
 
-                      {/* Reactions + Hover/Tap Actions (Quote · React · Recall <= 5m) */}
-                      {!m.recalledAt ? (
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 px-1">
+                      {/* Existing Reactions (compact pills) */}
+                      {!m.recalledAt && reactionEntries.length > 0 ? (
+                        <div className="mt-1 flex flex-wrap items-center gap-1 px-1">
                           {reactionEntries.map(([emoji, users]) => (
                             <button
                               key={emoji}
                               type="button"
                               onClick={() => void handleReact(m.id, emoji)}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#E2E7DC] bg-white px-2 py-0.5 text-[11px] font-bold dark:border-[#223D32] dark:bg-[#0D2119]"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#E2E7DC] bg-white px-2 py-0.5 text-[11px] font-bold shadow-xs dark:border-[#223D32] dark:bg-[#0D2119]"
                             >
                               <span>{emoji}</span>
                               <span className="text-[10px] text-[#5F6E66]">{users.length}</span>
                             </button>
                           ))}
-                          <div className="flex items-center gap-1 opacity-75 transition group-hover:opacity-100">
-                            <button
-                              type="button"
-                              onClick={() => setReplyTo(m)}
-                              className="rounded-full px-1.5 py-0.5 text-[10px] font-bold text-[#5F6E66] hover:bg-white hover:text-[#064E3B] dark:text-[#8FA49A]"
-                            >
-                              ↩ {isEn ? 'Quote' : 'Citer'}
-                            </button>
+                        </div>
+                      ) : null}
+
+                      {/* On-Demand Action Popover (Hidden until user clicks/taps the message) */}
+                      {!m.recalledAt && activeActionMsgId === m.id ? (
+                        <div className="mt-1.5 flex flex-col gap-1.5 rounded-2xl border border-[#E2E7DC] bg-white p-2 shadow-md dark:border-[#223D32] dark:bg-[#0D2119]">
+                          <div className="flex items-center gap-1.5">
                             {QUICK_REACTIONS.map((em) => (
                               <button
                                 key={em}
                                 type="button"
                                 onClick={() => void handleReact(m.id, em)}
-                                className="rounded-full px-1 text-[11px] hover:scale-110"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-sm transition hover:scale-110 hover:bg-[#F3F5EE] dark:hover:bg-[#091812]"
                               >
                                 {em}
                               </button>
                             ))}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedReactMsgId((cur) => (cur === m.id ? null : m.id))
+                              }
+                              title={isEn ? 'More reactions' : 'Plus de réactions'}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#E2E7DC] text-xs font-black text-[#064E3B] hover:bg-[#F3F5EE] dark:border-[#223D32] dark:text-[#34D399]"
+                            >
+                              +
+                            </button>
+                            <span className="mx-0.5 h-4 w-px bg-[#E2E7DC] dark:bg-[#223D32]" />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReplyTo(m);
+                                setActiveActionMsgId(null);
+                              }}
+                              className="rounded-full px-2 py-1 text-[11px] font-extrabold text-[#0B1F17] hover:bg-[#F3F5EE] dark:text-white dark:hover:bg-[#091812]"
+                            >
+                              ↩ {isEn ? 'Quote' : 'Citer'}
+                            </button>
                             {m.canRecall ? (
                               <button
                                 type="button"
-                                onClick={() => void handleRecall(m.id)}
-                                className="rounded-full px-1.5 py-0.5 text-[10px] font-bold text-[#B91C1C] hover:bg-red-50"
+                                onClick={() => {
+                                  setActiveActionMsgId(null);
+                                  void handleRecall(m.id);
+                                }}
+                                className="rounded-full px-2 py-1 text-[11px] font-extrabold text-[#B91C1C] hover:bg-red-50"
                               >
-                                {isEn ? 'Recall (5m)' : 'Rappeler'}
+                                {isEn ? 'Recall' : 'Rappeler'}
                               </button>
                             ) : null}
                           </div>
+                          {expandedReactMsgId === m.id ? (
+                            <div className="grid grid-cols-8 gap-1 border-t border-[#E2E7DC] pt-1.5 dark:border-[#223D32]">
+                              {EMOJI_PALETTE.map((em) => (
+                                <button
+                                  key={em}
+                                  type="button"
+                                  onClick={() => void handleReact(m.id, em)}
+                                  className="rounded-lg py-1 text-base hover:bg-[#F3F5EE] dark:hover:bg-[#091812]"
+                                >
+                                  {em}
+                                </button>
+                              ))}
+                            </div>
+                          ) : null}
                         </div>
                       ) : null}
                     </div>
@@ -826,10 +871,51 @@ export function EncryptedChatWorkspace({
               </div>
             ) : null}
 
-            {/* Composer Bar */}
+            {/* "+" Attachment Menu Tray (Photo/Video · Camera · Share AfroLink Listing) */}
+            {attachMenuOpen ? (
+              <div className="grid grid-cols-3 gap-2 border-t border-[#E2E7DC] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D2119]">
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => {
+                    setAttachMenuOpen(false);
+                    fileInputRef.current?.click();
+                  }}
+                  className="flex flex-col items-center gap-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 py-2.5 text-xs font-extrabold text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                >
+                  <span className="text-lg">🖼️</span>
+                  <span>{isEn ? 'Photo / Video' : 'Photo / Vidéo'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => {
+                    setAttachMenuOpen(false);
+                    cameraInputRef.current?.click();
+                  }}
+                  className="flex flex-col items-center gap-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 py-2.5 text-xs font-extrabold text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                >
+                  <span className="text-lg">📷</span>
+                  <span>{isEn ? 'Camera' : 'Caméra'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttachMenuOpen(false);
+                    setPlacePickerOpen(true);
+                  }}
+                  className="flex flex-col items-center gap-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 py-2.5 text-xs font-extrabold text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                >
+                  <span className="text-lg">🔗</span>
+                  <span>{isEn ? 'Share link' : 'Lien AfroLink'}</span>
+                </button>
+              </div>
+            ) : null}
+
+            {/* Composer Bar (WhatsApp-clean: Emoji + "+" + spacious input + Send icon) */}
             <form
               onSubmit={handleSend}
-              className="flex items-center gap-1.5 border-t border-[#E2E7DC] bg-white p-2.5 dark:border-[#223D32] dark:bg-[#0B1D16]"
+              className="flex items-center gap-2 border-t border-[#E2E7DC] bg-white p-2.5 dark:border-[#223D32] dark:bg-[#0B1D16]"
             >
               <input
                 ref={fileInputRef}
@@ -859,56 +945,49 @@ export function EncryptedChatWorkspace({
                 type="button"
                 onClick={() => {
                   setEmojiOpen((v) => !v);
+                  setAttachMenuOpen(false);
                   setPlacePickerOpen(false);
                 }}
                 title="Emojis"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E2E7DC] text-base hover:border-[#064E3B] dark:border-[#223D32]"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E2E7DC] text-lg hover:border-[#064E3B] dark:border-[#223D32]"
               >
                 😊
               </button>
               <button
                 type="button"
                 disabled={uploading}
-                onClick={() => fileInputRef.current?.click()}
-                title={isEn ? 'Photo / Video' : 'Photo / Vidéo'}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E2E7DC] text-sm hover:border-[#064E3B] disabled:opacity-50 dark:border-[#223D32]"
-              >
-                {uploading ? '…' : '📎'}
-              </button>
-              <button
-                type="button"
-                disabled={uploading}
-                onClick={() => cameraInputRef.current?.click()}
-                title={isEn ? 'Camera' : 'Caméra'}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E2E7DC] text-sm hover:border-[#064E3B] disabled:opacity-50 dark:border-[#223D32] sm:hidden"
-              >
-                📷
-              </button>
-              <button
-                type="button"
                 onClick={() => {
-                  setPlacePickerOpen((v) => !v);
+                  setAttachMenuOpen((v) => !v);
                   setEmojiOpen(false);
+                  setPlacePickerOpen(false);
                 }}
-                title={isEn ? 'Share AfroLink place' : 'Partager une fiche AfroLink'}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E2E7DC] text-sm hover:border-[#064E3B] dark:border-[#223D32]"
+                title={isEn ? 'Attachments' : 'Pièces jointes'}
+                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-lg font-black transition disabled:opacity-50 ${
+                  attachMenuOpen
+                    ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                    : 'border-[#E2E7DC] text-[#064E3B] hover:border-[#064E3B] dark:border-[#223D32] dark:text-[#34D399]'
+                }`}
               >
-                🔗
+                {uploading ? '…' : '+'}
               </button>
 
               <input
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={isEn ? 'Encrypted message…' : 'Message chiffré…'}
-                className="min-w-0 flex-1 rounded-full border border-[#E2E7DC] bg-[#F3F5EE]/70 px-3.5 py-2 text-xs font-medium text-[#0B1F17] outline-none focus:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                placeholder={isEn ? 'Message…' : 'Écrire un message…'}
+                className="min-w-0 flex-1 rounded-full border border-[#E2E7DC] bg-[#F3F5EE]/70 px-4 py-2.5 text-sm font-medium text-[#0B1F17] outline-none focus:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
               />
 
               <button
                 type="submit"
                 disabled={sending || (!draft.trim() && !pendingMedia)}
-                className="shrink-0 rounded-full bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#053F30] disabled:opacity-50"
+                aria-label={isEn ? 'Send' : 'Envoyer'}
+                title={isEn ? 'Send' : 'Envoyer'}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-white shadow-sm transition hover:bg-[#053F30] disabled:opacity-45"
               >
-                {sending ? '…' : isEn ? 'Send' : 'Envoyer'}
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4.5 w-4.5 translate-x-[1px]" aria-hidden>
+                  <path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z" />
+                </svg>
               </button>
             </form>
           </>

@@ -144,8 +144,8 @@ export async function POST(request: Request) {
       createdAt: nowIso
     };
 
-    // Welcome encrypted system message confirming AES-256-GCM protection
-    const welcomeText = `🔒 Conversation chiffrée AES-256-GCM avec ${partnerName}.`;
+    // Welcome encrypted system message
+    const welcomeText = `🔒 Conversation chiffrée avec ${partnerName}.`;
     const enc = encryptChatMessage(welcomeText, wrappedDek);
     const welcomeMsg: StoredChatMessage = {
       id: crypto.randomUUID(),
