@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { dispatchWebPushNotifications } from './web-push-vapid';
 import {
   getMarketVisitorGuidance,
   GUANGDONG_MARKETS,
@@ -486,12 +487,53 @@ export function createRepositories(ctx: RepositoryContext) {
     });
   }
 
+  function resolveOrganizationRecipientUserIds(orgId: string | null | undefined): string[] {
+    if (!orgId) return [];
+    const recipients = new Set<string>();
+    const candidateEmails = new Set<string>();
+
+    // 1. Approved / submitted business claims for this organization
+    for (const claim of store.claims.values()) {
+      if (claim.organizationId === orgId && claim.claimantUserId) {
+        recipients.add(claim.claimantUserId);
+      }
+    }
+
+    // 2. Partner subscriptions linked to this organization
+    for (const sub of (store.partnerSubscriptions ?? new Map()).values()) {
+      if (sub.organizationId === orgId && sub.email) {
+        candidateEmails.add(sub.email.trim().toLowerCase());
+      }
+    }
+
+    // 3. Listing email contacts belonging to this organization
+    for (const listing of store.listings.values()) {
+      if (listing.organizationId !== orgId) continue;
+      for (const c of listing.contacts) {
+        if (c.channel === 'email' && c.contactValue) {
+          candidateEmails.add(c.contactValue.trim().toLowerCase());
+        }
+      }
+    }
+
+    if (candidateEmails.size > 0) {
+      for (const prof of store.profiles.values()) {
+        if (candidateEmails.has(prof.email.trim().toLowerCase())) {
+          recipients.add(prof.id);
+        }
+      }
+    }
+    return Array.from(recipients);
+  }
+
   function formatPushCopy(
     notificationType: string,
     payload: Record<string, unknown>
   ): { title: string; body: string } {
     const ref = typeof payload.referenceCode === 'string' ? payload.referenceCode : '';
     const status = typeof payload.status === 'string' ? payload.status : '';
+    const listingName = typeof payload.listingName === 'string' ? payload.listingName : '';
+    const deviceLabel = typeof payload.deviceLabel === 'string' ? payload.deviceLabel : '';
     switch (notificationType) {
       case 'request_accepted':
       case 'assignment_accepted':
@@ -505,10 +547,71 @@ export function createRepositories(ctx: RepositoryContext) {
           title: 'AfroLink · Mise à jour de votre demande',
           body: ref ? `${ref} est passé au statut : ${status || 'mis à jour'}.` : 'Votre demande a évolué.'
         };
+      case 'booking_received':
+        return {
+          title: 'AfroLink · Réservation envoyée',
+          body: listingName ? `Votre demande pour ${listingName} (${ref}) est bien reçue.` : `Réservation ${ref} reçue.`
+        };
       case 'booking_status_updated':
         return {
           title: 'AfroLink · Réservation mise à jour',
-          body: ref ? `Votre réservation ${ref} est maintenant : ${status || 'confirmée'}.` : 'Statut de réservation mis à jour.'
+          body: listingName
+            ? `${listingName} (${ref}) : statut ${status || 'confirmé'}.`
+            : ref
+              ? `Votre réservation ${ref} est maintenant : ${status || 'confirmée'}.`
+              : 'Statut de réservation mis à jour.'
+        };
+      case 'partner_booking_received':
+        return {
+          title: 'AfroLink Partenaire · Nouvelle réservation',
+          body: listingName ? `Nouvelle réservation (${ref}) sur ${listingName}.` : `Nouvelle réservation reçue (${ref}).`
+        };
+      case 'partner_lead_assigned':
+        return {
+          title: 'AfroLink Partenaire · Nouveau devis reçu',
+          body: ref ? `Nouvelle opportunité B2B assignée (${ref}).` : 'Une nouvelle demande de devis vous attend.'
+        };
+      case 'partner_new_review':
+        return {
+          title: 'AfroLink Partenaire · Nouvel avis client',
+          body: listingName ? `Un nouvel avis a été déposé sur ${listingName}.` : 'Un client a publié un nouvel avis sur votre fiche.'
+        };
+      case 'partner_kyb_decided':
+        return {
+          title: 'AfroLink Partenaire · Vérification KYB',
+          body:
+            status === 'approved'
+              ? 'Votre dossier de vérification KYB a été validé.'
+              : status === 'more_info_required'
+                ? 'Des pièces complémentaires sont demandées pour votre dossier KYB.'
+                : 'Votre dossier KYB a été mis à jour.'
+        };
+      case 'partner_campaign_budget_low':
+        return {
+          title: 'AfroLink Partenaire · Budget campagne',
+          body: status === 'ended'
+            ? 'Votre campagne sponsorisée a atteint 100 % de son budget.'
+            : 'Votre campagne sponsorisée a atteint plus de 85 % de son budget.'
+        };
+      case 'partner_subscription_expiring':
+        return {
+          title: 'AfroLink Partenaire · Abonnement bientôt expiré',
+          body: 'Votre plan partenaire arrive à échéance dans moins de 7 jours.'
+        };
+      case 'security_new_device':
+        return {
+          title: 'AfroLink Sécurité · Nouvelle connexion',
+          body: deviceLabel ? `Connexion détectée depuis : ${deviceLabel}.` : 'Nouvelle connexion détectée sur votre compte.'
+        };
+      case 'security_sessions_revoked':
+        return {
+          title: 'AfroLink Sécurité · Sessions révoquées',
+          body: 'Une ou plusieurs sessions actives ont été déconnectées de votre compte.'
+        };
+      case 'chat_message':
+        return {
+          title: 'AfroLink · Nouveau message chiffré',
+          body: 'Vous avez reçu un nouveau message dans votre messagerie.'
         };
       default:
         return {
@@ -579,6 +682,17 @@ export function createRepositories(ctx: RepositoryContext) {
       }).catch(() => {
         // Silent fallback: in-app notification persists for foreground sync
       });
+    }
+
+    // Non-blocking Web Push (VAPID) Fan-Out for subscribed browser sessions of this user
+    if (prefs.transactionalEnabled && store.webPushSubscriptions?.size) {
+      const userSubs = Array.from(store.webPushSubscriptions.values()).filter(
+        (s) => s.userId === recipientUserId && s.endpoint.startsWith('https://')
+      );
+      if (userSubs.length > 0) {
+        const copy = formatPushCopy(notificationType, cleanPayload);
+        dispatchWebPushNotifications(userSubs, copy);
+      }
     }
   }
 
@@ -2312,6 +2426,19 @@ export function createRepositories(ctx: RepositoryContext) {
         matchedCount: uniqueOrgIds.length
       });
 
+      // Notify every matched partner organization immediately
+      for (const orgId of uniqueOrgIds) {
+        for (const partnerUserId of resolveOrganizationRecipientUserIds(orgId)) {
+          enqueueNotification(partnerUserId, 'partner_lead_assigned', {
+            requestId: req.id,
+            referenceCode: req.referenceCode,
+            cityCode: req.city,
+            serviceType: req.requestType,
+            organizationId: orgId
+          });
+        }
+      }
+
       recordAuditEntry({
         actorId: actor.userId,
         actorRole: actor.staffRoles[0] ?? 'sales',
@@ -3405,6 +3532,21 @@ export function createRepositories(ctx: RepositoryContext) {
         createdAt: new Date().toISOString()
       };
       store.reviews.set(review.id, review);
+
+      // Notify partner organization owner(s) that a new client review was submitted
+      if (listing.organizationId) {
+        for (const partnerUserId of resolveOrganizationRecipientUserIds(listing.organizationId)) {
+          if (partnerUserId === actor.userId) continue;
+          enqueueNotification(partnerUserId, 'partner_new_review', {
+            reviewId: review.id,
+            listingSlug: listing.slug,
+            listingName: listing.officialName,
+            overallRating: review.overallRating,
+            authorLabel
+          });
+        }
+      }
+
       return review;
     },
 
@@ -3545,6 +3687,16 @@ export function createRepositories(ctx: RepositoryContext) {
             listing.verificationExpiresAt = input.expiresAt;
           }
         }
+      }
+
+      // Notify partner owner(s) about KYB decision
+      for (const partnerUserId of resolveOrganizationRecipientUserIds(vCase.organizationId)) {
+        enqueueNotification(partnerUserId, 'partner_kyb_decided', {
+          caseId,
+          organizationId: vCase.organizationId,
+          status: input.decisionOutcome,
+          grantedTrustLevel: input.grantedTrustLevel
+        });
       }
 
       recordAuditEntry({
@@ -3839,6 +3991,38 @@ export function createRepositories(ctx: RepositoryContext) {
   const notifications = {
     listMyNotifications() {
       const actor = ensureActiveActor(store, ctx.actor);
+      // Proactive check: notify partner if an active subscription expires within 7 days (deduped)
+      const nowMs = Date.now();
+      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+      const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+      const actorEmail = actor.email?.trim().toLowerCase() ?? null;
+      const actorOrgIds = new Set(actor.orgMemberships.map((m) => m.organizationId));
+      for (const sub of (store.partnerSubscriptions ?? new Map()).values()) {
+        if (sub.status !== 'active' || !sub.activatedAt) continue;
+        const belongs =
+          (sub.organizationId && actorOrgIds.has(sub.organizationId)) ||
+          (actorEmail && sub.email.trim().toLowerCase() === actorEmail);
+        if (!belongs) continue;
+        const expiresAtMs = Date.parse(sub.activatedAt) + thirtyDaysMs;
+        const remainingMs = expiresAtMs - nowMs;
+        if (remainingMs > 0 && remainingMs <= sevenDaysMs) {
+          const alreadySent = store.notifications.some(
+            (n) =>
+              n.recipientUserId === actor.userId &&
+              n.notificationType === 'partner_subscription_expiring' &&
+              String(n.payload.referenceCode ?? '') === sub.referenceCode
+          );
+          if (!alreadySent) {
+            enqueueNotification(actor.userId, 'partner_subscription_expiring', {
+              referenceCode: sub.referenceCode,
+              planCode: sub.planCode,
+              daysRemaining: Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000))),
+              status: 'expiring_7d'
+            });
+          }
+        }
+      }
+
       const items = store.notifications.filter((n) => n.recipientUserId === actor.userId);
       return {
         items,
@@ -4513,6 +4697,7 @@ export function createRepositories(ctx: RepositoryContext) {
       const record = {
         id,
         referenceCode: input.referenceCode,
+        requesterUserId: ctx.actor?.userId ?? null,
         bookingType: input.bookingType,
         listingId: input.listingId,
         listingSlug: input.listingSlug,
@@ -4534,6 +4719,32 @@ export function createRepositories(ctx: RepositoryContext) {
         updatedAt: nowIso
       };
       store.directBookings.set(id, record);
+
+      // Notify signed-in requester & listing partner owner(s)
+      if (record.requesterUserId) {
+        enqueueNotification(record.requesterUserId, 'booking_received', {
+          bookingId: record.id,
+          referenceCode: record.referenceCode,
+          listingSlug: record.listingSlug,
+          listingName: record.listingName,
+          bookingType: record.bookingType,
+          status: record.status
+        });
+      }
+      const bookedListing = store.listings.get(record.listingId);
+      if (bookedListing?.organizationId) {
+        for (const partnerUserId of resolveOrganizationRecipientUserIds(bookedListing.organizationId)) {
+          if (partnerUserId === record.requesterUserId) continue;
+          enqueueNotification(partnerUserId, 'partner_booking_received', {
+            bookingId: record.id,
+            referenceCode: record.referenceCode,
+            listingSlug: record.listingSlug,
+            listingName: record.listingName,
+            guestName: record.guestName,
+            bookingType: record.bookingType
+          });
+        }
+      }
       recordAuditEntry({
         actorId: ctx.actor?.userId ?? null,
         actorRole: ctx.actor ? 'user' : 'guest',
@@ -4577,6 +4788,18 @@ export function createRepositories(ctx: RepositoryContext) {
       const prevStatus = existing.status;
       existing.status = status;
       existing.updatedAt = new Date().toISOString();
+
+      if (existing.requesterUserId && prevStatus !== status) {
+        enqueueNotification(existing.requesterUserId, 'booking_status_updated', {
+          bookingId: existing.id,
+          referenceCode: existing.referenceCode,
+          listingSlug: existing.listingSlug,
+          listingName: existing.listingName,
+          bookingType: existing.bookingType,
+          status,
+          previousStatus: prevStatus
+        });
+      }
       recordAuditEntry({
         actorId: actor.userId,
         actorRole: actor.staffRoles[0] ?? 'ops',

@@ -16,7 +16,14 @@ import {
   type AuthSessionState,
   type RequestActor
 } from '@afrolink/auth';
-import { createDataAccess, DomainError, resolveExecutionMode } from '@afrolink/database';
+import {
+  createDataAccess,
+  dispatchWebPushNotifications,
+  DomainError,
+  getMemoryStore,
+  persistMemoryStoreToDisk,
+  resolveExecutionMode
+} from '@afrolink/database';
 import { normalizeIdempotencyKey } from '@afrolink/utils';
 import { jsonErrorResponse, parseJsonBody } from '@/lib/api-helpers';
 
@@ -130,6 +137,45 @@ export async function sessionResponse(
     ipHint: device.ipHint,
     expSeconds
   });
+
+  // Security alert: notify user in-app + Web Push when signing in on a new device
+  try {
+    const store = getMemoryStore();
+    const nowMs = Date.now();
+    const recentDup = store.notifications.some(
+      (n) =>
+        n.recipientUserId === enrichedActor.userId &&
+        n.notificationType === 'security_new_device' &&
+        String(n.payload.deviceLabel ?? '') === device.deviceLabel &&
+        nowMs - Date.parse(n.createdAt) < 15 * 60_000
+    );
+    if (!recentDup) {
+      store.notifications.unshift({
+        id: globalThis.crypto.randomUUID(),
+        recipientUserId: enrichedActor.userId,
+        notificationType: 'security_new_device',
+        payload: {
+          deviceLabel: device.deviceLabel,
+          clientType: device.clientType,
+          ipHint: device.ipHint
+        },
+        readAt: null,
+        createdAt: new Date().toISOString()
+      });
+      const userSubs = Array.from(store.webPushSubscriptions?.values() ?? []).filter(
+        (s) => s.userId === enrichedActor.userId && s.endpoint.startsWith('https://')
+      );
+      if (userSubs.length > 0) {
+        dispatchWebPushNotifications(userSubs, {
+          title: 'AfroLink Sécurité · Nouvelle connexion',
+          body: `Connexion détectée depuis : ${device.deviceLabel}.`
+        });
+      }
+      persistMemoryStoreToDisk();
+    }
+  } catch {
+    // Non-blocking security telemetry
+  }
   const token = await mintSignedSessionCookie(enrichedActor);
   const maxAge = secondsUntil(enrichedActor.exp);
   const res = NextResponse.json(

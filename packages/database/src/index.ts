@@ -18,6 +18,7 @@ export * from './repositories';
 export * from './data-access';
 export * from './private-documents';
 export * from './chat-crypto';
+export * from './web-push-vapid';
 export { closeSqlClient, withRlsSession } from './postgres/client';
 
 export function queryPilotCatalog(

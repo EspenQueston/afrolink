@@ -38,6 +38,56 @@ export async function POST(
       if (campaign.spentUsd >= campaign.budgetUsd) {
         campaign.status = 'ended';
       }
+
+      // Partner alert when campaign budget reaches >= 85% or 100% (deduped once per milestone)
+      const spendRatio = campaign.budgetUsd > 0 ? campaign.spentUsd / campaign.budgetUsd : 0;
+      if (spendRatio >= 0.85) {
+        const milestone = campaign.status === 'ended' ? 'ended' : 'low_85';
+        const partnerUserIds = new Set<string>();
+        const candidateEmails = new Set<string>();
+        for (const claim of store.claims.values()) {
+          if (claim.organizationId === campaign.organizationId && claim.claimantUserId) {
+            partnerUserIds.add(claim.claimantUserId);
+          }
+        }
+        for (const sub of (store.partnerSubscriptions ?? new Map()).values()) {
+          if (sub.organizationId === campaign.organizationId && sub.email) {
+            candidateEmails.add(sub.email.trim().toLowerCase());
+          }
+        }
+        if (candidateEmails.size > 0) {
+          for (const prof of store.profiles.values()) {
+            if (candidateEmails.has(prof.email.trim().toLowerCase())) {
+              partnerUserIds.add(prof.id);
+            }
+          }
+        }
+        for (const partnerUserId of partnerUserIds) {
+          const dup = store.notifications.some(
+            (n) =>
+              n.recipientUserId === partnerUserId &&
+              n.notificationType === 'partner_campaign_budget_low' &&
+              String(n.payload.campaignId ?? '') === campaign.id &&
+              String(n.payload.status ?? '') === milestone
+          );
+          if (!dup) {
+            store.notifications.unshift({
+              id: globalThis.crypto.randomUUID(),
+              recipientUserId: partnerUserId,
+              notificationType: 'partner_campaign_budget_low',
+              payload: {
+                campaignId: campaign.id,
+                campaignName: campaign.name,
+                spentUsd: campaign.spentUsd,
+                budgetUsd: campaign.budgetUsd,
+                status: milestone
+              },
+              readAt: null,
+              createdAt: new Date().toISOString()
+            });
+          }
+        }
+      }
     } else {
       campaign.impressionsCount += 1;
     }

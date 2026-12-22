@@ -111,9 +111,27 @@ export async function unregisterPushTokenAsync(): Promise<void> {
 /** Resolves an AfroLink in-app route from a notification's data payload. */
 export function resolveNotificationTargetRoute(data: Record<string, unknown> | undefined): string | null {
   if (!data) return null;
+  const type = typeof data.notificationType === 'string' ? data.notificationType : '';
+  if (type === 'chat_message') {
+    return typeof data.conversationId === 'string' ? `/messages/${data.conversationId}` : '/messages';
+  }
+  if (type === 'security_new_device' || type === 'security_sessions_revoked') {
+    return '/account/security';
+  }
+  if (
+    type === 'partner_lead_assigned' ||
+    type === 'partner_booking_received' ||
+    type === 'partner_new_review' ||
+    type === 'partner_kyb_decided' ||
+    type === 'partner_campaign_budget_low' ||
+    type === 'partner_subscription_expiring' ||
+    type === 'partner_plan_activated' ||
+    data.area === 'partner'
+  ) {
+    return '/partner/dashboard';
+  }
   if (typeof data.requestId === 'string' && data.requestId) return `/requests/${data.requestId}`;
   if (typeof data.tripId === 'string' && data.tripId) return `/trips/${data.tripId}`;
   if (typeof data.listingSlug === 'string' && data.listingSlug) return `/listings/${data.listingSlug}`;
-  if (data.area === 'partner') return '/partner/dashboard';
   return null;
 }

@@ -29,14 +29,38 @@ interface NotificationItem {
 
 function formatNotifTitle(type: string, isEn: boolean): string {
   switch (type) {
+    case 'request_matched':
+      return isEn ? 'Request matched with partners' : 'Demande transmise aux partenaires';
     case 'request_accepted':
     case 'assignment_accepted':
       return isEn ? 'Partner accepted your request' : 'Demande prise en charge';
+    case 'request_expired':
+      return isEn ? 'Request expired' : 'Demande expirée';
     case 'request_status_updated':
     case 'assignment_status_updated':
       return isEn ? 'Request status updated' : 'Statut de demande mis à jour';
+    case 'booking_received':
+      return isEn ? 'Booking request received' : 'Réservation bien reçue';
     case 'booking_status_updated':
       return isEn ? 'Booking status updated' : 'Réservation mise à jour';
+    case 'partner_booking_received':
+      return isEn ? 'New client booking' : 'Nouvelle réservation client';
+    case 'partner_lead_assigned':
+      return isEn ? 'New B2B lead assigned' : 'Nouveau devis B2B reçu';
+    case 'partner_new_review':
+      return isEn ? 'New client review on your listing' : 'Nouvel avis sur votre fiche';
+    case 'partner_kyb_decided':
+      return isEn ? 'KYB verification decision' : 'Décision vérification KYB';
+    case 'partner_campaign_budget_low':
+      return isEn ? 'Sponsored campaign budget alert' : 'Budget campagne presque épuisé';
+    case 'partner_subscription_expiring':
+      return isEn ? 'Partner plan expiring soon' : 'Abonnement partenaire bientôt expiré';
+    case 'security_new_device':
+      return isEn ? 'New device sign-in detected' : 'Nouvelle connexion détectée';
+    case 'security_sessions_revoked':
+      return isEn ? 'Account sessions revoked' : 'Sessions de compte révoquées';
+    case 'chat_message':
+      return isEn ? 'New encrypted message' : 'Nouveau message chiffré';
     case 'platform_update':
       return isEn ? 'Platform update' : 'Nouveauté AfroLink';
     case 'partner_plan_activated':
@@ -47,6 +71,31 @@ function formatNotifTitle(type: string, isEn: boolean): string {
       return isEn ? 'Partner replied to your review' : 'Réponse du partenaire à votre avis';
     default:
       return type.replace(/_/g, ' ');
+  }
+}
+
+function resolveMobileNotifRoute(n: NotificationItem): string {
+  const slug = typeof n.payload?.listingSlug === 'string' ? n.payload.listingSlug : '';
+  switch (n.notificationType) {
+    case 'chat_message':
+      return '/messages';
+    case 'security_new_device':
+    case 'security_sessions_revoked':
+      return '/account/security';
+    case 'booking_received':
+    case 'booking_status_updated':
+    case 'review_partner_replied':
+      return slug ? `/listings/${slug}` : '/(tabs)/requests';
+    case 'partner_lead_assigned':
+    case 'partner_booking_received':
+    case 'partner_new_review':
+    case 'partner_kyb_decided':
+    case 'partner_campaign_budget_low':
+    case 'partner_subscription_expiring':
+    case 'partner_plan_activated':
+      return '/partner/dashboard';
+    default:
+      return '/(tabs)/requests';
   }
 }
 
@@ -205,7 +254,20 @@ export default function MobileNotificationsScreen() {
           items.map((n) => (
             <Pressable
               key={n.id}
-              onPress={() => router.push('/(tabs)/requests')}
+              onPress={() => {
+                if (!n.readAt) {
+                  setItems((prev) =>
+                    prev.map((item) => (item.id === n.id ? { ...item, readAt: new Date().toISOString() } : item))
+                  );
+                  setUnreadCount((c) => Math.max(0, c - 1));
+                  void mobileApiRequest('/notifications', {
+                    method: 'PATCH',
+                    idempotencyPrefix: 'mob-notif-one',
+                    body: { notificationId: n.id }
+                  }).catch(() => {});
+                }
+                router.push(resolveMobileNotifRoute(n) as never);
+              }}
               style={[
                 styles.notifCard,
                 {
@@ -220,9 +282,9 @@ export default function MobileNotificationsScreen() {
                 </Text>
                 {!n.readAt ? <View style={styles.dot} /> : null}
               </View>
-              {n.payload?.referenceCode ? (
-                <Text style={[styles.notifRef, { color: tc.emerald }]}>
-                  {String(n.payload.referenceCode)}
+              {n.payload?.referenceCode || n.payload?.listingName || n.payload?.deviceLabel ? (
+                <Text style={[styles.notifRef, { color: tc.emerald }]} numberOfLines={1}>
+                  {String(n.payload.listingName ?? n.payload.referenceCode ?? n.payload.deviceLabel)}
                   {n.payload?.status ? ` · ${String(n.payload.status)}` : ''}
                 </Text>
               ) : null}

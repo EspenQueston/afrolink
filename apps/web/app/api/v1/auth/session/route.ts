@@ -11,7 +11,13 @@ import {
   supabaseSignOut,
   type RequestActor
 } from '@afrolink/auth';
-import { createDataAccess, DomainError, resolveExecutionMode } from '@afrolink/database';
+import {
+  createDataAccess,
+  DomainError,
+  getMemoryStore,
+  persistMemoryStoreToDisk,
+  resolveExecutionMode
+} from '@afrolink/database';
 import { passwordSignInSchema, sessionSignInSchema } from '@afrolink/schemas';
 import {
   authRoute,
@@ -99,6 +105,20 @@ export const DELETE = authRoute(async (request, { body }) => {
   if (actor) {
     if (everywhere) {
       revokeAllUserSessions(actor.userId);
+      try {
+        const store = getMemoryStore();
+        store.notifications.unshift({
+          id: globalThis.crypto.randomUUID(),
+          recipientUserId: actor.userId,
+          notificationType: 'security_sessions_revoked',
+          payload: { scope: 'all_devices' },
+          readAt: null,
+          createdAt: new Date().toISOString()
+        });
+        persistMemoryStoreToDisk();
+      } catch {
+        // non-blocking
+      }
     } else if (actor.sid) {
       revokeSessionById(actor.userId, actor.sid);
     }

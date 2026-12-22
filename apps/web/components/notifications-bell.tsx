@@ -27,14 +27,38 @@ function idem(prefix: string): string {
 
 function formatNotifLabel(type: string, isEn: boolean): string {
   switch (type) {
+    case 'request_matched':
+      return isEn ? 'Request matched with partners' : 'Demande transmise aux partenaires';
     case 'request_accepted':
     case 'assignment_accepted':
       return isEn ? 'Partner accepted your request' : 'Demande prise en charge';
+    case 'request_expired':
+      return isEn ? 'Request expired' : 'Demande expirée';
     case 'request_status_updated':
     case 'assignment_status_updated':
       return isEn ? 'Request status updated' : 'Statut de demande mis à jour';
+    case 'booking_received':
+      return isEn ? 'Booking request received' : 'Réservation bien reçue';
     case 'booking_status_updated':
       return isEn ? 'Booking status updated' : 'Réservation mise à jour';
+    case 'partner_booking_received':
+      return isEn ? 'New client booking' : 'Nouvelle réservation client';
+    case 'partner_lead_assigned':
+      return isEn ? 'New B2B lead assigned' : 'Nouveau devis B2B reçu';
+    case 'partner_new_review':
+      return isEn ? 'New client review on your listing' : 'Nouvel avis sur votre fiche';
+    case 'partner_kyb_decided':
+      return isEn ? 'KYB verification decision' : 'Décision vérification KYB';
+    case 'partner_campaign_budget_low':
+      return isEn ? 'Sponsored campaign budget alert' : 'Budget campagne presque épuisé';
+    case 'partner_subscription_expiring':
+      return isEn ? 'Partner plan expiring soon' : 'Abonnement partenaire bientôt expiré';
+    case 'security_new_device':
+      return isEn ? 'New device sign-in detected' : 'Nouvelle connexion détectée';
+    case 'security_sessions_revoked':
+      return isEn ? 'Account sessions revoked' : 'Sessions de compte révoquées';
+    case 'chat_message':
+      return isEn ? 'New encrypted message' : 'Nouveau message chiffré';
     case 'platform_update':
       return isEn ? 'Platform update' : 'Nouveauté AfroLink';
     case 'partner_plan_activated':
@@ -45,6 +69,32 @@ function formatNotifLabel(type: string, isEn: boolean): string {
       return isEn ? 'Partner replied to your review' : 'Réponse du partenaire à votre avis';
     default:
       return type.replace(/_/g, ' ');
+  }
+}
+
+function resolveWebNotifHref(n: NotificationItem, locale: SupportedLocale): string {
+  const slug = typeof n.payload?.listingSlug === 'string' ? n.payload.listingSlug : '';
+  switch (n.notificationType) {
+    case 'chat_message':
+      return `/${locale}/messages`;
+    case 'platform_update':
+      return `/${locale}/updates`;
+    case 'booking_received':
+    case 'booking_status_updated':
+    case 'review_partner_replied':
+      return slug ? `/${locale}/places/${slug}` : `/${locale}/account`;
+    case 'partner_lead_assigned':
+    case 'partner_booking_received':
+    case 'partner_new_review':
+    case 'partner_kyb_decided':
+    case 'partner_campaign_budget_low':
+    case 'partner_subscription_expiring':
+    case 'partner_plan_activated':
+      return `/${locale}/partner`;
+    case 'security_new_device':
+    case 'security_sessions_revoked':
+    default:
+      return `/${locale}/account`;
   }
 }
 
@@ -170,8 +220,24 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
               items.slice(0, 10).map((n) => (
                 <Link
                   key={n.id}
-                  href={`/${locale}/account`}
-                  onClick={() => setOpen(false)}
+                  href={resolveWebNotifHref(n, locale)}
+                  onClick={() => {
+                    setOpen(false);
+                    if (!n.readAt) {
+                      setItems((prev) =>
+                        prev.map((item) => (item.id === n.id ? { ...item, readAt: new Date().toISOString() } : item))
+                      );
+                      setUnread((u) => Math.max(0, u - 1));
+                      void fetch('/api/v1/notifications', {
+                        method: 'PATCH',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'Idempotency-Key': idem('notif-one')
+                        },
+                        body: JSON.stringify({ notificationId: n.id })
+                      }).catch(() => {});
+                    }
+                  }}
                   className={`block p-3 transition hover:bg-[#F3F5EE] dark:hover:bg-[#12271F] ${
                     n.readAt
                       ? 'bg-white text-[#5F6E66] dark:bg-[#0D2119] dark:text-[#8FA49A]'
@@ -179,9 +245,9 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
                   }`}
                 >
                   <p className="font-bold">{formatNotifLabel(n.notificationType, isEn)}</p>
-                  {n.payload?.referenceCode ? (
-                    <p className="mt-0.5 font-mono text-[11px] text-[#064E3B] dark:text-[#34D399]">
-                      {String(n.payload.referenceCode)}
+                  {n.payload?.referenceCode || n.payload?.listingName || n.payload?.deviceLabel ? (
+                    <p className="mt-0.5 truncate font-mono text-[11px] text-[#064E3B] dark:text-[#34D399]">
+                      {String(n.payload.listingName ?? n.payload.referenceCode ?? n.payload.deviceLabel)}
                       {n.payload?.status ? ` · ${String(n.payload.status)}` : ''}
                     </p>
                   ) : null}
