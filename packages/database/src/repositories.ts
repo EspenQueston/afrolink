@@ -584,13 +584,24 @@ export function createRepositories(ctx: RepositoryContext) {
 
   function ensureProfileRecord(actor: RepositoryActor, displayNameHint?: string, phoneHint?: string) {
     let profile = store.profiles.get(actor.userId);
+    const normalizedEmail = actor.email?.trim().toLowerCase() ?? null;
+    if (!profile && normalizedEmail) {
+      // Enforce 1-email-1-account: reuse any existing profile with the same email
+      // instead of creating a duplicate row under a different dev/offline UUID.
+      const existingByEmail = Array.from(store.profiles.values()).find(
+        (p) => p.email.trim().toLowerCase() === normalizedEmail
+      );
+      if (existingByEmail) {
+        profile = existingByEmail;
+      }
+    }
     const nowIso = new Date().toISOString();
     if (!profile) {
       profile = {
         id: actor.userId,
-        email: actor.email ?? `${actor.userId}@afrolink.local`,
+        email: normalizedEmail ?? `${actor.userId}@afrolink.local`,
         displayName:
-          displayNameHint ?? (actor.email ? actor.email.split('@')[0]! : 'AfroLink User'),
+          displayNameHint ?? (normalizedEmail ? normalizedEmail.split('@')[0]! : 'AfroLink User'),
         preferredLocale: 'fr',
         countryCode: null,
         avatarUrl: null,
@@ -4095,7 +4106,29 @@ export function createRepositories(ctx: RepositoryContext) {
     adminListUsers(filters: { q?: string; status?: 'active' | 'blocked' | 'deleted'; limit?: number } = {}) {
       requireStaff(store, ctx.actor, 'admin:manage_roles');
       const nowIso = new Date().toISOString();
-      const allUsers = Array.from(store.profiles.values()).map((p) => {
+      // Deduplicate any legacy local-store profiles that share the same normalized email
+      // (keeps the richest record: phone/staffRoles/activity first).
+      const byEmail = new Map<string, (typeof store.profiles extends Map<string, infer V> ? V : never)>();
+      for (const p of store.profiles.values()) {
+        const key = p.email.trim().toLowerCase();
+        const prev = byEmail.get(key);
+        if (!prev) {
+          byEmail.set(key, p);
+          continue;
+        }
+        const score = (x: typeof p) =>
+          (x.phoneE164 ? 4 : 0) +
+          ((store.staffRolesByUser.get(x.id)?.size ?? 0) > 0 ? 4 : 0) +
+          (x.displayName && x.displayName.toLowerCase() !== key.split('@')[0] ? 2 : 0) +
+          (x.avatarUrl ? 1 : 0);
+        if (score(p) > score(prev)) {
+          store.profiles.delete(prev.id);
+          byEmail.set(key, p);
+        } else {
+          store.profiles.delete(p.id);
+        }
+      }
+      const allUsers = Array.from(byEmail.values()).map((p) => {
         const rolesSet = store.staffRolesByUser.get(p.id) ?? new Set<StaffRoleKey>();
         const activeRoles = Array.from(rolesSet).filter((rk) => {
           const exp = store.staffRoleExpirations?.get(`${p.id}:${rk}`) ?? null;
@@ -4521,7 +4554,7 @@ export function createRepositories(ctx: RepositoryContext) {
       bookingType?: 'hotel' | 'restaurant' | 'freight' | 'sourcing' | 'interpreter' | 'office';
       status?: string;
     }) {
-      requireStaff(store, ctx.actor, 'requests:read');
+      requireStaff(store, ctx.actor, 'sales:manage_pipeline');
       const all = Array.from((store.directBookings ?? new Map()).values()).sort((a, b) =>
         b.createdAt.localeCompare(a.createdAt)
       );
@@ -4536,7 +4569,7 @@ export function createRepositories(ctx: RepositoryContext) {
       bookingId: string,
       status: 'new' | 'contacted' | 'confirmed' | 'cancelled'
     ) {
-      const actor = requireStaff(store, ctx.actor, 'requests:write');
+      const actor = requireStaff(store, ctx.actor, 'sales:manage_pipeline');
       const existing = store.directBookings?.get(bookingId);
       if (!existing) {
         throw new DomainError('NOT_FOUND', 404, `Booking ${bookingId} not found.`);

@@ -1,5 +1,5 @@
-import { assertDemoAuthAllowed, resolveAuthMode, supabaseSignUp, type RequestActor } from '@afrolink/auth';
-import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
+import { assertDemoAuthAllowed, AuthServiceError, resolveAuthMode, supabaseSignUp, type RequestActor } from '@afrolink/auth';
+import { createDataAccess, getMemoryStore, resolveExecutionMode } from '@afrolink/database';
 import { signUpSchema } from '@afrolink/schemas';
 import { NextResponse } from 'next/server';
 import { authRoute, confirmUrl, respondWithSupabaseSession, sessionResponse } from '@/lib/auth-api';
@@ -11,10 +11,11 @@ import { authRoute, confirmUrl, respondWithSupabaseSession, sessionResponse } fr
  */
 export const POST = authRoute(async (request, { body, requestId }) => {
   const input = signUpSchema.parse(body);
+  const normalizedEmail = input.email.trim().toLowerCase();
 
   if (resolveAuthMode() === 'supabase') {
     const result = await supabaseSignUp({
-      email: input.email,
+      email: normalizedEmail,
       password: input.password,
       displayName: input.displayName,
       phoneE164: input.phone,
@@ -25,13 +26,24 @@ export const POST = authRoute(async (request, { body, requestId }) => {
       // Email confirmation disabled on this project: signed in straight away.
       return respondWithSupabaseSession(request, result.state, { needsConfirmation: false }, { status: 201, displayNameHint: input.displayName });
     }
-    return NextResponse.json({ authenticated: false, needsConfirmation: true, email: input.email }, { status: 201 });
+    return NextResponse.json({ authenticated: false, needsConfirmation: true, email: normalizedEmail }, { status: 201 });
   }
 
   assertDemoAuthAllowed();
+  const store = getMemoryStore();
+  const existing = Array.from(store.profiles.values()).find(
+    (p) => p.email.trim().toLowerCase() === normalizedEmail
+  );
+  if (existing) {
+    throw new AuthServiceError(
+      'EMAIL_ALREADY_REGISTERED',
+      409,
+      'An account with this email address already exists.'
+    );
+  }
   const actor: RequestActor = {
     userId: globalThis.crypto.randomUUID(),
-    email: input.email,
+    email: normalizedEmail,
     aal: 'aal1',
     isBlocked: false,
     staffRoles: [],
