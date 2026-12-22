@@ -54,6 +54,13 @@ export default async function AccountPage({
         <h1 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-2xl">
           {dict.nav.account}
         </h1>
+        <Link
+          href={`/${locale}/messages`}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#064E3B] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
+        >
+          <span>🔒</span>
+          <span>{isEn ? 'Messages' : 'Messagerie'}</span>
+        </Link>
       </div>
 
       {/* Dianping-style Personal Shortcuts (Favorites · Planner · Quotes · Guides) */}

@@ -1,0 +1,165 @@
+import crypto from 'node:crypto';
+import { NextResponse } from 'next/server';
+import {
+  DomainError,
+  encryptChatMessage,
+  extractAfroLinkPreviewTarget,
+  getMemoryStore,
+  persistMemoryStoreToDisk,
+  syncMemoryStoreFromDisk,
+  type StoredChatMessage
+} from '@afrolink/database';
+import { resolvePublicLocale } from '@afrolink/i18n';
+import { z } from '@afrolink/schemas';
+import { getRequestContext, jsonErrorResponse, parseJsonBody } from '@/lib/api-helpers';
+import { assertConversationParticipant, projectMessageForClient } from '@/lib/chat-service';
+
+const sendMessageSchema = z.object({
+  text: z.string().trim().max(4000).default(''),
+  replyToMessageId: z.string().trim().min(1).max(120).nullable().optional(),
+  attachmentUrl: z
+    .string()
+    .trim()
+    .refine((v) => v.startsWith('/uploads/chat/'), { message: 'Invalid attachment path.' })
+    .nullable()
+    .optional(),
+  attachmentMime: z.string().trim().max(80).nullable().optional(),
+  attachmentSizeBytes: z.number().int().positive().max(26 * 1024 * 1024).nullable().optional(),
+  locale: z.enum(['fr', 'en']).default('fr')
+});
+
+/** GET /api/v1/chat/[id]/messages — returns decrypted messages with quotes, previews & receipts. */
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const { actor, requestId } = await getRequestContext(request);
+  try {
+    if (!actor || actor.isBlocked) {
+      throw new DomainError('UNAUTHORIZED', 401, 'Authentication required.');
+    }
+    syncMemoryStoreFromDisk();
+    const store = getMemoryStore();
+    const { conv, role } = assertConversationParticipant(store.chatConversations.get(id), actor);
+    const url = new URL(request.url);
+    const locale = resolvePublicLocale(url.searchParams.get('locale') ?? 'fr');
+
+    const rawMessages = store.chatMessages.get(conv.id) ?? [];
+    const messages = rawMessages.map((m) =>
+      projectMessageForClient(m, conv, rawMessages, actor, locale)
+    );
+
+    return NextResponse.json(
+      {
+        conversation: {
+          id: conv.id,
+          role,
+          counterpartName: role === 'buyer' ? conv.partnerDisplayName : conv.buyerDisplayName,
+          avatarUrl: conv.partnerAvatarUrl,
+          listingSlug: conv.listingSlug,
+          encrypted: true
+        },
+        messages
+      },
+      { status: 200, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } }
+    );
+  } catch (err) {
+    return jsonErrorResponse(err, requestId);
+  }
+}
+
+/** POST /api/v1/chat/[id]/messages — encrypts (AES-256-GCM) & sends a new message. */
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const { actor, requestId } = await getRequestContext(request);
+  try {
+    if (!actor || actor.isBlocked) {
+      throw new DomainError('UNAUTHORIZED', 401, 'Authentication required.');
+    }
+    syncMemoryStoreFromDisk();
+    const store = getMemoryStore();
+    const { conv, role } = assertConversationParticipant(store.chatConversations.get(id), actor);
+    const parsed = sendMessageSchema.parse(await parseJsonBody(request));
+
+    if (!parsed.text && !parsed.attachmentUrl) {
+      throw new DomainError('VALIDATION_ERROR', 400, 'Message text or media attachment is required.');
+    }
+
+    const previewTarget = parsed.text ? extractAfroLinkPreviewTarget(parsed.text) : null;
+    const messageType: StoredChatMessage['messageType'] = parsed.attachmentUrl
+      ? 'media'
+      : previewTarget
+        ? 'link_card'
+        : 'text';
+
+    const enc = encryptChatMessage(parsed.text, conv.encryptedDek);
+    const nowIso = new Date().toISOString();
+    const profile = store.profiles.get(actor.userId);
+    const senderName =
+      role === 'partner'
+        ? conv.partnerDisplayName
+        : profile?.displayName ?? actor.email?.split('@')[0] ?? 'Vous';
+
+    const newMsg: StoredChatMessage = {
+      id: crypto.randomUUID(),
+      conversationId: conv.id,
+      senderUserId: actor.userId,
+      senderName,
+      senderRole: role,
+      messageType,
+      ciphertext: enc.ciphertext,
+      iv: enc.iv,
+      authTag: enc.authTag,
+      replyToMessageId: parsed.replyToMessageId ?? null,
+      attachmentUrl: parsed.attachmentUrl ?? null,
+      attachmentMime: parsed.attachmentMime ?? null,
+      attachmentSizeBytes: parsed.attachmentSizeBytes ?? null,
+      afrolinkPreviewKind: previewTarget?.kind ?? null,
+      afrolinkPreviewSlug: previewTarget?.slug ?? null,
+      reactions: {},
+      deliveredAt: nowIso,
+      readAt: null,
+      recalledAt: null,
+      createdAt: nowIso
+    };
+
+    const list = store.chatMessages.get(conv.id) ?? [];
+    list.push(newMsg);
+    store.chatMessages.set(conv.id, list);
+    conv.lastMessageAt = nowIso;
+    if (role === 'buyer') conv.buyerLastReadAt = nowIso;
+    else conv.partnerLastReadAt = nowIso;
+
+    // Notify counterpart in-app
+    const recipientId = role === 'buyer' ? null : conv.buyerUserId;
+    if (recipientId) {
+      store.notifications.push({
+        id: crypto.randomUUID(),
+        recipientUserId: recipientId,
+        notificationType: 'chat_message',
+        payload: {
+          conversationId: conv.id,
+          senderName,
+          preview: parsed.text ? parsed.text.slice(0, 80) : '📎 Média'
+        },
+        readAt: null,
+        createdAt: nowIso
+      });
+    }
+
+    persistMemoryStoreToDisk();
+
+    return NextResponse.json(
+      {
+        message: projectMessageForClient(newMsg, conv, list, actor, parsed.locale)
+      },
+      { status: 201, headers: { 'X-Request-Id': requestId } }
+    );
+  } catch (err) {
+    return jsonErrorResponse(err, requestId);
+  }
+}

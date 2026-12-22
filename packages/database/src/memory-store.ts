@@ -358,6 +358,46 @@ export interface StoredAdImpression {
   at: number;
 }
 
+export interface StoredChatConversation {
+  id: string;
+  buyerUserId: string;
+  buyerDisplayName: string;
+  organizationId: string | null;
+  listingId: string | null;
+  listingSlug: string | null;
+  partnerDisplayName: string;
+  partnerAvatarUrl: string | null;
+  encryptedDek: string;
+  status: 'active' | 'archived' | 'blocked';
+  lastMessageAt: string;
+  buyerLastReadAt: string | null;
+  partnerLastReadAt: string | null;
+  createdAt: string;
+}
+
+export interface StoredChatMessage {
+  id: string;
+  conversationId: string;
+  senderUserId: string;
+  senderName: string;
+  senderRole: 'buyer' | 'partner';
+  messageType: 'text' | 'media' | 'link_card' | 'system';
+  ciphertext: string;
+  iv: string;
+  authTag: string;
+  replyToMessageId: string | null;
+  attachmentUrl: string | null;
+  attachmentMime: string | null;
+  attachmentSizeBytes: number | null;
+  afrolinkPreviewKind: 'place' | 'guide' | null;
+  afrolinkPreviewSlug: string | null;
+  reactions: Record<string, string[]>;
+  deliveredAt: string;
+  readAt: string | null;
+  recalledAt: string | null;
+  createdAt: string;
+}
+
 export interface StoredIdempotencyRecord {
   scopeKey: string;
   payloadHash: string;
@@ -424,6 +464,8 @@ export interface MemoryDatabaseState {
   refundReasonsByRequest: Map<string, CreditRefundReason>;
   sponsoredCampaigns: Map<string, StoredSponsoredCampaign>;
   adImpressionLog: StoredAdImpression[];
+  chatConversations: Map<string, StoredChatConversation>;
+  chatMessages: Map<string, StoredChatMessage[]>;
 }
 
 const GLOBAL_STORE_KEY = '__AFROLINK_PHASE2_MEMORY_STORE__';
@@ -478,7 +520,9 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
     refundedAssignmentIds: new Set(),
     refundReasonsByRequest: new Map(),
     sponsoredCampaigns: new Map(),
-    adImpressionLog: []
+    adImpressionLog: [],
+    chatConversations: new Map(),
+    chatMessages: new Map()
   };
 }
 
@@ -886,7 +930,9 @@ function createFreshMemoryState(): MemoryDatabaseState {
         }
       ]
     ]),
-    adImpressionLog: []
+    adImpressionLog: [],
+    chatConversations: new Map(),
+    chatMessages: new Map()
   };
 }
 
@@ -901,6 +947,12 @@ export function getMemoryStore(): MemoryDatabaseState {
   }
   if (!st.adImpressionLog) {
     st.adImpressionLog = [];
+  }
+  if (!st.chatConversations) {
+    st.chatConversations = new Map();
+  }
+  if (!st.chatMessages) {
+    st.chatMessages = new Map();
   }
   return st;
 }

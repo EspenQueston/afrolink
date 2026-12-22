@@ -17,6 +17,7 @@ export * from './memory-store';
 export * from './repositories';
 export * from './data-access';
 export * from './private-documents';
+export * from './chat-crypto';
 export { closeSqlClient, withRlsSession } from './postgres/client';
 
 export function queryPilotCatalog(
