@@ -2,7 +2,8 @@ import { getMemoryStore, syncMemoryStoreFromDisk } from '@afrolink/database';
 import {
   adminErrorResponse,
   adminJsonResponse,
-  getAdminRequestContext
+  getAdminRequestContext,
+  parseAdminJsonBody
 } from '@/lib/admin-api';
 
 export interface AdminNotificationItem {
@@ -13,14 +14,33 @@ export interface AdminNotificationItem {
   subtitle: string;
   href: string;
   createdAt: string;
+  isRead: boolean;
 }
 
-function collectAdminAlerts(): AdminNotificationItem[] {
+interface AdminNotifUserState {
+  readIds: Set<string>;
+  deletedIds: Set<string>;
+}
+
+const NOTIF_STATE_KEY = '__afrolinkAdminNotifStateV1';
+
+function getAdminNotifState(userId: string): AdminNotifUserState {
+  const g = globalThis as unknown as Record<string, Map<string, AdminNotifUserState> | undefined>;
+  if (!g[NOTIF_STATE_KEY]) {
+    g[NOTIF_STATE_KEY] = new Map();
+  }
+  const map = g[NOTIF_STATE_KEY]!;
+  if (!map.has(userId)) {
+    map.set(userId, { readIds: new Set(), deletedIds: new Set() });
+  }
+  return map.get(userId)!;
+}
+
+function collectRawAlerts(): Omit<AdminNotificationItem, 'isRead'>[] {
   syncMemoryStoreFromDisk();
   const store = getMemoryStore();
-  const items: AdminNotificationItem[] = [];
+  const items: Omit<AdminNotificationItem, 'isRead'>[] = [];
 
-  // 1. New direct bookings (Hotel, Restaurant, Freight, Sourcing, Interpreter, Office)
   for (const b of (store.directBookings ?? new Map()).values()) {
     if (b.status !== 'new') continue;
     items.push({
@@ -34,7 +54,6 @@ function collectAdminAlerts(): AdminNotificationItem[] {
     });
   }
 
-  // 2. Pending Partner Subscriptions & QR Payment Proofs
   for (const sub of (store.partnerSubscriptions ?? new Map()).values()) {
     if (sub.status !== 'pending') continue;
     items.push({
@@ -50,7 +69,6 @@ function collectAdminAlerts(): AdminNotificationItem[] {
     });
   }
 
-  // 3. Open KYB Verification Cases
   for (const v of store.verificationCases.values()) {
     if (v.status !== 'open' && v.status !== 'pending_supplement') continue;
     const org = store.organizations.get(v.organizationId);
@@ -65,7 +83,6 @@ function collectAdminAlerts(): AdminNotificationItem[] {
     });
   }
 
-  // 4. Open Moderation Reports (Chat abuse, Listings, Partners, Reviews)
   for (const r of store.reports.values()) {
     if (r.status !== 'open') continue;
     items.push({
@@ -82,7 +99,6 @@ function collectAdminAlerts(): AdminNotificationItem[] {
     });
   }
 
-  // 5. Reviews pending moderation
   for (const rev of store.reviews.values()) {
     if (rev.status !== 'pending_moderation') continue;
     items.push({
@@ -96,7 +112,6 @@ function collectAdminAlerts(): AdminNotificationItem[] {
     });
   }
 
-  // 6. B2B Service Requests awaiting qualification/assignment
   for (const req of store.serviceRequests.values()) {
     if (req.status !== 'consented' && req.status !== 'qualified') continue;
     items.push({
@@ -114,15 +129,57 @@ function collectAdminAlerts(): AdminNotificationItem[] {
   return items;
 }
 
-/** GET /api/admin/notifications — unified real-time Admin Ops notification feed. */
+/**
+ * GET /api/admin/notifications
+ * Query params:
+ * - scope=bell (unread only, default) | all
+ * - period=24h | 7d | 30d | all
+ * - status=unread | read | all
+ */
 export async function GET(request: Request) {
   const { actor, requestId } = await getAdminRequestContext(request);
   try {
     if (!actor || actor.staffRoles.length === 0) {
       return adminJsonResponse({ error: 'FORBIDDEN', message: 'Staff access required.' }, 403);
     }
-    const items = collectAdminAlerts();
-    const highPriorityCount = items.filter((i) => i.severity === 'high').length;
+    const url = new URL(request.url);
+    const scope = url.searchParams.get('scope') === 'all' ? 'all' : 'bell';
+    const period = url.searchParams.get('period') ?? 'all';
+    const statusFilter = url.searchParams.get('status') ?? (scope === 'bell' ? 'unread' : 'all');
+
+    const userState = getAdminNotifState(actor.userId);
+    const allActive: AdminNotificationItem[] = collectRawAlerts()
+      .filter((it) => !userState.deletedIds.has(it.id))
+      .map((it) => ({
+        ...it,
+        isRead: userState.readIds.has(it.id)
+      }));
+
+    const unreadCount = allActive.filter((i) => !i.isRead).length;
+
+    const nowMs = Date.now();
+    const periodCutoffMs =
+      period === '24h'
+        ? nowMs - 24 * 3600 * 1000
+        : period === '7d'
+          ? nowMs - 7 * 24 * 3600 * 1000
+          : period === '30d'
+            ? nowMs - 30 * 24 * 3600 * 1000
+            : 0;
+
+    let filtered = allActive;
+    if (periodCutoffMs > 0) {
+      filtered = filtered.filter((i) => {
+        const ts = Date.parse(i.createdAt);
+        return Number.isFinite(ts) && ts >= periodCutoffMs;
+      });
+    }
+    if (statusFilter === 'unread') {
+      filtered = filtered.filter((i) => !i.isRead);
+    } else if (statusFilter === 'read') {
+      filtered = filtered.filter((i) => i.isRead);
+    }
+
     const adminEmail =
       process.env.AFROLINK_ADMIN_EMAIL?.trim() ||
       process.env.ADMIN_NOTIFICATION_EMAIL?.trim() ||
@@ -130,9 +187,9 @@ export async function GET(request: Request) {
 
     return adminJsonResponse(
       {
-        items: items.slice(0, 25),
-        total: items.length,
-        highPriorityCount,
+        items: scope === 'bell' ? filtered.slice(0, 20) : filtered,
+        total: filtered.length,
+        unreadCount,
         adminEmail,
         resendConfigured: Boolean(process.env.RESEND_API_KEY?.trim())
       },
@@ -144,14 +201,55 @@ export async function GET(request: Request) {
   }
 }
 
-/** POST /api/admin/notifications — dispatches an immediate Resend email digest of active alerts to the Admin inbox. */
+/**
+ * PATCH /api/admin/notifications
+ * { action: 'read' | 'read_all' | 'delete' | 'clear_all', id?: string }
+ */
+export async function PATCH(request: Request) {
+  const { actor, requestId } = await getAdminRequestContext(request);
+  try {
+    if (!actor || actor.staffRoles.length === 0) {
+      return adminJsonResponse({ error: 'FORBIDDEN', message: 'Staff access required.' }, 403);
+    }
+    const body = (await parseAdminJsonBody(request)) as { action?: string; id?: string };
+    const userState = getAdminNotifState(actor.userId);
+    const raw = collectRawAlerts();
+
+    if (body.action === 'read' && typeof body.id === 'string') {
+      userState.readIds.add(body.id);
+    } else if (body.action === 'read_all') {
+      for (const it of raw) userState.readIds.add(it.id);
+    } else if (body.action === 'delete' && typeof body.id === 'string') {
+      userState.deletedIds.add(body.id);
+      userState.readIds.add(body.id);
+    } else if (body.action === 'clear_all') {
+      for (const it of raw) {
+        userState.deletedIds.add(it.id);
+        userState.readIds.add(it.id);
+      }
+    }
+
+    const unreadCount = raw.filter(
+      (it) => !userState.deletedIds.has(it.id) && !userState.readIds.has(it.id)
+    ).length;
+
+    return adminJsonResponse({ ok: true, unreadCount }, 200, { 'X-Request-Id': requestId });
+  } catch (err) {
+    return adminErrorResponse(err, requestId);
+  }
+}
+
+/** POST /api/admin/notifications — dispatches an immediate Resend email digest of unread alerts. */
 export async function POST(request: Request) {
   const { actor, requestId } = await getAdminRequestContext(request);
   try {
     if (!actor || actor.staffRoles.length === 0) {
       return adminJsonResponse({ error: 'FORBIDDEN', message: 'Staff access required.' }, 403);
     }
-    const items = collectAdminAlerts();
+    const userState = getAdminNotifState(actor.userId);
+    const items = collectRawAlerts().filter(
+      (it) => !userState.deletedIds.has(it.id) && !userState.readIds.has(it.id)
+    );
     const adminEmail =
       process.env.AFROLINK_ADMIN_EMAIL?.trim() ||
       process.env.ADMIN_NOTIFICATION_EMAIL?.trim() ||
@@ -172,7 +270,7 @@ export async function POST(request: Request) {
 
     const rowsHtml =
       items.length === 0
-        ? '<p style="color:#5F6E66;">Aucune alerte critique en attente pour le moment.</p>'
+        ? '<p style="color:#5F6E66;">Aucune notification non lue en attente.</p>'
         : items
             .slice(0, 15)
             .map(
@@ -184,9 +282,9 @@ export async function POST(request: Request) {
     const html = `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:20px;border:1px solid #E2E7DC;border-radius:16px;">
         <p style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#064E3B;text-transform:uppercase;margin:0;">
-          AfroLink Admin · Alertes prioritaires (${items.length})
+          AfroLink Admin · Alertes non lues (${items.length})
         </p>
-        <h2 style="margin:8px 0 14px;color:#0B1F17;">Résumé des notifications en attente</h2>
+        <h2 style="margin:8px 0 14px;color:#0B1F17;">Résumé des notifications</h2>
         <ul style="padding-left:18px;margin:0;color:#0B1F17;font-size:13px;">${rowsHtml}</ul>
       </div>
     `;
@@ -200,7 +298,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         from: fromEmail,
         to: [adminEmail],
-        subject: `[AfroLink Admin] ${items.length} notification(s) en attente`,
+        subject: `[AfroLink Admin] ${items.length} notification(s) non lue(s)`,
         html
       })
     });
