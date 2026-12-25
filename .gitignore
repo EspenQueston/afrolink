@@ -31,3 +31,5 @@ Thumbs.db
 apps/web/public/downloads/*.apk
 apps/web/public/downloads/*.aab
 apps/web/public/downloads/*.ipa
+
+.afrolink-sessions-state.json

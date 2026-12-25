@@ -78,8 +78,8 @@ export function AdminSignInForm({ demo = false }: { demo?: boolean }) {
   const [unlockBusy, setUnlockBusy] = useState(false);
   const [unlockFeedback, setUnlockFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     setBusy(true);
     setError(null);
     const body = demo ? { email: email || 'ops.admin@afrolink.test', staffRoles: [role] } : { email, password };
@@ -143,7 +143,8 @@ export function AdminSignInForm({ demo = false }: { demo?: boolean }) {
     if (res.data.mode === 'revoked_immediately') {
       setTimeout(() => {
         setLimitModal(null);
-      }, 1500);
+        void submit();
+      }, 900);
     }
   };
 

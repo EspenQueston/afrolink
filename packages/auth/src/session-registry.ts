@@ -74,7 +74,20 @@ function getNodeFs(): {
 } | null {
   try {
     if (typeof process === 'undefined' || !process.versions?.node) return null;
-    // Dynamic require hidden from Edge bundler
+    // Preferred: Node >= 22 built-in loader (works inside bundled Next.js routes where `require` is unavailable)
+    const getBuiltin = (process as unknown as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule;
+    if (typeof getBuiltin === 'function') {
+      const mod = getBuiltin.call(process, 'node:fs');
+      if (mod) {
+        return mod as {
+          readFileSync: (p: string, enc: string) => string;
+          writeFileSync: (p: string, data: string, enc: string) => void;
+          existsSync: (p: string) => boolean;
+          statSync: (p: string) => { mtimeMs: number };
+        };
+      }
+    }
+    // Fallback: dynamic require hidden from Edge bundler
     const req = (globalThis as unknown as { __non_webpack_require__?: (id: string) => unknown }).__non_webpack_require__ ??
       (Function('return typeof require === "function" ? require : null')() as ((id: string) => unknown) | null);
     if (!req) return null;
@@ -90,11 +103,17 @@ function getNodeFs(): {
 }
 
 function getSessionSnapshotPath(): string | null {
-  if (typeof process === 'undefined' || typeof process.cwd !== 'function') return null;
-  if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') return null;
-  const raw = process.env.AFROLINK_SESSIONS_FILE?.trim();
-  if (raw) return raw;
-  return `${process.cwd()}/.afrolink-sessions-state.json`;
+  try {
+    if (typeof process === 'undefined') return null;
+    // Edge runtime throws when touching Node-only APIs such as process.cwd — treat as "no disk".
+    if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') return null;
+    const raw = process.env.AFROLINK_SESSIONS_FILE?.trim();
+    if (raw) return raw;
+    if (typeof process.cwd !== 'function') return null;
+    return `${process.cwd()}/.afrolink-sessions-state.json`;
+  } catch {
+    return null;
+  }
 }
 
 function persistRegistry(state: SessionRegistryState): void {
