@@ -25,7 +25,11 @@ function idem(prefix: string): string {
   return `${prefix}-${rand}`;
 }
 
-function formatNotifLabel(type: string, isEn: boolean): string {
+function formatNotifLabel(
+  type: string,
+  isEn: boolean,
+  payload?: Record<string, unknown>
+): string {
   switch (type) {
     case 'request_matched':
       return isEn ? 'Request matched with partners' : 'Demande transmise aux partenaires';
@@ -47,8 +51,20 @@ function formatNotifLabel(type: string, isEn: boolean): string {
       return isEn ? 'New B2B lead assigned' : 'Nouveau devis B2B reçu';
     case 'partner_new_review':
       return isEn ? 'New client review on your listing' : 'Nouvel avis sur votre fiche';
-    case 'partner_kyb_decided':
+    case 'kyb_decided':
+    case 'partner_kyb_decided': {
+      const outcome = String(payload?.decisionOutcome ?? '');
+      if (outcome === 'more_info_required') {
+        return isEn ? 'KYB: Additional info required' : 'KYB : Complément d’information requis';
+      }
+      if (outcome === 'approved') {
+        return isEn ? 'KYB verification approved ✓' : 'Vérification KYB approuvée ✓';
+      }
+      if (outcome === 'rejected') {
+        return isEn ? 'KYB verification update' : 'Mise à jour dossier KYB';
+      }
       return isEn ? 'KYB verification decision' : 'Décision vérification KYB';
+    }
     case 'partner_campaign_budget_low':
       return isEn ? 'Sponsored campaign budget alert' : 'Budget campagne presque épuisé';
     case 'partner_subscription_expiring':
@@ -84,9 +100,13 @@ function resolveWebNotifHref(n: NotificationItem, locale: SupportedLocale): stri
     case 'review_partner_replied':
       return slug ? `/${locale}/places/${slug}` : `/${locale}/account`;
     case 'partner_lead_assigned':
+    case 'kyb_decided':
+    case 'partner_kyb_decided': {
+      const outcome = String(n.payload?.decisionOutcome ?? '');
+      return outcome === 'approved' ? `/${locale}/partner` : `/${locale}/account#kyb`;
+    }
     case 'partner_booking_received':
     case 'partner_new_review':
-    case 'partner_kyb_decided':
     case 'partner_campaign_budget_low':
     case 'partner_subscription_expiring':
     case 'partner_plan_activated':
@@ -244,7 +264,7 @@ export function NotificationsBell({ locale }: { locale: SupportedLocale }) {
                       : 'bg-[#ECFDF5]/60 text-[#0B1F17] dark:bg-[#064E3B]/25 dark:text-white'
                   }`}
                 >
-                  <p className="font-bold">{formatNotifLabel(n.notificationType, isEn)}</p>
+                  <p className="font-bold">{formatNotifLabel(n.notificationType, isEn, n.payload)}</p>
                   {n.payload?.referenceCode || n.payload?.listingName || n.payload?.deviceLabel ? (
                     <p className="mt-0.5 truncate font-mono text-[11px] text-[#064E3B] dark:text-[#34D399]">
                       {String(n.payload.listingName ?? n.payload.referenceCode ?? n.payload.deviceLabel)}

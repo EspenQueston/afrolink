@@ -70,14 +70,14 @@ function collectRawAlerts(): Omit<AdminNotificationItem, 'isRead'>[] {
   }
 
   for (const v of store.verificationCases.values()) {
-    if (v.status !== 'open' && v.status !== 'pending_supplement') continue;
+    if (v.status !== 'open') continue;
     const org = store.organizations.get(v.organizationId);
     items.push({
       id: `kyb-${v.id}`,
       category: 'kyb',
       severity: 'high',
-      title: `Dossier KYB à vérifier · ${org?.displayName ?? v.organizationId.slice(0, 8)}`,
-      subtitle: `Niveau cible : ${v.targetTrustLevel}`,
+      title: `KYB dossier to review · ${org?.displayName ?? v.organizationId.slice(0, 8)}`,
+      subtitle: `Target: ${v.targetTrustLevel} (${v.documentIds.length} doc${v.documentIds.length === 1 ? '' : 's'})`,
       href: '/verifications',
       createdAt: v.createdAt
     });

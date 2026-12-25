@@ -27,7 +27,11 @@ interface NotificationItem {
   payload: Record<string, unknown>;
 }
 
-function formatNotifTitle(type: string, isEn: boolean): string {
+function formatNotifTitle(
+  type: string,
+  isEn: boolean,
+  payload?: Record<string, unknown>
+): string {
   switch (type) {
     case 'request_matched':
       return isEn ? 'Request matched with partners' : 'Demande transmise aux partenaires';
@@ -49,8 +53,17 @@ function formatNotifTitle(type: string, isEn: boolean): string {
       return isEn ? 'New B2B lead assigned' : 'Nouveau devis B2B reçu';
     case 'partner_new_review':
       return isEn ? 'New client review on your listing' : 'Nouvel avis sur votre fiche';
-    case 'partner_kyb_decided':
+    case 'kyb_decided':
+    case 'partner_kyb_decided': {
+      const outcome = String(payload?.decisionOutcome ?? '');
+      if (outcome === 'more_info_required') {
+        return isEn ? 'KYB: Additional info required' : 'KYB : Complément requis';
+      }
+      if (outcome === 'approved') {
+        return isEn ? 'KYB verification approved ✓' : 'Vérification KYB approuvée ✓';
+      }
       return isEn ? 'KYB verification decision' : 'Décision vérification KYB';
+    }
     case 'partner_campaign_budget_low':
       return isEn ? 'Sponsored campaign budget alert' : 'Budget campagne presque épuisé';
     case 'partner_subscription_expiring':
@@ -87,9 +100,13 @@ function resolveMobileNotifRoute(n: NotificationItem): string {
     case 'review_partner_replied':
       return slug ? `/listings/${slug}` : '/(tabs)/requests';
     case 'partner_lead_assigned':
+    case 'kyb_decided':
+    case 'partner_kyb_decided': {
+      const outcome = String(n.payload?.decisionOutcome ?? '');
+      return outcome === 'approved' ? '/partner/dashboard' : '/account/kyb';
+    }
     case 'partner_booking_received':
     case 'partner_new_review':
-    case 'partner_kyb_decided':
     case 'partner_campaign_budget_low':
     case 'partner_subscription_expiring':
     case 'partner_plan_activated':
@@ -278,7 +295,7 @@ export default function MobileNotificationsScreen() {
             >
               <View style={styles.rowBetween}>
                 <Text style={[styles.notifTitle, { color: tc.ink }]}>
-                  {formatNotifTitle(n.notificationType, isEn)}
+                  {formatNotifTitle(n.notificationType, isEn, n.payload)}
                 </Text>
                 {!n.readAt ? <View style={styles.dot} /> : null}
               </View>

@@ -7,6 +7,7 @@ import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
 import { AccountInteractivePanel } from '@/components/account-interactive-panel';
+import { AccountKybClaimsPanel } from '@/components/account-kyb-claims-panel';
 import { AccountSecurityPanel } from '@/components/auth/account-security-panel';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 
@@ -117,6 +118,8 @@ export default async function AccountPage({
           <span className="text-[11px] font-bold text-[#5F6E66] dark:text-[#9EB3A9]">Guides</span>
         </Link>
       </div>
+
+      <AccountKybClaimsPanel locale={locale} />
 
       <AccountInteractivePanel
         locale={locale}
