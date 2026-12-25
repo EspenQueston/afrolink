@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeAssignmentSlaWindow,
+  computePartnerBehavioralScore,
   estimateFreightQuote,
   estimateInterpreterCost,
   estimateSourcingCost,
@@ -209,5 +211,51 @@ describe('Deterministic B2B Estimators', () => {
     expect(est.dailyRateCny).toBe(750);
     expect(est.outOfCitySupplementTotalCny).toBe(600);
     expect(est.totalCny).toBe(750 * 3 + 600);
+  });
+
+  it('computes behavioral reactivity + 14-day KYB cold-start boost accurately', () => {
+    const nowMs = Date.UTC(2026, 11, 25, 12, 0, 0);
+    const fastNewPartner = computePartnerBehavioralScore({
+      medianChatReplyMinutes: 10,
+      acceptanceRate30d: 0.9,
+      acceptedLeads30d: 2,
+      kybApprovedAt: new Date(nowMs - 3 * 24 * 3600 * 1000).toISOString(),
+      nowMs
+    });
+    expect(fastNewPartner.chatReactivityPoints).toBe(15);
+    expect(fastNewPartner.acceptanceRatePoints).toBe(9);
+    expect(fastNewPartner.coldStartBonusPoints).toBe(8);
+    expect(fastNewPartner.isColdStartBoosted).toBe(true);
+
+    const slowOldPartner = computePartnerBehavioralScore({
+      medianChatReplyMinutes: 600,
+      acceptanceRate30d: 0.2,
+      acceptedLeads30d: 12,
+      kybApprovedAt: new Date(nowMs - 40 * 24 * 3600 * 1000).toISOString(),
+      nowMs
+    });
+    expect(slowOldPartner.chatReactivityPoints).toBe(4);
+    expect(slowOldPartner.coldStartBonusPoints).toBe(0);
+    expect(fastNewPartner.totalBehavioralPoints).toBeGreaterThan(slowOldPartner.totalBehavioralPoints);
+  });
+
+  it('assigns 2h SLA window to 0-credit partners and 4h to funded partners', () => {
+    const baseMs = Date.UTC(2026, 11, 25, 10, 0, 0);
+    const zeroCredit = computeAssignmentSlaWindow({
+      walletBalance: 0,
+      creditCost: 1,
+      offeredAtMs: baseMs
+    });
+    const funded = computeAssignmentSlaWindow({
+      walletBalance: 5,
+      creditCost: 1,
+      offeredAtMs: baseMs
+    });
+    expect(zeroCredit.ttlHours).toBe(2);
+    expect(zeroCredit.requiresTopUp).toBe(true);
+    expect(zeroCredit.expiresAtIso).toBe('2026-12-25T12:00:00.000Z');
+    expect(funded.ttlHours).toBe(4);
+    expect(funded.requiresTopUp).toBe(false);
+    expect(funded.expiresAtIso).toBe('2026-12-25T14:00:00.000Z');
   });
 });

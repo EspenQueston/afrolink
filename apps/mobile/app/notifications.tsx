@@ -51,6 +51,10 @@ function formatNotifTitle(
       return isEn ? 'New client booking' : 'Nouvelle réservation client';
     case 'partner_lead_assigned':
       return isEn ? 'New B2B lead assigned' : 'Nouveau devis B2B reçu';
+    case 'partner_lead_expiring_topup':
+      return isEn
+        ? 'Lead expires in 30m · Top-Up $3 to unlock →'
+        : 'Demande expire dans 30 min · Rechargez $3 →';
     case 'partner_new_review':
       return isEn ? 'New client review on your listing' : 'Nouvel avis sur votre fiche';
     case 'kyb_decided':
@@ -102,6 +106,8 @@ function resolveMobileNotifRoute(n: NotificationItem): string {
     case 'review_partner_replied':
       return slug ? `/listings/${slug}` : '/(tabs)/requests';
     case 'partner_lead_assigned':
+    case 'partner_lead_expiring_topup':
+      return '/partner/dashboard';
     case 'kyb_decided':
     case 'partner_kyb_decided': {
       const outcome = String(n.payload?.decisionOutcome ?? n.payload?.status ?? '');

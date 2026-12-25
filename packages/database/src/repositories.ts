@@ -16,9 +16,13 @@ import {
   buildExternalMapLinks,
   buildOfflineTripBundle,
   canTransitionRequestStatus,
+  classifyNotificationPriority,
   clusterMapPoints,
+  computeAssignmentSlaWindow,
   computeBayesianRatingScore,
+  computePartnerBehavioralScore,
   evaluateEffectiveTrustLevel,
+  evaluateNotificationDelivery,
   getLeadCreditCost,
   isEligibleForLeadMatching,
   isListingOpenNow,
@@ -650,27 +654,53 @@ export function createRepositories(ctx: RepositoryContext) {
     if (dup) return;
 
     const cleanPayload = redactSensitiveRecord(payload);
+    const recipientProfile = store.profiles.get(recipientUserId);
+    const dayAgoMs = nowMs - 24 * 3600 * 1000;
+    const recentP2Count24h = store.notifications.filter(
+      (n) =>
+        n.recipientUserId === recipientUserId &&
+        Date.parse(n.createdAt) >= dayAgoMs &&
+        classifyNotificationPriority(n.notificationType) === 'P2'
+    ).length;
+
+    const delivery = evaluateNotificationDelivery({
+      notificationType,
+      countryCode: recipientProfile?.countryCode ?? null,
+      nowMs,
+      recentP2Count24h
+    });
+
+    const enrichedPayload: Record<string, unknown> = {
+      ...cleanPayload,
+      priority: delivery.priority,
+      deliveryAction: delivery.action,
+      ...(delivery.deliverAfterIso ? { deferredUntil: delivery.deliverAfterIso } : {})
+    };
+
+    // Suppress redundant P2 notification altogether if daily Fatigue Cap is exceeded
+    if (delivery.action === 'suppress_fatigue_cap') return;
+
     store.notifications.unshift({
       id: crypto.randomUUID(),
       recipientUserId,
       notificationType,
-      payload: cleanPayload,
+      payload: enrichedPayload,
       readAt: null,
       createdAt: new Date().toISOString()
     });
 
-    // Non-blocking Expo Push Fan-Out (Transactional Outbox: in-app row is already persisted)
+    // Non-blocking Expo Push Fan-Out (respects P0/P1/P2 Quiet Hours & Fatigue Cap)
     const tokens = (store.pushTokens?.get(recipientUserId) ?? []).filter((t) =>
       t.token.startsWith('ExponentPushToken[') || t.token.startsWith('ExpoPushToken[')
     );
-    if (tokens.length > 0 && prefs.transactionalEnabled && typeof fetch === 'function') {
-      const { title, body } = formatPushCopy(notificationType, cleanPayload);
+    if (delivery.shouldSendPush && tokens.length > 0 && prefs.transactionalEnabled && typeof fetch === 'function') {
+      const { title, body } = formatPushCopy(notificationType, enrichedPayload);
       const messages = tokens.map((t) => ({
         to: t.token,
         sound: 'default',
         title,
         body,
-        data: { notificationType, ...cleanPayload }
+        data: { notificationType, ...enrichedPayload }
       }));
       void fetch('https://exp.host/--/api/v2/push/send', {
         method: 'POST',
@@ -686,7 +716,7 @@ export function createRepositories(ctx: RepositoryContext) {
     }
 
     // Non-blocking Web Push (VAPID) Fan-Out for subscribed browser sessions of this user
-    if (prefs.transactionalEnabled && store.webPushSubscriptions?.size) {
+    if (delivery.shouldSendPush && prefs.transactionalEnabled && store.webPushSubscriptions?.size) {
       const userSubs = Array.from(store.webPushSubscriptions.values()).filter(
         (s) => s.userId === recipientUserId && s.endpoint.startsWith('https://')
       );
@@ -2230,18 +2260,73 @@ export function createRepositories(ctx: RepositoryContext) {
           const trustScore = trustMap[org.trustStatus] ?? 40;
           const activeLoad = orgActiveLoad.get(org.id) ?? 0;
           const fairnessScore = Math.max(40, 100 - activeLoad * 12);
+
+          // Sprint 1 Behavioral Signals: 30d acceptance rate + encrypted chat reactivity + 14-day KYB Cold-Start boost
+          const thirtyDaysAgo = Date.now() - 30 * 24 * 3600 * 1000;
+          const orgAssignments30d = Array.from(store.requestAssignments.values()).filter(
+            (a) => a.organizationId === org.id && Date.parse(a.createdAt) >= thirtyDaysAgo
+          );
+          const accepted30d = orgAssignments30d.filter((a) => a.status === 'accepted').length;
+          const decided30d = orgAssignments30d.filter(
+            (a) => a.status === 'accepted' || a.status === 'declined' || a.status === 'expired'
+          ).length;
+          const acceptanceRate30d = decided30d > 0 ? accepted30d / decided30d : null;
+
+          // Median first-reply latency across partner chat conversations
+          const replyLatenciesMin: number[] = [];
+          const partnerUserIds = new Set(resolveOrganizationRecipientUserIds(org.id));
+          if (store.chatConversations && store.chatMessages) {
+            for (const conv of store.chatConversations.values()) {
+              if (conv.organizationId !== org.id) continue;
+              const msgs = (store.chatMessages.get(conv.id) ?? [])
+                .filter((m) => !m.recalledAt)
+                .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+              const firstBuyer = msgs.find((m) => !partnerUserIds.has(m.senderUserId));
+              if (!firstBuyer) continue;
+              const firstReply = msgs.find(
+                (m) =>
+                  partnerUserIds.has(m.senderUserId) &&
+                  Date.parse(m.createdAt) >= Date.parse(firstBuyer.createdAt)
+              );
+              if (firstReply) {
+                replyLatenciesMin.push(
+                  Math.max(0, (Date.parse(firstReply.createdAt) - Date.parse(firstBuyer.createdAt)) / 60_000)
+                );
+              }
+            }
+          }
+          replyLatenciesMin.sort((a, b) => a - b);
+          const medianChatReplyMinutes =
+            replyLatenciesMin.length > 0
+              ? replyLatenciesMin[Math.floor(replyLatenciesMin.length / 2)]!
+              : null;
+
+          const behavioral = computePartnerBehavioralScore({
+            medianChatReplyMinutes,
+            acceptanceRate30d,
+            acceptedLeads30d: accepted30d,
+            kybApprovedAt: org.lastVerifiedAt
+          });
+
           const creditReadyBonus = walletBalance >= creditCost ? 4 : 0;
           const composite = Math.min(
             100,
             Math.round(
-              fitScore * 0.4 + trustScore * 0.3 + ratingScore * 0.15 + fairnessScore * 0.15 + creditReadyBonus
+              fitScore * 0.34 +
+                trustScore * 0.24 +
+                ratingScore * 0.12 +
+                fairnessScore * 0.12 +
+                behavioral.chatReactivityPoints +
+                behavioral.acceptanceRatePoints +
+                behavioral.coldStartBonusPoints +
+                creditReadyBonus
             )
           );
           candidates.push({ orgId: org.id, score: composite });
         }
 
         candidates.sort((a, b) => b.score - a.score);
-        routingSuggestedOrgIds = candidates.slice(0, 3).map((c) => c.orgId);
+        routingSuggestedOrgIds = candidates.slice(0, 5).map((c) => c.orgId);
 
         const maxRec = Math.max(1, Math.min(2, input.maxRecipients));
         const isHighStakes =
@@ -2263,18 +2348,22 @@ export function createRepositories(ctx: RepositoryContext) {
         ) {
           routingAmbiguityReason = `Tight tie between ${candidates.length} partners (${candidates[maxRec - 1]!.score} vs ${candidates[maxRec]!.score} pts) — admin selection required.`;
         } else {
-          // High confidence: auto-assign top 1..maxRecipients immediately
+          // High confidence: auto-assign top 1..maxRecipients immediately with Cascade SLA (2h for 0-credit / 4h funded)
           const winners = candidates.slice(0, maxRec);
           const creditCost = getLeadCreditCost(req.requestType);
-          const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
           for (const w of winners) {
+            const wBalance = store.creditWallets.get(w.orgId) ?? 0;
+            const sla = computeAssignmentSlaWindow({
+              walletBalance: wBalance,
+              creditCost
+            });
             const assignment = {
               id: crypto.randomUUID(),
               requestId: req.id,
               organizationId: w.orgId,
               creditCost,
               status: 'offered' as const,
-              expiresAt,
+              expiresAt: sla.expiresAtIso,
               acceptedAt: null,
               createdAt: nowIso,
               updatedAt: nowIso
@@ -2961,6 +3050,97 @@ export function createRepositories(ctx: RepositoryContext) {
       if (actor.orgMemberships.length === 0) {
         throw new DomainError('FORBIDDEN', 403, 'Partner organization membership required.');
       }
+
+      // Sprint 1 Cascade SLA Sweep: auto-expire stale offers, fire T+90m Top-Up nudge, and cascade to next candidate
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      for (const a of Array.from(store.requestAssignments.values())) {
+        if (a.status !== 'offered') continue;
+        const expMs = Date.parse(a.expiresAt);
+        if (!Number.isFinite(expMs)) continue;
+        const req = store.serviceRequests.get(a.requestId);
+        if (!req) continue;
+
+        if (expMs <= nowMs) {
+          a.status = 'expired';
+          a.updatedAt = nowIso;
+          // Cascade to next eligible candidate in routingSuggestedOrgIds
+          const alreadyOffered = new Set(
+            Array.from(store.requestAssignments.values())
+              .filter((x) => x.requestId === req.id)
+              .map((x) => x.organizationId)
+          );
+          const nextOrgId = (req.routingSuggestedOrgIds ?? []).find(
+            (oid) => !alreadyOffered.has(oid)
+          );
+          if (nextOrgId) {
+            const nextBalance = store.creditWallets.get(nextOrgId) ?? 0;
+            const nextSla = computeAssignmentSlaWindow({
+              walletBalance: nextBalance,
+              creditCost: a.creditCost,
+              offeredAtMs: nowMs
+            });
+            const cascaded = {
+              id: crypto.randomUUID(),
+              requestId: req.id,
+              organizationId: nextOrgId,
+              creditCost: a.creditCost,
+              status: 'offered' as const,
+              expiresAt: nextSla.expiresAtIso,
+              acceptedAt: null,
+              createdAt: nowIso,
+              updatedAt: nowIso
+            };
+            store.requestAssignments.set(cascaded.id, cascaded);
+            for (const partnerUserId of resolveOrganizationRecipientUserIds(nextOrgId)) {
+              enqueueNotification(partnerUserId, 'partner_lead_assigned', {
+                requestId: req.id,
+                referenceCode: req.referenceCode,
+                cityCode: req.city,
+                serviceType: req.requestType,
+                organizationId: nextOrgId,
+                cascaded: true
+              });
+            }
+            recordAuditEntry({
+              actorId: null,
+              actorRole: 'system_sla_cascade',
+              action: 'assignment.sla_cascaded',
+              resourceType: 'service_request',
+              resourceId: req.id,
+              after: {
+                expiredAssignmentId: a.id,
+                expiredOrgId: a.organizationId,
+                cascadedToOrgId: nextOrgId,
+                nextExpiresAt: nextSla.expiresAtIso
+              }
+            });
+          }
+        } else if (expMs - nowMs <= 30 * 60 * 1000) {
+          // 0-credit Smart Top-Up Nudge (T+90m, 30 min before 2h expiry)
+          const bal = store.creditWallets.get(a.organizationId) ?? 0;
+          if (bal < a.creditCost) {
+            for (const partnerUserId of resolveOrganizationRecipientUserIds(a.organizationId)) {
+              const alreadyNudged = store.notifications.some(
+                (n) =>
+                  n.recipientUserId === partnerUserId &&
+                  n.notificationType === 'partner_lead_expiring_topup' &&
+                  String(n.payload.assignmentId ?? '') === a.id
+              );
+              if (!alreadyNudged) {
+                enqueueNotification(partnerUserId, 'partner_lead_expiring_topup', {
+                  assignmentId: a.id,
+                  requestId: req.id,
+                  referenceCode: req.referenceCode,
+                  expiresAt: a.expiresAt,
+                  minTopUpUsd: 3
+                });
+              }
+            }
+          }
+        }
+      }
+
       const allowedOrgIds = organizationId
         ? (requireOrgMember(store, actor, organizationId), [organizationId])
         : actor.orgMemberships.map((m) => m.organizationId);

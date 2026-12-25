@@ -526,3 +526,108 @@ export function estimateInterpreterCost(input: InterpreterEstimateInput): Interp
     approxUsd: Math.round(totalCny / cnyPerUsd)
   };
 }
+
+// ── Sprint 1: Behavioral Reactivity Score + 14-Day KYB Cold-Start Boost + Cascade SLA ──
+
+export const SLA_HOURS_FUNDED_PARTNER = 4;
+export const SLA_HOURS_ZERO_CREDIT_PARTNER = 2;
+export const SLA_NUDGE_MINUTES_ZERO_CREDIT = 90;
+export const SLA_NUDGE_MINUTES_FUNDED = 180;
+export const KYB_COLD_START_DAYS = 14;
+export const KYB_COLD_START_BONUS_POINTS = 8;
+
+export interface PartnerBehavioralInput {
+  /** Median first-reply latency in encrypted chat (minutes); null if no history yet */
+  medianChatReplyMinutes: number | null;
+  /** Fraction of offered leads accepted in last 30 days (0..1); null if no offers yet */
+  acceptanceRate30d: number | null;
+  /** Number of accepted leads in last 30 days */
+  acceptedLeads30d: number;
+  /** ISO timestamp when KYB verification was approved */
+  kybApprovedAt: string | null;
+  nowMs?: number;
+}
+
+export interface PartnerBehavioralScore {
+  chatReactivityPoints: number; // 0..15
+  acceptanceRatePoints: number; // 0..10
+  coldStartBonusPoints: number; // 0 or 8
+  totalBehavioralPoints: number; // 0..33
+  isColdStartBoosted: boolean;
+}
+
+/**
+ * Computes real-time behavioral quality score for B2B lead routing:
+ * - Chat reactivity (0..15 pts): rewards fast first-response partners
+ * - 30d acceptance rate (0..10 pts): penalizes partners who let leads expire
+ * - 14-day KYB cold-start boost (+8 pts): gives newly verified partners fair early leads
+ */
+export function computePartnerBehavioralScore(
+  input: PartnerBehavioralInput
+): PartnerBehavioralScore {
+  const nowMs = input.nowMs ?? Date.now();
+
+  let chatReactivityPoints = 8; // Neutral baseline when no chat history yet
+  if (input.medianChatReplyMinutes !== null && Number.isFinite(input.medianChatReplyMinutes)) {
+    if (input.medianChatReplyMinutes <= 15) chatReactivityPoints = 15;
+    else if (input.medianChatReplyMinutes <= 60) chatReactivityPoints = 12;
+    else if (input.medianChatReplyMinutes <= 240) chatReactivityPoints = 8;
+    else if (input.medianChatReplyMinutes <= 1440) chatReactivityPoints = 4;
+    else chatReactivityPoints = 1;
+  }
+
+  const acceptanceRatePoints =
+    input.acceptanceRate30d === null || !Number.isFinite(input.acceptanceRate30d)
+      ? 5 // Neutral baseline when no lead history yet
+      : Math.round(Math.max(0, Math.min(1, input.acceptanceRate30d)) * 10);
+
+  let isColdStartBoosted = false;
+  if (input.kybApprovedAt && input.acceptedLeads30d < 5) {
+    const approvedMs = Date.parse(input.kybApprovedAt);
+    if (Number.isFinite(approvedMs)) {
+      const ageDays = (nowMs - approvedMs) / (24 * 3600 * 1000);
+      if (ageDays >= 0 && ageDays <= KYB_COLD_START_DAYS) {
+        isColdStartBoosted = true;
+      }
+    }
+  }
+  const coldStartBonusPoints = isColdStartBoosted ? KYB_COLD_START_BONUS_POINTS : 0;
+
+  return {
+    chatReactivityPoints,
+    acceptanceRatePoints,
+    coldStartBonusPoints,
+    totalBehavioralPoints: chatReactivityPoints + acceptanceRatePoints + coldStartBonusPoints,
+    isColdStartBoosted
+  };
+}
+
+export interface AssignmentSlaWindow {
+  ttlHours: number;
+  expiresAtIso: string;
+  nudgeAtIso: string;
+  requiresTopUp: boolean;
+}
+
+/**
+ * Computes Cascade SLA deadlines for an offered B2B assignment:
+ * - Funded partner (wallet >= cost): 4h TTL, reminder at T+3h
+ * - 0-credit partner (wallet < cost): 2h TTL, Top-Up nudge at T+90m before auto-cascade
+ */
+export function computeAssignmentSlaWindow(params: {
+  walletBalance: number;
+  creditCost: number;
+  offeredAtMs?: number;
+}): AssignmentSlaWindow {
+  const offeredAtMs = params.offeredAtMs ?? Date.now();
+  const requiresTopUp = params.walletBalance < params.creditCost;
+  const ttlHours = requiresTopUp ? SLA_HOURS_ZERO_CREDIT_PARTNER : SLA_HOURS_FUNDED_PARTNER;
+  const nudgeMinutes = requiresTopUp ? SLA_NUDGE_MINUTES_ZERO_CREDIT : SLA_NUDGE_MINUTES_FUNDED;
+
+  return {
+    ttlHours,
+    expiresAtIso: new Date(offeredAtMs + ttlHours * 3600 * 1000).toISOString(),
+    nudgeAtIso: new Date(offeredAtMs + nudgeMinutes * 60 * 1000).toISOString(),
+    requiresTopUp
+  };
+}

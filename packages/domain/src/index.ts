@@ -10,3 +10,4 @@ export * from './itinerary-optimizer';
 export * from './b2b-matching';
 export * from './freight-pricing';
 export * from './ad-rank';
+export * from './smart-notifications';

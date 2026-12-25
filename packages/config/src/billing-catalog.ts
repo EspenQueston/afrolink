@@ -93,11 +93,13 @@ export interface CreditTopUpPackSpec {
   popular?: boolean;
 }
 
+export const CREDIT_UNIT_PRICE_USD = 1 as const;
+
 export const CREDIT_TOPUP_PACKS: readonly CreditTopUpPackSpec[] = [
-  { code: 'topup_3', credits: 3, labelFr: '3 crédits', labelEn: '3 credits', priceUsd: 21 },
-  { code: 'topup_5', credits: 5, labelFr: '5 crédits', labelEn: '5 credits', priceUsd: 33, popular: true },
-  { code: 'topup_10', credits: 10, labelFr: '10 crédits', labelEn: '10 credits', priceUsd: 60 },
-  { code: 'topup_15', credits: 15, labelFr: '15 crédits', labelEn: '15 credits', priceUsd: 85 }
+  { code: 'topup_3', credits: 3, labelFr: '3 crédits', labelEn: '3 credits', priceUsd: 3 },
+  { code: 'topup_5', credits: 5, labelFr: '5 crédits', labelEn: '5 credits', priceUsd: 5, popular: true },
+  { code: 'topup_10', credits: 10, labelFr: '10 crédits', labelEn: '10 credits', priceUsd: 10 },
+  { code: 'topup_15', credits: 15, labelFr: '15 crédits', labelEn: '15 credits', priceUsd: 15 }
 ] as const;
 
 export function findPartnerPlan(code: string | null | undefined): PartnerPlanSpec {

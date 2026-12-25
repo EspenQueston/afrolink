@@ -1621,7 +1621,7 @@ export default function MobilePartnerDashboardScreen() {
                 {topUpOpen ? (
                   <View style={{ gap: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: tc.line }}>
                     <Text style={[styles.meta, { color: tc.ink }]}>
-                      {isEn ? 'Choose Pack (1 credit = 1 request)' : 'Pack Crédits (1 crédit = 1 demande)'}
+                      {isEn ? 'Choose Pack (1 credit = $1 = 1 request)' : 'Pack Crédits (1 crédit = $1 = 1 demande)'}
                     </Text>
                     <View style={{ flexDirection: 'row', gap: 6 }}>
                       {billingData.topUpPacks.map((pk) => {
@@ -1642,6 +1642,9 @@ export default function MobilePartnerDashboardScreen() {
                           >
                             <Text style={{ fontSize: 12, fontWeight: '900', color: active ? '#FFFFFF' : tc.ink }}>
                               +{pk.credits}
+                            </Text>
+                            <Text style={{ fontSize: 10, fontWeight: '800', color: active ? colors.gold : tc.textMuted }}>
+                              ${pk.priceUsd}
                             </Text>
                           </Pressable>
                         );

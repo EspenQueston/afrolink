@@ -520,7 +520,7 @@ export function PartnerBillingPanel({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
-              {isEn ? 'Credits Wallet · 1 Request = 1 Credit' : 'Portefeuille Crédits · 1 Demande = 1 Crédit'}
+              {isEn ? 'Credits Wallet · 1 Credit = $1 = 1 Request' : 'Portefeuille Crédits · 1 Crédit = $1 = 1 Demande'}
             </p>
             <p className="mt-1 text-2xl font-black text-[#064E3B] dark:text-[#34D399]">
               {data.walletBalance}{' '}
@@ -573,7 +573,7 @@ export function PartnerBillingPanel({
                     ) : null}
                     <p className="text-lg font-black">+{pack.credits}</p>
                     <p className={`text-[11px] font-bold ${active ? 'text-[#F59E0B]' : 'text-[#5F6E66] dark:text-[#8FA49A]'}`}>
-                      {isEn ? 'credits' : 'crédits'}
+                      {isEn ? 'credits' : 'crédits'} · ${pack.priceUsd}
                     </p>
                   </button>
                 );
