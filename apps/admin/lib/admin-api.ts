@@ -1,5 +1,14 @@
 import { NextResponse } from 'next/server';
-import { hydrateActor, isAuthServiceError, resolveRequestActor, type RequestActor } from '@afrolink/auth';
+import {
+  hydrateActor,
+  isAuthServiceError,
+  isSessionRevoked,
+  listActiveAdminSessions,
+  parseDeviceLabel,
+  registerSession,
+  resolveRequestActor,
+  type RequestActor
+} from '@afrolink/auth';
 import {
   createDataAccess,
   type DataAccess,
@@ -22,7 +31,28 @@ export async function getAdminRequestContext(request: Request): Promise<{
   repos: DataAccess;
 }> {
   const requestId = request.headers.get('X-Request-Id') ?? globalThis.crypto.randomUUID();
-  const actor = await hydrateActor(await resolveRequestActor(request));
+  const rawActor = await hydrateActor(await resolveRequestActor(request));
+  let actor: RequestActor | null = rawActor;
+  if (actor && isSessionRevoked(actor)) {
+    actor = null;
+  } else if (actor && actor.aal === 'aal2' && actor.staffRoles.length > 0 && actor.sid) {
+    // Ensure active AAL2 admin sessions are always tracked in the live device registry
+    const active = listActiveAdminSessions(actor.userId, actor.sid);
+    if (!active.some((s) => s.sid === actor!.sid)) {
+      const dev = parseDeviceLabel(request);
+      registerSession({
+        sid: actor.sid,
+        userId: actor.userId,
+        email: actor.email ?? null,
+        displayName: actor.email?.split('@')[0] ?? 'Admin',
+        roleLabel: actor.staffRoles.join(', '),
+        clientType: 'admin',
+        deviceLabel: dev.deviceLabel,
+        ipHint: dev.ipHint,
+        expSeconds: actor.exp ?? Math.floor(Date.now() / 1000) + 8 * 3600
+      });
+    }
+  }
   const requestIp =
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
     request.headers.get('x-real-ip') ??

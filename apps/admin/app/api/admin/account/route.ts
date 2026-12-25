@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import {
-  listUserSessions,
+  getAdminDeviceLimit,
+  listActiveAdminSessions,
+  listAllActiveAdminSessions,
   revokeAllUserSessions,
   revokeSessionById
 } from '@afrolink/auth';
@@ -20,22 +22,113 @@ const updateAccountSchema = z.object({
 });
 
 const revokeSchema = z.object({
-  sessionId: z.string().trim().min(1).max(120).optional(),
-  everywhere: z.boolean().optional()
+  sessionId: z.string().trim().min(1).max(160).optional(),
+  everywhere: z.boolean().optional(),
+  targetUserId: z.string().trim().min(1).max(120).optional()
 });
 
-/** GET /api/admin/account — returns the signed-in admin's profile, RBAC roles, MFA state & active sessions. */
+/**
+ * GET /api/admin/account
+ * - Every staff member sees their own profile & active Admin devices (quota: 2 for staff, 3 for admin).
+ * - Administrators (`admin`) ALSO receive `teamDevices` listing ALL connected devices across the entire team.
+ */
 export async function GET(request: Request) {
   const ctx = await getAdminRequestContext(request);
   try {
     if (!ctx.actor || ctx.actor.staffRoles.length === 0) {
-      return adminJsonResponse({ error: 'FORBIDDEN' }, 403, { 'X-Request-Id': ctx.requestId });
+      return adminJsonResponse({ error: 'UNAUTHORIZED', code: 'SESSION_REVOKED' }, 401, {
+        'X-Request-Id': ctx.requestId
+      });
     }
     syncMemoryStoreFromDisk();
     const store = getMemoryStore();
     const profile = store.profiles.get(ctx.actor.userId);
-    const currentSid = ctx.actor.sid ?? `admin-${ctx.actor.userId.slice(0, 8)}`;
-    const sessions = listUserSessions(ctx.actor.userId, currentSid);
+    const currentSid = ctx.actor.sid ?? null;
+    const isAdmin = ctx.actor.staffRoles.includes('admin');
+    const maxDevices = getAdminDeviceLimit(ctx.actor.staffRoles);
+    const sessions = listActiveAdminSessions(ctx.actor.userId, currentSid);
+
+    let teamDevices:
+      | Array<{
+          userId: string;
+          email: string;
+          displayName: string;
+          roles: string[];
+          maxDevices: number;
+          sessions: Array<{
+            sid: string;
+            deviceLabel: string;
+            clientType: string;
+            ipHint: string | null;
+            lastSeenAt: string;
+            createdAt: string;
+            isCurrent: boolean;
+          }>;
+        }>
+      | undefined;
+
+    if (isAdmin) {
+      const allAdminSessions = listAllActiveAdminSessions(currentSid);
+      const grouped = new Map<
+        string,
+        {
+          userId: string;
+          email: string;
+          displayName: string;
+          roles: string[];
+          maxDevices: number;
+          sessions: Array<{
+            sid: string;
+            deviceLabel: string;
+            clientType: string;
+            ipHint: string | null;
+            lastSeenAt: string;
+            createdAt: string;
+            isCurrent: boolean;
+          }>;
+        }
+      >();
+
+      for (const s of allAdminSessions) {
+        const p = store.profiles.get(s.userId);
+        const roleSet = store.staffRolesByUser.get(s.userId);
+        const roles =
+          roleSet && roleSet.size > 0
+            ? Array.from(roleSet)
+            : s.roleLabel
+              ? s.roleLabel.split(',').map((r) => r.trim()).filter(Boolean)
+              : s.userId === ctx.actor.userId
+                ? [...ctx.actor.staffRoles]
+                : ['staff'];
+        let group = grouped.get(s.userId);
+        if (!group) {
+          group = {
+            userId: s.userId,
+            email: p?.email ?? s.email ?? 'staff@afrolink.app',
+            displayName: p?.displayName ?? s.displayName ?? s.email?.split('@')[0] ?? 'Staff',
+            roles,
+            maxDevices: getAdminDeviceLimit(roles),
+            sessions: []
+          };
+          grouped.set(s.userId, group);
+        }
+        group.sessions.push({
+          sid: s.sid,
+          deviceLabel: s.deviceLabel,
+          clientType: s.clientType,
+          ipHint: s.ipHint,
+          lastSeenAt: s.lastSeenAt,
+          createdAt: s.createdAt,
+          isCurrent: s.isCurrent
+        });
+      }
+
+      teamDevices = Array.from(grouped.values()).sort((a, b) => {
+        if (a.userId === ctx.actor!.userId) return -1;
+        if (b.userId === ctx.actor!.userId) return 1;
+        return b.sessions.length - a.sessions.length;
+      });
+    }
 
     return adminJsonResponse(
       {
@@ -47,10 +140,13 @@ export async function GET(request: Request) {
           preferredChannel: profile?.preferredChannel ?? 'email',
           aal: ctx.actor.aal,
           staffRoles: ctx.actor.staffRoles,
+          isAdmin,
+          maxDevices,
           createdAt: profile?.createdAt ?? null
         },
         currentSessionId: currentSid,
-        sessions
+        sessions,
+        ...(isAdmin ? { teamDevices } : {})
       },
       200,
       { 'X-Request-Id': ctx.requestId }
@@ -65,7 +161,7 @@ export async function PATCH(request: Request) {
   const ctx = await getAdminRequestContext(request);
   try {
     if (!ctx.actor || ctx.actor.staffRoles.length === 0) {
-      return adminJsonResponse({ error: 'FORBIDDEN' }, 403, { 'X-Request-Id': ctx.requestId });
+      return adminJsonResponse({ error: 'UNAUTHORIZED' }, 401, { 'X-Request-Id': ctx.requestId });
     }
     syncMemoryStoreFromDisk();
     const store = getMemoryStore();
@@ -113,45 +209,73 @@ export async function PATCH(request: Request) {
     });
     persistMemoryStoreToDisk();
 
-    return adminJsonResponse({ ok: true, displayName: profile.displayName }, 200, { 'X-Request-Id': ctx.requestId });
+    return adminJsonResponse({ ok: true, displayName: profile.displayName }, 200, {
+      'X-Request-Id': ctx.requestId
+    });
   } catch (err) {
     return adminErrorResponse(err, ctx.requestId);
   }
 }
 
-/** DELETE /api/admin/account — revokes a specific admin session or all sessions. */
+/**
+ * DELETE /api/admin/account
+ * - Revokes own device(s), OR (Admin-only) revokes any team member's specific/all device(s).
+ */
 export async function DELETE(request: Request) {
   const ctx = await getAdminRequestContext(request);
   try {
     if (!ctx.actor || ctx.actor.staffRoles.length === 0) {
-      return adminJsonResponse({ error: 'FORBIDDEN' }, 403, { 'X-Request-Id': ctx.requestId });
+      return adminJsonResponse({ error: 'UNAUTHORIZED' }, 401, { 'X-Request-Id': ctx.requestId });
     }
     syncMemoryStoreFromDisk();
     const store = getMemoryStore();
     const parsed = revokeSchema.parse(await parseAdminJsonBody(request));
 
+    const isAdmin = ctx.actor.staffRoles.includes('admin');
+    const targetUserId = parsed.targetUserId ?? ctx.actor.userId;
+
+    if (targetUserId !== ctx.actor.userId && !isAdmin) {
+      return adminJsonResponse(
+        { error: 'FORBIDDEN', message: 'Only administrators can disconnect other team members’ devices.' },
+        403,
+        { 'X-Request-Id': ctx.requestId }
+      );
+    }
+
+    let revokedCount = 0;
     if (parsed.everywhere) {
-      revokeAllUserSessions(ctx.actor.userId);
+      revokedCount = revokeAllUserSessions(targetUserId);
     } else if (parsed.sessionId) {
-      revokeSessionById(ctx.actor.userId, parsed.sessionId);
+      revokedCount = revokeSessionById(targetUserId, parsed.sessionId) ? 1 : 0;
     }
 
     store.auditLogs.unshift({
       id: crypto.randomUUID(),
       actorId: ctx.actor.userId,
       actorRole: ctx.actor.staffRoles[0] ?? 'admin',
-      action: 'auth.session_revoked',
+      action:
+        targetUserId === ctx.actor.userId
+          ? 'auth.session_revoked'
+          : 'auth.admin_revoked_staff_session',
       resourceType: 'admin_session',
-      resourceId: parsed.everywhere ? 'all' : parsed.sessionId ?? 'current',
+      resourceId: parsed.everywhere ? `all:${targetUserId}` : parsed.sessionId ?? 'current',
       requestId: ctx.requestId,
       ipTruncated: null,
       beforeRedacted: null,
-      afterRedacted: { scope: parsed.everywhere ? 'all_devices' : 'single_device' },
+      afterRedacted: {
+        targetUserId,
+        scope: parsed.everywhere ? 'all_devices' : 'single_device',
+        revokedCount
+      },
       createdAt: new Date().toISOString()
     });
     persistMemoryStoreToDisk();
 
-    return adminJsonResponse({ revoked: true }, 200, { 'X-Request-Id': ctx.requestId });
+    return adminJsonResponse(
+      { ok: true, revokedCount, targetUserId },
+      200,
+      { 'X-Request-Id': ctx.requestId }
+    );
   } catch (err) {
     return adminErrorResponse(err, ctx.requestId);
   }

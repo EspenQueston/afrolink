@@ -83,6 +83,20 @@ function collectRawAlerts(): Omit<AdminNotificationItem, 'isRead'>[] {
     });
   }
 
+  for (const n of store.notifications) {
+    if (n.notificationType !== 'admin_device_unlock_request' || n.readAt) continue;
+    const p = n.payload as Record<string, unknown>;
+    items.push({
+      id: `unlock-${n.id}`,
+      category: 'report',
+      severity: 'high',
+      title: String(p.title ?? 'Device unlock request'),
+      subtitle: String(p.body ?? 'A staff member requested device disconnection.'),
+      href: '/account',
+      createdAt: n.createdAt
+    });
+  }
+
   for (const r of store.reports.values()) {
     if (r.status !== 'open') continue;
     items.push({

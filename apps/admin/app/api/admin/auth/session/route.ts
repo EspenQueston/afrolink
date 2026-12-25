@@ -17,7 +17,13 @@ import {
 import { DomainError, getMemoryStore, syncMemoryStoreFromDisk } from '@afrolink/database';
 import { passwordSignInSchema, sessionSignInSchema } from '@afrolink/schemas';
 import { NextResponse } from 'next/server';
-import { adminAuthRoute, adminPendingResponse, adminSignedOutResponse, assertStaff } from '@/lib/admin-auth';
+import {
+  adminAuthRoute,
+  adminPendingResponse,
+  adminSignedOutResponse,
+  assertStaff,
+  checkAdminDeviceLimit
+} from '@/lib/admin-auth';
 import { verifyStaffPassword } from '@/lib/team-invitations';
 
 function deterministicDevAdminId(email: string): string {
@@ -48,6 +54,8 @@ export const POST = adminAuthRoute(async (_request, { body }) => {
       if (!staffProfile || staffProfile.isBlocked || roles.length === 0) {
         throw new DomainError('FORBIDDEN', 403, 'Staff account is inactive or blocked.');
       }
+      const cap = checkAdminDeviceLimit(staffProfile.id, roles);
+      if (!cap.allowed) return cap.response;
       const now = Math.floor(Date.now() / 1000);
       const actor: RequestActor = {
         userId: staffProfile.id,
@@ -79,7 +87,9 @@ export const POST = adminAuthRoute(async (_request, { body }) => {
     const { email, password } = passwordSignInSchema.parse(body);
     try {
       const result = await supabaseSignIn(email, password);
-      await assertStaff(result.state.userId, result.state.accessToken);
+      const directory = await assertStaff(result.state.userId, result.state.accessToken);
+      const cap = checkAdminDeviceLimit(result.state.userId, directory.staffRoles);
+      if (!cap.allowed) return cap.response;
       return adminPendingResponse(result.state.refreshToken, { enrolled: result.hasVerifiedFactor });
     } catch (err) {
       const env = process.env.AFROLINK_ENV ?? process.env.NEXT_PUBLIC_AFROLINK_ENV ?? 'local';
@@ -91,13 +101,17 @@ export const POST = adminAuthRoute(async (_request, { body }) => {
         throw err;
       }
       // Local dev resilience when Supabase Cloud DNS/VPN is offline:
+      const localUserId = deterministicDevAdminId(email);
+      const localRoles: RequestActor['staffRoles'] = ['admin'];
+      const cap = checkAdminDeviceLimit(localUserId, localRoles);
+      if (!cap.allowed) return cap.response;
       const now = Math.floor(Date.now() / 1000);
       const actor: RequestActor = {
-        userId: deterministicDevAdminId(email),
+        userId: localUserId,
         email,
         aal: 'aal1',
         isBlocked: false,
-        staffRoles: ['admin'],
+        staffRoles: localRoles,
         orgMemberships: [],
         sid: globalThis.crypto.randomUUID(),
         iat: now,
@@ -125,14 +139,20 @@ export const POST = adminAuthRoute(async (_request, { body }) => {
   if (parsed.isBlocked) throw new DomainError('FORBIDDEN', 403, 'Staff account is blocked.');
   const staffRoles = parsed.staffRoles ?? [];
   if (staffRoles.length === 0) throw new DomainError('FORBIDDEN', 403, 'Staff role required.');
+  const demoUserId = parsed.userId ?? deterministicDevAdminId(parsed.email);
+  const cap = checkAdminDeviceLimit(demoUserId, staffRoles);
+  if (!cap.allowed) return cap.response;
+  const nowSec = Math.floor(Date.now() / 1000);
   const actor: RequestActor = {
-    userId: parsed.userId ?? globalThis.crypto.randomUUID(),
+    userId: demoUserId,
     email: parsed.email,
     aal: 'aal1',
     isBlocked: false,
     staffRoles,
     orgMemberships: [],
-    exp: Math.floor(Date.now() / 1000) + 8 * 3600
+    sid: globalThis.crypto.randomUUID(),
+    iat: nowSec,
+    exp: nowSec + 8 * 3600
   };
   const cookie = await mintSignedSessionCookie(actor);
   const res = NextResponse.json({

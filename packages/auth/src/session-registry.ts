@@ -10,9 +10,19 @@
 
 export type SessionClientType = 'web' | 'pwa' | 'mobile' | 'admin';
 
+export const ADMIN_MAX_DEVICES_ADMIN = 3 as const;
+export const ADMIN_MAX_DEVICES_STAFF = 2 as const;
+
+export function getAdminDeviceLimit(staffRoles: readonly string[]): number {
+  return staffRoles.includes('admin') ? ADMIN_MAX_DEVICES_ADMIN : ADMIN_MAX_DEVICES_STAFF;
+}
+
 export interface TrackedSession {
   sid: string;
   userId: string;
+  email?: string | null;
+  displayName?: string | null;
+  roleLabel?: string | null;
   clientType: SessionClientType;
   deviceLabel: string;
   ipHint: string | null;
@@ -33,6 +43,13 @@ export interface PublicTrackedSession {
   isCurrent: boolean;
 }
 
+export interface AdminTeamTrackedSession extends PublicTrackedSession {
+  userId: string;
+  email: string | null;
+  displayName: string | null;
+  roleLabel: string | null;
+}
+
 interface SessionRegistryState {
   sessions: Map<string, TrackedSession>;
   revokedBeforeByUser: Map<string, number>;
@@ -40,12 +57,12 @@ interface SessionRegistryState {
 }
 
 const REGISTRY_KEY = '__afrolinkSessionRegistryV1';
-const HYDRATED_KEY = '__afrolinkSessionRegistryHydratedV1';
+const MTIME_KEY = '__afrolinkSessionRegistryMtimeV1';
 
 /**
  * Edge-safe persistence helpers:
  * - In Node.js runtime, persists session revocations & blocks to `.afrolink-sessions-state.json`
- *   so restarts never resurrect revoked/banned cookies.
+ *   so restarts never resurrect revoked/banned cookies, and reloads on mtime changes.
  * - When UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN are configured, mirrors revocations
  *   to Redis asynchronously for multi-instance production deployments.
  */
@@ -53,6 +70,7 @@ function getNodeFs(): {
   readFileSync: (p: string, enc: string) => string;
   writeFileSync: (p: string, data: string, enc: string) => void;
   existsSync: (p: string) => boolean;
+  statSync: (p: string) => { mtimeMs: number };
 } | null {
   try {
     if (typeof process === 'undefined' || !process.versions?.node) return null;
@@ -64,6 +82,7 @@ function getNodeFs(): {
       readFileSync: (p: string, enc: string) => string;
       writeFileSync: (p: string, data: string, enc: string) => void;
       existsSync: (p: string) => boolean;
+      statSync: (p: string) => { mtimeMs: number };
     };
   } catch {
     return null;
@@ -72,6 +91,7 @@ function getNodeFs(): {
 
 function getSessionSnapshotPath(): string | null {
   if (typeof process === 'undefined' || typeof process.cwd !== 'function') return null;
+  if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') return null;
   const raw = process.env.AFROLINK_SESSIONS_FILE?.trim();
   if (raw) return raw;
   return `${process.cwd()}/.afrolink-sessions-state.json`;
@@ -88,6 +108,8 @@ function persistRegistry(state: SessionRegistryState): void {
         blockedUsers: Array.from(state.blockedUsers.values())
       });
       fs.writeFileSync(filePath, payload, 'utf8');
+      const g = globalThis as unknown as Record<string, unknown>;
+      g[MTIME_KEY] = fs.statSync(filePath).mtimeMs;
     } catch {
       // Non-fatal in read-only filesystems
     }
@@ -124,17 +146,21 @@ function getRegistry(): SessionRegistryState {
   }
   const state = g[REGISTRY_KEY] as SessionRegistryState;
 
-  if (!g[HYDRATED_KEY]) {
-    g[HYDRATED_KEY] = true;
-    const fs = getNodeFs();
-    const filePath = getSessionSnapshotPath();
-    if (fs && filePath && fs.existsSync(filePath)) {
-      try {
+  const fs = getNodeFs();
+  const filePath = getSessionSnapshotPath();
+  if (fs && filePath && fs.existsSync(filePath)) {
+    try {
+      const stat = fs.statSync(filePath);
+      const lastMtime = typeof g[MTIME_KEY] === 'number' ? (g[MTIME_KEY] as number) : 0;
+      if (stat.mtimeMs > lastMtime) {
         const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as {
           sessions?: Array<[string, TrackedSession]>;
           revokedBeforeByUser?: Array<[string, number]>;
           blockedUsers?: string[];
         };
+        state.sessions.clear();
+        state.revokedBeforeByUser.clear();
+        state.blockedUsers.clear();
         if (Array.isArray(parsed.sessions)) {
           for (const [k, v] of parsed.sessions) state.sessions.set(k, v);
         }
@@ -144,9 +170,10 @@ function getRegistry(): SessionRegistryState {
         if (Array.isArray(parsed.blockedUsers)) {
           for (const u of parsed.blockedUsers) state.blockedUsers.add(u);
         }
-      } catch {
-        // Ignore corrupt snapshot
+        g[MTIME_KEY] = stat.mtimeMs;
       }
+    } catch {
+      // Ignore transient read race
     }
   }
   return state;
@@ -229,6 +256,9 @@ function pruneExpired(state: SessionRegistryState): void {
 export function registerSession(params: {
   sid: string;
   userId: string;
+  email?: string | null;
+  displayName?: string | null;
+  roleLabel?: string | null;
   clientType: SessionClientType;
   deviceLabel: string;
   ipHint?: string | null;
@@ -241,6 +271,9 @@ export function registerSession(params: {
   const record: TrackedSession = {
     sid: params.sid,
     userId: params.userId,
+    email: params.email ?? existing?.email ?? null,
+    displayName: params.displayName ?? existing?.displayName ?? null,
+    roleLabel: params.roleLabel ?? existing?.roleLabel ?? null,
     clientType: params.clientType,
     deviceLabel: params.deviceLabel,
     ipHint: params.ipHint ?? existing?.ipHint ?? null,
@@ -278,6 +311,45 @@ export function listUserSessions(
     if (Date.parse(s.expiresAt) <= nowMs) continue;
     out.push({
       sid: s.sid,
+      clientType: s.clientType,
+      deviceLabel: s.deviceLabel,
+      ipHint: s.ipHint,
+      createdAt: s.createdAt,
+      lastSeenAt: s.lastSeenAt,
+      expiresAt: s.expiresAt,
+      isCurrent: Boolean(currentSid && s.sid === currentSid)
+    });
+  }
+  return out.sort((a, b) => {
+    if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
+    return Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt);
+  });
+}
+
+export function listActiveAdminSessions(
+  userId: string,
+  currentSid?: string | null
+): PublicTrackedSession[] {
+  return listUserSessions(userId, currentSid).filter((s) => s.clientType === 'admin');
+}
+
+export function listAllActiveAdminSessions(
+  currentSid?: string | null
+): AdminTeamTrackedSession[] {
+  const state = getRegistry();
+  pruneExpired(state);
+  const nowMs = Date.now();
+  const out: AdminTeamTrackedSession[] = [];
+  for (const s of state.sessions.values()) {
+    if (s.clientType !== 'admin') continue;
+    if (s.revokedAt) continue;
+    if (Date.parse(s.expiresAt) <= nowMs) continue;
+    out.push({
+      sid: s.sid,
+      userId: s.userId,
+      email: s.email ?? null,
+      displayName: s.displayName ?? null,
+      roleLabel: s.roleLabel ?? null,
       clientType: s.clientType,
       deviceLabel: s.deviceLabel,
       ipHint: s.ipHint,

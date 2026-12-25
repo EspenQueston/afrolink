@@ -32,6 +32,7 @@ const PUBLIC_ADMIN_PATHS = new Set([
   '/api/admin/auth/session',
   '/api/admin/auth/mfa',
   '/api/admin/auth/mfa/enroll',
+  '/api/admin/auth/device-unlock',
   '/api/admin/team/invitations/accept'
 ]);
 

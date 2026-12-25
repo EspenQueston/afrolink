@@ -14,7 +14,14 @@ import {
 } from '@afrolink/auth';
 import { adminMfaVerifySchema } from '@afrolink/schemas';
 import { NextResponse } from 'next/server';
-import { adminAuthRoute, adminRotatedResponse, adminSessionResponse, assertStaff } from '@/lib/admin-auth';
+import {
+  adminAuthRoute,
+  adminRotatedResponse,
+  adminSessionResponse,
+  assertStaff,
+  checkAdminDeviceLimit,
+  recordAdminSession
+} from '@/lib/admin-auth';
 
 const DEMO_CODES = new Set(['000000', '123456']);
 
@@ -61,7 +68,11 @@ export const POST = adminAuthRoute(async (request, { body }) => {
         throw new AuthServiceError('INVALID_MFA_CODE', 400, 'Code dev local requis : 123456 ou 000000.');
       }
       const now = Math.floor(Date.now() / 1000);
-      const upgraded: RequestActor = { ...actor, aal: 'aal2', iat: now, exp: now + 8 * 3600 };
+      const sid = actor.sid ?? globalThis.crypto.randomUUID();
+      const cap = checkAdminDeviceLimit(actor.userId, actor.staffRoles, sid);
+      if (!cap.allowed) return cap.response;
+      const upgraded: RequestActor = { ...actor, sid, aal: 'aal2', iat: now, exp: now + 8 * 3600 };
+      recordAdminSession(request, upgraded);
       const cookie = await mintSignedSessionCookie(upgraded);
       const res = NextResponse.json({
         verified: true,
@@ -83,7 +94,7 @@ export const POST = adminAuthRoute(async (request, { body }) => {
       const state = factorId
         ? await supabaseVerifyEnrollment(refreshToken, factorId, parsed.code)
         : await supabaseVerifyMfa(refreshToken, parsed.code);
-      return adminSessionResponse(state);
+      return adminSessionResponse(state, request);
     } catch (err) {
       const localRes = await tryLocalDevFallback();
       if (localRes) return localRes;
@@ -96,7 +107,12 @@ export const POST = adminAuthRoute(async (request, { body }) => {
   if (!actor) throw new AuthServiceError('UNAUTHORIZED', 401, 'Sign in before MFA verification.');
   if (actor.isBlocked || actor.staffRoles.length === 0) throw new AuthServiceError('FORBIDDEN', 403, 'Staff role required.');
   if (!DEMO_CODES.has(parsed.code)) throw new AuthServiceError('INVALID_MFA_CODE', 400, 'Invalid MFA verification code.');
-  const upgraded: RequestActor = { ...actor, aal: 'aal2', exp: Math.floor(Date.now() / 1000) + 8 * 3600 };
+  const now = Math.floor(Date.now() / 1000);
+  const sid = actor.sid ?? globalThis.crypto.randomUUID();
+  const cap = checkAdminDeviceLimit(actor.userId, actor.staffRoles, sid);
+  if (!cap.allowed) return cap.response;
+  const upgraded: RequestActor = { ...actor, sid, aal: 'aal2', iat: now, exp: now + 8 * 3600 };
+  recordAdminSession(request, upgraded);
   const cookie = await mintSignedSessionCookie(upgraded);
   const res = NextResponse.json({
     verified: true,
