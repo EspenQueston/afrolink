@@ -112,4 +112,45 @@ describe('AdRank B2B Engine', () => {
     expect(ranked).toHaveLength(1);
     expect(ranked[0]?.campaignId).toBe('cmp-ok');
   });
+
+  it('rewards high chat/lead oCPC conversion rate and applies cold-start exploration boost', () => {
+    const highConverting = makeCandidate({
+      id: 'cmp-convert',
+      organizationId: 'org-conv',
+      bidCpcUsd: 0.4,
+      impressionsCount: 400,
+      clicksCount: 30,
+      conversionsCount: 15
+    });
+    const bounceOnly = makeCandidate({
+      id: 'cmp-bounce',
+      organizationId: 'org-bounce',
+      bidCpcUsd: 0.48,
+      impressionsCount: 400,
+      clicksCount: 30,
+      conversionsCount: 0
+    });
+    const ranked = rankSponsoredCampaigns([bounceOnly, highConverting], {
+      slotKey: 'search_top_card',
+      cityCode: 'guangzhou',
+      categoryKey: 'freight',
+      nowMs: NOW
+    });
+    expect(ranked[0]?.campaignId).toBe('cmp-convert');
+    expect(ranked[0]!.pCvr).toBeGreaterThan(ranked[1]!.pCvr);
+
+    const coldStart = makeCandidate({
+      id: 'cmp-new',
+      organizationId: 'org-new',
+      impressionsCount: 10,
+      clicksCount: 0
+    });
+    const [res] = rankSponsoredCampaigns([coldStart], {
+      slotKey: 'search_top_card',
+      cityCode: 'guangzhou',
+      categoryKey: 'freight',
+      nowMs: NOW
+    });
+    expect(res?.isColdStartBoosted).toBe(true);
+  });
 });

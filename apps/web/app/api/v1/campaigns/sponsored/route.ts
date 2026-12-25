@@ -60,6 +60,19 @@ export async function GET(request: Request) {
           ? listingReviews.reduce((acc, r) => acc + (r.overallRating ?? 0), 0) / listingReviews.length
           : null;
 
+      // Count real post-click conversions (encrypted chats + B2B leads) for oCPC lift
+      let conversionsCount = 0;
+      if (store.chatConversations) {
+        for (const conv of store.chatConversations.values()) {
+          if (conv.listingId === listing.id || conv.organizationId === c.organizationId) {
+            conversionsCount += 1;
+          }
+        }
+      }
+      for (const a of store.requestAssignments.values()) {
+        if (a.organizationId === c.organizationId) conversionsCount += 1;
+      }
+
       candidates.push({
         id: c.id,
         organizationId: c.organizationId,
@@ -79,6 +92,7 @@ export async function GET(request: Request) {
         spentUsd: c.spentUsd,
         impressionsCount: c.impressionsCount,
         clicksCount: c.clicksCount,
+        conversionsCount,
         maxImpressions: c.maxImpressions,
         dailyFrequencyCap: c.dailyFrequencyCap,
         startsAt: c.startsAt,

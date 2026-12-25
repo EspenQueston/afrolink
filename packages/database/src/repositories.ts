@@ -8,6 +8,7 @@ import {
   type MarketVisitorGuidance
 } from '@afrolink/config/guangdong';
 import {
+  applyMmrDiversityRerank,
   assertLeadReadyForDistribution,
   assertRefundEligibility,
   assertReviewEligibility,
@@ -20,6 +21,8 @@ import {
   clusterMapPoints,
   computeAssignmentSlaWindow,
   computeBayesianRatingScore,
+  computeBuyerCorridorAffinityBoost,
+  computeListingCompletenessScore,
   computePartnerBehavioralScore,
   evaluateEffectiveTrustLevel,
   evaluateNotificationDelivery,
@@ -936,31 +939,84 @@ export function createRepositories(ctx: RepositoryContext) {
         scored.push({ item: projected, score, popularity: raw.popularityScore });
       }
 
+      const buyerCountryCode = ctx.actor?.userId
+        ? store.profiles.get(ctx.actor.userId)?.countryCode ?? null
+        : null;
+
       const sortBy = rawFilter.sortBy ?? 'relevance';
+      // Enrich default relevance with Sprint 2 Listing Completeness + Buyer Corridor Affinity Boost
+      const enriched = scored.map((entry) => {
+        const rawListing = store.listings.get(entry.item.id);
+        const attrs = rawListing?.attributes as Record<string, unknown> | undefined;
+        const freightProf = attrs?.freightProfile as FreightProfile | undefined;
+        const servedCountries = (freightProf?.corridors ?? []).map((c) => c.countryCode);
+        const corridorBoost = computeBuyerCorridorAffinityBoost(buyerCountryCode, servedCountries);
+        const completeness = computeListingCompletenessScore({
+          photoCount: rawListing?.media?.length ?? 0,
+          hasStructuredProfile: Boolean(
+            attrs?.freightProfile ||
+              attrs?.sourcingProfile ||
+              attrs?.interpreterProfile ||
+              attrs?.accommodationProfile ||
+              attrs?.restaurantProfile
+          ),
+          hasDirectContactOrQr: Boolean(
+            (rawListing?.contacts?.length ?? 0) > 0 || attrs?.wechatQrUrl
+          ),
+          hasOpeningHours: (rawListing?.hours?.length ?? 0) > 0,
+          isClaimedOrVerified:
+            entry.item.trustLevel === 'claimed' ||
+            entry.item.trustLevel === 'identity_checked' ||
+            entry.item.trustLevel === 'location_checked' ||
+            entry.item.trustLevel === 'performance_observed'
+        });
+        return {
+          ...entry,
+          relevanceRankScore:
+            entry.score + entry.popularity * 0.05 + completeness * 0.12 + corridorBoost
+        };
+      });
+
+      let allSorted: typeof scored[number]['item'][];
       if (sortBy === 'proximity') {
-        scored.sort(
+        enriched.sort(
           (a, b) =>
             (a.item.distanceMeters ?? Number.POSITIVE_INFINITY) -
             (b.item.distanceMeters ?? Number.POSITIVE_INFINITY)
         );
+        allSorted = enriched.map((e) => e.item);
       } else if (sortBy === 'highest_rated') {
-        scored.sort(
+        enriched.sort(
           (a, b) =>
             (b.item.averageScore ?? -1) - (a.item.averageScore ?? -1) ||
             (b.item.reviewCount ?? 0) - (a.item.reviewCount ?? 0) ||
             b.popularity - a.popularity
         );
+        allSorted = enriched.map((e) => e.item);
       } else if (sortBy === 'recently_checked') {
-        scored.sort((a, b) =>
+        enriched.sort((a, b) =>
           (b.item.lastCheckedAt ?? '').localeCompare(a.item.lastCheckedAt ?? '')
         );
+        allSorted = enriched.map((e) => e.item);
       } else if (sortBy === 'popular_useful') {
-        scored.sort((a, b) => b.popularity - a.popularity);
+        enriched.sort((a, b) => b.popularity - a.popularity);
+        allSorted = enriched.map((e) => e.item);
       } else {
-        scored.sort((a, b) => b.score - a.score || b.popularity - a.popularity);
+        enriched.sort((a, b) => b.relevanceRankScore - a.relevanceRankScore);
+        // Apply light MMR diversity on browse/Explore when no exact text query narrows results
+        allSorted = !q
+          ? applyMmrDiversityRerank(
+              enriched.map((e) => ({
+                item: e.item,
+                relevanceScore: e.relevanceRankScore,
+                cityCode: e.item.cityCode,
+                districtSlug: e.item.districtSlug,
+                categoryKey: e.item.categoryKey
+              })),
+              { windowSize: 20, lambda: 0.85 }
+            )
+          : enriched.map((e) => e.item);
       }
-
-      const allSorted = scored.map((entry) => entry.item);
       const page = paginateByOffsetCursor(allSorted, rawFilter.cursor, rawFilter.limit ?? 20);
       const reformulations =
         page.items.length === 0

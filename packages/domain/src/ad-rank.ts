@@ -38,6 +38,8 @@ export interface AdCampaignCandidate {
   spentUsd: number;
   impressionsCount: number;
   clicksCount: number;
+  /** Real post-click conversions (encrypted chats started + B2B leads received) for oCPC lift. */
+  conversionsCount?: number;
   maxImpressions: number | null;
   /** Max times a single viewer can see this campaign in 24h (default 3). */
   dailyFrequencyCap: number;
@@ -68,16 +70,22 @@ export interface RankedAdResult {
   adRankScore: number;
   eCpmUsd: number;
   pCtr: number;
+  pCvr: number;
   relevanceScore: number;
   qualityFactor: number;
   pacingFactor: number;
   clearingCpcUsd: number;
+  isColdStartBoosted: boolean;
   /** Always true — sponsored items must display a distinct "Sponsorisé" badge. */
   isSponsored: true;
 }
 
 const PRIOR_CTR = 0.035; // 3.5% B2B directory cold-start prior
 const PRIOR_IMPRESSIONS = 60;
+const PRIOR_CVR = 0.12; // 12% baseline click->chat/lead conversion prior
+const PRIOR_CLICKS_FOR_CVR = 20;
+const COLD_START_IMPRESSIONS_THRESHOLD = 50;
+const COLD_START_EXPLORATION_FACTOR = 1.12;
 const MIN_CLEARING_CPC_USD = 0.05;
 
 function clamp(v: number, min: number, max: number): number {
@@ -88,6 +96,16 @@ export function computeBayesianCtr(impressions: number, clicks: number): number 
   const safeImp = Math.max(0, impressions);
   const safeClicks = Math.max(0, Math.min(clicks, safeImp));
   return (safeClicks + PRIOR_IMPRESSIONS * PRIOR_CTR) / (safeImp + PRIOR_IMPRESSIONS);
+}
+
+/**
+ * Bayesian-smoothed post-click conversion rate (chat started or B2B quote submitted).
+ * Powers Taobao/Alimama-style oCPC so high-converting partners outrank click-only bounce ads.
+ */
+export function computeBayesianCvr(clicks: number, conversions: number): number {
+  const safeClicks = Math.max(0, clicks);
+  const safeConv = Math.max(0, Math.min(conversions, safeClicks));
+  return (safeConv + PRIOR_CLICKS_FOR_CVR * PRIOR_CVR) / (safeClicks + PRIOR_CLICKS_FOR_CVR);
 }
 
 export function computeBudgetPacingFactor(
@@ -203,7 +221,11 @@ export function rankSponsoredCampaigns(
     })
     .map((c) => {
       const pCtr = computeBayesianCtr(c.impressionsCount, c.clicksCount);
-      const eCpmUsd = Number((c.bidCpcUsd * pCtr * 1000).toFixed(4));
+      const pCvr = computeBayesianCvr(c.clicksCount, c.conversionsCount ?? 0);
+      const oCpcMultiplier = 1 + 2.5 * pCvr;
+      const isColdStartBoosted = c.impressionsCount < COLD_START_IMPRESSIONS_THRESHOLD;
+      const explorationFactor = isColdStartBoosted ? COLD_START_EXPLORATION_FACTOR : 1;
+      const eCpmUsd = Number((c.bidCpcUsd * pCtr * oCpcMultiplier * 1000).toFixed(4));
       const relevanceScore = computeAdRelevance(c, ctx);
       const qualityFactor = computeAdQualityFactor(c);
       const pacingFactor = computeBudgetPacingFactor(
@@ -213,7 +235,8 @@ export function rankSponsoredCampaigns(
         c.spentUsd,
         nowMs
       );
-      const nonBidMultiplier = pCtr * 1000 * relevanceScore * qualityFactor * pacingFactor;
+      const nonBidMultiplier =
+        pCtr * oCpcMultiplier * 1000 * relevanceScore * qualityFactor * pacingFactor * explorationFactor;
       const adRankScore = Number((c.bidCpcUsd * nonBidMultiplier).toFixed(4));
 
       return {
@@ -221,9 +244,11 @@ export function rankSponsoredCampaigns(
         adRankScore,
         eCpmUsd,
         pCtr: Number(pCtr.toFixed(4)),
+        pCvr: Number(pCvr.toFixed(4)),
         relevanceScore,
         qualityFactor,
         pacingFactor,
+        isColdStartBoosted,
         nonBidMultiplier
       };
     })
@@ -265,10 +290,12 @@ export function rankSponsoredCampaigns(
       adRankScore: w.adRankScore,
       eCpmUsd: w.eCpmUsd,
       pCtr: w.pCtr,
+      pCvr: w.pCvr,
       relevanceScore: w.relevanceScore,
       qualityFactor: w.qualityFactor,
       pacingFactor: w.pacingFactor,
       clearingCpcUsd,
+      isColdStartBoosted: w.isColdStartBoosted,
       isSponsored: true as const
     };
   });

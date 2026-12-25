@@ -185,3 +185,99 @@ export function buildEmptyStateReformulations(
   }
   return list;
 }
+
+// ── Sprint 2: Listing Completeness + Buyer Corridor Affinity + MMR Diversity Re-ranking ──
+
+export interface ListingCompletenessInput {
+  photoCount: number;
+  hasStructuredProfile: boolean;
+  hasDirectContactOrQr: boolean;
+  hasOpeningHours: boolean;
+  isClaimedOrVerified: boolean;
+}
+
+/**
+ * Computes a 0..100 listing richness score (Meituan/Airbnb completeness pillar)
+ * rewarding partners who maintain photos, structured tariffs/profiles, WeChat QR & hours.
+ */
+export function computeListingCompletenessScore(input: ListingCompletenessInput): number {
+  let score = 0;
+  if (input.photoCount >= 3) score += 25;
+  else if (input.photoCount >= 1) score += 12;
+  if (input.hasStructuredProfile) score += 25;
+  if (input.hasDirectContactOrQr) score += 20;
+  if (input.hasOpeningHours) score += 15;
+  if (input.isClaimedOrVerified) score += 15;
+  return score;
+}
+
+/**
+ * Corridor Affinity Boost (+18 pts): surfaces freight forwarders & partners
+ * that explicitly serve the signed-in buyer's home country (e.g. SN, CI, CD, CM).
+ */
+export function computeBuyerCorridorAffinityBoost(
+  buyerCountryCode: string | null | undefined,
+  servedCountryCodes: readonly string[]
+): number {
+  if (!buyerCountryCode || servedCountryCodes.length === 0) return 0;
+  const target = buyerCountryCode.trim().toUpperCase();
+  if (!target) return 0;
+  const matched = servedCountryCodes.some((c) => c.trim().toUpperCase() === target);
+  return matched ? 18 : 0;
+}
+
+export interface MmrCandidate<T> {
+  item: T;
+  relevanceScore: number;
+  cityCode: string;
+  districtSlug: string;
+  categoryKey: string;
+}
+
+/**
+ * Maximal Marginal Relevance (MMR) light diversity re-ranker over the top discovery window.
+ * Prevents 4 near-identical listings (same city + district + category) from monopolizing the top fold.
+ */
+export function applyMmrDiversityRerank<T>(
+  ranked: readonly MmrCandidate<T>[],
+  options: { windowSize?: number; lambda?: number } = {}
+): T[] {
+  const windowSize = Math.min(ranked.length, Math.max(4, options.windowSize ?? 20));
+  const lambda = options.lambda ?? 0.85;
+  if (windowSize <= 2) return ranked.map((r) => r.item);
+
+  const pool = ranked.slice(0, windowSize).map((r, idx) => ({ ...r, idx }));
+  const maxRel = Math.max(1, ...pool.map((p) => p.relevanceScore));
+  const selected: typeof pool = [];
+  const remaining = [...pool];
+
+  while (remaining.length > 0) {
+    let bestIdx = 0;
+    let bestMmr = -Infinity;
+
+    for (let i = 0; i < remaining.length; i += 1) {
+      const cand = remaining[i]!;
+      const normRel = cand.relevanceScore / maxRel;
+
+      let maxSim = 0;
+      const recent = selected.slice(-3);
+      for (const prev of recent) {
+        let sim = 0;
+        if (prev.categoryKey === cand.categoryKey) sim += 0.45;
+        if (prev.cityCode === cand.cityCode) sim += 0.25;
+        if (prev.districtSlug && prev.districtSlug === cand.districtSlug) sim += 0.3;
+        if (sim > maxSim) maxSim = sim;
+      }
+
+      const mmr = lambda * normRel - (1 - lambda) * maxSim;
+      if (mmr > bestMmr) {
+        bestMmr = mmr;
+        bestIdx = i;
+      }
+    }
+
+    selected.push(remaining.splice(bestIdx, 1)[0]!);
+  }
+
+  return [...selected.map((s) => s.item), ...ranked.slice(windowSize).map((r) => r.item)];
+}
