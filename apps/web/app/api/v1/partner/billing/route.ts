@@ -127,7 +127,12 @@ export async function GET(request: Request) {
         topUpPacks: CREDIT_TOPUP_PACKS,
         topUpRequests,
         ledger,
-        paymentConfig: store.platformPaymentConfig
+        paymentConfig: {
+      wechatQrUrl: store.platformPaymentConfig?.wechatQrUrl || '/images/payment-qr-default.jpg',
+      alipayQrUrl: store.platformPaymentConfig?.alipayQrUrl || '/images/payment-qr-default.jpg',
+      wechatAccountName: store.platformPaymentConfig?.wechatAccountName || 'Zeke Zikey 孟德',
+      alipayAccountName: store.platformPaymentConfig?.alipayAccountName || 'Zeke Zikey 孟德'
+    }
       },
       { status: 200, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } }
     );

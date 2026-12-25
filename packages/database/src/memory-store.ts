@@ -557,10 +557,10 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
     directBookings: new Map(),
     partnerSubscriptions: new Map(),
     platformPaymentConfig: {
-      wechatQrUrl: null,
-      alipayQrUrl: null,
-      wechatAccountName: 'AfroLink Guangdong',
-      alipayAccountName: 'AfroLink Guangdong',
+      wechatQrUrl: '/images/payment-qr-default.jpg',
+      alipayQrUrl: '/images/payment-qr-default.jpg',
+      wechatAccountName: 'Zeke Zikey 孟德',
+      alipayAccountName: 'Zeke Zikey 孟德',
       updatedAt: new Date().toISOString()
     },
     platformAnnouncements: [],
@@ -876,10 +876,10 @@ function createFreshMemoryState(): MemoryDatabaseState {
     directBookings: new Map(),
     partnerSubscriptions: new Map(),
     platformPaymentConfig: {
-      wechatQrUrl: null,
-      alipayQrUrl: null,
-      wechatAccountName: 'AfroLink Guangdong',
-      alipayAccountName: 'AfroLink Guangdong',
+      wechatQrUrl: '/images/payment-qr-default.jpg',
+      alipayQrUrl: '/images/payment-qr-default.jpg',
+      wechatAccountName: 'Zeke Zikey 孟德',
+      alipayAccountName: 'Zeke Zikey 孟德',
       updatedAt: new Date().toISOString()
     },
     platformAnnouncements: [

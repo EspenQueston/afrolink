@@ -567,52 +567,67 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-3">
-                          {(paymentMethod === 'wechat_pay'
-                            ? paymentConfig?.wechatQrUrl
-                            : paymentConfig?.alipayQrUrl) ? (
+                        <div className="flex flex-wrap items-center gap-3.5">
+                          <div className="afl-keep-light h-32 w-32 shrink-0 overflow-hidden rounded-2xl border-2 border-[#064E3B]/20 bg-white p-1.5 shadow-sm">
                             <img
                               src={
                                 (paymentMethod === 'wechat_pay'
                                   ? paymentConfig?.wechatQrUrl
-                                  : paymentConfig?.alipayQrUrl) ?? ''
+                                  : paymentConfig?.alipayQrUrl) || '/images/payment-qr-default.jpg'
                               }
                               alt={paymentMethod === 'wechat_pay' ? 'WeChat Pay QR' : 'Alipay QR'}
-                              className="h-24 w-24 shrink-0 rounded-xl border border-[#E2E7DC] bg-white object-contain p-1"
+                              className="h-full w-full object-contain"
                             />
-                          ) : (
-                            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed border-[#064E3B]/40 bg-white text-center text-[10px] font-bold text-[#5F6E66]">
-                              QR {paymentMethod === 'wechat_pay' ? 'WeChat' : 'Alipay'}
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-2">
+                            <div>
+                              <span className="inline-block rounded-full bg-[#064E3B]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#10B981]/15 dark:text-[#34D399]">
+                                {paymentMethod === 'wechat_pay' ? 'WeChat Pay' : 'Alipay'}
+                              </span>
+                              <p className="mt-1 text-xs font-black text-[#0B1F17] dark:text-white">
+                                {(paymentMethod === 'wechat_pay'
+                                  ? paymentConfig?.wechatAccountName
+                                  : paymentConfig?.alipayAccountName) || 'Zeke Zikey 孟德'}
+                              </p>
+                              <p className="text-[11px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+                                {isEn ? 'Scan QR to pay, then upload your receipt.' : 'Scannez le QR pour payer, puis joignez la preuve.'}
+                              </p>
                             </div>
-                          )}
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <p className="text-[11px] font-bold text-[#0B1F17] dark:text-white">
-                              {(paymentMethod === 'wechat_pay'
-                                ? paymentConfig?.wechatAccountName
-                                : paymentConfig?.alipayAccountName) || 'AfroLink Official'}
-                            </p>
-                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#053F30]">
-                              {uploadingProof
-                                ? isEn
-                                  ? 'Uploading…'
-                                  : 'Envoi…'
-                                : paymentProofUrl
+                            <div className="flex flex-wrap items-center gap-2">
+                              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#053F30]">
+                                {uploadingProof
                                   ? isEn
-                                    ? 'Change proof ✓'
-                                    : 'Preuve jointe ✓'
-                                  : isEn
-                                    ? 'Upload payment proof'
-                                    : 'Joindre preuve de paiement'}
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp,application/pdf"
-                                className="hidden"
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) void handleUploadProof(f);
-                                }}
-                              />
-                            </label>
+                                    ? 'Uploading…'
+                                    : 'Envoi…'
+                                  : paymentProofUrl
+                                    ? isEn
+                                      ? 'Change proof ✓'
+                                      : 'Preuve jointe ✓'
+                                    : isEn
+                                      ? 'Upload payment proof *'
+                                      : 'Joindre preuve *'}
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp,application/pdf"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    if (f) void handleUploadProof(f);
+                                  }}
+                                />
+                              </label>
+                              <a
+                                href={
+                                  (paymentMethod === 'wechat_pay'
+                                    ? paymentConfig?.wechatQrUrl
+                                    : paymentConfig?.alipayQrUrl) || '/images/payment-qr-default.jpg'
+                                }
+                                download="afrolink-payment-qr.jpg"
+                                className="rounded-xl border border-[#DCE5DD] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0B1F17] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                              >
+                                {isEn ? 'Save QR' : 'Enregistrer QR'}
+                              </a>
+                            </div>
                             {proofFileName ? (
                               <p className="truncate text-[10px] font-semibold text-[#064E3B] dark:text-[#34D399]">
                                 ✓ {proofFileName}

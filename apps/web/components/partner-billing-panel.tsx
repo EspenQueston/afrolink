@@ -91,6 +91,7 @@ export function PartnerBillingPanel({
   const [topUpProofUrl, setTopUpProofUrl] = useState<string | null>(null);
   const [topUpBusy, setTopUpBusy] = useState(false);
   const [uploadingProof, setUploadingProof] = useState<'plan' | 'topup' | null>(null);
+  const [zoomQr, setZoomQr] = useState<{ url: string; name: string; channel: string } | null>(null);
 
   const loadBilling = useCallback(async () => {
     try {
@@ -231,8 +232,16 @@ export function PartnerBillingPanel({
 
   const activeQr = (method: 'wechat_pay' | 'alipay') =>
     method === 'alipay'
-      ? { url: data.paymentConfig.alipayQrUrl, name: data.paymentConfig.alipayAccountName ?? 'AfroLink Alipay' }
-      : { url: data.paymentConfig.wechatQrUrl, name: data.paymentConfig.wechatAccountName ?? 'AfroLink WeChat Pay' };
+      ? {
+          url: data.paymentConfig.alipayQrUrl || '/images/payment-qr-default.jpg',
+          name: data.paymentConfig.alipayAccountName || 'Zeke Zikey 孟德',
+          channel: 'Alipay'
+        }
+      : {
+          url: data.paymentConfig.wechatQrUrl || '/images/payment-qr-default.jpg',
+          name: data.paymentConfig.wechatAccountName || 'Zeke Zikey 孟德',
+          channel: 'WeChat Pay'
+        };
 
   return (
     <div ref={sectionRef} className="space-y-4">
@@ -424,32 +433,59 @@ export function PartnerBillingPanel({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4">
-                  {activeQr(planMethod).url ? (
+                  <button
+                    type="button"
+                    onClick={() => setZoomQr(activeQr(planMethod))}
+                    title={isEn ? 'Click to enlarge QR' : 'Cliquer pour agrandir le QR'}
+                    className="afl-keep-light group relative h-32 w-32 shrink-0 overflow-hidden rounded-2xl border-2 border-[#064E3B]/20 bg-white p-1.5 shadow-sm transition hover:border-[#064E3B]"
+                  >
                     <img
-                      src={activeQr(planMethod).url!}
+                      src={activeQr(planMethod).url}
                       alt={activeQr(planMethod).name}
-                      className="h-24 w-24 rounded-xl border border-[#DCE5DD] bg-white object-contain p-1"
+                      className="h-full w-full object-contain"
                     />
-                  ) : null}
-                  <div className="space-y-2">
-                    <p className="font-bold text-[#0B1F17] dark:text-white">{activeQr(planMethod).name}</p>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-[11px] font-extrabold text-white">
-                      {uploadingProof === 'plan'
-                        ? '…'
-                        : planProofUrl
-                          ? isEn ? '✓ Proof Uploaded (Replace)' : '✓ Preuve importée (Remplacer)'
-                          : isEn ? 'Upload Payment Proof *' : 'Importer la preuve de paiement *'}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) void uploadPaymentProof(f, 'plan');
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
+                    <span className="absolute inset-x-1 bottom-1 rounded-md bg-[#0B1F17]/80 py-0.5 text-[9px] font-extrabold text-white opacity-0 transition group-hover:opacity-100">
+                      {isEn ? 'Zoom' : 'Agrandir'}
+                    </span>
+                  </button>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div>
+                      <span className="inline-block rounded-full bg-[#064E3B]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#10B981]/15 dark:text-[#34D399]">
+                        {activeQr(planMethod).channel}
+                      </span>
+                      <p className="mt-1 text-xs font-black text-[#0B1F17] dark:text-white">
+                        {activeQr(planMethod).name}
+                      </p>
+                      <p className="text-[11px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+                        {isEn ? 'Scan QR to pay, then upload your receipt.' : 'Scannez le QR pour payer, puis importez la preuve.'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#053D2E]">
+                        {uploadingProof === 'plan'
+                          ? '…'
+                          : planProofUrl
+                            ? isEn ? '✓ Proof Uploaded (Replace)' : '✓ Preuve importée (Remplacer)'
+                            : isEn ? 'Upload Payment Proof *' : 'Importer la preuve *'}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) void uploadPaymentProof(f, 'plan');
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      <a
+                        href={activeQr(planMethod).url}
+                        download="afrolink-payment-qr.jpg"
+                        className="rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-2 text-[11px] font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                      >
+                        {isEn ? 'Save QR' : 'Enregistrer QR'}
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -578,38 +614,59 @@ export function PartnerBillingPanel({
               </div>
 
               <div className="flex flex-wrap items-center gap-4">
-                {activeQr(topUpMethod).url ? (
+                <button
+                  type="button"
+                  onClick={() => setZoomQr(activeQr(topUpMethod))}
+                  title={isEn ? 'Click to enlarge QR' : 'Cliquer pour agrandir le QR'}
+                  className="afl-keep-light group relative h-32 w-32 shrink-0 overflow-hidden rounded-2xl border-2 border-[#064E3B]/20 bg-white p-1.5 shadow-sm transition hover:border-[#064E3B]"
+                >
                   <img
-                    src={activeQr(topUpMethod).url!}
+                    src={activeQr(topUpMethod).url}
                     alt={activeQr(topUpMethod).name}
-                    className="h-24 w-24 rounded-xl border border-[#DCE5DD] bg-white object-contain p-1"
+                    className="h-full w-full object-contain"
                   />
-                ) : (
-                  <div className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-[#DCE5DD] text-[10px] font-bold text-[#5F6E66]">
-                    QR Admin
+                  <span className="absolute inset-x-1 bottom-1 rounded-md bg-[#0B1F17]/80 py-0.5 text-[9px] font-extrabold text-white opacity-0 transition group-hover:opacity-100">
+                    {isEn ? 'Zoom' : 'Agrandir'}
+                  </span>
+                </button>
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div>
+                    <span className="inline-block rounded-full bg-[#064E3B]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#10B981]/15 dark:text-[#34D399]">
+                      {activeQr(topUpMethod).channel}
+                    </span>
+                    <p className="mt-1 text-xs font-black text-[#0B1F17] dark:text-white">
+                      {activeQr(topUpMethod).name}
+                    </p>
+                    <p className="text-[11px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+                      {isEn ? 'Scan QR to pay, then upload your receipt.' : 'Scannez le QR pour payer, puis importez la preuve.'}
+                    </p>
                   </div>
-                )}
-                <div className="space-y-2">
-                  <p className="font-extrabold text-[#0B1F17] dark:text-white">
-                    {activeQr(topUpMethod).name}
-                  </p>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-[11px] font-extrabold text-white">
-                    {uploadingProof === 'topup'
-                      ? '…'
-                      : topUpProofUrl
-                        ? isEn ? '✓ Proof Uploaded (Replace)' : '✓ Preuve importée (Remplacer)'
-                        : isEn ? 'Upload Payment Proof *' : 'Importer la preuve de paiement *'}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) void uploadPaymentProof(f, 'topup');
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#053D2E]">
+                      {uploadingProof === 'topup'
+                        ? '…'
+                        : topUpProofUrl
+                          ? isEn ? '✓ Proof Uploaded (Replace)' : '✓ Preuve importée (Remplacer)'
+                          : isEn ? 'Upload Payment Proof *' : 'Importer la preuve *'}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void uploadPaymentProof(f, 'topup');
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    <a
+                      href={activeQr(topUpMethod).url}
+                      download="afrolink-payment-qr.jpg"
+                      className="rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-2 text-[11px] font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    >
+                      {isEn ? 'Save QR' : 'Enregistrer QR'}
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
@@ -665,6 +722,51 @@ export function PartnerBillingPanel({
           </div>
         ) : null}
       </div>
+
+      {/* Full-Size Scannable QR Lightbox */}
+      {zoomQr ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setZoomQr(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs space-y-3 rounded-3xl border border-[#DCE5DD] bg-white p-5 text-center shadow-2xl dark:border-[#223D32] dark:bg-[#0D2119]"
+          >
+            <div className="flex items-center justify-between">
+              <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10px] font-black uppercase text-[#F59E0B]">
+                {zoomQr.channel}
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoomQr(null)}
+                aria-label="Close"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F3F5EE] text-xs font-black text-[#0B1F17] hover:bg-[#0B1F17] hover:text-white dark:bg-[#132A20] dark:text-white"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="afl-keep-light mx-auto flex h-64 w-64 items-center justify-center overflow-hidden rounded-2xl border border-[#DCE5DD] bg-white p-2">
+              <img src={zoomQr.url} alt={zoomQr.name} className="h-full w-full object-contain" />
+            </div>
+            <div>
+              <p className="text-sm font-black text-[#0B1F17] dark:text-white">{zoomQr.name}</p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+                {isEn ? 'Scan with WeChat or Alipay' : 'Scannez avec WeChat ou Alipay'}
+              </p>
+            </div>
+            <a
+              href={zoomQr.url}
+              download="afrolink-payment-qr.jpg"
+              className="inline-flex w-full items-center justify-center rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#053D2E]"
+            >
+              {isEn ? 'Save QR Image' : 'Enregistrer l’image QR'}
+            </a>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

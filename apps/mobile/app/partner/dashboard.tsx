@@ -1668,21 +1668,31 @@ export default function MobilePartnerDashboardScreen() {
                       </Pressable>
                     </View>
                     {resolveMobileAssetUrl(
-                      payMethod === 'alipay'
+                      (payMethod === 'alipay'
                         ? billingData.paymentConfig.alipayQrUrl
-                        : billingData.paymentConfig.wechatQrUrl
+                        : billingData.paymentConfig.wechatQrUrl) || '/images/payment-qr-default.jpg'
                     ) ? (
-                      <Image
-                        source={{
-                          uri: resolveMobileAssetUrl(
-                            payMethod === 'alipay'
-                              ? billingData.paymentConfig.alipayQrUrl
-                              : billingData.paymentConfig.wechatQrUrl
-                          )!
-                        }}
-                        style={{ width: 120, height: 120, alignSelf: 'center', borderRadius: 10 }}
-                        resizeMode="contain"
-                      />
+                      <View style={{ alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: tc.line }}>
+                        <Image
+                          source={{
+                            uri: resolveMobileAssetUrl(
+                              (payMethod === 'alipay'
+                                ? billingData.paymentConfig.alipayQrUrl
+                                : billingData.paymentConfig.wechatQrUrl) || '/images/payment-qr-default.jpg'
+                            )!
+                          }}
+                          style={{ width: 164, height: 164, borderRadius: 10 }}
+                          resizeMode="contain"
+                        />
+                        <Text style={{ fontSize: 12, fontWeight: '900', color: '#0B1F17' }}>
+                          {(payMethod === 'alipay'
+                            ? billingData.paymentConfig.alipayAccountName
+                            : billingData.paymentConfig.wechatAccountName) || 'Zeke Zikey 孟德'}
+                        </Text>
+                        <Text style={{ fontSize: 10, fontWeight: '600', color: '#5F6E66' }}>
+                          {isEn ? 'Scan QR with WeChat / Alipay' : 'Scannez avec WeChat / Alipay'}
+                        </Text>
+                      </View>
                     ) : null}
                     <Pressable onPress={() => void pickPaymentProof()} style={[styles.outlineBtn, { borderColor: colors.emerald }]}>
                       <Text style={[styles.outlineBtnText, { color: colors.emerald }]}>
@@ -1727,11 +1737,57 @@ export default function MobilePartnerDashboardScreen() {
                         ))}
                     </View>
                     {targetPlanCode !== 'starter' ? (
-                      <Pressable onPress={() => void pickPaymentProof()} style={[styles.outlineBtn, { borderColor: colors.emerald }]}>
-                        <Text style={[styles.outlineBtnText, { color: colors.emerald }]}>
-                          {proofUrl ? '✓ Preuve importée' : isEn ? 'Upload Payment Proof *' : 'Importer preuve WeChat/Alipay *'}
-                        </Text>
-                      </Pressable>
+                      <>
+                        <View style={styles.rowGap}>
+                          <Pressable
+                            onPress={() => setPayMethod('wechat_pay')}
+                            style={[
+                              styles.outlineBtn,
+                              { flex: 1, borderColor: payMethod === 'wechat_pay' ? colors.emerald : tc.line }
+                            ]}
+                          >
+                            <Text style={[styles.outlineBtnText, { color: tc.ink, fontSize: 11 }]}>WeChat Pay</Text>
+                          </Pressable>
+                          <Pressable
+                            onPress={() => setPayMethod('alipay')}
+                            style={[
+                              styles.outlineBtn,
+                              { flex: 1, borderColor: payMethod === 'alipay' ? colors.emerald : tc.line }
+                            ]}
+                          >
+                            <Text style={[styles.outlineBtnText, { color: tc.ink, fontSize: 11 }]}>Alipay</Text>
+                          </Pressable>
+                        </View>
+                        {resolveMobileAssetUrl(
+                          (payMethod === 'alipay'
+                            ? billingData.paymentConfig.alipayQrUrl
+                            : billingData.paymentConfig.wechatQrUrl) || '/images/payment-qr-default.jpg'
+                        ) ? (
+                          <View style={{ alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: tc.line }}>
+                            <Image
+                              source={{
+                                uri: resolveMobileAssetUrl(
+                                  (payMethod === 'alipay'
+                                    ? billingData.paymentConfig.alipayQrUrl
+                                    : billingData.paymentConfig.wechatQrUrl) || '/images/payment-qr-default.jpg'
+                                )!
+                              }}
+                              style={{ width: 164, height: 164, borderRadius: 10 }}
+                              resizeMode="contain"
+                            />
+                            <Text style={{ fontSize: 12, fontWeight: '900', color: '#0B1F17' }}>
+                              {(payMethod === 'alipay'
+                                ? billingData.paymentConfig.alipayAccountName
+                                : billingData.paymentConfig.wechatAccountName) || 'Zeke Zikey 孟德'}
+                            </Text>
+                          </View>
+                        ) : null}
+                        <Pressable onPress={() => void pickPaymentProof()} style={[styles.outlineBtn, { borderColor: colors.emerald }]}>
+                          <Text style={[styles.outlineBtnText, { color: colors.emerald }]}>
+                            {proofUrl ? '✓ Preuve importée' : isEn ? 'Upload Payment Proof *' : 'Importer preuve WeChat/Alipay *'}
+                          </Text>
+                        </Pressable>
+                      </>
                     ) : null}
                     <Pressable onPress={() => void submitPlanChange()} disabled={billingBusy} style={styles.primaryBtn}>
                       <Text style={styles.primaryText}>

@@ -5095,15 +5095,14 @@ export function createRepositories(ctx: RepositoryContext) {
     },
 
     getPaymentConfig() {
-      return (
-        store.platformPaymentConfig ?? {
-          wechatQrUrl: null,
-          alipayQrUrl: null,
-          wechatAccountName: 'AfroLink Guangdong',
-          alipayAccountName: 'AfroLink Guangdong',
-          updatedAt: new Date().toISOString()
-        }
-      );
+      const cfg = store.platformPaymentConfig;
+      return {
+        wechatQrUrl: cfg?.wechatQrUrl || '/images/payment-qr-default.jpg',
+        alipayQrUrl: cfg?.alipayQrUrl || '/images/payment-qr-default.jpg',
+        wechatAccountName: cfg?.wechatAccountName || 'Zeke Zikey 孟德',
+        alipayAccountName: cfg?.alipayAccountName || 'Zeke Zikey 孟德',
+        updatedAt: cfg?.updatedAt ?? new Date().toISOString()
+      };
     },
 
     adminUpdatePaymentConfig(input: {
