@@ -294,71 +294,136 @@ export function FreightDetailView({
             </span>
           </div>
 
-          {/* Line 1: Countries (single horizontal line, no currency badge next to country name) */}
-          {profile.corridors.length > 0 && (
-            <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              {profile.corridors.map((c) => {
-                const isActive = c.countryCode === activeCorridor?.countryCode;
-                return (
-                  <button
-                    key={`tg-c-${c.countryCode}`}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCountry(c.countryCode);
-                      setSelectedCity(resolveCorridorCities(c)[0]?.city ?? '');
-                    }}
-                    className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold transition ${
-                      isActive
-                        ? 'bg-[#064E3B] text-white'
-                        : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]'
-                    }`}
-                  >
-                    {isEn ? c.countryNameEn : c.countryNameFr}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {/* Desktop ONLY: 3 Horizontal Dropdowns on 1 Single Line (Country · City · Shipping Mode) */}
+          <div className="mb-4 hidden gap-3 md:grid md:grid-cols-3">
+            {profile.corridors.length > 0 ? (
+              <div className="space-y-1">
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'Country' : 'Pays'}
+                </label>
+                <select
+                  value={activeCorridor?.countryCode ?? ''}
+                  onChange={(e) => {
+                    const nextCode = e.target.value;
+                    setSelectedCountry(nextCode);
+                    const nextCorridor = profile.corridors.find((c) => c.countryCode === nextCode);
+                    setSelectedCity(nextCorridor ? resolveCorridorCities(nextCorridor)[0]?.city ?? '' : '');
+                  }}
+                  className="w-full cursor-pointer rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-2 text-xs font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]"
+                >
+                  {profile.corridors.map((c) => (
+                    <option key={`dk-c-${c.countryCode}`} value={c.countryCode}>
+                      {isEn ? c.countryNameEn : c.countryNameFr}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
 
-          {/* Line 2: Cities (single horizontal line) */}
-          {corridorCities.length > 1 && (
-            <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              {corridorCities.map((cityItem) => {
-                const isCitySel = activeCity?.city === cityItem.city;
-                return (
-                  <button
-                    key={`tg-city-${cityItem.city}`}
-                    type="button"
-                    onClick={() => setSelectedCity(cityItem.city)}
-                    className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
-                      isCitySel
-                        ? 'bg-[#F59E0B] text-[#0B1F17]'
-                        : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]'
-                    }`}
-                  >
-                    {cityItem.city}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Line 3: Shipping Modes (single horizontal line) */}
-          <div className="no-scrollbar mb-3 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-            {profile.modes.map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setTariffModeFilter(m)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
-                  tariffModeFilter === m
-                    ? 'bg-[#064E3B] text-white'
-                    : 'bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#132A20] dark:text-[#F3F6F1]'
-                }`}
+            <div className="space-y-1">
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
+                {isEn ? 'City' : 'Ville'}
+              </label>
+              <select
+                value={activeCity?.city ?? ''}
+                disabled={corridorCities.length <= 1}
+                onChange={(e) => setSelectedCity(e.target.value)}
+                className="w-full cursor-pointer rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-2 text-xs font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] focus:border-[#064E3B] focus:bg-white focus:outline-none disabled:cursor-default disabled:opacity-80 dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]"
               >
-                {isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
-              </button>
-            ))}
+                {corridorCities.map((cityItem) => (
+                  <option key={`dk-city-${cityItem.city}`} value={cityItem.city}>
+                    {cityItem.city}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
+                {isEn ? 'Shipping mode' : 'Moyen de transport'}
+              </label>
+              <select
+                value={tariffModeFilter}
+                onChange={(e) => setTariffModeFilter(e.target.value as FreightMode)}
+                className="w-full cursor-pointer rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-2 text-xs font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]"
+              >
+                {profile.modes.map((m) => (
+                  <option key={`dk-mode-${m}`} value={m}>
+                    {isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Mobile / PWA ONLY: 3 Compact Horizontal Pill Strips */}
+          <div className="md:hidden">
+            {/* Line 1: Countries (single horizontal line, no currency badge next to country name) */}
+            {profile.corridors.length > 0 && (
+              <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {profile.corridors.map((c) => {
+                  const isActive = c.countryCode === activeCorridor?.countryCode;
+                  return (
+                    <button
+                      key={`tg-c-${c.countryCode}`}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCountry(c.countryCode);
+                        setSelectedCity(resolveCorridorCities(c)[0]?.city ?? '');
+                      }}
+                      className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                        isActive
+                          ? 'bg-[#064E3B] text-white'
+                          : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]'
+                      }`}
+                    >
+                      {isEn ? c.countryNameEn : c.countryNameFr}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Line 2: Cities (single horizontal line) */}
+            {corridorCities.length > 1 && (
+              <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {corridorCities.map((cityItem) => {
+                  const isCitySel = activeCity?.city === cityItem.city;
+                  return (
+                    <button
+                      key={`tg-city-${cityItem.city}`}
+                      type="button"
+                      onClick={() => setSelectedCity(cityItem.city)}
+                      className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                        isCitySel
+                          ? 'bg-[#F59E0B] text-[#0B1F17]'
+                          : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#132A20] dark:text-[#F3F6F1]'
+                      }`}
+                    >
+                      {cityItem.city}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Line 3: Shipping Modes (single horizontal line) */}
+            <div className="no-scrollbar mb-3 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {profile.modes.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setTariffModeFilter(m)}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                    tariffModeFilter === m
+                      ? 'bg-[#064E3B] text-white'
+                      : 'bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#132A20] dark:text-[#F3F6F1]'
+                  }`}
+                >
+                  {isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid gap-3.5 lg:grid-cols-12">
