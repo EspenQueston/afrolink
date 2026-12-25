@@ -257,6 +257,7 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
     expiresAt: string;
     qrSvg: string;
   } | null>(null);
+  const [qrPanelOpen, setQrPanelOpen] = useState(false);
   const [qrBusy, setQrBusy] = useState(false);
 
   const [loading, setLoading] = useState(true);
@@ -527,6 +528,7 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
         qrSvg: string;
       };
       setQrData(data);
+      setQrPanelOpen(true);
     } finally {
       setQrBusy(false);
     }
@@ -722,10 +724,10 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   const funnelMax = Math.max(1, ...funnelSteps.map((s) => s.value));
 
   return (
-    <div className="flex min-h-[calc(100vh-110px)] flex-col gap-3 md:flex-row md:gap-4">
-      {/* ── DESKTOP PARTNER STUDIO SIDEBAR (Deep Forest-Obsidian #0B1F17 + Gold #F59E0B) ── */}
+    <div className="flex flex-col gap-3 md:h-[calc(100vh-88px)] md:flex-row md:gap-4 md:overflow-hidden">
+      {/* ── DESKTOP PARTNER STUDIO SIDEBAR (Independent Scroll) ── */}
       <aside
-        className={`hidden shrink-0 flex-col justify-between rounded-3xl bg-[#0B1F17] p-3 text-white shadow-lg transition-all duration-200 md:flex ${
+        className={`hidden shrink-0 flex-col justify-between rounded-3xl bg-[#0B1F17] p-3 text-white shadow-lg transition-all duration-200 md:flex md:h-full md:overflow-y-auto ${
           sidebarCollapsed ? 'w-[76px]' : 'w-[252px]'
         }`}
       >
@@ -909,8 +911,8 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
         </div>
       </div>
 
-      {/* ── MAIN WORKSPACE CONTENT ── */}
-      <div className="min-w-0 flex-1 space-y-4">
+      {/* ── MAIN WORKSPACE CONTENT (Independent Scroll) ── */}
+      <div className="min-w-0 flex-1 space-y-4 md:h-full md:overflow-y-auto md:pr-1">
         {/* Global Toast */}
         {toast ? (
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0B1F17] px-4 py-2.5 text-xs font-bold text-[#F59E0B] shadow-sm">
@@ -1280,59 +1282,6 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
                 </div>
               )}
             </div>
-
-            {/* Compact On-Site Verified QR Generator */}
-            <div className="rounded-2xl border border-[#DCE5DD] border-l-4 border-l-[#F59E0B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
-                    {isEn ? 'On-Site Verified QR Code' : 'QR Code Vérifié sur site'}
-                  </h3>
-                </div>
-                <div className="flex items-center gap-2">
-                  {partnerListings.length > 1 ? (
-                    <select
-                      value={qrSlug}
-                      onChange={(e) => setQrSlug(e.target.value)}
-                      className="rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-1.5 text-xs font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-                    >
-                      {partnerListings.map((l) => (
-                        <option key={l.id} value={l.slug}>
-                          {l.commonName ?? l.officialName}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span className="rounded-xl bg-[#F3F5EE] px-3 py-1.5 font-mono text-xs font-semibold text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]">
-                      {qrSlug || primaryListing?.slug || '—'}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    disabled={qrBusy || !(qrSlug || primaryListing?.slug)}
-                    onClick={() => void generatePartnerQr()}
-                    className="rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#053D2E] disabled:opacity-50"
-                  >
-                    {qrBusy ? '…' : isEn ? 'Generate QR' : 'Générer QR'}
-                  </button>
-                </div>
-              </div>
-              {qrData ? (
-                <div className="mt-3 flex flex-wrap items-center gap-4 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 p-3 dark:border-[#223D32] dark:bg-[#091812]">
-                  <div
-                    className="afl-keep-light h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-[#DCE5DD] bg-white p-1.5"
-                    dangerouslySetInnerHTML={{ __html: qrData.qrSvg }}
-                  />
-                  <div className="min-w-0 flex-1 space-y-1 text-xs">
-                    <p className="font-black text-[#0B1F17] dark:text-white">{qrData.title}</p>
-                    <p className="truncate font-mono text-[11px] text-[#064E3B] dark:text-[#34D399]">{qrData.checkInUrl}</p>
-                    <p className="text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
-                      {isEn ? 'Valid until' : 'Valide jusqu’au'} {qrData.expiresAt.slice(0, 10)}
-                    </p>
-                  </div>
-                </div>
-              ) : null}
-            </div>
           </div>
         )}
 
@@ -1563,6 +1512,85 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
                   )}
                 </div>
               </div>
+            </div>
+
+            {/* On-Site Verified QR Code (Closable once generated & Re-openable anytime) */}
+            <div className="rounded-2xl border border-[#DCE5DD] border-l-4 border-l-[#F59E0B] bg-white p-5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
+                    {isEn ? 'On-Site Verified QR Code' : 'QR Code Vérifié sur site'}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+                    {isEn
+                      ? 'Display at your counter for verified visitor check-ins.'
+                      : 'À afficher au comptoir pour les visites vérifiées.'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {partnerListings.length > 1 ? (
+                    <select
+                      value={qrSlug}
+                      onChange={(e) => setQrSlug(e.target.value)}
+                      className="rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-2 text-xs font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    >
+                      {partnerListings.map((l) => (
+                        <option key={l.id} value={l.slug}>
+                          {l.commonName ?? l.officialName}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
+                  {qrData && !qrPanelOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => setQrPanelOpen(true)}
+                      className="rounded-xl border border-[#064E3B]/30 bg-[#F3F5EE] px-3.5 py-2 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#34D399]"
+                    >
+                      {isEn ? 'Open QR' : 'Afficher QR'}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={qrBusy || !(qrSlug || primaryListing?.slug)}
+                    onClick={() => void generatePartnerQr()}
+                    className="rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#053D2E] disabled:opacity-50"
+                  >
+                    {qrBusy
+                      ? '…'
+                      : qrData
+                        ? isEn ? 'Regenerate' : 'Régénérer'
+                        : isEn ? 'Generate QR' : 'Générer QR'}
+                  </button>
+                </div>
+              </div>
+
+              {qrData && qrPanelOpen ? (
+                <div className="relative mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/60 p-3.5 dark:border-[#223D32] dark:bg-[#091812]">
+                  <button
+                    type="button"
+                    onClick={() => setQrPanelOpen(false)}
+                    aria-label={isEn ? 'Close QR panel' : 'Fermer la fenêtre QR'}
+                    title={isEn ? 'Close' : 'Fermer'}
+                    className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white text-xs font-black text-[#5F6E66] shadow-xs transition hover:bg-[#0B1F17] hover:text-white dark:bg-[#0D2119] dark:text-[#8FA49A]"
+                  >
+                    ✕
+                  </button>
+                  <div
+                    className="afl-keep-light h-28 w-28 shrink-0 overflow-hidden rounded-xl border border-[#DCE5DD] bg-white p-1.5"
+                    dangerouslySetInnerHTML={{ __html: qrData.qrSvg }}
+                  />
+                  <div className="min-w-0 flex-1 space-y-1 pr-7 text-xs">
+                    <p className="font-black text-[#0B1F17] dark:text-white">{qrData.title}</p>
+                    <p className="truncate font-mono text-[11px] text-[#064E3B] dark:text-[#34D399]">
+                      {qrData.checkInUrl}
+                    </p>
+                    <p className="text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
+                      {isEn ? 'Valid until' : 'Valide jusqu’au'} {qrData.expiresAt.slice(0, 10)}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">

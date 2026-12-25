@@ -1,6 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import {
+  AFRICA_FREIGHT_COUNTRIES,
+  CUSTOM_PRESET_VALUE,
+  FREIGHT_PRODUCT_PRESETS,
+  FREIGHT_TRANSIT_PRESETS,
+  WAREHOUSE_CITY_OPTIONS,
+  findAfricaFreightCountry
+} from '@afrolink/config/tariff-presets';
 import type {
   FreightCorridor,
   FreightCurrency,
@@ -21,81 +29,69 @@ const INPUT_CLS =
 const LABEL_CLS =
   'block truncate whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]';
 
-interface AfricaFreightCountry {
-  iso: string;
-  nameFr: string;
-  nameEn: string;
-  currency: FreightCurrency;
-  cities: readonly [string, string, string];
-}
+const PRODUCT_TYPE_OPTIONS = FREIGHT_PRODUCT_PRESETS;
+const TRANSIT_DURATION_OPTIONS = FREIGHT_TRANSIT_PRESETS;
+const findAfricaCountry = findAfricaFreightCountry;
 
-const AFRICA_FREIGHT_COUNTRIES: readonly AfricaFreightCountry[] = [
-  { iso: 'CD', nameFr: 'RD Congo', nameEn: 'DR Congo', currency: 'USD', cities: ['Kinshasa', 'Lubumbashi', 'Goma'] },
-  { iso: 'CG', nameFr: 'Congo-Brazzaville', nameEn: 'Congo-Brazzaville', currency: 'XAF', cities: ['Brazzaville', 'Pointe-Noire', 'Dolisie'] },
-  { iso: 'CI', nameFr: "Côte d'Ivoire", nameEn: "Côte d'Ivoire", currency: 'XOF', cities: ['Abidjan', 'Bouaké', 'San-Pédro'] },
-  { iso: 'SN', nameFr: 'Sénégal', nameEn: 'Senegal', currency: 'XOF', cities: ['Dakar', 'Thiès', 'Touba'] },
-  { iso: 'CM', nameFr: 'Cameroun', nameEn: 'Cameroon', currency: 'XAF', cities: ['Douala', 'Yaoundé', 'Bafoussam'] },
-  { iso: 'GA', nameFr: 'Gabon', nameEn: 'Gabon', currency: 'XAF', cities: ['Libreville', 'Port-Gentil', 'Franceville'] },
-  { iso: 'TG', nameFr: 'Togo', nameEn: 'Togo', currency: 'XOF', cities: ['Lomé', 'Kara', 'Sokodé'] },
-  { iso: 'BJ', nameFr: 'Bénin', nameEn: 'Benin', currency: 'XOF', cities: ['Cotonou', 'Porto-Novo', 'Parakou'] },
-  { iso: 'ML', nameFr: 'Mali', nameEn: 'Mali', currency: 'XOF', cities: ['Bamako', 'Sikasso', 'Ségou'] },
-  { iso: 'BF', nameFr: 'Burkina Faso', nameEn: 'Burkina Faso', currency: 'XOF', cities: ['Ouagadougou', 'Bobo-Dioulasso', 'Koudougou'] },
-  { iso: 'GN', nameFr: 'Guinée', nameEn: 'Guinea', currency: 'USD', cities: ['Conakry', 'Kankan', 'Labé'] },
-  { iso: 'NE', nameFr: 'Niger', nameEn: 'Niger', currency: 'XOF', cities: ['Niamey', 'Zinder', 'Maradi'] },
-  { iso: 'TD', nameFr: 'Tchad', nameEn: 'Chad', currency: 'XAF', cities: ["N'Djamena", 'Moundou', 'Abéché'] },
-  { iso: 'CF', nameFr: 'Centrafrique', nameEn: 'Central African Rep.', currency: 'XAF', cities: ['Bangui', 'Bimbo', 'Berbérati'] },
-  { iso: 'GQ', nameFr: 'Guinée Équatoriale', nameEn: 'Equatorial Guinea', currency: 'XAF', cities: ['Malabo', 'Bata', 'Ebebiyin'] },
-  { iso: 'AO', nameFr: 'Angola', nameEn: 'Angola', currency: 'USD', cities: ['Luanda', 'Benguela', 'Lobito'] },
-  { iso: 'NG', nameFr: 'Nigeria', nameEn: 'Nigeria', currency: 'USD', cities: ['Lagos', 'Abuja', 'Kano'] },
-  { iso: 'GH', nameFr: 'Ghana', nameEn: 'Ghana', currency: 'USD', cities: ['Accra', 'Kumasi', 'Tema'] },
-  { iso: 'KE', nameFr: 'Kenya', nameEn: 'Kenya', currency: 'USD', cities: ['Nairobi', 'Mombasa', 'Kisumu'] },
-  { iso: 'TZ', nameFr: 'Tanzanie', nameEn: 'Tanzania', currency: 'USD', cities: ['Dar es Salaam', 'Mwanza', 'Arusha'] },
-  { iso: 'UG', nameFr: 'Ouganda', nameEn: 'Uganda', currency: 'USD', cities: ['Kampala', 'Entebbe', 'Gulu'] },
-  { iso: 'RW', nameFr: 'Rwanda', nameEn: 'Rwanda', currency: 'USD', cities: ['Kigali', 'Butare', 'Gisenyi'] },
-  { iso: 'ZA', nameFr: 'Afrique du Sud', nameEn: 'South Africa', currency: 'USD', cities: ['Johannesburg', 'Cape Town', 'Durban'] },
-  { iso: 'MA', nameFr: 'Maroc', nameEn: 'Morocco', currency: 'EUR', cities: ['Casablanca', 'Tanger', 'Rabat'] },
-  { iso: 'DZ', nameFr: 'Algérie', nameEn: 'Algeria', currency: 'EUR', cities: ['Alger', 'Oran', 'Constantine'] },
-  { iso: 'TN', nameFr: 'Tunisie', nameEn: 'Tunisia', currency: 'EUR', cities: ['Tunis', 'Sfax', 'Sousse'] },
-  { iso: 'ET', nameFr: 'Éthiopie', nameEn: 'Ethiopia', currency: 'USD', cities: ['Addis Ababa', 'Dire Dawa', 'Hawassa'] },
-  { iso: 'MG', nameFr: 'Madagascar', nameEn: 'Madagascar', currency: 'USD', cities: ['Antananarivo', 'Toamasina', 'Mahajanga'] }
-];
+function AdminPresetSelectOrCustom({
+  value,
+  options,
+  placeholder,
+  onChange
+}: {
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  placeholder: string;
+  onChange: (nextVal: string) => void;
+}) {
+  const [customMode, setCustomMode] = useState(false);
+  const inOptions = options.some((o) => o.value === value);
 
-const WAREHOUSE_CITY_OPTIONS: readonly string[] = [
-  'Guangzhou (Yuexiu)',
-  'Guangzhou (Baiyun)',
-  'Guangzhou & Foshan',
-  'Foshan (Nanhai / Shunde)',
-  'Shenzhen (Bao\'an / Futian)',
-  'Dongguan (Humen)',
-  'Yiwu & Guangzhou'
-];
+  if (customMode) {
+    return (
+      <div className="flex items-center gap-1">
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          autoFocus
+          className={INPUT_CLS}
+        />
+        <button
+          type="button"
+          onClick={() => setCustomMode(false)}
+          title="Back to list"
+          className="h-9 shrink-0 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-2 text-[11px] font-extrabold text-[#064E3B] dark:border-[#223D32] dark:bg-[#132A20] dark:text-[#34D399]"
+        >
+          ↩
+        </button>
+      </div>
+    );
+  }
 
-const PRODUCT_TYPE_OPTIONS: ReadonlyArray<{ fr: string; en: string }> = [
-  { fr: 'Colis ordinaires (Vêtements, Chaussures, Sacs)', en: 'Ordinary Goods (Apparel, Shoes, Bags)' },
-  { fr: 'Produits à batterie / Électronique', en: 'Battery & Electronics' },
-  { fr: 'Téléphones / Ordinateurs / Tablettes', en: 'Phones, Laptops & Tablets' },
-  { fr: 'Cosmétiques / Liquides / Parfums', en: 'Cosmetics, Liquids & Perfumes' },
-  { fr: 'Quincaillerie / Machines / Pièces auto', en: 'Hardware, Machinery & Auto Parts' },
-  { fr: 'Mobilier / Décoration / Luminaire', en: 'Furniture, Decor & Lighting' },
-  { fr: 'Colis spéciaux / Marques / Sensibles', en: 'Sensitive & Special Cargo' },
-  { fr: 'Groupage mixte (Tous produits)', en: 'Mixed Cargo Consolidation' }
-];
-
-const TRANSIT_DURATION_OPTIONS: readonly string[] = [
-  '2–3 jours',
-  '3–5 jours',
-  '5–7 jours',
-  '7–10 jours',
-  '10–14 jours',
-  '14–21 jours',
-  '25–35 jours',
-  '35–45 jours',
-  '45–60 jours'
-];
-
-function findAfricaCountry(iso?: string): AfricaFreightCountry | undefined {
-  if (!iso) return undefined;
-  return AFRICA_FREIGHT_COUNTRIES.find((c) => c.iso === iso.toUpperCase());
+  return (
+    <select
+      value={value}
+      onChange={(e) => {
+        if (e.target.value === CUSTOM_PRESET_VALUE) {
+          setCustomMode(true);
+          onChange('');
+        } else {
+          onChange(e.target.value);
+        }
+      }}
+      className={INPUT_CLS}
+    >
+      {value && !inOptions ? <option value={value}>{value}</option> : null}
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+      <option value={CUSTOM_PRESET_VALUE}>+ Custom (add new name)…</option>
+    </select>
+  );
 }
 
 function parseCorridorCityList(portOrHub: string): string[] {
@@ -633,47 +629,31 @@ export function AdminFreightProfileEditor({
                   </select>
                 </label>
 
-                <label className="min-w-0 space-y-1 sm:col-span-3">
+                <div className="min-w-0 space-y-1 sm:col-span-3">
                   <span className={LABEL_CLS}>City</span>
-                  <select
+                  <AdminPresetSelectOrCustom
                     value={t.city ?? cityOptions[0] ?? ''}
-                    onChange={(e) => patchTariff({ city: e.target.value || undefined })}
-                    className={INPUT_CLS}
-                  >
-                    {t.city && !cityOptions.includes(t.city) ? (
-                      <option value={t.city}>{t.city}</option>
-                    ) : null}
-                    {cityOptions.map((cityName) => (
-                      <option key={`tf-city-${cityName}`} value={cityName}>
-                        {cityName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={cityOptions.map((c) => ({ value: c, label: c }))}
+                    placeholder="Custom city…"
+                    onChange={(nextCity) => patchTariff({ city: nextCity || undefined })}
+                  />
+                </div>
 
-                <label className="min-w-0 space-y-1 sm:col-span-6">
+                <div className="min-w-0 space-y-1 sm:col-span-6">
                   <span className={LABEL_CLS}>Product Type</span>
-                  <select
+                  <AdminPresetSelectOrCustom
                     value={t.productCategoryFr}
-                    onChange={(e) => {
-                      const picked = PRODUCT_TYPE_OPTIONS.find((p) => p.fr === e.target.value);
+                    options={PRODUCT_TYPE_OPTIONS.map((p) => ({ value: p.fr, label: p.en }))}
+                    placeholder="Custom product name…"
+                    onChange={(nextFr) => {
+                      const picked = PRODUCT_TYPE_OPTIONS.find((p) => p.fr === nextFr);
                       patchTariff({
-                        productCategoryFr: picked?.fr ?? e.target.value,
-                        productCategoryEn: picked?.en ?? e.target.value
+                        productCategoryFr: nextFr,
+                        productCategoryEn: picked?.en ?? nextFr
                       });
                     }}
-                    className={INPUT_CLS}
-                  >
-                    {!PRODUCT_TYPE_OPTIONS.some((p) => p.fr === t.productCategoryFr) && t.productCategoryFr ? (
-                      <option value={t.productCategoryFr}>{t.productCategoryFr}</option>
-                    ) : null}
-                    {PRODUCT_TYPE_OPTIONS.map((p) => (
-                      <option key={p.fr} value={p.fr}>
-                        {p.en}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  />
+                </div>
               </div>
 
               {/* Row 2: Mode · Unit · Price · Transit · Remove (perfectly aligned) */}
@@ -717,23 +697,15 @@ export function AdminFreightProfileEditor({
                   />
                 </label>
 
-                <label className="min-w-0 space-y-1 sm:col-span-3">
+                <div className="min-w-0 space-y-1 sm:col-span-3">
                   <span className={LABEL_CLS}>Transit</span>
-                  <select
+                  <AdminPresetSelectOrCustom
                     value={t.transitDays}
-                    onChange={(e) => patchTariff({ transitDays: e.target.value })}
-                    className={INPUT_CLS}
-                  >
-                    {!TRANSIT_DURATION_OPTIONS.includes(t.transitDays) && t.transitDays ? (
-                      <option value={t.transitDays}>{t.transitDays}</option>
-                    ) : null}
-                    {TRANSIT_DURATION_OPTIONS.map((tr) => (
-                      <option key={tr} value={tr}>
-                        {tr}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={TRANSIT_DURATION_OPTIONS.map((tr) => ({ value: tr, label: tr }))}
+                    placeholder="e.g. 8–12 days"
+                    onChange={(nextTr) => patchTariff({ transitDays: nextTr })}
+                  />
+                </div>
 
                 <div className="flex items-end justify-end sm:col-span-2">
                   <button

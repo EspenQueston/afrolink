@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -18,6 +19,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
 import { formatCityLabel } from '@afrolink/config/guangdong';
+import {
+  AFRICA_FREIGHT_COUNTRIES,
+  FREIGHT_PRODUCT_PRESETS,
+  FREIGHT_TRANSIT_PRESETS,
+  findAfricaFreightCountry
+} from '@afrolink/config/tariff-presets';
+import type { FreightCurrency, FreightMode, FreightProfile, FreightTariffItem, FreightUnit } from '@afrolink/schemas';
 import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
 import {
   mobileApiRequest,
@@ -81,6 +89,7 @@ interface PartnerListingSummary {
   servicesTagsFr?: string[];
   mediaUrls?: string[];
   wechatQrUrl?: string | null;
+  freightProfile?: FreightProfile | null;
 }
 
 interface PartnerDirectBooking {
@@ -153,6 +162,13 @@ export default function MobilePartnerDashboardScreen() {
   const [editSummary, setEditSummary] = useState('');
   const [editTags, setEditTags] = useState('');
   const [editPhotos, setEditPhotos] = useState<string[]>([]);
+  const [editTariffs, setEditTariffs] = useState<FreightTariffItem[]>([]);
+  const [editCurrency, setEditCurrency] = useState<FreightCurrency>('USD');
+  const [pickerState, setPickerState] = useState<{
+    idx: number;
+    field: 'product' | 'country' | 'city' | 'transit';
+    customDraft: string;
+  } | null>(null);
   const [savingListing, setSavingListing] = useState(false);
 
   // Account form
@@ -174,6 +190,7 @@ export default function MobilePartnerDashboardScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [qrSlug, setQrSlug] = useState('');
   const [qrData, setQrData] = useState<PartnerQrResponse | null>(null);
+  const [qrPanelOpen, setQrPanelOpen] = useState(false);
   const [qrBusy, setQrBusy] = useState(false);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyBusyId, setReplyBusyId] = useState<string | null>(null);
@@ -303,6 +320,10 @@ export default function MobilePartnerDashboardScreen() {
           setEditSummary(first.summaryFr ?? '');
           setEditTags((first.servicesTagsFr ?? []).join(', '));
           setEditPhotos(first.mediaUrls ?? []);
+          if (first.freightProfile) {
+            setEditCurrency(first.freightProfile.currency ?? 'USD');
+            setEditTariffs(first.freightProfile.tariffGrid ?? []);
+          }
         }
       }
     } catch {
@@ -325,20 +346,28 @@ export default function MobilePartnerDashboardScreen() {
     setSavingListing(true);
     setNotice(null);
     try {
+      const bodyPayload: Record<string, unknown> = {
+        listingId: editListingId,
+        commonName: editName.trim() || undefined,
+        summaryFr: editSummary.trim(),
+        servicesTagsFr: editTags
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        mediaUrls: editPhotos,
+        wechatQrUrl: accWechatQr || null
+      };
+      if (primaryListing?.categoryKey === 'freight' && primaryListing.freightProfile) {
+        bodyPayload.freightProfile = {
+          ...primaryListing.freightProfile,
+          currency: editCurrency,
+          tariffGrid: editTariffs.filter((t) => t.productCategoryFr.trim().length >= 2)
+        };
+      }
       const res = await mobileApiRequest<{ message?: string }>('/partner/listings', {
         method: 'PATCH',
         idempotencyPrefix: 'mob-partner-svc',
-        body: {
-          listingId: editListingId,
-          commonName: editName.trim() || undefined,
-          summaryFr: editSummary.trim(),
-          servicesTagsFr: editTags
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          mediaUrls: editPhotos,
-          wechatQrUrl: accWechatQr || null
-        }
+        body: bodyPayload
       });
       setNotice(
         res.ok
@@ -448,6 +477,7 @@ export default function MobilePartnerDashboardScreen() {
       );
       if (res.ok && res.data.checkInUrl) {
         setQrData(res.data);
+        setQrPanelOpen(true);
       } else {
         setNotice(res.data.message ?? (isEn ? 'Unable to generate QR.' : 'Impossible de générer le QR.'));
       }
@@ -788,33 +818,6 @@ export default function MobilePartnerDashboardScreen() {
                 );
               })
             )}
-
-            {/* Counter QR */}
-            <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
-              <View style={styles.rowBetween}>
-                <Text style={[styles.cardTitle, { color: tc.ink }]}>
-                  {isEn ? 'On-Site Verified QR' : 'QR Code Vérifié sur site'}
-                </Text>
-                <Pressable onPress={() => void generateCounterQr()} disabled={qrBusy} style={styles.smallEmeraldBtn}>
-                  <Text style={styles.smallEmeraldText}>{qrBusy ? '…' : isEn ? 'Generate' : 'Générer'}</Text>
-                </Pressable>
-              </View>
-              {qrData ? (
-                <View style={{ gap: 6 }}>
-                  <Text style={[styles.meta, { color: colors.emerald }]} numberOfLines={1}>
-                    {qrData.checkInUrl}
-                  </Text>
-                  <Pressable
-                    onPress={() => void Share.share({ message: qrData.checkInUrl })}
-                    style={[styles.outlineBtn, { borderColor: tc.line }]}
-                  >
-                    <Text style={[styles.outlineBtnText, { color: tc.ink }]}>
-                      {isEn ? 'Share QR Link' : 'Partager le lien QR'}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
           </>
         ) : null}
 
@@ -901,6 +904,136 @@ export default function MobilePartnerDashboardScreen() {
                 placeholderTextColor={tc.placeholder}
                 style={[styles.input, { minHeight: 68, backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
               />
+
+              {/* Freight Tariff Grid with Common Dropdown Pickers + "+ Autre" */}
+              {primaryListing?.categoryKey === 'freight' ? (
+                <View style={{ gap: 8, paddingTop: 4 }}>
+                  <View style={styles.rowBetween}>
+                    <Text style={[styles.meta, { color: colors.emerald }]}>
+                      {isEn ? `Tariff Grid (${editTariffs.length})` : `Grille Tarifaire (${editTariffs.length})`} · {editCurrency}
+                    </Text>
+                    <Pressable
+                      onPress={() => {
+                        const iso = primaryListing.freightProfile?.corridors?.[0]?.countryCode ?? 'CD';
+                        const c = findAfricaFreightCountry(iso);
+                        const p0 = FREIGHT_PRODUCT_PRESETS[0]!;
+                        setEditTariffs((prev) => [
+                          ...prev,
+                          {
+                            id: `mpt-${Date.now()}`,
+                            countryCode: iso,
+                            city: c?.cities[0] ?? 'Kinshasa',
+                            productCategoryFr: p0.fr,
+                            productCategoryEn: p0.en,
+                            mode: 'air_cargo' as FreightMode,
+                            unit: 'kg' as FreightUnit,
+                            price: editCurrency === 'XAF' || editCurrency === 'XOF' ? 10500 : 15,
+                            currency: editCurrency,
+                            transitDays: '10–14 jours'
+                          }
+                        ]);
+                      }}
+                      style={styles.smallEmeraldBtn}
+                    >
+                      <Text style={styles.smallEmeraldText}>+ {isEn ? 'Tariff' : 'Tarif'}</Text>
+                    </Pressable>
+                  </View>
+
+                  {editTariffs.map((t, idx) => {
+                    const country = findAfricaFreightCountry(t.countryCode ?? 'CD');
+                    const patchRow = (patch: Partial<FreightTariffItem>) =>
+                      setEditTariffs((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+                    return (
+                      <View
+                        key={t.id}
+                        style={{
+                          borderWidth: 1,
+                          borderColor: tc.line,
+                          backgroundColor: tc.sand,
+                          borderRadius: 12,
+                          padding: 10,
+                          gap: 8
+                        }}
+                      >
+                        <View style={styles.rowGap}>
+                          <Pressable
+                            onPress={() => setPickerState({ idx, field: 'country', customDraft: '' })}
+                            style={[styles.dropdownChip, { flex: 1, backgroundColor: tc.white, borderColor: tc.line }]}
+                          >
+                            <Text numberOfLines={1} style={[styles.meta, { color: tc.ink }]}>
+                              {country ? (isEn ? country.nameEn : country.nameFr) : t.countryCode ?? 'Pays'} ▾
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            onPress={() => setPickerState({ idx, field: 'city', customDraft: t.city ?? '' })}
+                            style={[styles.dropdownChip, { flex: 1, backgroundColor: tc.white, borderColor: tc.line }]}
+                          >
+                            <Text numberOfLines={1} style={[styles.meta, { color: tc.ink }]}>
+                              {t.city || (isEn ? 'City' : 'Ville')} ▾
+                            </Text>
+                          </Pressable>
+                        </View>
+
+                        <Pressable
+                          onPress={() =>
+                            setPickerState({ idx, field: 'product', customDraft: t.productCategoryFr })
+                          }
+                          style={[styles.dropdownChip, { backgroundColor: tc.white, borderColor: tc.line }]}
+                        >
+                          <Text numberOfLines={1} style={[styles.meta, { color: colors.emerald }]}>
+                            {t.productCategoryFr} ▾
+                          </Text>
+                        </Pressable>
+
+                        <View style={styles.rowGap}>
+                          <Pressable
+                            onPress={() => {
+                              const order: FreightMode[] = ['air_cargo', 'express', 'sea_lcl'];
+                              const next = order[(order.indexOf(t.mode) + 1) % order.length]!;
+                              patchRow({ mode: next });
+                            }}
+                            style={[styles.dropdownChip, { flex: 1, backgroundColor: tc.white, borderColor: tc.line }]}
+                          >
+                            <Text style={[styles.meta, { color: tc.ink }]}>
+                              {t.mode === 'air_cargo' ? 'Avion' : t.mode === 'express' ? 'Express' : 'Bateau'} ▾
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            onPress={() => {
+                              const order: FreightUnit[] = ['kg', 'cbm', 'piece', 'carton'];
+                              const next = order[(order.indexOf(t.unit) + 1) % order.length]!;
+                              patchRow({ unit: next });
+                            }}
+                            style={[styles.dropdownChip, { backgroundColor: tc.white, borderColor: tc.line }]}
+                          >
+                            <Text style={[styles.meta, { color: tc.ink }]}>/{t.unit} ▾</Text>
+                          </Pressable>
+                          <TextInput
+                            value={String(t.price)}
+                            keyboardType="numeric"
+                            onChangeText={(v) => patchRow({ price: Number(v) || 0 })}
+                            style={[
+                              styles.input,
+                              { width: 76, paddingVertical: 6, backgroundColor: tc.white, borderColor: tc.line, color: tc.ink }
+                            ]}
+                          />
+                          <Pressable
+                            onPress={() => setPickerState({ idx, field: 'transit', customDraft: t.transitDays })}
+                            style={[styles.dropdownChip, { flex: 1, backgroundColor: tc.white, borderColor: tc.line }]}
+                          >
+                            <Text numberOfLines={1} style={[styles.meta, { color: tc.ink }]}>
+                              {t.transitDays} ▾
+                            </Text>
+                          </Pressable>
+                          <Pressable onPress={() => setEditTariffs((prev) => prev.filter((_, i) => i !== idx))}>
+                            <Text style={{ color: '#DC2626', fontWeight: '900', paddingHorizontal: 4 }}>✕</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
 
               {/* Portfolio Photos Upload + ★ Cover */}
               <View style={styles.rowBetween}>
@@ -1090,6 +1223,70 @@ export default function MobilePartnerDashboardScreen() {
               </View>
             </View>
 
+            {/* On-Site Verified QR Code (Closable & Re-openable inside Account) */}
+            <View style={[styles.card, { backgroundColor: tc.white, borderColor: colors.gold }]}>
+              <View style={styles.rowBetween}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.cardTitle, { color: tc.ink, fontSize: 14 }]}>
+                    {isEn ? 'On-Site Verified QR' : 'QR Code Vérifié sur site'}
+                  </Text>
+                  <Text style={[styles.meta, { color: tc.textMuted }]}>
+                    {isEn ? 'Counter check-in badge for visitors' : 'À afficher au comptoir pour vos clients'}
+                  </Text>
+                </View>
+                <View style={styles.rowGap}>
+                  {qrData && !qrPanelOpen ? (
+                    <Pressable
+                      onPress={() => setQrPanelOpen(true)}
+                      style={[styles.outlineBtn, { borderColor: colors.emerald, paddingVertical: 6, paddingHorizontal: 10 }]}
+                    >
+                      <Text style={[styles.outlineBtnText, { color: colors.emerald, fontSize: 11 }]}>
+                        {isEn ? 'Open' : 'Ouvrir'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable onPress={() => void generateCounterQr()} disabled={qrBusy} style={styles.smallEmeraldBtn}>
+                    <Text style={styles.smallEmeraldText}>
+                      {qrBusy ? '…' : qrData ? (isEn ? 'Refresh' : 'Régénérer') : isEn ? 'Generate' : 'Générer'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              {qrData && qrPanelOpen ? (
+                <View
+                  style={{
+                    borderWidth: 1,
+                    borderColor: tc.line,
+                    backgroundColor: tc.sand,
+                    borderRadius: 12,
+                    padding: 10,
+                    gap: 8
+                  }}
+                >
+                  <View style={styles.rowBetween}>
+                    <Text style={[styles.meta, { color: tc.ink }]} numberOfLines={1}>
+                      {qrData.title}
+                    </Text>
+                    <Pressable onPress={() => setQrPanelOpen(false)} hitSlop={8}>
+                      <Ionicons name="close-circle" size={20} color={tc.textMuted} />
+                    </Pressable>
+                  </View>
+                  <Text style={[styles.meta, { color: colors.emerald }]} numberOfLines={1}>
+                    {qrData.checkInUrl}
+                  </Text>
+                  <Pressable
+                    onPress={() => void Share.share({ message: qrData.checkInUrl })}
+                    style={[styles.outlineBtn, { borderColor: tc.line, backgroundColor: tc.white }]}
+                  >
+                    <Text style={[styles.outlineBtnText, { color: tc.ink }]}>
+                      {isEn ? 'Share QR Link' : 'Partager le lien QR'}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+
             <Pressable onPress={() => void saveAccountChanges()} disabled={accSaving} style={styles.primaryBtn}>
               <Text style={styles.primaryText}>
                 {accSaving ? '…' : isEn ? 'Save Account' : 'Enregistrer le compte'}
@@ -1098,6 +1295,150 @@ export default function MobilePartnerDashboardScreen() {
           </>
         ) : null}
       </ScrollView>
+
+      {/* Shared Preset Picker Modal (Country / City / Product Type / Transit + Custom Name) */}
+      <Modal
+        visible={Boolean(pickerState)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setPickerState(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalSheet, { backgroundColor: tc.white, paddingBottom: insets.bottom + 16 }]}>
+            <View style={styles.rowBetween}>
+              <Text style={[styles.cardTitle, { color: tc.ink }]}>
+                {pickerState?.field === 'country'
+                  ? isEn ? 'Select Country' : 'Choisir un pays'
+                  : pickerState?.field === 'city'
+                    ? isEn ? 'Select City' : 'Choisir une ville'
+                    : pickerState?.field === 'transit'
+                      ? isEn ? 'Transit Time' : 'Délai de transit'
+                      : isEn ? 'Product Type' : 'Type de produit'}
+              </Text>
+              <Pressable onPress={() => setPickerState(null)} hitSlop={10}>
+                <Ionicons name="close" size={22} color={tc.ink} />
+              </Pressable>
+            </View>
+
+            <ScrollView style={{ maxHeight: 300 }}>
+              {pickerState?.field === 'country'
+                ? AFRICA_FREIGHT_COUNTRIES.map((c) => (
+                    <Pressable
+                      key={c.iso}
+                      onPress={() => {
+                        setEditTariffs((prev) =>
+                          prev.map((row, i) =>
+                            i === pickerState.idx
+                              ? { ...row, countryCode: c.iso, city: c.cities[0], currency: c.currency }
+                              : row
+                          )
+                        );
+                        setPickerState(null);
+                      }}
+                      style={[styles.modalOption, { borderBottomColor: tc.line }]}
+                    >
+                      <Text style={[styles.body, { color: tc.ink, fontWeight: '700' }]}>
+                        {isEn ? c.nameEn : c.nameFr} ({c.iso})
+                      </Text>
+                    </Pressable>
+                  ))
+                : pickerState?.field === 'city'
+                  ? (
+                      findAfricaFreightCountry(editTariffs[pickerState.idx]?.countryCode ?? 'CD')?.cities ?? [
+                        'Kinshasa',
+                        'Lubumbashi',
+                        'Goma'
+                      ]
+                    ).map((cityName) => (
+                      <Pressable
+                        key={cityName}
+                        onPress={() => {
+                          setEditTariffs((prev) =>
+                            prev.map((row, i) => (i === pickerState.idx ? { ...row, city: cityName } : row))
+                          );
+                          setPickerState(null);
+                        }}
+                        style={[styles.modalOption, { borderBottomColor: tc.line }]}
+                      >
+                        <Text style={[styles.body, { color: tc.ink, fontWeight: '700' }]}>{cityName}</Text>
+                      </Pressable>
+                    ))
+                  : pickerState?.field === 'transit'
+                    ? FREIGHT_TRANSIT_PRESETS.map((tr) => (
+                        <Pressable
+                          key={tr}
+                          onPress={() => {
+                            setEditTariffs((prev) =>
+                              prev.map((row, i) => (i === pickerState.idx ? { ...row, transitDays: tr } : row))
+                            );
+                            setPickerState(null);
+                          }}
+                          style={[styles.modalOption, { borderBottomColor: tc.line }]}
+                        >
+                          <Text style={[styles.body, { color: tc.ink, fontWeight: '700' }]}>{tr}</Text>
+                        </Pressable>
+                      ))
+                    : FREIGHT_PRODUCT_PRESETS.map((p) => (
+                        <Pressable
+                          key={p.fr}
+                          onPress={() => {
+                            if (!pickerState) return;
+                            setEditTariffs((prev) =>
+                              prev.map((row, i) =>
+                                i === pickerState.idx
+                                  ? { ...row, productCategoryFr: p.fr, productCategoryEn: p.en }
+                                  : row
+                              )
+                            );
+                            setPickerState(null);
+                          }}
+                          style={[styles.modalOption, { borderBottomColor: tc.line }]}
+                        >
+                          <Text style={[styles.body, { color: tc.ink, fontWeight: '700' }]}>
+                            {isEn ? p.en : p.fr}
+                          </Text>
+                        </Pressable>
+                      ))}
+            </ScrollView>
+
+            {/* "+ Autre (ajouter un nom personnalisé)" */}
+            {pickerState && pickerState.field !== 'country' ? (
+              <View style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: tc.line }}>
+                <Text style={[styles.meta, { color: colors.emerald }]}>
+                  {isEn ? '+ Not in list? Add custom name:' : '+ Absent de la liste ? Ajouter un nom :'}
+                </Text>
+                <View style={styles.rowGap}>
+                  <TextInput
+                    value={pickerState.customDraft}
+                    onChangeText={(val) => setPickerState((p) => (p ? { ...p, customDraft: val } : null))}
+                    placeholder={isEn ? 'Enter custom name…' : 'Saisir un nom…'}
+                    placeholderTextColor={tc.placeholder}
+                    style={[styles.input, { flex: 1, backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
+                  <Pressable
+                    onPress={() => {
+                      const val = pickerState.customDraft.trim();
+                      if (!val) return;
+                      setEditTariffs((prev) =>
+                        prev.map((row, i) => {
+                          if (i !== pickerState.idx) return row;
+                          if (pickerState.field === 'city') return { ...row, city: val };
+                          if (pickerState.field === 'transit') return { ...row, transitDays: val };
+                          return { ...row, productCategoryFr: val, productCategoryEn: val };
+                        })
+                      );
+                      setPickerState(null);
+                    }}
+                    style={styles.smallEmeraldBtn}
+                  >
+                    <Text style={styles.smallEmeraldText}>{isEn ? 'Apply' : 'Valider'}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1297,5 +1638,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden'
+  },
+  dropdownChip: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    justifyContent: 'center'
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(11,31,23,0.55)',
+    justifyContent: 'flex-end'
+  },
+  modalSheet: {
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    padding: 16,
+    gap: 10
+  },
+  modalOption: {
+    paddingVertical: 11,
+    borderBottomWidth: 1
   }
 });
