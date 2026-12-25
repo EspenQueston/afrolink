@@ -7,16 +7,12 @@ import { PHONE_COUNTRIES } from '@afrolink/schemas';
 import { authRequest } from '@/lib/auth-client';
 import {
   CodeInput,
-  Field,
   FormError,
   FormSuccess,
   passwordChecks,
-  PasswordInput,
   PasswordRules,
-  PhoneInput,
   ShieldGlyph,
-  Spinner,
-  SubmitButton
+  Spinner
 } from '@/components/auth/auth-ui';
 
 function splitPhone(e164: string | null): { country: string; number: string } {
@@ -27,9 +23,9 @@ function splitPhone(e164: string | null): { country: string; number: string } {
 
 function Section({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[#E2E7DC] bg-white p-4 dark:border-[#223D32] dark:bg-[#0B1D16] sm:p-5">
-      <div className="mb-3.5 flex items-center justify-between gap-3">
-        <h3 className="text-[15px] font-bold text-[#0B1F17] dark:text-white">{title}</h3>
+    <section className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-3.5 dark:border-[#223D32] dark:bg-[#091812]">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h3 className="text-xs font-extrabold text-[#0B1F17] dark:text-white">{title}</h3>
         {aside}
       </div>
       {children}
@@ -84,6 +80,8 @@ export function AccountSecurityPanel({
   // Password
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNextPw, setShowNextPw] = useState(false);
   const [pwBusy, setPwBusy] = useState(false);
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -198,36 +196,40 @@ export function AccountSecurityPanel({
 
   const badge = mfa ? (
     <span
-      className={`rounded-md border-2 px-2 py-0.5 text-[11px] font-bold ${
-        mfa.enabled ? 'border-[#064E3B] text-[#064E3B]' : 'border-[#D3CDB8] text-[#5F6E66]'
+      className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${
+        mfa.enabled
+          ? 'border-[#064E3B] bg-[#064E3B]/10 text-[#064E3B] dark:text-[#34D399]'
+          : 'border-[#E2E7DC] bg-white text-[#5F6E66] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#9EB3A9]'
       }`}
     >
       {mfa.enabled ? t.security.mfaOn : t.security.mfaOff}
     </span>
   ) : (
-    <Spinner className="h-4 w-4 text-[#8E9A93]" />
+    <Spinner className="h-3.5 w-3.5 text-[#8E9A93]" />
   );
 
   return (
-    <div id="security" className="scroll-mt-24 space-y-4">
-      <h2 className="text-lg font-extrabold tracking-tight text-[#0B1F17]">{t.security.title}</h2>
+    <div id="security" className="scroll-mt-24 space-y-3 text-xs">
+      <h2 className="text-sm font-black tracking-tight text-[#0B1F17] dark:text-white">
+        {t.security.title}
+      </h2>
 
       <Section title={t.security.mfaTitle} aside={badge}>
         {enroll ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-start">
-            <div className="afl-keep-light mx-auto flex h-[180px] w-[180px] items-center justify-center rounded-2xl border border-[#E2E7DC] bg-white p-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-start">
+            <div className="afl-keep-light mx-auto flex h-[150px] w-[150px] items-center justify-center rounded-xl border border-[#E2E7DC] bg-white p-2">
               {enroll.qrCode ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={enroll.qrCode} alt="QR code" className="h-full w-full" />
               ) : (
-                <ShieldGlyph className="h-12 w-12 text-[#064E3B]" />
+                <ShieldGlyph className="h-8 w-8 text-[#064E3B]" />
               )}
             </div>
-            <div className="min-w-0 space-y-3">
-              <p className="text-sm text-[#4B5B53]">{t.security.scan}</p>
-              <div className="flex items-center gap-2 rounded-xl bg-[#F3F5EE] px-3 py-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5F6E66]">{t.security.manual}</span>
-                <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-[#0B1F17]">{enroll.secret}</code>
+            <div className="min-w-0 space-y-2.5">
+              <p className="text-xs text-[#4B5B53] dark:text-[#C2D1C9]">{t.security.scan}</p>
+              <div className="flex items-center gap-2 rounded-xl border border-[#E2E7DC] bg-white px-3 py-1.5 dark:border-[#223D32] dark:bg-[#0D2119]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5F6E66]">{t.security.manual}</span>
+                <code className="min-w-0 flex-1 truncate font-mono text-xs text-[#0B1F17] dark:text-white">{enroll.secret}</code>
                 <button
                   type="button"
                   onClick={() => {
@@ -235,32 +237,44 @@ export function AccountSecurityPanel({
                     setCopied(true);
                     setTimeout(() => setCopied(false), 1500);
                   }}
-                  className="text-[12px] font-bold text-[#064E3B]"
+                  className="text-[11px] font-extrabold text-[#064E3B] dark:text-[#34D399]"
                 >
                   {copied ? t.security.copied : t.security.copy}
                 </button>
               </div>
               {enroll.uri ? (
-                <a href={enroll.uri} className="inline-block text-[13px] font-bold text-[#064E3B] sm:hidden">
+                <a href={enroll.uri} className="inline-block text-xs font-bold text-[#064E3B] sm:hidden">
                   {t.security.openApp} →
                 </a>
               ) : null}
               <CodeInput label={t.field.code} value={code} onChange={setCode} onComplete={(v) => void confirmEnroll(v)} invalid={Boolean(mfaError)} />
               <FormError message={mfaError} />
               <div className="grid grid-cols-2 gap-2">
-                <SubmitButton type="button" variant="ghost" onClick={() => setEnroll(null)}>
+                <button
+                  type="button"
+                  onClick={() => setEnroll(null)}
+                  className="rounded-xl border border-[#E2E7DC] bg-white py-2 text-xs font-bold text-[#4B5B53] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                >
                   {t.security.cancel}
-                </SubmitButton>
-                <SubmitButton type="button" busy={mfaBusy} disabled={code.length !== 6} onClick={() => void confirmEnroll()}>
-                  {t.security.activate}
-                </SubmitButton>
+                </button>
+                <button
+                  type="button"
+                  disabled={mfaBusy || code.length !== 6}
+                  onClick={() => void confirmEnroll()}
+                  className="rounded-xl bg-[#064E3B] py-2 text-xs font-extrabold text-white hover:bg-[#053F30] disabled:opacity-50"
+                >
+                  {mfaBusy ? '…' : t.security.activate}
+                </button>
               </div>
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 text-[#064E3B]">
-              <ShieldGlyph className="h-8 w-8" />
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 text-[#064E3B] dark:text-[#34D399]">
+              <ShieldGlyph className="h-5 w-5" />
+              <span className="text-[11px] font-medium text-[#5F6E66] dark:text-[#9EB3A9]">
+                {locale === 'en' ? 'Authenticator app (TOTP)' : 'Application d’authentification (TOTP)'}
+              </span>
             </div>
             {mfa?.enabled ? (
               isStaff ? null : (
@@ -268,7 +282,7 @@ export function AccountSecurityPanel({
                   type="button"
                   disabled={mfaBusy}
                   onClick={() => void disable()}
-                  className="h-10 rounded-xl border border-[#E2E7DC] px-4 text-sm font-bold text-[#0B1F17] hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                  className="rounded-xl border border-[#E2E7DC] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0B1F17] hover:border-[#B91C1C] hover:text-[#B91C1C] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
                 >
                   {t.security.disable}
                 </button>
@@ -278,50 +292,118 @@ export function AccountSecurityPanel({
                 type="button"
                 disabled={mfaBusy || !mfa}
                 onClick={() => void startEnroll()}
-                className="h-10 rounded-xl bg-[#064E3B] px-5 text-sm font-bold text-white hover:bg-[#053F30] disabled:opacity-60"
+                className="rounded-xl bg-[#064E3B] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#053F30] disabled:opacity-60"
               >
-                {mfaBusy ? <Spinner className="h-4 w-4" /> : t.security.enable}
+                {mfaBusy ? <Spinner className="h-3.5 w-3.5" /> : t.security.enable}
               </button>
             )}
-            <div className="w-full">
-              <FormError message={mfaError} />
-            </div>
+            {mfaError ? (
+              <div className="w-full">
+                <FormError message={mfaError} />
+              </div>
+            ) : null}
           </div>
         )}
       </Section>
 
       <Section title={t.security.phone}>
-        <form onSubmit={savePhone} className="flex flex-col gap-3 sm:flex-row sm:items-start">
-          <div className="flex-1">
-            <PhoneInput id="security-phone" locale={locale} country={country} number={number} onCountry={setCountry} onNumber={setNumber} invalid={phoneMsg?.ok === false} />
-            <div className="mt-2">{phoneMsg ? phoneMsg.ok ? <FormSuccess message={phoneMsg.text} /> : <FormError message={phoneMsg.text} /> : null}</div>
+        <form onSubmit={savePhone} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex flex-1 overflow-hidden rounded-xl border border-[#E2E7DC] bg-white focus-within:border-[#064E3B] dark:border-[#223D32] dark:bg-[#0D2119]">
+            <select
+              aria-label="Country code"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              className="border-r border-[#E2E7DC] bg-[#F3F5EE]/70 px-2.5 py-2 text-xs font-bold text-[#0B1F17] focus:outline-none dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+            >
+              {PHONE_COUNTRIES.map((c) => (
+                <option key={c.iso} value={c.iso}>
+                  {c.iso} +{c.dial}
+                </option>
+              ))}
+            </select>
+            <input
+              id="security-phone"
+              type="tel"
+              value={number}
+              onChange={(e) => setNumber(e.target.value)}
+              placeholder="138 1234 5678"
+              className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-xs text-[#0B1F17] placeholder:text-[#8E9A93] focus:outline-none dark:text-white"
+            />
           </div>
-          <div className="sm:w-40">
-            <SubmitButton busy={phoneBusy} disabled={number.replace(/\D/g, '').length < 6}>
-              {t.security.phoneSave}
-            </SubmitButton>
-          </div>
+          <button
+            type="submit"
+            disabled={phoneBusy || number.replace(/\D/g, '').length < 6}
+            className="shrink-0 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
+          >
+            {phoneBusy ? '…' : t.security.phoneSave}
+          </button>
         </form>
+        {phoneMsg ? (
+          <div className="mt-2">
+            {phoneMsg.ok ? <FormSuccess message={phoneMsg.text} /> : <FormError message={phoneMsg.text} />}
+          </div>
+        ) : null}
       </Section>
 
       <Section title={t.security.password}>
-        <form onSubmit={savePassword} className="space-y-4">
-          <Field label={t.field.currentPassword}>
-            {(id) => <PasswordInput id={id} dict={t} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}
-          </Field>
-          <Field label={t.field.newPassword}>
-            {(id) => (
-              <>
-                <PasswordInput id={id} dict={t} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
-                {next ? <PasswordRules value={next} dict={t} /> : null}
-              </>
-            )}
-          </Field>
+        <form onSubmit={savePassword} className="space-y-2.5">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <label className="space-y-1">
+              <span className="block text-[11px] font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
+                {t.field.currentPassword}
+              </span>
+              <div className="relative">
+                <input
+                  type={showCurrentPw ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={current}
+                  onChange={(e) => setCurrent(e.target.value)}
+                  className="w-full rounded-xl border border-[#E2E7DC] bg-white py-2 pl-3 pr-9 text-xs text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPw((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#5F6E66] hover:text-[#064E3B]"
+                  aria-label="Toggle password visibility"
+                >
+                  {showCurrentPw ? '🙈' : '👁'}
+                </button>
+              </div>
+            </label>
+
+            <label className="space-y-1">
+              <span className="block text-[11px] font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
+                {t.field.newPassword}
+              </span>
+              <div className="relative">
+                <input
+                  type={showNextPw ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={next}
+                  onChange={(e) => setNext(e.target.value)}
+                  className="w-full rounded-xl border border-[#E2E7DC] bg-white py-2 pl-3 pr-9 text-xs text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNextPw((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#5F6E66] hover:text-[#064E3B]"
+                  aria-label="Toggle password visibility"
+                >
+                  {showNextPw ? '🙈' : '👁'}
+                </button>
+              </div>
+            </label>
+          </div>
+          {next ? <PasswordRules value={next} dict={t} /> : null}
           {pwMsg ? pwMsg.ok ? <FormSuccess message={pwMsg.text} /> : <FormError message={pwMsg.text} /> : null}
-          <div className="sm:w-64">
-            <SubmitButton busy={pwBusy} disabled={!current || !Object.values(passwordChecks(next)).every(Boolean)}>
-              {t.security.passwordSave}
-            </SubmitButton>
+          <div>
+            <button
+              type="submit"
+              disabled={pwBusy || !current || !Object.values(passwordChecks(next)).every(Boolean)}
+              className="rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
+            >
+              {pwBusy ? '…' : t.security.passwordSave}
+            </button>
           </div>
         </form>
       </Section>
@@ -406,7 +488,7 @@ export function AccountSecurityPanel({
       <button
         type="button"
         onClick={() => void signOutEverywhere()}
-        className="text-sm font-bold text-[#B91C1C] hover:underline"
+        className="text-xs font-extrabold text-[#B91C1C] hover:underline"
       >
         {t.security.signOutAll}
       </button>
