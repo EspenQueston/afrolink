@@ -4,10 +4,61 @@ import {
   createDataAccess,
   type DataAccess,
   DomainError,
+  getMemoryStore,
   isDomainError,
-  resolveExecutionMode
+  resolveExecutionMode,
+  syncMemoryStoreFromDisk
 } from '@afrolink/database';
 import { ZodError } from '@afrolink/schemas';
+
+function enrichActorWithApprovedPartnerships(actor: RequestActor | null): RequestActor | null {
+  if (!actor) return null;
+  syncMemoryStoreFromDisk();
+  const store = getMemoryStore();
+
+  const existingIds = new Set(actor.orgMemberships.map((m) => m.organizationId));
+  const merged = [...actor.orgMemberships];
+
+  const addIfActiveOrg = (orgId: string | null | undefined) => {
+    if (!orgId || existingIds.has(orgId)) return;
+    const org = store.organizations.get(orgId);
+    if (!org || org.status === 'suspended' || org.status === 'archived') return;
+    existingIds.add(orgId);
+    merged.push({ organizationId: orgId, role: 'owner' });
+  };
+
+  // 1. Approved KYB claims (or approved verification cases linked to the claim) grant owner access
+  for (const claim of store.claims.values()) {
+    if (claim.claimantUserId !== actor.userId) continue;
+    const vCase = Array.from(store.verificationCases.values()).find((vc) => vc.claimId === claim.id);
+    if (claim.status === 'approved' || vCase?.status === 'approved') {
+      addIfActiveOrg(claim.organizationId ?? vCase?.organizationId);
+    }
+  }
+
+  // 2. Active partner subscriptions matching user's email also grant owner access
+  const profileEmail = (actor.email ?? store.profiles.get(actor.userId)?.email ?? '')
+    .trim()
+    .toLowerCase();
+  if (profileEmail) {
+    for (const sub of (store.partnerSubscriptions ?? new Map()).values()) {
+      if (sub.status === 'active' && sub.email.trim().toLowerCase() === profileEmail) {
+        addIfActiveOrg(sub.organizationId);
+      }
+    }
+  }
+
+  // 3. Real-time revocation: filter out any suspended/archived organizations
+  const activeMemberships = merged.filter((m) => {
+    const org = store.organizations.get(m.organizationId);
+    return !org || (org.status !== 'suspended' && org.status !== 'archived');
+  });
+
+  return {
+    ...actor,
+    orgMemberships: activeMemberships
+  };
+}
 
 export async function getRequestContext(request: Request): Promise<{
   actor: RequestActor | null;
@@ -15,7 +66,8 @@ export async function getRequestContext(request: Request): Promise<{
   repos: DataAccess;
 }> {
   const requestId = request.headers.get('X-Request-Id') ?? globalThis.crypto.randomUUID();
-  const actor = await hydrateActor(await resolveRequestActor(request));
+  const rawActor = await hydrateActor(await resolveRequestActor(request));
+  const actor = enrichActorWithApprovedPartnerships(rawActor);
   const requestIp =
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
     request.headers.get('x-real-ip') ??

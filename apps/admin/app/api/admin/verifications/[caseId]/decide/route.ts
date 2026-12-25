@@ -81,13 +81,30 @@ export async function POST(
         const listing = listingId ? store.listings.get(listingId) : null;
         const org = store.organizations.get(vCase.organizationId);
 
-        if (parsed.decisionOutcome === 'approved' && listing) {
-          listing.organizationId = vCase.organizationId;
-          listing.trustStatus = parsed.grantedTrustLevel;
-          listing.updatedAt = new Date().toISOString();
-          if (claim) claim.status = 'approved';
+        if (parsed.decisionOutcome === 'approved') {
+          const nowIso = new Date().toISOString();
+          if (org) {
+            org.status = 'active';
+            org.trustStatus = parsed.grantedTrustLevel;
+            org.lastVerifiedAt = nowIso;
+            org.verificationExpiresAt = parsed.expiresAt;
+            if (!store.creditWallets.has(org.id)) {
+              store.creditWallets.set(org.id, 0);
+            }
+          }
+          if (listing) {
+            listing.organizationId = vCase.organizationId;
+            listing.trustStatus = parsed.grantedTrustLevel;
+            listing.updatedAt = nowIso;
+          }
+          if (claim) {
+            claim.organizationId = vCase.organizationId;
+            claim.status = 'approved';
+          }
         } else if (parsed.decisionOutcome === 'rejected' && claim) {
           claim.status = 'rejected';
+        } else if (parsed.decisionOutcome === 'suspended' && org) {
+          org.status = 'suspended';
         }
 
         if (claim?.claimantUserId) {
