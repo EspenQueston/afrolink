@@ -444,8 +444,10 @@ export function getListingAlbum(
 
   const photos: ListingAlbumPhoto[] = [];
 
-  // Put real database / Storage listing_media photos first when present
-  const validDbMedia = (dbMedia ?? []).filter((m) => m.url && /^https?:\/\//i.test(m.url));
+  // Put real database / Storage / uploaded listing_media photos first when present
+  const validDbMedia = (dbMedia ?? []).filter(
+    (m) => m.url && (/^https?:\/\//i.test(m.url) || m.url.startsWith('/uploads/'))
+  );
   if (validDbMedia.length > 0) {
     validDbMedia.forEach((m, index) => {
       const cat = categories[index % categories.length]!;

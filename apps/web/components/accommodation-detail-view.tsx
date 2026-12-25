@@ -69,6 +69,7 @@ export interface AccommodationDetailViewProps {
       isClosed: boolean;
     }>;
     contacts: Array<{ channel: string; displayValue: string; isVerified: boolean }>;
+    wechatQrUrl?: string | null;
     externalMapLinks: ExternalMapLinks;
     nearbyProviders?: readonly ListingPublicSummary[];
     reviews: PlaceReviewItem[];
@@ -520,6 +521,7 @@ export function AccommodationDetailView({
           addressZh={listing.addressZh}
           addressTranslated={listing.addressTranslated}
           whatsappUrl={whatsappUrl}
+          wechatQrUrl={listing.wechatQrUrl}
           contacts={listing.contacts}
           hours={listing.hours}
           hoursConfirmed={listing.hoursConfirmed}

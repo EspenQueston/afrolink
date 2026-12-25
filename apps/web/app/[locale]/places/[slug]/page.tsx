@@ -25,6 +25,8 @@ import { RestaurantDetailView } from '@/components/restaurant-detail-view';
 import { SourcingDetailView } from '@/components/sourcing-detail-view';
 import { TrustExplainerPill } from '@/components/trust-explainer-pill';
 
+export const dynamic = 'force-dynamic';
+
 async function resolveOptionalViewer(): Promise<{
   isAuthenticated: boolean;
   displayName: string | null;

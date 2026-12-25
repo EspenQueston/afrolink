@@ -51,6 +51,7 @@ export interface SourcingDetailViewProps {
       isClosed: boolean;
     }>;
     contacts: Array<{ channel: string; displayValue: string; isVerified: boolean }>;
+    wechatQrUrl?: string | null;
     externalMapLinks: ExternalMapLinks;
     nearbyProviders?: readonly ListingPublicSummary[];
     reviews: PlaceReviewItem[];
@@ -186,6 +187,7 @@ export function SourcingDetailView({
               addressZh={listing.addressZh}
               addressTranslated={listing.addressTranslated}
               whatsappUrl={whatsappUrl}
+              wechatQrUrl={listing.wechatQrUrl}
               contacts={listing.contacts}
               hours={listing.hours}
               hoursConfirmed={listing.hoursConfirmed}

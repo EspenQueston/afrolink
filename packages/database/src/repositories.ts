@@ -80,7 +80,7 @@ import {
 } from '@afrolink/utils/server';
 import { DomainError } from './errors';
 import { KYB_MAX_DOCUMENTS_PER_CASE, KYB_SIGNED_URL_TTL_SECONDS } from './private-documents';
-import { getMemoryStore, type MemoryDatabaseState } from './memory-store';
+import { getMemoryStore, syncMemoryStoreFromDisk, type MemoryDatabaseState } from './memory-store';
 import {
   CATEGORY_ID_BY_KEY,
   DISTRICT_CATALOG,
@@ -826,6 +826,7 @@ export function createRepositories(ctx: RepositoryContext) {
       const radiusMeters = rawFilter.radiusMeters ?? 10000;
       const q = rawFilter.q?.trim();
 
+      if (store === getMemoryStore()) syncMemoryStoreFromDisk();
       const published = Array.from(store.listings.values()).filter(
         (l) => l.status === 'published'
       );
@@ -963,6 +964,7 @@ export function createRepositories(ctx: RepositoryContext) {
     },
 
     getBySlug(slug: string, locale: SupportedLocale = 'fr') {
+      if (store === getMemoryStore()) syncMemoryStoreFromDisk();
       const stored = Array.from(store.listings.values()).find(
         (l) => l.slug === slug && l.status === 'published'
       );
