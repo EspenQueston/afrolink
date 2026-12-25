@@ -36,13 +36,17 @@ export const listingContactPublicSchema = z.object({
 const PRIVATE_HOST_RE =
   /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[?::1\]?|172\.(1[6-9]|2\d|3[01])\.)/i;
 
+const SAFE_UPLOAD_PATH_RE = /^\/uploads\/[a-zA-Z0-9._/-]+$/;
+
 export const safeHttpsImageUrlSchema = z
   .string()
   .trim()
   .max(500)
-  .url()
   .refine(
     (raw) => {
+      if (SAFE_UPLOAD_PATH_RE.test(raw) && !raw.includes('..')) {
+        return true;
+      }
       try {
         const u = new URL(raw);
         return u.protocol === 'https:' && !PRIVATE_HOST_RE.test(u.hostname);
@@ -50,7 +54,7 @@ export const safeHttpsImageUrlSchema = z
         return false;
       }
     },
-    { message: 'Image URL must use https:// and a public host.' }
+    { message: 'Image URL must use https:// (public host) or an uploaded /uploads/... path.' }
   );
 
 export const accommodationUnitSchema = z

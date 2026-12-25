@@ -57,6 +57,24 @@ interface TranslationFields {
   servicesTags: string[];
 }
 
+interface AdminPartnerOption {
+  id: string;
+  displayName: string;
+  legalName?: string;
+  cityCode: string;
+  trustLevel: string;
+}
+
+const WEEK_DAYS: ReadonlyArray<{ day: number; short: string }> = [
+  { day: 1, short: 'Mon' },
+  { day: 2, short: 'Tue' },
+  { day: 3, short: 'Wed' },
+  { day: 4, short: 'Thu' },
+  { day: 5, short: 'Fri' },
+  { day: 6, short: 'Sat' },
+  { day: 0, short: 'Sun' }
+];
+
 interface AdminListing {
   id: string;
   slug: string;
@@ -68,6 +86,8 @@ interface AdminListing {
   categoryKey: CategoryKey;
   status: string;
   trustLevel: string;
+  organizationId?: string | null;
+  organizationName?: string | null;
   addressZh?: string;
   nearestMetroOrLandmark?: string | null;
   coordinatesWgs84?: { lat: number; lng: number };
@@ -138,9 +158,10 @@ interface PlaceFormState {
   phone: string;
   email: string;
   hasConfirmedHours: boolean;
+  openDays: number[];
   opensAt: string;
   closesAt: string;
-  mediaUrlsText: string;
+  mediaUrls: string[];
   accommodationProfile: AccommodationProfile;
   restaurantProfile: RestaurantProfile;
   freightProfile: FreightProfile;
@@ -171,9 +192,10 @@ function createEmptyForm(): PlaceFormState {
     phone: '',
     email: '',
     hasConfirmedHours: true,
+    openDays: [1, 2, 3, 4, 5, 6],
     opensAt: '09:00',
     closesAt: '18:00',
-    mediaUrlsText: '',
+    mediaUrls: [],
     accommodationProfile: createDefaultAccommodationProfile(),
     restaurantProfile: createDefaultRestaurantProfile(),
     freightProfile: createDefaultFreightProfile(),
@@ -191,6 +213,9 @@ function formFromListing(item: AdminListing): PlaceFormState {
   const getContact = (ch: string) =>
     item.contacts?.find((c) => c.channel === ch)?.contactValue ?? '';
   const firstOpenHour = item.hours?.find((h) => !h.isClosed && h.opensAt && h.closesAt);
+  const existingOpenDays = (item.hours ?? [])
+    .filter((h) => !h.isClosed)
+    .map((h) => h.dayOfWeek);
   const tr = (loc: 'fr' | 'en' | 'zh-CN') => {
     const t = item.translations?.[loc];
     return {
@@ -225,9 +250,10 @@ function formFromListing(item: AdminListing): PlaceFormState {
     phone: getContact('phone'),
     email: getContact('email'),
     hasConfirmedHours: (item.hours?.length ?? 0) > 0,
+    openDays: existingOpenDays.length > 0 ? existingOpenDays : [1, 2, 3, 4, 5, 6],
     opensAt: firstOpenHour?.opensAt ?? '09:00',
     closesAt: firstOpenHour?.closesAt ?? '18:00',
-    mediaUrlsText: (item.mediaUrls ?? []).join('\n'),
+    mediaUrls: item.mediaUrls ?? [],
     accommodationProfile: item.accommodationProfile ?? createDefaultAccommodationProfile(),
     restaurantProfile: item.restaurantProfile ?? createDefaultRestaurantProfile(),
     freightProfile: item.freightProfile ?? createDefaultFreightProfile(),
@@ -244,6 +270,7 @@ function formFromListing(item: AdminListing): PlaceFormState {
 export function AdminListingsManager() {
   const searchParams = useSearchParams();
   const [items, setItems] = useState<AdminListing[]>([]);
+  const [partners, setPartners] = useState<AdminPartnerOption[]>([]);
   const [total, setTotal] = useState(0);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -262,6 +289,20 @@ export function AdminListingsManager() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'gallery'>('list');
+
+  // Upload & auto-geocode states
+  const [uploadingQr, setUploadingQr] = useState(false);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [showUrlAdd, setShowUrlAdd] = useState(false);
+  const [newPhotoUrl, setNewPhotoUrl] = useState('');
+  const [geocoding, setGeocoding] = useState(false);
+  const [geoNote, setGeoNote] = useState<string | null>(null);
+
+  // Direct Partner Assignment modal state
+  const [assignTarget, setAssignTarget] = useState<AdminListing | null>(null);
+  const [assignOrgId, setAssignOrgId] = useState<string>('');
+  const [assignReason, setAssignReason] = useState('');
+  const [assignSaving, setAssignSaving] = useState(false);
 
   useEffect(() => {
     try {
@@ -301,9 +342,11 @@ export function AdminListingsManager() {
         if (res.ok) {
           const data = (await res.json()) as {
             items?: AdminListing[];
+            partners?: AdminPartnerOption[];
             total?: number;
             nextCursor?: string | null;
           };
+          if (data.partners) setPartners(data.partners);
           const incoming = data.items ?? [];
           setItems((prev) => {
             const merged = append ? [...prev, ...incoming] : incoming;
@@ -379,18 +422,20 @@ export function AdminListingsManager() {
       ].filter(Boolean);
 
       const hours = form.hasConfirmedHours
-        ? [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
-            dayOfWeek,
-            opensAt: form.opensAt || '09:00',
-            closesAt: form.closesAt || '18:00',
-            isClosed: false
-          }))
+        ? [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => {
+            const isOpen = form.openDays.includes(dayOfWeek);
+            return {
+              dayOfWeek,
+              opensAt: isOpen ? form.opensAt || '09:00' : null,
+              closesAt: isOpen ? form.closesAt || '18:00' : null,
+              isClosed: !isOpen
+            };
+          })
         : [];
 
-      const mediaUrls = form.mediaUrlsText
-        .split('\n')
+      const mediaUrls = form.mediaUrls
         .map((s) => s.trim())
-        .filter((s) => /^https?:\/\//i.test(s));
+        .filter((s) => /^https?:\/\//i.test(s) || s.startsWith('/uploads/'));
 
       const buildTr = (loc: 'fr' | 'en' | 'zh-CN') => {
         const t = form.translations[loc];
@@ -533,10 +578,130 @@ export function AdminListingsManager() {
     }
   };
 
-  const previewUrls = form.mediaUrlsText
-    .split('\n')
-    .map((s) => s.trim())
-    .filter((s) => /^https?:\/\//i.test(s));
+  const uploadImageFile = async (file: File, kind: 'wechat_qr' | 'photo'): Promise<string | null> => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('kind', kind);
+    const res = await fetch('/api/admin/media/upload', { method: 'POST', body: fd });
+    const data = (await res.json()) as { url?: string; message?: string };
+    if (!res.ok || !data.url) {
+      notify(data.message ?? 'Upload failed.', 'err');
+      return null;
+    }
+    return data.url;
+  };
+
+  const handleQrUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingQr(true);
+    try {
+      const url = await uploadImageFile(file, 'wechat_qr');
+      if (url) {
+        setForm((p) => ({ ...p, wechatQrUrl: url }));
+        notify('WeChat QR image uploaded.');
+      }
+    } finally {
+      setUploadingQr(false);
+    }
+  };
+
+  const handlePhotosUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadingPhotos(true);
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files).slice(0, 8)) {
+        const url = await uploadImageFile(file, 'photo');
+        if (url) uploaded.push(url);
+      }
+      if (uploaded.length > 0) {
+        setForm((p) => ({
+          ...p,
+          mediaUrls: [...p.mediaUrls, ...uploaded].slice(0, 12)
+        }));
+        notify(`${uploaded.length} photo(s) uploaded.`);
+      }
+    } finally {
+      setUploadingPhotos(false);
+    }
+  };
+
+  const handleAutoGeocode = async () => {
+    const address = form.addressZh.trim() || form.translations.en.addressTranslated.trim();
+    if (!address) {
+      notify('Enter an address first to detect GPS coordinates.', 'err');
+      return;
+    }
+    setGeocoding(true);
+    setGeoNote(null);
+    try {
+      const res = await fetch('/api/admin/geocode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address, cityCode: form.cityCode })
+      });
+      const data = (await res.json()) as { lat?: number; lng?: number; label?: string; message?: string };
+      if (!res.ok || typeof data.lat !== 'number' || typeof data.lng !== 'number') {
+        notify(data.message ?? 'Could not detect coordinates.', 'err');
+        return;
+      }
+      setForm((p) => ({ ...p, lat: String(data.lat), lng: String(data.lng) }));
+      setGeoNote(data.label ?? 'Detected');
+    } finally {
+      setGeocoding(false);
+    }
+  };
+
+  const openAssignModal = (item: AdminListing) => {
+    setAssignTarget(item);
+    setAssignOrgId(item.organizationId ?? '');
+    setAssignReason('');
+  };
+
+  const handleConfirmAssign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assignTarget) return;
+    if (assignReason.trim().length < 5) {
+      notify('Please provide a reason (at least 5 characters).', 'err');
+      return;
+    }
+    setAssignSaving(true);
+    try {
+      const res = await fetch(`/api/admin/listings/${assignTarget.id}/assign`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          organizationId: assignOrgId.trim() || null,
+          reason: assignReason.trim()
+        })
+      });
+      const data = (await res.json()) as { message?: string; organizationName?: string | null };
+      if (!res.ok) {
+        notify(data.message ?? 'Assignment failed.', 'err');
+        return;
+      }
+      notify(
+        data.organizationName
+          ? `Assigned to ${data.organizationName} & logged to Audit.`
+          : 'Partner unassigned & logged to Audit.'
+      );
+      setAssignTarget(null);
+      await load();
+    } finally {
+      setAssignSaving(false);
+    }
+  };
+
+  const toggleOpenDay = (day: number) => {
+    setForm((p) => {
+      const exists = p.openDays.includes(day);
+      if (exists && p.openDays.length === 1) return p;
+      return {
+        ...p,
+        openDays: exists ? p.openDays.filter((d) => d !== day) : [...p.openDays, day]
+      };
+    });
+  };
 
   return (
     <div className="space-y-5">
@@ -770,15 +935,27 @@ export function AdminListingsManager() {
                       <span className="rounded-full border border-[#064E3B]/25 bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:border-[#10B981]/30 dark:bg-[#064E3B]/30 dark:text-[#34D399]">
                         {item.trustLevel}
                       </span>
+                      {item.organizationName ? (
+                        <span className="truncate rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#FBBF24]">
+                          {item.organizationName}
+                        </span>
+                      ) : null}
                     </div>
 
-                    <div className="mt-auto flex items-center gap-1.5 border-t border-[#E2E7DC] pt-3 dark:border-[#223D32]">
+                    <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-[#E2E7DC] pt-3 dark:border-[#223D32]">
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
                         className="flex-1 rounded-full border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
                       >
                         Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openAssignModal(item)}
+                        className="rounded-full border border-[#064E3B]/30 bg-[#F3F5EE] px-2.5 py-1.5 text-[11px] font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#34D399]"
+                      >
+                        Assign
                       </button>
                       {item.status !== 'published' ? (
                         <button
@@ -872,9 +1049,16 @@ export function AdminListingsManager() {
                       </span>
                     </td>
                     <td className="px-3 py-3">
-                      <span className="rounded-full border border-[#064E3B]/25 bg-[#ECFDF5] px-2.5 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:border-[#10B981]/30 dark:bg-[#064E3B]/30 dark:text-[#34D399]">
-                        {item.trustLevel}
-                      </span>
+                      <div className="flex flex-col gap-1">
+                        <span className="w-fit rounded-full border border-[#064E3B]/25 bg-[#ECFDF5] px-2.5 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:border-[#10B981]/30 dark:bg-[#064E3B]/30 dark:text-[#34D399]">
+                          {item.trustLevel}
+                        </span>
+                        {item.organizationName ? (
+                          <span className="w-fit truncate rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#FBBF24]">
+                            {item.organizationName}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-3 py-3">
                       <span
@@ -897,6 +1081,13 @@ export function AdminListingsManager() {
                           className="rounded-full border border-[#E2E7DC] bg-white px-3 py-1 text-[11px] font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
                         >
                           Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openAssignModal(item)}
+                          className="rounded-full border border-[#064E3B]/30 bg-[#F3F5EE] px-2.5 py-1 text-[11px] font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#34D399]"
+                        >
+                          Assign
                         </button>
                         {item.status !== 'published' ? (
                           <button
@@ -1091,16 +1282,38 @@ export function AdminListingsManager() {
                       ))}
                     </select>
                   </label>
-                  <label className="space-y-1 sm:col-span-2">
-                    <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">Chinese Address (Taxi Card) *</span>
+                  <div className="space-y-1 sm:col-span-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
+                        Chinese Address (Taxi Card) *
+                      </span>
+                      <button
+                        type="button"
+                        disabled={geocoding}
+                        onClick={() => void handleAutoGeocode()}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#064E3B] px-3 py-1 text-[10.5px] font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
+                      >
+                        {geocoding ? 'Detecting GPS…' : '📍 Auto-detect GPS'}
+                      </button>
+                    </div>
                     <input
                       required
                       value={form.addressZh}
                       onChange={(e) => setForm((p) => ({ ...p, addressZh: e.target.value }))}
+                      onBlur={() => {
+                        if (form.addressZh.trim().length >= 6 && !form.id) {
+                          void handleAutoGeocode();
+                        }
+                      }}
                       placeholder="广州市越秀区站南路16号白马服装市场"
                       className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
                     />
-                  </label>
+                    {geoNote ? (
+                      <p className="text-[10.5px] font-bold text-[#064E3B] dark:text-[#34D399]">
+                        ✓ GPS matched: {geoNote}
+                      </p>
+                    ) : null}
+                  </div>
                   <label className="space-y-1 sm:col-span-2">
                     <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">Nearest Metro / Landmark</span>
                     <input
@@ -1111,19 +1324,19 @@ export function AdminListingsManager() {
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">Latitude (WGS-84)</span>
+                    <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">Latitude (Auto / WGS-84)</span>
                     <input
                       value={form.lat}
                       onChange={(e) => setForm((p) => ({ ...p, lat: e.target.value }))}
-                      className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 font-mono text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+                      className="w-full rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-3 py-2 font-mono text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">Longitude (WGS-84)</span>
+                    <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">Longitude (Auto / WGS-84)</span>
                     <input
                       value={form.lng}
                       onChange={(e) => setForm((p) => ({ ...p, lng: e.target.value }))}
-                      className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 font-mono text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+                      className="w-full rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-3 py-2 font-mono text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
                     />
                   </label>
                   <div className="space-y-1">
@@ -1308,78 +1521,277 @@ export function AdminListingsManager() {
                         className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
                       />
                     </label>
-                    <label className="space-y-1 sm:col-span-2">
-                      <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">WeChat QR Image URL (real scannable QR, https://…)</span>
-                      <input
-                        type="url"
-                        value={form.wechatQrUrl}
-                        onChange={(e) => setForm((p) => ({ ...p, wechatQrUrl: e.target.value }))}
-                        placeholder="https://…/wechat-qr.png"
-                        className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 font-mono text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
-                      />
-                    </label>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <span className="block font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
+                        WeChat QR Code
+                      </span>
+                      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-[#064E3B]/35 bg-[#F3F5EE]/70 p-3 dark:border-[#223D32] dark:bg-[#12271F]">
+                        {form.wechatQrUrl ? (
+                          <>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={form.wechatQrUrl}
+                              alt="WeChat QR"
+                              className="h-16 w-16 rounded-xl border border-[#E2E7DC] bg-white object-cover p-0.5"
+                            />
+                            <div className="flex flex-wrap items-center gap-2">
+                              <label className="cursor-pointer rounded-xl bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-[#053F30]">
+                                {uploadingQr ? 'Uploading…' : 'Replace QR'}
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    void handleQrUpload(e.target.files?.[0]);
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => setForm((p) => ({ ...p, wechatQrUrl: '' }))}
+                                className="rounded-xl border border-red-200 px-3 py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-50"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <label className="flex w-full cursor-pointer items-center justify-between gap-3">
+                            <span className="text-xs font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
+                              {uploadingQr ? 'Uploading QR image…' : 'Upload WeChat QR image (PNG / JPG / WEBP)'}
+                            </span>
+                            <span className="shrink-0 rounded-xl bg-[#064E3B] px-3.5 py-1.5 text-[11px] font-extrabold text-white">
+                              Upload QR
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              onChange={(e) => {
+                                void handleQrUpload(e.target.files?.[0]);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
                   <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3.5 dark:border-[#223D32] dark:bg-[#12271F]">
-                    <label className="flex items-center gap-2 font-bold text-[#0B1F17] dark:text-white">
-                      <input
-                        type="checkbox"
-                        checked={form.hasConfirmedHours}
-                        onChange={(e) => setForm((p) => ({ ...p, hasConfirmedHours: e.target.checked }))}
-                        className="h-4 w-4 accent-[#064E3B]"
-                      />
-                      <span>Opening hours confirmed</span>
-                    </label>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex items-center gap-2 font-bold text-[#0B1F17] dark:text-white">
+                        <input
+                          type="checkbox"
+                          checked={form.hasConfirmedHours}
+                          onChange={(e) => setForm((p) => ({ ...p, hasConfirmedHours: e.target.checked }))}
+                          className="h-4 w-4 accent-[#064E3B]"
+                        />
+                        <span>Opening hours confirmed</span>
+                      </label>
+                      {form.hasConfirmedHours ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setForm((p) => ({ ...p, openDays: [1, 2, 3, 4, 5] }))}
+                            className="rounded-full border border-[#E2E7DC] bg-white px-2 py-0.5 text-[10px] font-bold text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]"
+                          >
+                            Mon–Fri
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setForm((p) => ({ ...p, openDays: [1, 2, 3, 4, 5, 6] }))}
+                            className="rounded-full border border-[#E2E7DC] bg-white px-2 py-0.5 text-[10px] font-bold text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]"
+                          >
+                            Mon–Sat
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setForm((p) => ({ ...p, openDays: [0, 1, 2, 3, 4, 5, 6] }))}
+                            className="rounded-full border border-[#E2E7DC] bg-white px-2 py-0.5 text-[10px] font-bold text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]"
+                          >
+                            Every day
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
                     {form.hasConfirmedHours ? (
-                      <div className="mt-2.5 grid grid-cols-2 gap-3">
-                        <label className="space-y-1">
-                          <span className="text-[11px] font-semibold text-[#5F6E66]">Opens at</span>
-                          <input
-                            type="time"
-                            value={form.opensAt}
-                            onChange={(e) => setForm((p) => ({ ...p, opensAt: e.target.value }))}
-                            className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-1.5 font-mono text-[#0B1F17]"
-                          />
-                        </label>
-                        <label className="space-y-1">
-                          <span className="text-[11px] font-semibold text-[#5F6E66]">Closes at</span>
-                          <input
-                            type="time"
-                            value={form.closesAt}
-                            onChange={(e) => setForm((p) => ({ ...p, closesAt: e.target.value }))}
-                            className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-1.5 font-mono text-[#0B1F17]"
-                          />
-                        </label>
+                      <div className="mt-3 space-y-3">
+                        <div className="space-y-1">
+                          <span className="block text-[11px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                            Opening days
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {WEEK_DAYS.map((d) => {
+                              const active = form.openDays.includes(d.day);
+                              return (
+                                <button
+                                  key={d.day}
+                                  type="button"
+                                  onClick={() => toggleOpenDay(d.day)}
+                                  className={`rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold transition ${
+                                    active
+                                      ? 'bg-[#064E3B] text-white'
+                                      : 'border border-[#E2E7DC] bg-white text-[#5F6E66] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#8FA49A]'
+                                  }`}
+                                >
+                                  {d.short}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <label className="space-y-1">
+                            <span className="text-[11px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                              Opens at
+                            </span>
+                            <input
+                              type="time"
+                              value={form.opensAt}
+                              onChange={(e) => setForm((p) => ({ ...p, opensAt: e.target.value }))}
+                              className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-1.5 font-mono text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                            />
+                          </label>
+                          <label className="space-y-1">
+                            <span className="text-[11px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                              Closes at
+                            </span>
+                            <input
+                              type="time"
+                              value={form.closesAt}
+                              onChange={(e) => setForm((p) => ({ ...p, closesAt: e.target.value }))}
+                              className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-1.5 font-mono text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                            />
+                          </label>
+                        </div>
                       </div>
                     ) : null}
                   </div>
 
-                  <label className="block space-y-1">
-                    <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
-                      Photo URLs (1 per line — Pexels, Unsplash, or Supabase Storage)
-                    </span>
-                    <textarea
-                      rows={3}
-                      value={form.mediaUrlsText}
-                      onChange={(e) => setForm((p) => ({ ...p, mediaUrlsText: e.target.value }))}
-                      placeholder="https://images.pexels.com/photos/1884581/pexels-photo-1884581.jpeg?auto=compress&cs=tinysrgb&w=1200"
-                      className="w-full rounded-xl border border-[#E2E7DC] bg-white p-3 font-mono text-[11px] text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
-                    />
-                  </label>
-
-                  {previewUrls.length > 0 ? (
-                    <div className="grid grid-cols-4 gap-2">
-                      {previewUrls.slice(0, 4).map((url) => (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          key={url}
-                          src={url}
-                          alt=""
-                          className="h-16 w-full rounded-xl object-cover border border-[#E2E7DC]"
-                        />
-                      ))}
+                  {/* Photo Upload & Cover Photo Selector */}
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
+                        Photos ({form.mediaUrls.length}/12)
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowUrlAdd((v) => !v)}
+                          className="rounded-xl border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#C2D1C9]"
+                        >
+                          {showUrlAdd ? 'Hide URL' : '+ URL'}
+                        </button>
+                        <label className="cursor-pointer rounded-xl bg-[#064E3B] px-3.5 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-[#053F30]">
+                          {uploadingPhotos ? 'Uploading…' : '+ Upload Photos'}
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/png,image/jpeg,image/webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              void handlePhotosUpload(e.target.files);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
                     </div>
-                  ) : null}
+
+                    {showUrlAdd ? (
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={newPhotoUrl}
+                          onChange={(e) => setNewPhotoUrl(e.target.value)}
+                          placeholder="https://images.pexels.com/…"
+                          className="flex-1 rounded-xl border border-[#E2E7DC] bg-white px-3 py-1.5 font-mono text-[11px] text-[#0B1F17] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cleaned = newPhotoUrl.trim();
+                            if (!/^https?:\/\//i.test(cleaned)) {
+                              notify('Enter a valid https:// image URL.', 'err');
+                              return;
+                            }
+                            setForm((p) => ({
+                              ...p,
+                              mediaUrls: [...p.mediaUrls, cleaned].slice(0, 12)
+                            }));
+                            setNewPhotoUrl('');
+                          }}
+                          className="rounded-xl bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {form.mediaUrls.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-[#E2E7DC] bg-[#F3F5EE]/60 p-6 text-center text-[11px] font-semibold text-[#5F6E66] dark:border-[#223D32] dark:bg-[#12271F] dark:text-[#8FA49A]">
+                        No photos uploaded yet. First photo is automatically used as the Cover image.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        {form.mediaUrls.map((url, idx) => {
+                          const isCover = idx === 0;
+                          return (
+                            <div
+                              key={`${url}-${idx}`}
+                              className={`group relative overflow-hidden rounded-2xl border bg-[#0B1F17] ${
+                                isCover
+                                  ? 'border-2 border-[#F59E0B] ring-2 ring-[#F59E0B]/30'
+                                  : 'border-[#E2E7DC] dark:border-[#223D32]'
+                              }`}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={url} alt="" className="h-28 w-full object-cover" />
+                              <div className="absolute inset-x-0 top-0 flex items-center justify-between p-1.5">
+                                {isCover ? (
+                                  <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-black text-[#F59E0B] shadow">
+                                    ★ Cover
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setForm((p) => {
+                                        const picked = p.mediaUrls[idx];
+                                        if (!picked) return p;
+                                        return {
+                                          ...p,
+                                          mediaUrls: [picked, ...p.mediaUrls.filter((_, i) => i !== idx)]
+                                        };
+                                      })
+                                    }
+                                    className="rounded-full bg-[#0B1F17]/80 px-2 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-sm transition hover:bg-[#064E3B] hover:text-[#F59E0B]"
+                                  >
+                                    Set Cover
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  aria-label="Remove photo"
+                                  onClick={() =>
+                                    setForm((p) => ({
+                                      ...p,
+                                      mediaUrls: p.mediaUrls.filter((_, i) => i !== idx)
+                                    }))
+                                  }
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-[11px] font-black text-white hover:bg-red-600"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : null}
 
@@ -1434,6 +1846,91 @@ export function AdminListingsManager() {
                 className="rounded-full bg-[#064E3B] px-5 py-2 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
               >
                 {saving ? 'Saving…' : form.id ? 'Save Changes' : 'Create Place'}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+
+      {/* Direct Partner Assignment Modal (Audited) */}
+      {assignTarget ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Assign Place to Partner"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F17]/70 p-4 backdrop-blur-sm"
+        >
+          <form
+            onSubmit={handleConfirmAssign}
+            className="w-full max-w-md overflow-hidden rounded-3xl border border-[#E2E7DC] bg-white shadow-2xl dark:border-[#223D32] dark:bg-[#0B1F17]"
+          >
+            <div className="flex items-center justify-between bg-[#064E3B] px-5 py-4 text-white">
+              <div className="min-w-0">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#F59E0B]">
+                  Direct Partner Assignment · Audited
+                </p>
+                <h2 className="truncate text-sm font-black">
+                  {assignTarget.commonName ?? assignTarget.officialName}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignTarget(null)}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-xs font-black text-white hover:bg-white/25"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-4 p-5 text-xs">
+              <label className="block space-y-1">
+                <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
+                  Partner Organization
+                </span>
+                <select
+                  value={assignOrgId}
+                  onChange={(e) => setAssignOrgId(e.target.value)}
+                  className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2.5 text-xs font-bold text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+                >
+                  <option value="">Unassigned (AfroLink Desk)</option>
+                  {partners.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.displayName} · {p.cityCode.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="font-bold text-[#4B5B53] dark:text-[#C2D1C9]">
+                  Assignment Reason (Recorded in Audit Logs) *
+                </span>
+                <textarea
+                  required
+                  minLength={5}
+                  rows={3}
+                  value={assignReason}
+                  onChange={(e) => setAssignReason(e.target.value)}
+                  placeholder="e.g. Owner verified via WeChat/WhatsApp + business license matched."
+                  className="w-full resize-none rounded-xl border border-[#E2E7DC] bg-white p-3 text-xs text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
+                />
+              </label>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-[#E2E7DC] bg-[#F3F5EE]/50 px-5 py-3.5 dark:border-[#223D32] dark:bg-[#12271F]">
+              <button
+                type="button"
+                onClick={() => setAssignTarget(null)}
+                className="rounded-full border border-[#E2E7DC] bg-white px-4 py-2 text-xs font-bold text-[#4B5B53] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={assignSaving}
+                className="rounded-full bg-[#064E3B] px-5 py-2 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
+              >
+                {assignSaving ? 'Assigning…' : 'Confirm & Log'}
               </button>
             </div>
           </form>

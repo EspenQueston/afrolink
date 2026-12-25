@@ -17,9 +17,94 @@ import type {
 } from '@afrolink/schemas';
 
 const INPUT_CLS =
-  'w-full rounded-xl border border-[#DCE5DD] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F3F6F1]';
+  'h-9 w-full min-w-0 rounded-xl border border-[#DCE5DD] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F3F6F1]';
 const LABEL_CLS =
-  'block text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]';
+  'block truncate whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]';
+
+interface AfricaFreightCountry {
+  iso: string;
+  nameFr: string;
+  nameEn: string;
+  currency: FreightCurrency;
+  cities: readonly [string, string, string];
+}
+
+const AFRICA_FREIGHT_COUNTRIES: readonly AfricaFreightCountry[] = [
+  { iso: 'CD', nameFr: 'RD Congo', nameEn: 'DR Congo', currency: 'USD', cities: ['Kinshasa', 'Lubumbashi', 'Goma'] },
+  { iso: 'CG', nameFr: 'Congo-Brazzaville', nameEn: 'Congo-Brazzaville', currency: 'XAF', cities: ['Brazzaville', 'Pointe-Noire', 'Dolisie'] },
+  { iso: 'CI', nameFr: "Côte d'Ivoire", nameEn: "Côte d'Ivoire", currency: 'XOF', cities: ['Abidjan', 'Bouaké', 'San-Pédro'] },
+  { iso: 'SN', nameFr: 'Sénégal', nameEn: 'Senegal', currency: 'XOF', cities: ['Dakar', 'Thiès', 'Touba'] },
+  { iso: 'CM', nameFr: 'Cameroun', nameEn: 'Cameroon', currency: 'XAF', cities: ['Douala', 'Yaoundé', 'Bafoussam'] },
+  { iso: 'GA', nameFr: 'Gabon', nameEn: 'Gabon', currency: 'XAF', cities: ['Libreville', 'Port-Gentil', 'Franceville'] },
+  { iso: 'TG', nameFr: 'Togo', nameEn: 'Togo', currency: 'XOF', cities: ['Lomé', 'Kara', 'Sokodé'] },
+  { iso: 'BJ', nameFr: 'Bénin', nameEn: 'Benin', currency: 'XOF', cities: ['Cotonou', 'Porto-Novo', 'Parakou'] },
+  { iso: 'ML', nameFr: 'Mali', nameEn: 'Mali', currency: 'XOF', cities: ['Bamako', 'Sikasso', 'Ségou'] },
+  { iso: 'BF', nameFr: 'Burkina Faso', nameEn: 'Burkina Faso', currency: 'XOF', cities: ['Ouagadougou', 'Bobo-Dioulasso', 'Koudougou'] },
+  { iso: 'GN', nameFr: 'Guinée', nameEn: 'Guinea', currency: 'USD', cities: ['Conakry', 'Kankan', 'Labé'] },
+  { iso: 'NE', nameFr: 'Niger', nameEn: 'Niger', currency: 'XOF', cities: ['Niamey', 'Zinder', 'Maradi'] },
+  { iso: 'TD', nameFr: 'Tchad', nameEn: 'Chad', currency: 'XAF', cities: ["N'Djamena", 'Moundou', 'Abéché'] },
+  { iso: 'CF', nameFr: 'Centrafrique', nameEn: 'Central African Rep.', currency: 'XAF', cities: ['Bangui', 'Bimbo', 'Berbérati'] },
+  { iso: 'GQ', nameFr: 'Guinée Équatoriale', nameEn: 'Equatorial Guinea', currency: 'XAF', cities: ['Malabo', 'Bata', 'Ebebiyin'] },
+  { iso: 'AO', nameFr: 'Angola', nameEn: 'Angola', currency: 'USD', cities: ['Luanda', 'Benguela', 'Lobito'] },
+  { iso: 'NG', nameFr: 'Nigeria', nameEn: 'Nigeria', currency: 'USD', cities: ['Lagos', 'Abuja', 'Kano'] },
+  { iso: 'GH', nameFr: 'Ghana', nameEn: 'Ghana', currency: 'USD', cities: ['Accra', 'Kumasi', 'Tema'] },
+  { iso: 'KE', nameFr: 'Kenya', nameEn: 'Kenya', currency: 'USD', cities: ['Nairobi', 'Mombasa', 'Kisumu'] },
+  { iso: 'TZ', nameFr: 'Tanzanie', nameEn: 'Tanzania', currency: 'USD', cities: ['Dar es Salaam', 'Mwanza', 'Arusha'] },
+  { iso: 'UG', nameFr: 'Ouganda', nameEn: 'Uganda', currency: 'USD', cities: ['Kampala', 'Entebbe', 'Gulu'] },
+  { iso: 'RW', nameFr: 'Rwanda', nameEn: 'Rwanda', currency: 'USD', cities: ['Kigali', 'Butare', 'Gisenyi'] },
+  { iso: 'ZA', nameFr: 'Afrique du Sud', nameEn: 'South Africa', currency: 'USD', cities: ['Johannesburg', 'Cape Town', 'Durban'] },
+  { iso: 'MA', nameFr: 'Maroc', nameEn: 'Morocco', currency: 'EUR', cities: ['Casablanca', 'Tanger', 'Rabat'] },
+  { iso: 'DZ', nameFr: 'Algérie', nameEn: 'Algeria', currency: 'EUR', cities: ['Alger', 'Oran', 'Constantine'] },
+  { iso: 'TN', nameFr: 'Tunisie', nameEn: 'Tunisia', currency: 'EUR', cities: ['Tunis', 'Sfax', 'Sousse'] },
+  { iso: 'ET', nameFr: 'Éthiopie', nameEn: 'Ethiopia', currency: 'USD', cities: ['Addis Ababa', 'Dire Dawa', 'Hawassa'] },
+  { iso: 'MG', nameFr: 'Madagascar', nameEn: 'Madagascar', currency: 'USD', cities: ['Antananarivo', 'Toamasina', 'Mahajanga'] }
+];
+
+const WAREHOUSE_CITY_OPTIONS: readonly string[] = [
+  'Guangzhou (Yuexiu)',
+  'Guangzhou (Baiyun)',
+  'Guangzhou & Foshan',
+  'Foshan (Nanhai / Shunde)',
+  'Shenzhen (Bao\'an / Futian)',
+  'Dongguan (Humen)',
+  'Yiwu & Guangzhou'
+];
+
+const PRODUCT_TYPE_OPTIONS: ReadonlyArray<{ fr: string; en: string }> = [
+  { fr: 'Colis ordinaires (Vêtements, Chaussures, Sacs)', en: 'Ordinary Goods (Apparel, Shoes, Bags)' },
+  { fr: 'Produits à batterie / Électronique', en: 'Battery & Electronics' },
+  { fr: 'Téléphones / Ordinateurs / Tablettes', en: 'Phones, Laptops & Tablets' },
+  { fr: 'Cosmétiques / Liquides / Parfums', en: 'Cosmetics, Liquids & Perfumes' },
+  { fr: 'Quincaillerie / Machines / Pièces auto', en: 'Hardware, Machinery & Auto Parts' },
+  { fr: 'Mobilier / Décoration / Luminaire', en: 'Furniture, Decor & Lighting' },
+  { fr: 'Colis spéciaux / Marques / Sensibles', en: 'Sensitive & Special Cargo' },
+  { fr: 'Groupage mixte (Tous produits)', en: 'Mixed Cargo Consolidation' }
+];
+
+const TRANSIT_DURATION_OPTIONS: readonly string[] = [
+  '2–3 jours',
+  '3–5 jours',
+  '5–7 jours',
+  '7–10 jours',
+  '10–14 jours',
+  '14–21 jours',
+  '25–35 jours',
+  '35–45 jours',
+  '45–60 jours'
+];
+
+function findAfricaCountry(iso?: string): AfricaFreightCountry | undefined {
+  if (!iso) return undefined;
+  return AFRICA_FREIGHT_COUNTRIES.find((c) => c.iso === iso.toUpperCase());
+}
+
+function parseCorridorCityList(portOrHub: string): string[] {
+  return portOrHub
+    .split(/\s*(?:&|,|\/|\+| et )\s*/i)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+}
 
 const ALL_FREIGHT_MODES: ReadonlyArray<{ key: FreightMode; label: string }> = [
   { key: 'sea_lcl', label: 'Maritime LCL' },
@@ -207,9 +292,9 @@ export function AdminFreightProfileEditor({
           </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-          <label className="space-y-1">
-            <span className={LABEL_CLS}>Preferred Currency</span>
+        <div className="grid grid-cols-2 items-end gap-2.5 sm:grid-cols-5">
+          <label className="min-w-0 space-y-1">
+            <span className={LABEL_CLS}>Currency</span>
             <select
               value={value.currency ?? 'USD'}
               onChange={(e) => onChange({ ...value, currency: e.target.value as FreightCurrency })}
@@ -222,15 +307,28 @@ export function AdminFreightProfileEditor({
               <option value="EUR">EUR (€)</option>
             </select>
           </label>
-          <label className="space-y-1">
-            <span className={LABEL_CLS}>Warehouse City</span>
-            <input
-              value={value.warehouseCity}
+          <label className="min-w-0 space-y-1">
+            <span className={LABEL_CLS}>Warehouse</span>
+            <select
+              value={
+                WAREHOUSE_CITY_OPTIONS.includes(value.warehouseCity)
+                  ? value.warehouseCity
+                  : value.warehouseCity || WAREHOUSE_CITY_OPTIONS[0]
+              }
               onChange={(e) => onChange({ ...value, warehouseCity: e.target.value })}
               className={INPUT_CLS}
-            />
+            >
+              {!WAREHOUSE_CITY_OPTIONS.includes(value.warehouseCity) && value.warehouseCity ? (
+                <option value={value.warehouseCity}>{value.warehouseCity}</option>
+              ) : null}
+              {WAREHOUSE_CITY_OPTIONS.map((wh) => (
+                <option key={wh} value={wh}>
+                  {wh}
+                </option>
+              ))}
+            </select>
           </label>
-          <label className="space-y-1">
+          <label className="min-w-0 space-y-1">
             <span className={LABEL_CLS}>Free Storage (d)</span>
             <input
               type="number"
@@ -239,7 +337,7 @@ export function AdminFreightProfileEditor({
               className={INPUT_CLS}
             />
           </label>
-          <label className="space-y-1">
+          <label className="min-w-0 space-y-1">
             <span className={LABEL_CLS}>Min CBM</span>
             <input
               type="number"
@@ -249,8 +347,8 @@ export function AdminFreightProfileEditor({
               className={INPUT_CLS}
             />
           </label>
-          <label className="space-y-1">
-            <span className={LABEL_CLS}>Doc Fee ($ USD)</span>
+          <label className="min-w-0 space-y-1">
+            <span className={LABEL_CLS}>Doc Fee ($)</span>
             <input
               type="number"
               value={value.docFeeUsd}
@@ -311,91 +409,144 @@ export function AdminFreightProfileEditor({
           </button>
         </div>
 
-        {value.corridors.map((c, idx) => (
-          <div
-            key={`${c.countryCode}-${idx}`}
-            className="grid grid-cols-2 gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-7"
-          >
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>ISO</span>
-              <input
-                value={c.countryCode}
-                onChange={(e) => updateCorridor(idx, { countryCode: e.target.value.toUpperCase() })}
-                className={INPUT_CLS}
-              />
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Country</span>
-              <input
-                value={c.countryNameFr}
-                onChange={(e) =>
-                  updateCorridor(idx, { countryNameFr: e.target.value, countryNameEn: e.target.value })
-                }
-                className={INPUT_CLS}
-              />
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Cities (e.g. A & B)</span>
-              <input
-                value={c.portOrHub}
-                onChange={(e) => updateCorridor(idx, { portOrHub: e.target.value })}
-                className={INPUT_CLS}
-              />
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Currency</span>
-              <select
-                value={c.currency ?? value.currency ?? 'USD'}
-                onChange={(e) =>
-                  updateCorridor(idx, { currency: e.target.value as FreightCurrency })
-                }
-                className={INPUT_CLS}
-              >
-                <option value="USD">USD</option>
-                <option value="XAF">XAF (FCFA)</option>
-                <option value="XOF">XOF (FCFA)</option>
-                <option value="CNY">CNY</option>
-                <option value="EUR">EUR</option>
-              </select>
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Sea / CBM</span>
-              <input
-                type="number"
-                value={c.seaRatePerCbm ?? c.seaUsdPerCbm ?? ''}
-                onChange={(e) =>
-                  updateCorridor(idx, {
-                    seaRatePerCbm: e.target.value ? Number(e.target.value) : undefined
-                  })
-                }
-                className={INPUT_CLS}
-              />
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Air / kg</span>
-              <input
-                type="number"
-                step="0.5"
-                value={c.airRatePerKg ?? c.airUsdPerKg ?? ''}
-                onChange={(e) =>
-                  updateCorridor(idx, {
-                    airRatePerKg: e.target.value ? Number(e.target.value) : undefined
-                  })
-                }
-                className={INPUT_CLS}
-              />
-            </label>
-            <div className="flex items-end justify-end">
-              <button
-                type="button"
-                onClick={() => removeCorridor(idx)}
-                className="rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-bold text-red-600"
-              >
-                Remove
-              </button>
+        {value.corridors.map((c, idx) => {
+          const preset = findAfricaCountry(c.countryCode);
+          const selectedCities = parseCorridorCityList(c.portOrHub);
+          const availableCities = preset ? [...preset.cities] : selectedCities;
+          const toggleCorridorCity = (cityName: string) => {
+            const exists = selectedCities.includes(cityName);
+            let nextList: string[];
+            if (exists) {
+              if (selectedCities.length === 1) return; // keep at least 1 city
+              nextList = selectedCities.filter((x) => x !== cityName);
+            } else {
+              if (selectedCities.length >= 3) return; // max 3 cities per country
+              nextList = [...selectedCities, cityName];
+            }
+            updateCorridor(idx, { portOrHub: nextList.join(' & ') });
+          };
+
+          return (
+            <div
+              key={`${c.countryCode}-${idx}`}
+              className="space-y-2.5 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17]"
+            >
+              <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-12">
+                <label className="min-w-0 space-y-1 sm:col-span-4">
+                  <span className={LABEL_CLS}>Country</span>
+                  <select
+                    value={preset ? preset.iso : c.countryCode}
+                    onChange={(e) => {
+                      const nextPreset = findAfricaCountry(e.target.value);
+                      if (nextPreset) {
+                        updateCorridor(idx, {
+                          countryCode: nextPreset.iso,
+                          countryNameFr: nextPreset.nameFr,
+                          countryNameEn: nextPreset.nameEn,
+                          currency: nextPreset.currency,
+                          portOrHub: nextPreset.cities.slice(0, 2).join(' & ')
+                        });
+                      }
+                    }}
+                    className={INPUT_CLS}
+                  >
+                    {!preset ? (
+                      <option value={c.countryCode}>
+                        {c.countryNameEn || c.countryNameFr} ({c.countryCode})
+                      </option>
+                    ) : null}
+                    {AFRICA_FREIGHT_COUNTRIES.map((ac) => (
+                      <option key={ac.iso} value={ac.iso}>
+                        {ac.nameEn} ({ac.iso})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="min-w-0 space-y-1 sm:col-span-2">
+                  <span className={LABEL_CLS}>Currency</span>
+                  <select
+                    value={c.currency ?? value.currency ?? 'USD'}
+                    onChange={(e) =>
+                      updateCorridor(idx, { currency: e.target.value as FreightCurrency })
+                    }
+                    className={INPUT_CLS}
+                  >
+                    <option value="USD">USD</option>
+                    <option value="XAF">XAF</option>
+                    <option value="XOF">XOF</option>
+                    <option value="CNY">CNY</option>
+                    <option value="EUR">EUR</option>
+                  </select>
+                </label>
+
+                <label className="min-w-0 space-y-1 sm:col-span-2">
+                  <span className={LABEL_CLS}>Sea / CBM</span>
+                  <input
+                    type="number"
+                    value={c.seaRatePerCbm ?? c.seaUsdPerCbm ?? ''}
+                    onChange={(e) =>
+                      updateCorridor(idx, {
+                        seaRatePerCbm: e.target.value ? Number(e.target.value) : undefined
+                      })
+                    }
+                    className={INPUT_CLS}
+                  />
+                </label>
+
+                <label className="min-w-0 space-y-1 sm:col-span-2">
+                  <span className={LABEL_CLS}>Air / kg</span>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={c.airRatePerKg ?? c.airUsdPerKg ?? ''}
+                    onChange={(e) =>
+                      updateCorridor(idx, {
+                        airRatePerKg: e.target.value ? Number(e.target.value) : undefined
+                      })
+                    }
+                    className={INPUT_CLS}
+                  />
+                </label>
+
+                <div className="flex items-end justify-end sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => removeCorridor(idx)}
+                    className="h-9 w-full rounded-xl border border-red-200 px-2.5 text-[11px] font-bold text-red-600 transition hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+
+              {/* Max 3 Cities selector for this country */}
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-[#F3F5EE] pt-2 dark:border-[#1E352B]">
+                <span className="mr-1 text-[10px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
+                  Cities (max 3):
+                </span>
+                {availableCities.map((cityName) => {
+                  const active = selectedCities.includes(cityName);
+                  return (
+                    <button
+                      key={`${c.countryCode}-city-${cityName}`}
+                      type="button"
+                      onClick={() => toggleCorridorCity(cityName)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold transition ${
+                        active
+                          ? 'bg-[#064E3B] text-white'
+                          : 'border border-[#DCE5DD] bg-[#F3F5EE] text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#9BB0A5]'
+                      }`}
+                    >
+                      {active ? '✓ ' : '+ '}
+                      {cityName}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Product × Mode × Unit × Currency Tariff Grid */}
@@ -430,150 +581,178 @@ export function AdminFreightProfileEditor({
           </button>
         </div>
 
-        {(value.tariffGrid ?? []).map((t: FreightTariffItem, idx: number) => (
-          <div
-            key={t.id}
-            className="grid grid-cols-2 gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-8"
-          >
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Country ISO</span>
-              <input
-                value={t.countryCode ?? ''}
-                placeholder="CD / CG / TG"
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
-                      i === idx
-                        ? { ...row, countryCode: e.target.value.trim().toUpperCase() || undefined }
-                        : row
-                    )
-                  })
-                }
-                className={INPUT_CLS}
-              />
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>City</span>
-              <input
-                value={t.city ?? ''}
-                placeholder="Kinshasa…"
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
-                      i === idx ? { ...row, city: e.target.value.trim() || undefined } : row
-                    )
-                  })
-                }
-                className={INPUT_CLS}
-              />
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Product</span>
-              <input
-                value={t.productCategoryFr}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
-                      i === idx
-                        ? { ...row, productCategoryFr: e.target.value, productCategoryEn: e.target.value }
-                        : row
-                    )
-                  })
-                }
-                className={INPUT_CLS}
-              />
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Mode</span>
-              <select
-                value={t.mode}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
-                      i === idx ? { ...row, mode: e.target.value as FreightMode } : row
-                    )
-                  })
-                }
-                className={INPUT_CLS}
-              >
-                <option value="air_cargo">Avion</option>
-                <option value="express">Express</option>
-                <option value="sea_lcl">Bateau LCL</option>
-              </select>
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Unit</span>
-              <select
-                value={t.unit}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
-                      i === idx ? { ...row, unit: e.target.value as FreightUnit } : row
-                    )
-                  })
-                }
-                className={INPUT_CLS}
-              >
-                <option value="kg">kg</option>
-                <option value="cbm">CBM</option>
-                <option value="piece">pièce</option>
-                <option value="carton">carton</option>
-              </select>
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Price ({value.currency ?? 'USD'})</span>
-              <input
-                type="number"
-                value={t.price}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
-                      i === idx
-                        ? { ...row, price: Number(e.target.value) || 0, currency: value.currency ?? 'USD' }
-                        : row
-                    )
-                  })
-                }
-                className={INPUT_CLS}
-              />
-            </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Transit</span>
-              <input
-                value={t.transitDays}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    tariffGrid: (value.tariffGrid ?? []).map((row, i) =>
-                      i === idx ? { ...row, transitDays: e.target.value } : row
-                    )
-                  })
-                }
-                className={INPUT_CLS}
-              />
-            </label>
-            <div className="flex items-end justify-end">
-              <button
-                type="button"
-                onClick={() =>
-                  onChange({
-                    ...value,
-                    tariffGrid: (value.tariffGrid ?? []).filter((_, i) => i !== idx)
-                  })
-                }
-                className="rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-bold text-red-600"
-              >
-                Remove
-              </button>
+        {(value.tariffGrid ?? []).map((t: FreightTariffItem, idx: number) => {
+          const defaultIso = value.corridors[0]?.countryCode ?? 'CD';
+          const activeIso = t.countryCode ?? defaultIso;
+          const countryPreset = findAfricaCountry(activeIso);
+          const matchedCorridor = value.corridors.find((c) => c.countryCode === activeIso);
+          const cityOptions = matchedCorridor
+            ? parseCorridorCityList(matchedCorridor.portOrHub)
+            : countryPreset
+              ? [...countryPreset.cities]
+              : [];
+          const rowCurrency = matchedCorridor?.currency ?? countryPreset?.currency ?? value.currency ?? 'USD';
+
+          const patchTariff = (patch: Partial<FreightTariffItem>) =>
+            onChange({
+              ...value,
+              tariffGrid: (value.tariffGrid ?? []).map((row, i) => (i === idx ? { ...row, ...patch } : row))
+            });
+
+          return (
+            <div
+              key={t.id}
+              className="space-y-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17]"
+            >
+              {/* Row 1: Country · City · Product Type (cleanly aligned) */}
+              <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-12">
+                <label className="min-w-0 space-y-1 sm:col-span-3">
+                  <span className={LABEL_CLS}>Country</span>
+                  <select
+                    value={activeIso}
+                    onChange={(e) => {
+                      const nextIso = e.target.value;
+                      const nextPreset = findAfricaCountry(nextIso);
+                      const nextCorr = value.corridors.find((c) => c.countryCode === nextIso);
+                      const firstCity = nextCorr
+                        ? parseCorridorCityList(nextCorr.portOrHub)[0]
+                        : nextPreset?.cities[0];
+                      patchTariff({
+                        countryCode: nextIso,
+                        city: firstCity,
+                        currency: nextCorr?.currency ?? nextPreset?.currency ?? value.currency ?? 'USD'
+                      });
+                    }}
+                    className={INPUT_CLS}
+                  >
+                    {AFRICA_FREIGHT_COUNTRIES.map((ac) => (
+                      <option key={`tf-c-${ac.iso}`} value={ac.iso}>
+                        {ac.nameEn} ({ac.iso})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="min-w-0 space-y-1 sm:col-span-3">
+                  <span className={LABEL_CLS}>City</span>
+                  <select
+                    value={t.city ?? cityOptions[0] ?? ''}
+                    onChange={(e) => patchTariff({ city: e.target.value || undefined })}
+                    className={INPUT_CLS}
+                  >
+                    {t.city && !cityOptions.includes(t.city) ? (
+                      <option value={t.city}>{t.city}</option>
+                    ) : null}
+                    {cityOptions.map((cityName) => (
+                      <option key={`tf-city-${cityName}`} value={cityName}>
+                        {cityName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="min-w-0 space-y-1 sm:col-span-6">
+                  <span className={LABEL_CLS}>Product Type</span>
+                  <select
+                    value={t.productCategoryFr}
+                    onChange={(e) => {
+                      const picked = PRODUCT_TYPE_OPTIONS.find((p) => p.fr === e.target.value);
+                      patchTariff({
+                        productCategoryFr: picked?.fr ?? e.target.value,
+                        productCategoryEn: picked?.en ?? e.target.value
+                      });
+                    }}
+                    className={INPUT_CLS}
+                  >
+                    {!PRODUCT_TYPE_OPTIONS.some((p) => p.fr === t.productCategoryFr) && t.productCategoryFr ? (
+                      <option value={t.productCategoryFr}>{t.productCategoryFr}</option>
+                    ) : null}
+                    {PRODUCT_TYPE_OPTIONS.map((p) => (
+                      <option key={p.fr} value={p.fr}>
+                        {p.en}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {/* Row 2: Mode · Unit · Price · Transit · Remove (perfectly aligned) */}
+              <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-12">
+                <label className="min-w-0 space-y-1 sm:col-span-3">
+                  <span className={LABEL_CLS}>Mode</span>
+                  <select
+                    value={t.mode}
+                    onChange={(e) => patchTariff({ mode: e.target.value as FreightMode })}
+                    className={INPUT_CLS}
+                  >
+                    <option value="air_cargo">Air Cargo</option>
+                    <option value="express">Express</option>
+                    <option value="sea_lcl">Sea LCL</option>
+                  </select>
+                </label>
+
+                <label className="min-w-0 space-y-1 sm:col-span-2">
+                  <span className={LABEL_CLS}>Unit</span>
+                  <select
+                    value={t.unit}
+                    onChange={(e) => patchTariff({ unit: e.target.value as FreightUnit })}
+                    className={INPUT_CLS}
+                  >
+                    <option value="kg">kg</option>
+                    <option value="cbm">CBM</option>
+                    <option value="piece">piece</option>
+                    <option value="carton">carton</option>
+                  </select>
+                </label>
+
+                <label className="min-w-0 space-y-1 sm:col-span-2">
+                  <span className={LABEL_CLS}>Price ({rowCurrency})</span>
+                  <input
+                    type="number"
+                    value={t.price}
+                    onChange={(e) =>
+                      patchTariff({ price: Number(e.target.value) || 0, currency: rowCurrency })
+                    }
+                    className={INPUT_CLS}
+                  />
+                </label>
+
+                <label className="min-w-0 space-y-1 sm:col-span-3">
+                  <span className={LABEL_CLS}>Transit</span>
+                  <select
+                    value={t.transitDays}
+                    onChange={(e) => patchTariff({ transitDays: e.target.value })}
+                    className={INPUT_CLS}
+                  >
+                    {!TRANSIT_DURATION_OPTIONS.includes(t.transitDays) && t.transitDays ? (
+                      <option value={t.transitDays}>{t.transitDays}</option>
+                    ) : null}
+                    {TRANSIT_DURATION_OPTIONS.map((tr) => (
+                      <option key={tr} value={tr}>
+                        {tr}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="flex items-end justify-end sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...value,
+                        tariffGrid: (value.tariffGrid ?? []).filter((_, i) => i !== idx)
+                      })
+                    }
+                    className="h-9 w-full rounded-xl border border-red-200 px-2.5 text-[11px] font-bold text-red-600 transition hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

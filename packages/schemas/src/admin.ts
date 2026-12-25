@@ -71,7 +71,7 @@ export const partnerListingUpdateSchema = z.object({
   summaryFr: z.string().trim().min(10).max(600).optional(),
   summaryEn: z.string().trim().min(10).max(600).optional(),
   servicesTagsFr: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
-  mediaUrls: z.array(z.string().url()).max(12).optional(),
+  mediaUrls: z.array(safeHttpsImageUrlSchema).max(12).optional(),
   wechatQrUrl: safeHttpsImageUrlSchema.nullable().optional(),
   accommodationProfile: accommodationProfileSchema.nullable().optional(),
   restaurantProfile: restaurantProfileSchema.nullable().optional(),
@@ -140,7 +140,7 @@ export const adminListingCreateSchema = z.object({
       })
     )
     .optional(),
-  mediaUrls: z.array(z.string().url()).max(12).optional(),
+  mediaUrls: z.array(safeHttpsImageUrlSchema).max(12).optional(),
   wechatQrUrl: safeHttpsImageUrlSchema.nullable().optional(),
   accommodationProfile: accommodationProfileSchema.nullable().optional(),
   restaurantProfile: restaurantProfileSchema.nullable().optional(),
@@ -189,7 +189,7 @@ export const adminListingPatchSchema = z.object({
       })
     )
     .optional(),
-  mediaUrls: z.array(z.string().url()).max(12).optional(),
+  mediaUrls: z.array(safeHttpsImageUrlSchema).max(12).optional(),
   wechatQrUrl: safeHttpsImageUrlSchema.nullable().optional(),
   accommodationProfile: accommodationProfileSchema.nullable().optional(),
   restaurantProfile: restaurantProfileSchema.nullable().optional(),

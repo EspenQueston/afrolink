@@ -1,3 +1,4 @@
+import { getMemoryStore, syncMemoryStoreFromDisk } from '@afrolink/database';
 import { adminListingCreateSchema } from '@afrolink/schemas';
 import {
   adminErrorResponse,
@@ -9,6 +10,8 @@ import {
 export async function GET(request: Request) {
   const { repos, requestId } = await getAdminRequestContext(request);
   try {
+    syncMemoryStoreFromDisk();
+    const store = getMemoryStore();
     const url = new URL(request.url);
     const limitParam = Number.parseInt(url.searchParams.get('limit') ?? '50', 10);
     const result = await repos.catalog.adminListListings({
@@ -19,7 +22,34 @@ export async function GET(request: Request) {
       cursor: url.searchParams.get('cursor') ?? undefined,
       limit: Number.isFinite(limitParam) && limitParam >= 1 ? Math.min(limitParam, 200) : 50
     });
-    return adminJsonResponse(result, 200, { 'X-Request-Id': requestId });
+
+    // Attach partner organization info for direct assignment UI
+    const enrichedItems = result.items.map((item) => {
+      const stored = store.listings.get(item.id);
+      const orgId = stored?.organizationId ?? null;
+      const org = orgId ? store.organizations.get(orgId) : null;
+      return {
+        ...item,
+        organizationId: orgId,
+        organizationName: org?.displayName ?? null
+      };
+    });
+
+    const partners = Array.from(store.organizations.values())
+      .map((o) => ({
+        id: o.id,
+        displayName: o.displayName,
+        legalName: o.legalName,
+        cityCode: o.orgType || 'partner',
+        trustLevel: o.trustStatus
+      }))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+
+    return adminJsonResponse(
+      { ...result, items: enrichedItems, partners },
+      200,
+      { 'X-Request-Id': requestId }
+    );
   } catch (err) {
     return adminErrorResponse(err, requestId);
   }
