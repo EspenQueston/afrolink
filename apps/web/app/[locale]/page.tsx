@@ -12,10 +12,10 @@ import {
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import type { InitialCategoryKey, TrustLevel } from '@afrolink/schemas';
-import { categoryToIcon, Icon, ListingSummaryCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
-import { LiveDistanceBadge } from '@/components/live-distance-badge';
+import { categoryToIcon, Icon, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { GuangdongHubsCarousel } from '@/components/guangdong-hubs-carousel';
 import { HeroVideo } from '@/components/hero-video';
+import { HomeFeaturedShowcase } from '@/components/home-featured-showcase';
 import { appHomePath, downloadPath, webBaseUrl } from '@/lib/app-links';
 
 const CATEGORY_KEYS: InitialCategoryKey[] = [
@@ -88,7 +88,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const isEn = locale === 'en';
 
   const repos = createDataAccess({ mode: resolveExecutionMode(), actor: null });
-  const featured = (await repos.catalog.searchListings({ limit: 8, sortBy: 'recently_checked' }, locale)).items;
+  const featured = (await repos.catalog.searchListings({ limit: 32, sortBy: 'recently_checked' }, locale)).items;
 
   const installUrl = `${webBaseUrl()}${downloadPath(locale)}`;
   const qrSvg = await QRCode.toString(installUrl, {
@@ -168,14 +168,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               </button>
             </form>
 
-            {/* Compact Actions + Corridor Links */}
+            {/* Focused Primary Actions (Web App + Quote) */}
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href={appHomePath(locale)}
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#F3F5EE] sm:text-sm"
               >
                 <Icon name="compass" className="h-4 w-4" />
-                <span>{isEn ? 'Explore directory' : 'Explorer l’annuaire'}</span>
+                <span>{isEn ? 'Explore Web App' : 'Ouvrir la version Web'}</span>
               </Link>
               <Link
                 href={`/${locale}/request`}
@@ -184,13 +184,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 <Icon name="plus" className="h-4 w-4" />
                 <span>{isEn ? 'Request a quote (max 2)' : 'Demander un devis (max 2)'}</span>
               </Link>
-              <Link
-                href={downloadPath(locale)}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-white/80 transition hover:text-[#F59E0B]"
-              >
-                <Icon name="download" className="h-3.5 w-3.5" />
-                <span>{isEn ? 'Android APK' : 'App Android'}</span>
-              </Link>
             </div>
           </div>
 
@@ -198,7 +191,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             <div className="grid grid-cols-2 gap-3">
               {featured.slice(0, 2).map((item) => {
-                const media = getListingMedia(item.categoryKey);
+                const media = getListingMedia(item.categoryKey, item.slug);
                 return (
                   <Link
                     key={item.id}
@@ -467,37 +460,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      {/* 3. Live Verified Directory Showcase */}
-      <section className="bg-[#F3F5EE] dark:bg-[#0A1A14]">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-xl font-black tracking-tight text-[#0B1F17] dark:text-white sm:text-2xl">
-              {isEn ? 'Verified places' : 'Adresses vérifiées'}
-            </h2>
-            <Link
-              href={appHomePath(locale)}
-              className="text-xs font-extrabold text-[#064E3B] hover:underline dark:text-[#34D399] sm:text-sm"
-            >
-              {isEn ? 'View all →' : 'Tout voir →'}
-            </Link>
-          </div>
-
-          <div data-deal-grid="true" className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
-            {featured.map((item) => (
-              <div key={item.id} className="relative">
-                <ListingSummaryCard
-                  listing={item}
-                  locale={locale}
-                  href={`/${locale}/places/${item.slug}`}
-                />
-                <div className="pointer-events-none absolute right-2 top-2 z-10">
-                  <LiveDistanceBadge coords={item.coordinatesWgs84} locale={locale} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 3. Live Verified Directory Showcase (Interactive Category Tabs) */}
+      <HomeFeaturedShowcase locale={locale} listings={featured} />
 
       {/* 4. Compact 3-Step Flow & Trust Standard (Scannable, No Walls of Text) */}
       <section className="bg-white dark:bg-[#07140F]">

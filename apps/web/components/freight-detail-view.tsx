@@ -492,54 +492,54 @@ export function FreightDetailView({
             )}
           </div>
 
-          {(profile.roundingRulesFr || profile.paymentTermsFr || profile.secondaryWarehouseZh) && (
-            <div className="mt-4 grid gap-2.5 border-t border-[#EDF2EE] pt-3 text-xs dark:border-[#183026] sm:grid-cols-3">
+          {(profile.roundingRulesFr ||
+            profile.paymentTermsFr ||
+            profile.secondaryWarehouseZh ||
+            (profile.africaOffices && profile.africaOffices.length > 0)) && (
+            <div className="mt-4 grid items-stretch gap-2.5 border-t border-[#EDF2EE] pt-3 text-xs dark:border-[#183026] sm:grid-cols-3">
               {(isEn ? profile.roundingRulesEn : profile.roundingRulesFr) ? (
-                <div className="rounded-xl bg-[#F3F5EE] p-2.5 dark:bg-[#132A20]">
+                <div className="flex h-full flex-col rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] p-3 dark:border-[#1E3B2E] dark:bg-[#132A20]">
                   <p className="text-[10px] font-extrabold uppercase text-[#064E3B] dark:text-[#34D399]">
                     {isEn ? 'Rounding Rules' : 'Règles d’arrondi'}
                   </p>
-                  <p className="mt-0.5 text-[#0B1F17] dark:text-[#F3F6F1]">
+                  <p className="mt-1 leading-relaxed text-[#0B1F17] dark:text-[#F3F6F1]">
                     {isEn ? profile.roundingRulesEn : profile.roundingRulesFr}
                   </p>
                 </div>
               ) : null}
               {(isEn ? profile.paymentTermsEn : profile.paymentTermsFr) ? (
-                <div className="rounded-xl bg-[#F3F5EE] p-2.5 dark:bg-[#132A20]">
+                <div className="flex h-full flex-col rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] p-3 dark:border-[#1E3B2E] dark:bg-[#132A20]">
                   <p className="text-[10px] font-extrabold uppercase text-[#B45309] dark:text-[#FBBF24]">
                     {isEn ? 'Payment Terms' : 'Conditions Paiement'}
                   </p>
-                  <p className="mt-0.5 text-[#0B1F17] dark:text-[#F3F6F1]">
+                  <p className="mt-1 leading-relaxed text-[#0B1F17] dark:text-[#F3F6F1]">
                     {isEn ? profile.paymentTermsEn : profile.paymentTermsFr}
                   </p>
                 </div>
               ) : null}
               {profile.secondaryWarehouseZh ? (
-                <div className="rounded-xl bg-[#F3F5EE] p-2.5 dark:bg-[#132A20]">
+                <div className="flex h-full flex-col rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] p-3 dark:border-[#1E3B2E] dark:bg-[#132A20]">
                   <p className="text-[10px] font-extrabold uppercase text-[#064E3B] dark:text-[#34D399]">
                     {isEn ? 'Sea Warehouse (China)' : 'Entrepôt Bateau (Chine)'}
                   </p>
-                  <p className="mt-0.5 font-semibold text-[#0B1F17] dark:text-[#F3F6F1]">
+                  <p className="mt-1 font-semibold leading-relaxed text-[#0B1F17] dark:text-[#F3F6F1]">
                     {profile.secondaryWarehouseZh}
                   </p>
                 </div>
               ) : null}
-            </div>
-          )}
-
-          {profile.africaOffices && profile.africaOffices.length > 0 && (
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {profile.africaOffices.map((off, idx) => (
+              {profile.africaOffices?.map((off, idx) => (
                 <div
                   key={`${off.city}-${idx}`}
-                  className="rounded-xl border border-[#DCE5DD] bg-white p-3 text-xs dark:border-[#1E3B2E] dark:bg-[#0B1812]"
+                  className="flex h-full flex-col rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] p-3 dark:border-[#1E3B2E] dark:bg-[#132A20]"
                 >
-                  <p className="font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                  <p className="text-[10px] font-extrabold uppercase text-[#064E3B] dark:text-[#34D399]">
                     {off.city} · {off.phone}
                   </p>
-                  <p className="mt-0.5 text-[#0B1F17] dark:text-[#F3F6F1]">{off.address}</p>
+                  <p className="mt-1 leading-relaxed text-[#0B1F17] dark:text-[#F3F6F1]">
+                    {off.address}
+                  </p>
                   {off.contactName ? (
-                    <p className="mt-0.5 text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
+                    <p className="mt-auto pt-1.5 text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
                       {off.contactName}
                     </p>
                   ) : null}
