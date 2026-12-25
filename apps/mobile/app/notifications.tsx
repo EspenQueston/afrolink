@@ -73,7 +73,11 @@ function formatNotifTitle(
     case 'partner_campaign_budget_low':
       return isEn ? 'Sponsored campaign budget alert' : 'Budget campagne presque épuisé';
     case 'partner_subscription_expiring':
-      return isEn ? 'Partner plan expiring soon' : 'Abonnement partenaire bientôt expiré';
+      return isEn ? 'Partner plan expiring soon · Renew →' : 'Abonnement bientôt expiré · Renouveler →';
+    case 'partner_credits_low':
+      return isEn
+        ? 'Low balance (≤1 credit) · Top-Up $5 →'
+        : 'Solde bas (≤1 crédit) · Rechargez $5 →';
     case 'security_new_device':
       return isEn ? 'New device sign-in detected' : 'Nouvelle connexion détectée';
     case 'security_sessions_revoked':
@@ -117,6 +121,7 @@ function resolveMobileNotifRoute(n: NotificationItem): string {
     case 'partner_new_review':
     case 'partner_campaign_budget_low':
     case 'partner_subscription_expiring':
+    case 'partner_credits_low':
     case 'partner_plan_activated':
       return '/partner/dashboard';
     default:

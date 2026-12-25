@@ -22,11 +22,15 @@ import {
   computeAssignmentSlaWindow,
   computeBayesianRatingScore,
   computeBuyerCorridorAffinityBoost,
+  computeEngagementQualityScore,
   computeListingCompletenessScore,
   computePartnerBehavioralScore,
+  computeTimeDecayedWeight,
   evaluateEffectiveTrustLevel,
   evaluateNotificationDelivery,
+  evaluatePartnerMonetizationAlerts,
   getLeadCreditCost,
+  resolveCountryUtcOffsetHours,
   isEligibleForLeadMatching,
   isListingOpenNow,
   projectLeadForPartner,
@@ -666,17 +670,41 @@ export function createRepositories(ctx: RepositoryContext) {
         classifyNotificationPriority(n.notificationType) === 'P2'
     ).length;
 
+    // v3 Send-Time Optimization (STO): collect recipient's recent active local hours
+    const offsetH = resolveCountryUtcOffsetHours(recipientProfile?.countryCode ?? null);
+    const activeLocalHours: number[] = [];
+    for (const n of store.notifications) {
+      if (n.recipientUserId === recipientUserId && n.readAt) {
+        const ms = Date.parse(n.readAt);
+        if (Number.isFinite(ms)) activeLocalHours.push(new Date(ms + offsetH * 3600 * 1000).getUTCHours());
+      }
+      if (activeLocalHours.length >= 20) break;
+    }
+    if (store.chatMessages) {
+      for (const list of store.chatMessages.values()) {
+        for (const m of list) {
+          if (m.senderUserId === recipientUserId) {
+            const ms = Date.parse(m.createdAt);
+            if (Number.isFinite(ms)) activeLocalHours.push(new Date(ms + offsetH * 3600 * 1000).getUTCHours());
+          }
+        }
+        if (activeLocalHours.length >= 30) break;
+      }
+    }
+
     const delivery = evaluateNotificationDelivery({
       notificationType,
       countryCode: recipientProfile?.countryCode ?? null,
       nowMs,
-      recentP2Count24h
+      recentP2Count24h,
+      activeLocalHours
     });
 
     const enrichedPayload: Record<string, unknown> = {
       ...cleanPayload,
       priority: delivery.priority,
       deliveryAction: delivery.action,
+      optimalSendHour: delivery.optimalSendHour,
       ...(delivery.deliverAfterIso ? { deferredUntil: delivery.deliverAfterIso } : {})
     };
 
@@ -943,8 +971,45 @@ export function createRepositories(ctx: RepositoryContext) {
         ? store.profiles.get(ctx.actor.userId)?.countryCode ?? null
         : null;
 
+      // v3 Implicit Feedback LTR: build 14-day time-decayed engagement signals (Chats + Favorites + Itinerary adds)
+      const nowMs = Date.now();
+      const DAY_MS = 24 * 3600 * 1000;
+      const engagementMap = new Map<
+        string,
+        { decayedChats: number; decayedFavorites: number; decayedItineraryAdds: number }
+      >();
+      const bumpEng = (
+        listingId: string,
+        field: 'decayedChats' | 'decayedFavorites' | 'decayedItineraryAdds',
+        iso: string | undefined
+      ) => {
+        const ts = iso ? Date.parse(iso) : nowMs;
+        const ageDays = Number.isFinite(ts) ? Math.max(0, (nowMs - ts) / DAY_MS) : 0;
+        const w = computeTimeDecayedWeight(ageDays);
+        const cur = engagementMap.get(listingId) ?? {
+          decayedChats: 0,
+          decayedFavorites: 0,
+          decayedItineraryAdds: 0
+        };
+        cur[field] += w;
+        engagementMap.set(listingId, cur);
+      };
+      if (store.chatConversations) {
+        for (const conv of store.chatConversations.values()) {
+          if (conv.listingId) bumpEng(conv.listingId, 'decayedChats', conv.lastMessageAt ?? conv.createdAt);
+        }
+      }
+      for (const fav of store.favorites.values()) {
+        bumpEng(fav.listingId, 'decayedFavorites', fav.createdAt);
+      }
+      for (const trip of store.trips.values()) {
+        for (const item of trip.items) {
+          bumpEng(item.listingId, 'decayedItineraryAdds', undefined);
+        }
+      }
+
       const sortBy = rawFilter.sortBy ?? 'relevance';
-      // Enrich default relevance with Sprint 2 Listing Completeness + Buyer Corridor Affinity Boost
+      // Enrich default relevance with Sprint 2 Completeness + Corridor Affinity + v3 Implicit Engagement LTR (EQS)
       const enriched = scored.map((entry) => {
         const rawListing = store.listings.get(entry.item.id);
         const attrs = rawListing?.attributes as Record<string, unknown> | undefined;
@@ -970,10 +1035,12 @@ export function createRepositories(ctx: RepositoryContext) {
             entry.item.trustLevel === 'location_checked' ||
             entry.item.trustLevel === 'performance_observed'
         });
+        const eng = engagementMap.get(entry.item.id);
+        const eqsScore = eng ? computeEngagementQualityScore(eng) : 0;
         return {
           ...entry,
           relevanceRankScore:
-            entry.score + entry.popularity * 0.05 + completeness * 0.12 + corridorBoost
+            entry.score + entry.popularity * 0.05 + completeness * 0.12 + corridorBoost + eqsScore
         };
       });
 
@@ -3294,7 +3361,8 @@ export function createRepositories(ctx: RepositoryContext) {
 
       const nowIso = new Date().toISOString();
       if (assignment.creditCost > 0) {
-        store.creditWallets.set(assignment.organizationId, currentBalance - assignment.creditCost);
+        const newBalance = currentBalance - assignment.creditCost;
+        store.creditWallets.set(assignment.organizationId, newBalance);
         store.creditLedger.unshift({
           id: crypto.randomUUID(),
           organizationId: assignment.organizationId,
@@ -3306,6 +3374,27 @@ export function createRepositories(ctx: RepositoryContext) {
           createdBy: actor.userId,
           createdAt: nowIso
         });
+
+        // v3 Monetization & Renewal Alerts (low balance <= 1 credit + D-5 / D-1 plan expiry)
+        const activeSub = Array.from(store.partnerSubscriptions.values())
+          .filter((s) => s.organizationId === assignment.organizationId && s.status === 'active')
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
+        const monetizationAlerts = evaluatePartnerMonetizationAlerts({
+          walletBalance: newBalance,
+          planCode: activeSub?.planCode ?? 'starter',
+          planExpiresAtIso: activeSub?.expiresAt ?? null
+        });
+        for (const alert of monetizationAlerts) {
+          for (const partnerUserId of resolveOrganizationRecipientUserIds(assignment.organizationId)) {
+            enqueueNotification(partnerUserId, alert.type, {
+              organizationId: assignment.organizationId,
+              status: alert.milestone,
+              remainingCredits: newBalance,
+              ...(alert.daysRemaining !== undefined ? { daysRemaining: alert.daysRemaining } : {}),
+              ...(alert.recommendedPackUsd ? { recommendedPackUsd: alert.recommendedPackUsd } : {})
+            });
+          }
+        }
       }
 
       assignment.status = 'accepted';

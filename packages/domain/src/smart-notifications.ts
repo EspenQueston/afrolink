@@ -19,6 +19,7 @@ export interface NotificationDeliveryDecision {
   action: NotificationDeliveryAction;
   shouldSendPush: boolean;
   deliverAfterIso: string | null;
+  optimalSendHour: number;
   localHour: number;
   utcOffsetHours: number;
 }
@@ -41,6 +42,8 @@ const P1_TYPES = new Set<string>([
   'partner_plan_payment_submitted',
   'partner_topup_approved',
   'partner_topup_rejected',
+  'partner_credits_low',
+  'partner_subscription_expiring',
   'partner_new_review',
   'review_partner_replied',
   'booking_status_updated',
@@ -129,14 +132,101 @@ export function isWithinQuietHours(localHour: number): boolean {
 }
 
 /**
+ * Send-Time Optimization (STO — Duolingo/Meituan pattern):
+ * Computes the recipient's personal optimal active hour (08:00–20:00 local time)
+ * from their historical activity timestamps so deferred notifications arrive when they actually open the app.
+ */
+export function computeOptimalSendHour(
+  activeLocalHours: readonly number[] | undefined,
+  fallbackHour = 10
+): number {
+  if (!activeLocalHours || activeLocalHours.length < 2) {
+    return fallbackHour;
+  }
+  const counts = new Map<number, number>();
+  for (const h of activeLocalHours) {
+    const hour = Math.floor(h) % 24;
+    if (hour >= QUIET_HOURS_END && hour < QUIET_HOURS_START) {
+      counts.set(hour, (counts.get(hour) ?? 0) + 1);
+    }
+  }
+  if (counts.size === 0) return fallbackHour;
+  let bestHour = fallbackHour;
+  let bestCount = -1;
+  for (const [hour, count] of counts.entries()) {
+    if (count > bestCount || (count === bestCount && hour < bestHour)) {
+      bestHour = hour;
+      bestCount = count;
+    }
+  }
+  return bestHour;
+}
+
+export interface PartnerMonetizationAlert {
+  type: 'partner_credits_low' | 'partner_subscription_expiring';
+  milestone: 'low_1' | 'zero' | 'expiring_5d' | 'expiring_1d';
+  recommendedPackCredits?: 5;
+  recommendedPackUsd?: 5;
+  daysRemaining?: number;
+}
+
+/**
+ * Evaluates proactive partner retention & monetization alerts:
+ * - Low credit balance (<= 1 credit) -> 1-click Top-Up suggestion ($5 for 5 credits)
+ * - Paid plan renewal milestones at D-5 and D-1 before expiry
+ */
+export function evaluatePartnerMonetizationAlerts(params: {
+  walletBalance: number;
+  planCode: string;
+  planExpiresAtIso: string | null;
+  nowMs?: number;
+}): PartnerMonetizationAlert[] {
+  const alerts: PartnerMonetizationAlert[] = [];
+  const nowMs = params.nowMs ?? Date.now();
+
+  if (params.walletBalance <= 1) {
+    alerts.push({
+      type: 'partner_credits_low',
+      milestone: params.walletBalance <= 0 ? 'zero' : 'low_1',
+      recommendedPackCredits: 5,
+      recommendedPackUsd: 5
+    });
+  }
+
+  if (params.planCode !== 'starter' && params.planExpiresAtIso) {
+    const expMs = Date.parse(params.planExpiresAtIso);
+    if (Number.isFinite(expMs) && expMs > nowMs) {
+      const daysRemaining = Math.ceil((expMs - nowMs) / (24 * 3600 * 1000));
+      if (daysRemaining <= 1) {
+        alerts.push({
+          type: 'partner_subscription_expiring',
+          milestone: 'expiring_1d',
+          daysRemaining
+        });
+      } else if (daysRemaining <= 5) {
+        alerts.push({
+          type: 'partner_subscription_expiring',
+          milestone: 'expiring_5d',
+          daysRemaining
+        });
+      }
+    }
+  }
+
+  return alerts;
+}
+
+/**
  * Evaluates whether a notification should fire a real-time push now,
- * be deferred until 08:00 local time, or suppressed under the daily P2 fatigue cap.
+ * be deferred until the recipient's personal STO optimal hour (or 08:00),
+ * or suppressed under the daily P2 fatigue cap.
  */
 export function evaluateNotificationDelivery(params: {
   notificationType: string;
   countryCode?: string | null;
   nowMs?: number;
   recentP2Count24h?: number;
+  activeLocalHours?: readonly number[];
 }): NotificationDeliveryDecision {
   const priority = classifyNotificationPriority(params.notificationType);
   const nowMs = params.nowMs ?? Date.now();
@@ -144,6 +234,7 @@ export function evaluateNotificationDelivery(params: {
   const localMs = nowMs + utcOffsetHours * 3600 * 1000;
   const localDate = new Date(localMs);
   const localHour = localDate.getUTCHours();
+  const optimalSendHour = computeOptimalSendHour(params.activeLocalHours, QUIET_HOURS_END);
 
   // P0 always delivers immediately 24/7 (security, live chat, hot B2B leads, expiring lead Top-Up nudge)
   if (priority === 'P0') {
@@ -152,6 +243,7 @@ export function evaluateNotificationDelivery(params: {
       action: 'deliver_now',
       shouldSendPush: true,
       deliverAfterIso: null,
+      optimalSendHour,
       localHour,
       utcOffsetHours
     };
@@ -164,24 +256,26 @@ export function evaluateNotificationDelivery(params: {
       action: 'suppress_fatigue_cap',
       shouldSendPush: false,
       deliverAfterIso: null,
+      optimalSendHour,
       localHour,
       utcOffsetHours
     };
   }
 
-  // P1 & P2 respect Quiet Hours (21:00–08:00 local time)
+  // P1 & P2 respect Quiet Hours (21:00–08:00 local time) and schedule at the user's personal STO hour
   if (isWithinQuietHours(localHour)) {
     const nextWakeLocal = new Date(localMs);
     if (localHour >= QUIET_HOURS_START) {
       nextWakeLocal.setUTCDate(nextWakeLocal.getUTCDate() + 1);
     }
-    nextWakeLocal.setUTCHours(QUIET_HOURS_END, 0, 0, 0);
+    nextWakeLocal.setUTCHours(optimalSendHour, 0, 0, 0);
     const deliverAfterUtcMs = nextWakeLocal.getTime() - utcOffsetHours * 3600 * 1000;
     return {
       priority,
       action: 'defer_quiet_hours',
       shouldSendPush: false,
       deliverAfterIso: new Date(deliverAfterUtcMs).toISOString(),
+      optimalSendHour,
       localHour,
       utcOffsetHours
     };
@@ -192,6 +286,7 @@ export function evaluateNotificationDelivery(params: {
     action: 'deliver_now',
     shouldSendPush: true,
     deliverAfterIso: null,
+    optimalSendHour,
     localHour,
     utcOffsetHours
   };

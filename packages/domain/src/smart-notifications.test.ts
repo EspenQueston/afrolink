@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyNotificationPriority,
+  computeOptimalSendHour,
   evaluateNotificationDelivery,
+  evaluatePartnerMonetizationAlerts,
   resolveCountryUtcOffsetHours
 } from './smart-notifications';
 
@@ -53,5 +55,35 @@ describe('smart-notifications (P0/P1/P2 + Africa<->China Quiet Hours + Fatigue C
     });
     expect(suppressed.action).toBe('suppress_fatigue_cap');
     expect(suppressed.shouldSendPush).toBe(false);
+  });
+
+  it('schedules deferred P1 notifications at the user personal STO optimal hour', () => {
+    const twoAmUtc = Date.UTC(2026, 11, 25, 2, 0, 0);
+    // User is typically active around 14:00 Dakar time
+    const stoHour = computeOptimalSendHour([14, 14, 15, 14, 2], 10);
+    expect(stoHour).toBe(14);
+    const d = evaluateNotificationDelivery({
+      notificationType: 'partner_kyb_decided',
+      countryCode: 'SN',
+      nowMs: twoAmUtc,
+      activeLocalHours: [14, 14, 15, 14]
+    });
+    expect(d.action).toBe('defer_quiet_hours');
+    expect(d.optimalSendHour).toBe(14);
+    expect(d.deliverAfterIso).toBe('2026-12-25T14:00:00.000Z');
+  });
+
+  it('triggers low-credit (<=1) and D-5 / D-1 plan renewal monetization alerts', () => {
+    const nowMs = Date.UTC(2026, 11, 25, 10, 0, 0);
+    const alerts = evaluatePartnerMonetizationAlerts({
+      walletBalance: 1,
+      planCode: 'verified',
+      planExpiresAtIso: new Date(nowMs + 3 * 24 * 3600 * 1000).toISOString(),
+      nowMs
+    });
+    expect(alerts.map((a) => `${a.type}:${a.milestone}`)).toEqual([
+      'partner_credits_low:low_1',
+      'partner_subscription_expiring:expiring_5d'
+    ]);
   });
 });

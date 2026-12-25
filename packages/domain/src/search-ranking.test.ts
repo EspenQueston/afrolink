@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   applyMmrDiversityRerank,
   computeBuyerCorridorAffinityBoost,
-  computeListingCompletenessScore
+  computeEngagementQualityScore,
+  computeListingCompletenessScore,
+  computeTimeDecayedWeight
 } from './search-ranking';
 
 describe('search-ranking Sprint 2 (Completeness + Corridor Affinity + MMR Diversity)', () => {
@@ -45,5 +47,25 @@ describe('search-ranking Sprint 2 (Completeness + Corridor Affinity + MMR Divers
     expect(ordered[0]).toBe('A1');
     // B1 (different city/district/category) jumps ahead of A2/A3 duplicate cluster
     expect(ordered[1]).toBe('B1');
+  });
+
+  it('computes 14-day time-decayed Engagement Quality Score (LTR)', () => {
+    expect(computeTimeDecayedWeight(0)).toBe(1);
+    expect(computeTimeDecayedWeight(14)).toBeCloseTo(0.5, 4);
+    expect(computeTimeDecayedWeight(28)).toBeCloseTo(0.25, 4);
+
+    const active = computeEngagementQualityScore({
+      decayedChats: 6,
+      decayedFavorites: 10,
+      decayedItineraryAdds: 5
+    });
+    const cold = computeEngagementQualityScore({
+      decayedChats: 0,
+      decayedFavorites: 0,
+      decayedItineraryAdds: 0
+    });
+    expect(cold).toBe(0);
+    expect(active).toBeGreaterThan(15);
+    expect(active).toBeLessThanOrEqual(25);
   });
 });

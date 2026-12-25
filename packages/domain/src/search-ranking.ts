@@ -281,3 +281,38 @@ export function applyMmrDiversityRerank<T>(
 
   return [...selected.map((s) => s.item), ...ranked.slice(windowSize).map((r) => r.item)];
 }
+
+// ── v3: Implicit Feedback Engagement Quality Score (LTR léger with 14-day Time Decay) ──
+
+export const ENGAGEMENT_HALF_LIFE_DAYS = 14;
+
+/** Exponential time-decay weight: half-life = 14 days so this week's engagement dominates. */
+export function computeTimeDecayedWeight(
+  ageDays: number,
+  halfLifeDays = ENGAGEMENT_HALF_LIFE_DAYS
+): number {
+  if (!Number.isFinite(ageDays) || ageDays <= 0) return 1;
+  return Math.pow(0.5, ageDays / Math.max(1, halfLifeDays));
+}
+
+export interface ImplicitEngagementSignals {
+  /** Time-decayed sum of encrypted chats initiated with this listing */
+  decayedChats: number;
+  /** Time-decayed sum of users who saved this listing to Favorites */
+  decayedFavorites: number;
+  /** Time-decayed sum of times this listing was added to a Guangdong Itinerary */
+  decayedItineraryAdds: number;
+}
+
+/**
+ * Computes a bounded 0..25 Engagement Quality Score (Dianping/Airbnb lightweight LTR):
+ *   EQS = 25 * (0.40 * sat(chats) + 0.35 * sat(favorites) + 0.25 * sat(itineraryAdds))
+ * Strictly separate from KYB verification and sponsored placements.
+ */
+export function computeEngagementQualityScore(signals: ImplicitEngagementSignals): number {
+  const chatNorm = 1 - Math.exp(-Math.max(0, signals.decayedChats) / 4);
+  const favNorm = 1 - Math.exp(-Math.max(0, signals.decayedFavorites) / 6);
+  const tripNorm = 1 - Math.exp(-Math.max(0, signals.decayedItineraryAdds) / 5);
+  const raw = 25 * (0.4 * chatNorm + 0.35 * favNorm + 0.25 * tripNorm);
+  return Number(Math.max(0, Math.min(25, raw)).toFixed(2));
+}
