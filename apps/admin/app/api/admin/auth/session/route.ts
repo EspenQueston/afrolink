@@ -7,6 +7,9 @@ import {
   mintSignedSessionCookie,
   readRefreshToken,
   resolveAuthMode,
+  resolveRequestActor,
+  revokeAllUserSessions,
+  revokeSessionById,
   supabaseSignIn,
   supabaseSignOut,
   type RequestActor
@@ -99,7 +102,21 @@ export const POST = adminAuthRoute(async (_request, { body }) => {
   return res;
 });
 
-export const DELETE = adminAuthRoute(async (request) => {
-  if (resolveAuthMode() === 'supabase') await supabaseSignOut(readRefreshToken(request), false);
+export const DELETE = adminAuthRoute(async (request, { body }) => {
+  const everywhere = Boolean((body as { everywhere?: unknown } | null)?.everywhere);
+  const actor = await resolveRequestActor(request);
+  if (actor) {
+    if (everywhere) {
+      revokeAllUserSessions(actor.userId);
+    } else if (actor.sid) {
+      revokeSessionById(actor.userId, actor.sid);
+    }
+  }
+  if (resolveAuthMode() === 'supabase') {
+    const refreshToken = readRefreshToken(request);
+    if (refreshToken) {
+      void supabaseSignOut(refreshToken, everywhere).catch(() => {});
+    }
+  }
   return adminSignedOutResponse();
 });

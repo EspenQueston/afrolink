@@ -91,8 +91,12 @@ export function AdminAccountManager() {
     if (res.ok) {
       setToast(everywhere ? 'All sessions revoked ✓' : 'Session revoked ✓');
       if (everywhere) {
-        await fetch('/api/admin/auth/session', { method: 'DELETE' }).catch(() => {});
-        router.push('/auth/sign-in');
+        await fetch('/api/admin/auth/session', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ everywhere: true })
+        }).catch(() => {});
+        window.location.assign('/auth/sign-in');
       } else {
         await load();
       }
@@ -101,8 +105,7 @@ export function AdminAccountManager() {
 
   const handleSignOut = async () => {
     await fetch('/api/admin/auth/session', { method: 'DELETE' }).catch(() => {});
-    router.push('/auth/sign-in');
-    router.refresh();
+    window.location.assign('/auth/sign-in');
   };
 
   if (loading && !account) {

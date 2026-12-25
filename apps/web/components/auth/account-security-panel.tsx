@@ -96,6 +96,7 @@ export function AccountSecurityPanel({
   // Connected Devices / Active Sessions
   const [sessions, setSessions] = useState<ActiveDeviceSession[] | null>(null);
   const [revokingSid, setRevokingSid] = useState<string | null>(null);
+  const [signingOutAll, setSigningOutAll] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -115,12 +116,13 @@ export function AccountSecurityPanel({
         `/api/v1/auth/sessions/${encodeURIComponent(sid)}`,
         { method: 'DELETE', body: {} }
       );
+      if (res.status === 401 || isCurrent || (res.ok && res.data.isCurrent)) {
+        // Ensure cookies are cleared and force a clean reload so the header updates immediately
+        await fetch('/api/v1/auth/session', { method: 'DELETE' }).catch(() => {});
+        window.location.assign(`/${locale}/auth/sign-in`);
+        return;
+      }
       if (res.ok) {
-        if (isCurrent || res.data.isCurrent) {
-          router.replace(`/${locale}/auth/sign-in`);
-          router.refresh();
-          return;
-        }
         setSessions((prev) => (prev ? prev.filter((s) => s.sid !== sid) : prev));
       }
     } finally {
@@ -189,9 +191,14 @@ export function AccountSecurityPanel({
   };
 
   const signOutEverywhere = async () => {
-    await authRequest('/api/v1/auth/session', { method: 'DELETE', body: { everywhere: true } });
-    router.replace(`/${locale}/auth/sign-in`);
-    router.refresh();
+    if (signingOutAll) return;
+    setSigningOutAll(true);
+    try {
+      await authRequest('/api/v1/auth/session', { method: 'DELETE', body: { everywhere: true } }).catch(() => {});
+      window.location.assign(`/${locale}/auth/sign-in`);
+    } finally {
+      setSigningOutAll(false);
+    }
   };
 
   const badge = mfa ? (
@@ -487,10 +494,11 @@ export function AccountSecurityPanel({
 
       <button
         type="button"
+        disabled={signingOutAll}
         onClick={() => void signOutEverywhere()}
-        className="text-xs font-extrabold text-[#B91C1C] hover:underline"
+        className="text-xs font-extrabold text-[#B91C1C] hover:underline disabled:opacity-50"
       >
-        {t.security.signOutAll}
+        {signingOutAll ? '…' : t.security.signOutAll}
       </button>
     </div>
   );

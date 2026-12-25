@@ -124,7 +124,11 @@ export const DELETE = authRoute(async (request, { body }) => {
     }
   }
   if (resolveAuthMode() === 'supabase') {
-    await supabaseSignOut(readRefreshToken(request), everywhere);
+    const refreshToken = readRefreshToken(request);
+    if (refreshToken) {
+      // Fire-and-forget remote Supabase sign-out so local logout is instant even if cloud is slow/offline
+      void supabaseSignOut(refreshToken, everywhere).catch(() => {});
+    }
   }
   return signedOutResponse();
 });
