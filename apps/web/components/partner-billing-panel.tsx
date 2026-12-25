@@ -60,10 +60,12 @@ interface PartnerBillingResponse {
 export function PartnerBillingPanel({
   locale,
   initialMode = null,
+  focusTrigger = 0,
   onUpdated
 }: {
   locale: SupportedLocale;
   initialMode?: 'topup' | 'upgrade' | null;
+  focusTrigger?: number;
   onUpdated?: () => void;
 }) {
   const isEn = locale === 'en';
@@ -115,7 +117,7 @@ export function PartnerBillingPanel({
       setTopUpOpen(false);
       sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, [initialMode]);
+  }, [initialMode, focusTrigger]);
 
   const uploadPaymentProof = async (file: File, kind: 'plan' | 'topup') => {
     setUploadingProof(kind);

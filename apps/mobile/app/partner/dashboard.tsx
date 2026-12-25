@@ -184,6 +184,7 @@ export default function MobilePartnerDashboardScreen() {
   const [accWechatQr, setAccWechatQr] = useState<string | null>(null);
   const [accSaving, setAccSaving] = useState(false);
   const [syncingAcc, setSyncingAcc] = useState(false);
+  const [profileFormOpen, setProfileFormOpen] = useState(true);
 
   // KYB form
   const [kybOpen, setKybOpen] = useState(false);
@@ -1386,65 +1387,164 @@ export default function MobilePartnerDashboardScreen() {
                     {uploadingPurpose === 'logo' ? '…' : 'Logo'}
                   </Text>
                 </Pressable>
+                <Pressable
+                  onPress={() => setProfileFormOpen((v) => !v)}
+                  style={[styles.outlineBtn, { borderColor: tc.line, paddingVertical: 6, paddingHorizontal: 8 }]}
+                >
+                  <Ionicons name={profileFormOpen ? 'chevron-up' : 'chevron-down'} size={16} color={tc.ink} />
+                </Pressable>
               </View>
 
-              <Text style={[styles.fieldLabel, { color: tc.textMuted }]}>{isEn ? 'Name' : 'Nom'}</Text>
-              <TextInput
-                value={accDisplayName}
-                onChangeText={setAccDisplayName}
-                style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
-              />
+              {profileFormOpen ? (
+                <View style={{ gap: 6 }}>
+                  <Text style={[styles.fieldLabel, { color: tc.textMuted }]}>{isEn ? 'Name' : 'Nom'}</Text>
+                  <TextInput
+                    value={accDisplayName}
+                    onChangeText={setAccDisplayName}
+                    style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
 
-              <Text style={[styles.fieldLabel, { color: tc.textMuted }]}>{isEn ? 'Email' : 'E-mail'}</Text>
-              <TextInput
-                value={profile?.email ?? ''}
-                editable={false}
-                style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.textMuted }]}
-              />
+                  <Text style={[styles.fieldLabel, { color: tc.textMuted }]}>{isEn ? 'Email' : 'E-mail'}</Text>
+                  <TextInput
+                    value={profile?.email ?? ''}
+                    editable={false}
+                    style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.textMuted }]}
+                  />
 
-              <Text style={[styles.fieldLabel, { color: tc.textMuted }]}>{isEn ? 'Phone / WhatsApp' : 'Téléphone / WhatsApp'}</Text>
-              <TextInput
-                value={accPhone}
-                onChangeText={setAccPhone}
-                placeholder="+86 138 0000 0000"
-                placeholderTextColor={tc.placeholder}
-                style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
-              />
+                  <Text style={[styles.fieldLabel, { color: tc.textMuted }]}>{isEn ? 'Phone / WhatsApp' : 'Téléphone / WhatsApp'}</Text>
+                  <TextInput
+                    value={accPhone}
+                    onChangeText={setAccPhone}
+                    placeholder="+86 138 0000 0000"
+                    placeholderTextColor={tc.placeholder}
+                    style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
+                  />
 
-              <Text style={[styles.fieldLabel, { color: tc.textMuted }]}>
-                {isEn ? 'Preferred Channel' : 'Canal préféré'}
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {(
-                  [
-                    { key: 'whatsapp', label: 'WhatsApp' },
-                    { key: 'wechat', label: 'WeChat' },
-                    { key: 'phone', label: isEn ? 'Phone' : 'Téléphone' },
-                    { key: 'email', label: 'E-mail' }
-                  ] as const
-                ).map((ch) => {
-                  const active = accPreferredChannel === ch.key;
-                  return (
-                    <Pressable
-                      key={ch.key}
-                      onPress={() => setAccPreferredChannel(ch.key)}
-                      style={[
-                        styles.outlineBtn,
-                        {
-                          paddingVertical: 6,
-                          paddingHorizontal: 10,
-                          borderColor: active ? colors.emerald : tc.line,
-                          backgroundColor: active ? colors.emerald : tc.sand
-                        }
-                      ]}
-                    >
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: active ? '#FFFFFF' : tc.ink }}>
-                        {ch.label}
-                      </Text>
+                  <Text style={[styles.fieldLabel, { color: tc.textMuted }]}>
+                    {isEn ? 'Preferred Channel' : 'Canal préféré'}
+                  </Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {(
+                      [
+                        { key: 'whatsapp', label: 'WhatsApp' },
+                        { key: 'wechat', label: 'WeChat' },
+                        { key: 'phone', label: isEn ? 'Phone' : 'Téléphone' },
+                        { key: 'email', label: 'E-mail' }
+                      ] as const
+                    ).map((ch) => {
+                      const active = accPreferredChannel === ch.key;
+                      return (
+                        <Pressable
+                          key={ch.key}
+                          onPress={() => setAccPreferredChannel(ch.key)}
+                          style={[
+                            styles.outlineBtn,
+                            {
+                              paddingVertical: 6,
+                              paddingHorizontal: 10,
+                              borderColor: active ? colors.emerald : tc.line,
+                              backgroundColor: active ? colors.emerald : tc.sand
+                            }
+                          ]}
+                        >
+                          <Text style={{ fontSize: 11, fontWeight: '800', color: active ? '#FFFFFF' : tc.ink }}>
+                            {ch.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+            </View>
+
+            {/* Quick Actions Bar: 2 QR Buttons Horizontal + Top-Up right underneath */}
+            <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, gap: 8 }]}>
+              <View style={styles.rowGap}>
+                <Pressable
+                  onPress={() => void pickAndUpload('wechat_qr', (url) => setAccWechatQr(url))}
+                  style={[styles.smallEmeraldBtn, { flex: 1, paddingVertical: 10 }]}
+                >
+                  <Text style={styles.smallEmeraldText}>
+                    {uploadingPurpose === 'wechat_qr'
+                      ? '…'
+                      : accWechatQr
+                        ? isEn ? 'WeChat QR ✓' : 'QR WeChat ✓'
+                        : isEn ? 'Upload QR' : 'Importer QR'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    if (qrData && !qrPanelOpen) setQrPanelOpen(true);
+                    else void generateCounterQr();
+                  }}
+                  disabled={qrBusy}
+                  style={[styles.outlineBtn, { flex: 1, borderColor: colors.emerald, paddingVertical: 10 }]}
+                >
+                  <Text style={[styles.outlineBtnText, { color: colors.emerald }]}>
+                    {qrBusy
+                      ? '…'
+                      : qrData && !qrPanelOpen
+                        ? isEn ? 'Open QR' : 'Afficher QR'
+                        : isEn ? 'Generate QR' : 'Générer QR'}
+                  </Text>
+                </Pressable>
+              </View>
+              <Pressable
+                onPress={() => {
+                  setTopUpOpen(true);
+                  setPlanMode(null);
+                }}
+                style={[styles.planPill, { paddingVertical: 10, alignItems: 'center' }]}
+              >
+                <Text style={styles.planPillText}>
+                  ⚡ {isEn ? `Top-Up (${metrics.currentBalance ?? credits} cr.)` : `Top-Up (${metrics.currentBalance ?? credits} cr.)`}
+                </Text>
+              </Pressable>
+
+              {qrSrc ? (
+                <View style={styles.rowBetween}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Image source={{ uri: qrSrc }} style={{ width: 36, height: 36, borderRadius: 6 }} resizeMode="contain" />
+                    <Text style={[styles.meta, { color: tc.ink }]}>
+                      {isEn ? 'WeChat QR active' : 'QR WeChat actif'}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+
+              {qrData && qrPanelOpen ? (
+                <View
+                  style={{
+                    borderWidth: 1,
+                    borderColor: tc.line,
+                    backgroundColor: tc.sand,
+                    borderRadius: 12,
+                    padding: 10,
+                    gap: 8
+                  }}
+                >
+                  <View style={styles.rowBetween}>
+                    <Text style={[styles.meta, { color: tc.ink }]} numberOfLines={1}>
+                      {qrData.title}
+                    </Text>
+                    <Pressable onPress={() => setQrPanelOpen(false)} hitSlop={8}>
+                      <Ionicons name="close-circle" size={20} color={tc.textMuted} />
                     </Pressable>
-                  );
-                })}
-              </View>
+                  </View>
+                  <Text style={[styles.meta, { color: colors.emerald }]} numberOfLines={1}>
+                    {qrData.checkInUrl}
+                  </Text>
+                  <Pressable
+                    onPress={() => void Share.share({ message: qrData.checkInUrl })}
+                    style={[styles.outlineBtn, { borderColor: tc.line, backgroundColor: tc.white }]}
+                  >
+                    <Text style={[styles.outlineBtnText, { color: tc.ink }]}>
+                      {isEn ? 'Share QR Link' : 'Partager le lien QR'}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
 
             {/* Billing, Subscription & Credit Top-Up (3, 5, 10, 15) */}
@@ -1653,11 +1753,11 @@ export default function MobilePartnerDashboardScreen() {
                   <Ionicons name="shield-checkmark-outline" size={22} color={colors.emerald} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.cardTitle, { color: tc.ink, fontSize: 14 }]}>
-                      {isEn ? 'Account Security' : 'Sécurité du compte'}
+                      {isEn ? 'Security' : 'Sécurité'}
                     </Text>
                     <Text style={[styles.meta, { color: tc.textMuted }]}>
                       {isEn
-                        ? '2FA, password & connected devices (synced)'
+                        ? '2FA, password & connected devices'
                         : '2FA, mot de passe & appareils connectés'}
                     </Text>
                   </View>
@@ -1665,99 +1765,6 @@ export default function MobilePartnerDashboardScreen() {
                 <Ionicons name="chevron-forward" size={18} color={tc.textMuted} />
               </View>
             </Pressable>
-
-            {/* WeChat QR Image Upload Card */}
-            <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={[styles.qrThumb, { borderColor: tc.line, backgroundColor: tc.sand }]}>
-                  {qrSrc ? (
-                    <Image source={{ uri: qrSrc }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
-                  ) : (
-                    <Text style={[styles.meta, { color: tc.textMuted }]}>QR</Text>
-                  )}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.cardTitle, { color: tc.ink, fontSize: 14 }]}>
-                    {isEn ? 'WeChat QR Code' : 'QR Code WeChat'}
-                  </Text>
-                  <Text style={[styles.meta, { color: tc.textMuted }]}>
-                    {accWechatQr ? (isEn ? 'Active on listing' : 'Actif sur votre fiche') : isEn ? 'Upload QR image' : 'Importer image QR'}
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() => void pickAndUpload('wechat_qr', (url) => setAccWechatQr(url))}
-                  style={styles.smallEmeraldBtn}
-                >
-                  <Text style={styles.smallEmeraldText}>
-                    {uploadingPurpose === 'wechat_qr' ? '…' : isEn ? 'Upload' : 'Importer'}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-
-            {/* On-Site Verified QR Code (Closable & Re-openable inside Account) */}
-            <View style={[styles.card, { backgroundColor: tc.white, borderColor: colors.gold }]}>
-              <View style={styles.rowBetween}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.cardTitle, { color: tc.ink, fontSize: 14 }]}>
-                    {isEn ? 'On-Site Verified QR' : 'QR Code Vérifié sur site'}
-                  </Text>
-                  <Text style={[styles.meta, { color: tc.textMuted }]}>
-                    {isEn ? 'Counter check-in badge for visitors' : 'À afficher au comptoir pour vos clients'}
-                  </Text>
-                </View>
-                <View style={styles.rowGap}>
-                  {qrData && !qrPanelOpen ? (
-                    <Pressable
-                      onPress={() => setQrPanelOpen(true)}
-                      style={[styles.outlineBtn, { borderColor: colors.emerald, paddingVertical: 6, paddingHorizontal: 10 }]}
-                    >
-                      <Text style={[styles.outlineBtnText, { color: colors.emerald, fontSize: 11 }]}>
-                        {isEn ? 'Open' : 'Ouvrir'}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                  <Pressable onPress={() => void generateCounterQr()} disabled={qrBusy} style={styles.smallEmeraldBtn}>
-                    <Text style={styles.smallEmeraldText}>
-                      {qrBusy ? '…' : qrData ? (isEn ? 'Refresh' : 'Régénérer') : isEn ? 'Generate' : 'Générer'}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              {qrData && qrPanelOpen ? (
-                <View
-                  style={{
-                    borderWidth: 1,
-                    borderColor: tc.line,
-                    backgroundColor: tc.sand,
-                    borderRadius: 12,
-                    padding: 10,
-                    gap: 8
-                  }}
-                >
-                  <View style={styles.rowBetween}>
-                    <Text style={[styles.meta, { color: tc.ink }]} numberOfLines={1}>
-                      {qrData.title}
-                    </Text>
-                    <Pressable onPress={() => setQrPanelOpen(false)} hitSlop={8}>
-                      <Ionicons name="close-circle" size={20} color={tc.textMuted} />
-                    </Pressable>
-                  </View>
-                  <Text style={[styles.meta, { color: colors.emerald }]} numberOfLines={1}>
-                    {qrData.checkInUrl}
-                  </Text>
-                  <Pressable
-                    onPress={() => void Share.share({ message: qrData.checkInUrl })}
-                    style={[styles.outlineBtn, { borderColor: tc.line, backgroundColor: tc.white }]}
-                  >
-                    <Text style={[styles.outlineBtnText, { color: tc.ink }]}>
-                      {isEn ? 'Share QR Link' : 'Partager le lien QR'}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
 
             <Pressable onPress={() => void saveAccountChanges()} disabled={accSaving} style={styles.primaryBtn}>
               <Text style={styles.primaryText}>

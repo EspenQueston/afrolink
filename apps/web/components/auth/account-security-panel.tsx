@@ -61,11 +61,13 @@ function formatSessionTime(iso: string, locale: PublicLocale): string {
 export function AccountSecurityPanel({
   locale,
   phoneE164,
-  isStaff
+  isStaff,
+  hideTitle = false
 }: {
   locale: PublicLocale;
   phoneE164: string | null;
   isStaff: boolean;
+  hideTitle?: boolean;
 }) {
   const t = getAuthDictionary(locale);
   const router = useRouter();
@@ -217,9 +219,11 @@ export function AccountSecurityPanel({
 
   return (
     <div id="security" className="scroll-mt-24 space-y-3 text-xs">
-      <h2 className="text-sm font-black tracking-tight text-[#0B1F17] dark:text-white">
-        {t.security.title}
-      </h2>
+      {!hideTitle ? (
+        <h2 className="text-sm font-black tracking-tight text-[#0B1F17] dark:text-white">
+          {t.security.title}
+        </h2>
+      ) : null}
 
       <Section title={t.security.mfaTitle} aside={badge}>
         {enroll ? (

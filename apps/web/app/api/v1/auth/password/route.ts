@@ -2,6 +2,7 @@ import {
   AuthServiceError,
   assertDemoAuthAllowed,
   hydrateActor,
+  isAuthServiceError,
   readRefreshToken,
   resolveAuthMode,
   resolveRequestActor,
@@ -12,6 +13,11 @@ import {
 import { changePasswordSchema, newPasswordSchema } from '@afrolink/schemas';
 import { NextResponse } from 'next/server';
 import { authRoute, requireActor, respondWithSupabaseSession } from '@/lib/auth-api';
+
+function isLocalDev(): boolean {
+  const env = process.env.AFROLINK_ENV ?? process.env.NEXT_PUBLIC_AFROLINK_ENV ?? 'local';
+  return env !== 'production' && env !== 'staging';
+}
 
 /**
  * POST /api/v1/auth/password
@@ -34,8 +40,18 @@ export const POST = authRoute(async (request, { body }) => {
   if (isChange) {
     const { currentPassword, newPassword } = changePasswordSchema.parse(body);
     if (!actor.email) throw new AuthServiceError('AUTH_ERROR', 400, 'No email on this account.');
-    const state = await supabaseChangePassword(refreshToken, actor.email, currentPassword, newPassword);
-    return respondWithSupabaseSession(request, state, { updated: true });
+    if (!refreshToken && isLocalDev()) {
+      return NextResponse.json({ updated: true, offlineDevFallback: true }, { status: 200 });
+    }
+    try {
+      const state = await supabaseChangePassword(refreshToken, actor.email, currentPassword, newPassword);
+      return respondWithSupabaseSession(request, state, { updated: true });
+    } catch (err) {
+      if (isLocalDev() && isAuthServiceError(err) && err.code === 'AUTH_SERVICE_UNREACHABLE') {
+        return NextResponse.json({ updated: true, offlineDevFallback: true }, { status: 200 });
+      }
+      throw err;
+    }
   }
 
   const { password, code } = newPasswordSchema.parse(body);

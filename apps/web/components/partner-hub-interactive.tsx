@@ -250,6 +250,9 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
 
   const [activeSection, setActiveSection] = useState<PartnerSection>('dashboard');
   const [billingFocus, setBillingFocus] = useState<'topup' | 'upgrade' | null>(null);
+  const [billingTrigger, setBillingTrigger] = useState(0);
+  const [profileFormOpen, setProfileFormOpen] = useState(true);
+  const [securityOpen, setSecurityOpen] = useState(false);
   const [insufficientCreditLead, setInsufficientCreditLead] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [kybDismissed, setKybDismissed] = useState(false);
@@ -1573,26 +1576,26 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
             </div>
 
             <form onSubmit={saveAccountProfile} className="space-y-4">
-              {/* Identity Header Card with Permanent Verified Badge + Transparent Logo Upload */}
-              <div className="rounded-2xl border border-[#DCE5DD] bg-white p-5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E7DC] pb-5 dark:border-[#223D32]">
-                  <div className="flex items-center gap-4">
+              {/* Identity Header Card with Collapsible Profile Form (Open by default) */}
+              <div className="rounded-2xl border border-[#DCE5DD] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119] sm:p-5">
+                <div className={`flex flex-wrap items-center justify-between gap-3 ${profileFormOpen ? 'border-b border-[#E2E7DC] pb-4 dark:border-[#223D32]' : ''}`}>
+                  <div className="flex min-w-0 items-center gap-3.5">
                     <div
-                      className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-full ${
+                      className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-full ${
                         accAvatarUrl ? 'bg-transparent' : 'border-2 border-[#064E3B] bg-[#0B1F17]'
                       }`}
                     >
                       {accAvatarUrl ? (
                         <img src={accAvatarUrl} alt={partnerBrandName} className="h-full w-full object-contain" />
                       ) : (
-                        <span className="flex h-full w-full items-center justify-center text-lg font-black text-[#F59E0B]">
+                        <span className="flex h-full w-full items-center justify-center text-base font-black text-[#F59E0B]">
                           {getInitials(accDisplayName || partnerBrandName)}
                         </span>
                       )}
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-base font-black text-[#0B1F17] dark:text-white">
+                        <h2 className="truncate text-base font-black text-[#0B1F17] dark:text-white">
                           {accDisplayName || partnerBrandName}
                         </h2>
                         {isVerified ? (
@@ -1605,17 +1608,175 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+                      <p className="mt-0.5 truncate text-xs font-medium text-[#5F6E66] dark:text-[#8FA49A]">
                         {profile?.email ?? '—'}
                       </p>
                     </div>
                   </div>
 
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#064E3B]/30 bg-[#F3F5EE] px-3.5 py-2 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#34D399]">
-                    <span>
-                      {uploadingField === 'logo'
-                        ? isEn ? 'Processing…' : 'Traitement…'
-                        : isEn ? 'Change Logo' : 'Changer le logo'}
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#064E3B]/30 bg-[#F3F5EE] px-3 py-2 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#34D399]">
+                      <span>
+                        {uploadingField === 'logo'
+                          ? isEn ? 'Processing…' : 'Traitement…'
+                          : isEn ? 'Logo' : 'Logo'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void uploadPartnerFile(f, 'logo', (url) => setAccAvatarUrl(url));
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setProfileFormOpen((v) => !v)}
+                      aria-expanded={profileFormOpen}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-2 text-xs font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    >
+                      <span>{profileFormOpen ? (isEn ? 'Hide' : 'Fermer') : isEn ? 'Edit' : 'Afficher'}</span>
+                      <svg
+                        className={`h-3.5 w-3.5 transition-transform duration-200 ${profileFormOpen ? 'rotate-180' : ''}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                      >
+                        <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Synchronized Account Details Fields (Collapsible, Open by default) */}
+                {profileFormOpen ? (
+                  <div className="mt-4 space-y-4">
+                    <div className="grid gap-3.5 sm:grid-cols-2">
+                      <label className="space-y-1.5">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                          {isEn ? 'Full Name / Brand' : 'Nom / Raison commerciale'}
+                        </span>
+                        <input
+                          type="text"
+                          value={accDisplayName}
+                          onChange={(e) => setAccDisplayName(e.target.value)}
+                          className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                        />
+                      </label>
+
+                      <label className="space-y-1.5">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                          {isEn ? 'Email Address' : 'Adresse e-mail'}
+                        </span>
+                        <input
+                          type="email"
+                          value={profile?.email ?? ''}
+                          readOnly
+                          className="w-full cursor-not-allowed rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3.5 py-2.5 text-xs font-semibold text-[#5F6E66] dark:border-[#223D32] dark:bg-[#091812]/60 dark:text-[#8FA49A]"
+                        />
+                      </label>
+
+                      <label className="space-y-1.5">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                          {isEn ? 'Country' : 'Pays'}
+                        </span>
+                        <select
+                          value={accCountryCode}
+                          onChange={(e) => setAccCountryCode(e.target.value)}
+                          className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                        >
+                          <option value="">{isEn ? '— Select —' : '— Choisir —'}</option>
+                          <option value={CHINA_COUNTRY.code}>
+                            {isEn ? CHINA_COUNTRY.nameEn : CHINA_COUNTRY.nameFr}
+                          </option>
+                          {sortedAfricaCountries.map((c) => (
+                            <option key={c.code} value={c.code}>
+                              {isEn ? c.nameEn : c.nameFr}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="space-y-1.5">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                          {isEn ? 'Preferred Contact Channel' : 'Canal de contact préféré'}
+                        </span>
+                        <select
+                          value={accPreferredChannel}
+                          onChange={(e) => setAccPreferredChannel(e.target.value)}
+                          className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                        >
+                          <option value="whatsapp">WhatsApp</option>
+                          <option value="wechat">WeChat</option>
+                          <option value="phone">{isEn ? 'Phone' : 'Téléphone'}</option>
+                          <option value="email">E-mail</option>
+                        </select>
+                      </label>
+
+                      <label className="space-y-1.5">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                          {isEn ? 'Preferred Language' : 'Langue préférée'}
+                        </span>
+                        <select
+                          value={accPreferredLocale}
+                          onChange={(e) => setAccPreferredLocale(e.target.value)}
+                          className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                        >
+                          <option value="fr">Français</option>
+                          <option value="en">English</option>
+                        </select>
+                      </label>
+
+                      <label className="space-y-1.5">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                          {isEn ? 'Phone / WhatsApp' : 'Téléphone / WhatsApp'}
+                        </span>
+                        <input
+                          type="tel"
+                          value={accPhone}
+                          onChange={(e) => setAccPhone(e.target.value)}
+                          placeholder="+86 138 0000 0000"
+                          className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="flex items-center justify-end pt-1">
+                      <button
+                        type="submit"
+                        disabled={accSaving}
+                        className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#053D2E] disabled:opacity-50"
+                      >
+                        {accSaving
+                          ? isEn ? 'Saving…' : 'Enregistrement…'
+                          : isEn ? 'Save & Sync' : 'Enregistrer'}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Quick Actions Bar: Mobile = 2 QR buttons horizontal + Top-Up below; Desktop = all 3 on one row */}
+              <div className="rounded-2xl border border-[#DCE5DD] bg-white p-3.5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+                  {/* 1. WeChat QR Upload Button */}
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-3 py-2.5 text-center text-xs font-extrabold text-white transition hover:bg-[#053D2E]">
+                    <svg className="h-4 w-4 shrink-0 text-[#F59E0B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <rect x="3" y="3" width="7" height="7" rx="1" />
+                      <rect x="14" y="3" width="7" height="7" rx="1" />
+                      <rect x="3" y="14" width="7" height="7" rx="1" />
+                      <path d="M14 14h3v3h-3zM20 14v7h-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span className="truncate">
+                      {uploadingField === 'wechat_qr'
+                        ? '…'
+                        : accWechatQrUrl
+                          ? isEn ? 'WeChat QR ✓' : 'QR WeChat ✓'
+                          : isEn ? 'Upload QR' : 'Importer QR'}
                     </span>
                     <input
                       type="file"
@@ -1623,212 +1784,102 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
-                        if (f) void uploadPartnerFile(f, 'logo', (url) => setAccAvatarUrl(url));
+                        if (f) void uploadPartnerFile(f, 'wechat_qr', (url) => setAccWechatQrUrl(url));
                         e.target.value = '';
                       }}
                     />
                   </label>
+
+                  {/* 2. On-Site Verified QR Button */}
+                  <button
+                    type="button"
+                    disabled={qrBusy || !(qrSlug || primaryListing?.slug)}
+                    onClick={() => {
+                      if (qrData && !qrPanelOpen) {
+                        setQrPanelOpen(true);
+                      } else {
+                        void generatePartnerQr();
+                      }
+                    }}
+                    className="flex items-center justify-center gap-2 rounded-xl border border-[#064E3B]/30 bg-[#F3F5EE] px-3 py-2.5 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white disabled:opacity-50 dark:border-[#223D32] dark:bg-[#091812] dark:text-[#34D399]"
+                  >
+                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span className="truncate">
+                      {qrBusy
+                        ? '…'
+                        : qrData && !qrPanelOpen
+                          ? isEn ? 'Open QR' : 'Afficher QR'
+                          : isEn ? 'Generate QR' : 'Générer QR'}
+                    </span>
+                  </button>
+
+                  {/* 3. Top-Up Credits Button (Full-width row below on mobile; 3rd column on desktop) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBillingFocus('topup');
+                      setBillingTrigger((n) => n + 1);
+                    }}
+                    className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-3 py-2.5 text-xs font-black text-[#0B1F17] shadow-xs transition hover:bg-[#FBBF24] md:col-span-1"
+                  >
+                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span className="truncate">
+                      {isEn ? `Top-Up (${creditsCount} cr.)` : `Top-Up (${creditsCount} cr.)`}
+                    </span>
+                  </button>
                 </div>
 
-                {/* Synchronized Account Details Fields */}
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <label className="space-y-1.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
-                      {isEn ? 'Full Name / Brand' : 'Nom / Raison commerciale'}
-                    </span>
-                    <input
-                      type="text"
-                      value={accDisplayName}
-                      onChange={(e) => setAccDisplayName(e.target.value)}
-                      className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-                    />
-                  </label>
-
-                  <label className="space-y-1.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
-                      {isEn ? 'Email Address' : 'Adresse e-mail'}
-                    </span>
-                    <input
-                      type="email"
-                      value={profile?.email ?? ''}
-                      readOnly
-                      className="w-full cursor-not-allowed rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3.5 py-2.5 text-xs font-semibold text-[#5F6E66] dark:border-[#223D32] dark:bg-[#091812]/60 dark:text-[#8FA49A]"
-                    />
-                  </label>
-
-                  <label className="space-y-1.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
-                      {isEn ? 'Country' : 'Pays'}
-                    </span>
-                    <select
-                      value={accCountryCode}
-                      onChange={(e) => setAccCountryCode(e.target.value)}
-                      className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                {/* Compact WeChat QR Preview (only when uploaded) */}
+                {accWechatQrUrl ? (
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/60 px-3 py-2 dark:border-[#223D32] dark:bg-[#091812]">
+                    <div className="flex items-center gap-2.5">
+                      <img src={accWechatQrUrl} alt="WeChat QR" className="h-10 w-10 rounded-lg border border-[#DCE5DD] bg-white object-contain p-0.5" />
+                      <span className="text-xs font-bold text-[#0B1F17] dark:text-white">
+                        {isEn ? 'WeChat QR active' : 'QR WeChat actif'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAccWechatQrUrl(null)}
+                      className="rounded-lg border border-red-200 px-2.5 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 dark:border-red-900/40"
                     >
-                      <option value="">{isEn ? '— Select —' : '— Choisir —'}</option>
-                      <option value={CHINA_COUNTRY.code}>
-                        {isEn ? CHINA_COUNTRY.nameEn : CHINA_COUNTRY.nameFr}
-                      </option>
-                      {sortedAfricaCountries.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {isEn ? c.nameEn : c.nameFr}
+                      {isEn ? 'Remove' : 'Retirer'}
+                    </button>
+                  </div>
+                ) : null}
+
+                {/* Multi-listing selector + Closable On-Site Verified QR Preview */}
+                {partnerListings.length > 1 && qrPanelOpen ? (
+                  <div className="mt-3 flex items-center gap-2">
+                    <select
+                      value={qrSlug}
+                      onChange={(e) => setQrSlug(e.target.value)}
+                      className="flex-1 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-1.5 text-xs font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    >
+                      {partnerListings.map((l) => (
+                        <option key={l.id} value={l.slug}>
+                          {l.commonName ?? l.officialName}
                         </option>
                       ))}
                     </select>
-                  </label>
-
-                  <label className="space-y-1.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
-                      {isEn ? 'Preferred Contact Channel' : 'Canal de contact préféré'}
-                    </span>
-                    <select
-                      value={accPreferredChannel}
-                      onChange={(e) => setAccPreferredChannel(e.target.value)}
-                      className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-                    >
-                      <option value="whatsapp">WhatsApp</option>
-                      <option value="wechat">WeChat</option>
-                      <option value="phone">{isEn ? 'Phone' : 'Téléphone'}</option>
-                      <option value="email">E-mail</option>
-                    </select>
-                  </label>
-
-                  <label className="space-y-1.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
-                      {isEn ? 'Preferred Language' : 'Langue préférée'}
-                    </span>
-                    <select
-                      value={accPreferredLocale}
-                      onChange={(e) => setAccPreferredLocale(e.target.value)}
-                      className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-                    >
-                      <option value="fr">Français</option>
-                      <option value="en">English</option>
-                    </select>
-                  </label>
-
-                  <label className="space-y-1.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
-                      {isEn ? 'Phone / WhatsApp' : 'Téléphone / WhatsApp'}
-                    </span>
-                    <input
-                      type="tel"
-                      value={accPhone}
-                      onChange={(e) => setAccPhone(e.target.value)}
-                      placeholder="+86 138 0000 0000"
-                      className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {/* WeChat QR Upload Card */}
-              <div className="rounded-2xl border border-[#DCE5DD] bg-white p-5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#DCE5DD] bg-[#F3F5EE] dark:border-[#223D32] dark:bg-[#091812]">
-                      {accWechatQrUrl ? (
-                        <img src={accWechatQrUrl} alt="WeChat QR" className="h-full w-full object-contain p-1" />
-                      ) : (
-                        <span className="text-[10px] font-extrabold uppercase text-[#5F6E66] dark:text-[#8FA49A]">QR</span>
-                      )}
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
-                        {isEn ? 'WeChat QR Code' : 'QR Code WeChat'}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#5F6E66] dark:text-[#8FA49A]">
-                        {accWechatQrUrl
-                          ? isEn ? 'Active on your public listing.' : 'Affiché sur votre fiche publique.'
-                          : isEn ? 'Upload your scannable WeChat QR image.' : 'Importez votre image QR WeChat.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <label className="cursor-pointer rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#053D2E]">
-                      {uploadingField === 'wechat_qr'
-                        ? '…'
-                        : accWechatQrUrl
-                          ? isEn ? 'Replace QR' : 'Remplacer'
-                          : isEn ? 'Upload QR' : 'Importer QR'}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) void uploadPartnerFile(f, 'wechat_qr', (url) => setAccWechatQrUrl(url));
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
-                    {accWechatQrUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setAccWechatQrUrl(null)}
-                        className="rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50 dark:border-red-900/40"
-                      >
-                        {isEn ? 'Remove' : 'Retirer'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* On-Site Verified QR Code (Closable & Re-openable) */}
-              <div className="rounded-2xl border border-[#DCE5DD] border-l-4 border-l-[#F59E0B] bg-white p-5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
-                      {isEn ? 'On-Site Verified QR Code' : 'QR Code Vérifié sur site'}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[#5F6E66] dark:text-[#8FA49A]">
-                      {isEn
-                        ? 'Display at your counter for verified visitor check-ins.'
-                        : 'À afficher au comptoir pour les visites vérifiées.'}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {partnerListings.length > 1 ? (
-                      <select
-                        value={qrSlug}
-                        onChange={(e) => setQrSlug(e.target.value)}
-                        className="rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-2 text-xs font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-                      >
-                        {partnerListings.map((l) => (
-                          <option key={l.id} value={l.slug}>
-                            {l.commonName ?? l.officialName}
-                          </option>
-                        ))}
-                      </select>
-                    ) : null}
-                    {qrData && !qrPanelOpen ? (
-                      <button
-                        type="button"
-                        onClick={() => setQrPanelOpen(true)}
-                        className="rounded-xl border border-[#064E3B]/30 bg-[#F3F5EE] px-3.5 py-2 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#34D399]"
-                      >
-                        {isEn ? 'Open QR' : 'Afficher QR'}
-                      </button>
-                    ) : null}
                     <button
                       type="button"
-                      disabled={qrBusy || !(qrSlug || primaryListing?.slug)}
+                      disabled={qrBusy}
                       onClick={() => void generatePartnerQr()}
-                      className="rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#053D2E] disabled:opacity-50"
+                      className="rounded-xl bg-[#064E3B] px-3 py-1.5 text-xs font-extrabold text-white"
                     >
-                      {qrBusy
-                        ? '…'
-                        : qrData
-                          ? isEn ? 'Regenerate' : 'Régénérer'
-                          : isEn ? 'Generate QR' : 'Générer QR'}
+                      {isEn ? 'Refresh' : 'Actualiser'}
                     </button>
                   </div>
-                </div>
+                ) : null}
 
                 {qrData && qrPanelOpen ? (
-                  <div className="relative mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/60 p-3.5 dark:border-[#223D32] dark:bg-[#091812]">
+                  <div className="relative mt-3 flex flex-wrap items-center gap-4 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/60 p-3.5 dark:border-[#223D32] dark:bg-[#091812]">
                     <button
                       type="button"
                       onClick={() => setQrPanelOpen(false)}
@@ -1839,7 +1890,7 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
                       ✕
                     </button>
                     <div
-                      className="afl-keep-light h-28 w-28 shrink-0 overflow-hidden rounded-xl border border-[#DCE5DD] bg-white p-1.5"
+                      className="afl-keep-light h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-[#DCE5DD] bg-white p-1.5"
                       dangerouslySetInnerHTML={{ __html: qrData.qrSvg }}
                     />
                     <div className="min-w-0 flex-1 space-y-1 pr-7 text-xs">
@@ -1854,34 +1905,57 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
                   </div>
                 ) : null}
               </div>
-
-              <div className="flex flex-wrap items-center justify-end gap-3">
-                <button
-                  type="submit"
-                  disabled={accSaving}
-                  className="rounded-xl bg-[#064E3B] px-6 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#053D2E] disabled:opacity-50"
-                >
-                  {accSaving
-                    ? isEn ? 'Saving…' : 'Enregistrement…'
-                    : isEn ? 'Save & Sync Account' : 'Enregistrer et synchroniser'}
-                </button>
-              </div>
             </form>
 
             {/* Billing, Subscription (Upgrade/Downgrade) & Credit Top-Up (3, 5, 10, 15) */}
             <PartnerBillingPanel
               locale={locale}
               initialMode={billingFocus}
+              focusTrigger={billingTrigger}
               onUpdated={() => void loadData()}
             />
 
-            {/* Full Synchronized Security Panel (2FA, Phone, Password, Connected Devices) */}
-            <div className="rounded-2xl border border-[#DCE5DD] bg-white p-5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
-              <AccountSecurityPanel
-                locale={publicLocale}
-                phoneE164={profile?.phoneE164 ?? null}
-                isStaff={false}
-              />
+            {/* Collapsible Security Panel (Closed by default; click "Security / Sécurité" or toggle button to open) */}
+            <div className="rounded-2xl border border-[#DCE5DD] bg-white shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+              <button
+                type="button"
+                onClick={() => setSecurityOpen((v) => !v)}
+                aria-expanded={securityOpen}
+                className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-[#F3F5EE]/60 dark:hover:bg-[#132A20]/60 sm:px-5"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#10B981]/15 dark:text-[#34D399]">
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                  <span className="text-sm font-black tracking-tight text-[#0B1F17] dark:text-white">
+                    {isEn ? 'Security' : 'Sécurité'}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-1.5 text-xs font-extrabold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white">
+                  <span>{securityOpen ? (isEn ? 'Close' : 'Fermer') : isEn ? 'Open' : 'Ouvrir'}</span>
+                  <svg
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${securityOpen ? 'rotate-180' : ''}`}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                  >
+                    <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              </button>
+              {securityOpen ? (
+                <div className="border-t border-[#E2E7DC] p-4 dark:border-[#223D32] sm:p-5">
+                  <AccountSecurityPanel
+                    locale={publicLocale}
+                    phoneE164={profile?.phoneE164 ?? null}
+                    isStaff={false}
+                    hideTitle
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         )}
