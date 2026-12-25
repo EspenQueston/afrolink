@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   estimateFreightQuote,
   formatFreightMoney,
@@ -49,6 +50,7 @@ export function MobileFreightSection({
   );
   const [selectedTariffId, setSelectedTariffId] = useState(profile.tariffGrid?.[0]?.id ?? '');
   const [tariffQty, setTariffQty] = useState('2');
+  const [activeDropdown, setActiveDropdown] = useState<'country' | 'city' | 'mode' | null>(null);
 
   const activeCorridor = useMemo(
     () => profile.corridors.find((c) => c.countryCode === selectedCountry) ?? profile.corridors[0],
@@ -192,94 +194,216 @@ export function MobileFreightSection({
             </View>
           </View>
 
-          {/* Line 1: Countries (single horizontal line, no currency mention next to country name) */}
-          {profile.corridors.length > 0 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.horizontalRow}
-            >
-              {profile.corridors.map((c) => {
-                const active = c.countryCode === activeCorridor?.countryCode;
-                return (
-                  <Pressable
-                    key={`tg-c-${c.countryCode}`}
-                    onPress={() => selectCountry(c.countryCode)}
-                    style={[
-                      styles.modePill,
-                      {
-                        backgroundColor: active ? '#064E3B' : subtleBg,
-                        borderWidth: 1,
-                        borderColor: active ? '#064E3B' : borderCol
-                      }
-                    ]}
-                  >
-                    <Text style={[styles.modePillTxt, { color: active ? '#FFFFFF' : textCol }]}>
-                      {isEn ? c.countryNameEn : c.countryNameFr}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          )}
-
-          {/* Line 2: Cities (single horizontal line) */}
-          {corridorCities.length > 1 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.horizontalRow}
-            >
-              {corridorCities.map((cityItem) => {
-                const active = activeCity?.city === cityItem.city;
-                return (
-                  <Pressable
-                    key={`tg-city-${cityItem.city}`}
-                    onPress={() => setSelectedCity(cityItem.city)}
-                    style={[
-                      styles.modePill,
-                      {
-                        backgroundColor: active ? '#F59E0B' : subtleBg,
-                        borderWidth: 1,
-                        borderColor: active ? '#F59E0B' : borderCol
-                      }
-                    ]}
-                  >
-                    <Text style={[styles.modePillTxt, { color: active ? '#0B1F17' : textCol }]}>
-                      {cityItem.city}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          )}
-
-          {/* Line 3: Shipping Modes (single horizontal line) */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalRow}
-          >
-            {profile.modes.map((m) => (
+          {/* Universal 3 Horizontal Dropdown Buttons on 1 Single Line (Country · City · Shipping Mode) */}
+          <View style={styles.dropdownRow}>
+            <View style={styles.dropdownCol}>
+              <Text style={[styles.dropdownLabel, { color: mutedCol }]} numberOfLines={1}>
+                {isEn ? 'COUNTRY' : 'PAYS'}
+              </Text>
               <Pressable
-                key={`tm-${m}`}
-                onPress={() => setTariffModeFilter(m)}
+                disabled={profile.corridors.length <= 1}
+                onPress={() => setActiveDropdown('country')}
                 style={[
-                  styles.modePill,
-                  { backgroundColor: tariffModeFilter === m ? '#064E3B' : subtleBg }
+                  styles.dropdownBtn,
+                  {
+                    backgroundColor: subtleBg,
+                    borderColor: activeDropdown === 'country' ? '#064E3B' : borderCol,
+                    opacity: profile.corridors.length <= 1 ? 0.8 : 1
+                  }
                 ]}
               >
-                <Text
-                  style={[
-                    styles.modePillTxt,
-                    { color: tariffModeFilter === m ? '#FFFFFF' : textCol }
-                  ]}
-                >
-                  {isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
+                <Text style={[styles.dropdownBtnTxt, { color: textCol }]} numberOfLines={1}>
+                  {activeCorridor
+                    ? isEn
+                      ? activeCorridor.countryNameEn
+                      : activeCorridor.countryNameFr
+                    : '—'}
                 </Text>
+                {profile.corridors.length > 1 ? (
+                  <Ionicons name="chevron-down" size={13} color={mutedCol} />
+                ) : null}
               </Pressable>
-            ))}
-          </ScrollView>
+            </View>
+
+            <View style={styles.dropdownCol}>
+              <Text style={[styles.dropdownLabel, { color: mutedCol }]} numberOfLines={1}>
+                {isEn ? 'CITY' : 'VILLE'}
+              </Text>
+              <Pressable
+                disabled={corridorCities.length <= 1}
+                onPress={() => setActiveDropdown('city')}
+                style={[
+                  styles.dropdownBtn,
+                  {
+                    backgroundColor: subtleBg,
+                    borderColor: activeDropdown === 'city' ? '#064E3B' : borderCol,
+                    opacity: corridorCities.length <= 1 ? 0.8 : 1
+                  }
+                ]}
+              >
+                <Text style={[styles.dropdownBtnTxt, { color: textCol }]} numberOfLines={1}>
+                  {activeCity?.city ?? '—'}
+                </Text>
+                {corridorCities.length > 1 ? (
+                  <Ionicons name="chevron-down" size={13} color={mutedCol} />
+                ) : null}
+              </Pressable>
+            </View>
+
+            <View style={styles.dropdownCol}>
+              <Text style={[styles.dropdownLabel, { color: mutedCol }]} numberOfLines={1}>
+                {isEn ? 'MODE' : 'TRANSPORT'}
+              </Text>
+              <Pressable
+                disabled={profile.modes.length <= 1}
+                onPress={() => setActiveDropdown('mode')}
+                style={[
+                  styles.dropdownBtn,
+                  {
+                    backgroundColor: subtleBg,
+                    borderColor: activeDropdown === 'mode' ? '#064E3B' : borderCol,
+                    opacity: profile.modes.length <= 1 ? 0.8 : 1
+                  }
+                ]}
+              >
+                <Text style={[styles.dropdownBtnTxt, { color: textCol }]} numberOfLines={1}>
+                  {isEn ? MODE_LABELS[tariffModeFilter].en : MODE_LABELS[tariffModeFilter].fr}
+                </Text>
+                {profile.modes.length > 1 ? (
+                  <Ionicons name="chevron-down" size={13} color={mutedCol} />
+                ) : null}
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Native Dropdown Picker Sheet */}
+          <Modal
+            visible={activeDropdown !== null}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setActiveDropdown(null)}
+          >
+            <Pressable style={styles.modalOverlay} onPress={() => setActiveDropdown(null)}>
+              <Pressable
+                onPress={(e) => e.stopPropagation()}
+                style={[styles.modalSheet, { backgroundColor: cardBg, borderColor: borderCol }]}
+              >
+                <View style={styles.modalHeader}>
+                  <Text style={[styles.modalTitle, { color: textCol }]}>
+                    {activeDropdown === 'country'
+                      ? isEn
+                        ? 'Select country'
+                        : 'Choisir le pays'
+                      : activeDropdown === 'city'
+                        ? isEn
+                          ? 'Select city'
+                          : 'Choisir la ville'
+                        : isEn
+                          ? 'Select shipping mode'
+                          : 'Choisir le transport'}
+                  </Text>
+                  <Pressable onPress={() => setActiveDropdown(null)} hitSlop={8}>
+                    <Ionicons name="close" size={20} color={mutedCol} />
+                  </Pressable>
+                </View>
+
+                <ScrollView style={{ maxHeight: 280 }}>
+                  {activeDropdown === 'country' &&
+                    profile.corridors.map((c) => {
+                      const active = c.countryCode === activeCorridor?.countryCode;
+                      return (
+                        <Pressable
+                          key={`dd-c-${c.countryCode}`}
+                          onPress={() => {
+                            selectCountry(c.countryCode);
+                            setActiveDropdown(null);
+                          }}
+                          style={[
+                            styles.modalOption,
+                            {
+                              backgroundColor: active ? 'rgba(6,78,59,0.12)' : 'transparent',
+                              borderBottomColor: borderCol
+                            }
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.modalOptionTxt,
+                              { color: active ? '#064E3B' : textCol, fontWeight: active ? '900' : '700' }
+                            ]}
+                          >
+                            {isEn ? c.countryNameEn : c.countryNameFr}
+                          </Text>
+                          {active ? <Ionicons name="checkmark-circle" size={18} color="#064E3B" /> : null}
+                        </Pressable>
+                      );
+                    })}
+
+                  {activeDropdown === 'city' &&
+                    corridorCities.map((cityItem) => {
+                      const active = activeCity?.city === cityItem.city;
+                      return (
+                        <Pressable
+                          key={`dd-city-${cityItem.city}`}
+                          onPress={() => {
+                            setSelectedCity(cityItem.city);
+                            setActiveDropdown(null);
+                          }}
+                          style={[
+                            styles.modalOption,
+                            {
+                              backgroundColor: active ? 'rgba(6,78,59,0.12)' : 'transparent',
+                              borderBottomColor: borderCol
+                            }
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.modalOptionTxt,
+                              { color: active ? '#064E3B' : textCol, fontWeight: active ? '900' : '700' }
+                            ]}
+                          >
+                            {cityItem.city}
+                          </Text>
+                          {active ? <Ionicons name="checkmark-circle" size={18} color="#064E3B" /> : null}
+                        </Pressable>
+                      );
+                    })}
+
+                  {activeDropdown === 'mode' &&
+                    profile.modes.map((m) => {
+                      const active = tariffModeFilter === m;
+                      return (
+                        <Pressable
+                          key={`dd-mode-${m}`}
+                          onPress={() => {
+                            setTariffModeFilter(m);
+                            setActiveDropdown(null);
+                          }}
+                          style={[
+                            styles.modalOption,
+                            {
+                              backgroundColor: active ? 'rgba(6,78,59,0.12)' : 'transparent',
+                              borderBottomColor: borderCol
+                            }
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.modalOptionTxt,
+                              { color: active ? '#064E3B' : textCol, fontWeight: active ? '900' : '700' }
+                            ]}
+                          >
+                            {isEn ? MODE_LABELS[m].en : MODE_LABELS[m].fr}
+                          </Text>
+                          {active ? <Ionicons name="checkmark-circle" size={18} color="#064E3B" /> : null}
+                        </Pressable>
+                      );
+                    })}
+                </ScrollView>
+              </Pressable>
+            </Pressable>
+          </Modal>
 
           {/* Filtered Tariff Rows (strictly in active country currency) */}
           <View style={styles.table}>
@@ -582,5 +706,48 @@ const styles = StyleSheet.create({
   estimateAmount: { fontSize: 22, fontWeight: '900', color: '#FFFFFF' },
   estimateDetail: { fontSize: 11, color: 'rgba(255,255,255,0.8)' },
   ctaBtn: { borderRadius: 12, backgroundColor: '#F59E0B', paddingVertical: 11, alignItems: 'center' },
-  ctaTxt: { fontSize: 13, fontWeight: '900', color: '#0B1F17' }
+  ctaTxt: { fontSize: 13, fontWeight: '900', color: '#0B1F17' },
+  dropdownRow: { flexDirection: 'row', gap: 6 },
+  dropdownCol: { flex: 1, minWidth: 0, gap: 4 },
+  dropdownLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.4 },
+  dropdownBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 8
+  },
+  dropdownBtnTxt: { flex: 1, fontSize: 11, fontWeight: '800' },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(11, 31, 23, 0.48)',
+    justifyContent: 'flex-end',
+    padding: 12
+  },
+  modalSheet: {
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: 'hidden',
+    paddingBottom: 8
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 14
+  },
+  modalTitle: { fontSize: 14, fontWeight: '900' },
+  modalOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth
+  },
+  modalOptionTxt: { fontSize: 13 }
 });
