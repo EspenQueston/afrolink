@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
+  findAlongTheRouteSuggestions,
   optimizeMultiDayItinerary,
   ORIGIN_NODE_ID,
   type ItineraryStopInput,
@@ -237,6 +238,34 @@ export async function POST(request: Request) {
       bufferPercent: parsed.bufferPercent,
       travelMatrixMinutes
     });
+
+    // Attach Sprint 3 "Along the Route" nearby verified Cargo / Restaurant suggestions to each day
+    const selectedSet = new Set(parsed.listingIds);
+    const routeCandidates = Array.from(byId.values())
+      .filter((l) => l.categoryKey === 'freight' || l.categoryKey === 'restaurants')
+      .map((l) => ({
+        id: l.id,
+        slug: l.slug,
+        title: l.commonName ?? l.title,
+        categoryKey: l.categoryKey,
+        districtName: l.districtName,
+        coordinates: l.coordinatesWgs84,
+        isVerified:
+          l.trustLevel === 'identity_checked' ||
+          l.trustLevel === 'location_checked' ||
+          l.trustLevel === 'performance_observed'
+      }));
+
+    for (const day of plan.days) {
+      const last = day.stops[day.stops.length - 1];
+      if (!last) continue;
+      day.alongTheRouteSuggestions = findAlongTheRouteSuggestions(
+        last.stop.coordinates,
+        routeCandidates,
+        selectedSet,
+        { maxRadiusKm: 4.0 }
+      );
+    }
 
     return NextResponse.json(plan, {
       status: 200,

@@ -453,9 +453,30 @@ export default function MobileItineraryPlannerScreen() {
                             </Text>
                           </View>
                           <View style={styles.stopFoot}>
-                            <Text style={[styles.stopMeta, { color: tc.textMuted }]}>
-                              {step.visitMinutes} min
-                            </Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+                              <Text style={[styles.stopMeta, { color: tc.textMuted }]}>
+                                {step.visitMinutes} min
+                              </Text>
+                              {step.openStatusAtArrival === 'open_confirmed' ? (
+                                <View style={{ backgroundColor: 'rgba(6,78,59,0.12)', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
+                                  <Text style={{ fontSize: 10, fontWeight: '800', color: colors.emerald }}>
+                                    {isEn ? 'Open ✓' : 'Ouvert ✓'}
+                                  </Text>
+                                </View>
+                              ) : step.openStatusAtArrival === 'closing_soon' || step.outsideHoursWarning ? (
+                                <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
+                                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#92400E' }}>
+                                    {isEn ? 'Closing soon' : 'Ferme bientôt'}
+                                  </Text>
+                                </View>
+                              ) : step.openStatusAtArrival === 'closed_risk' ? (
+                                <View style={{ backgroundColor: '#FEE2E2', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
+                                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#B91C1C' }}>
+                                    {isEn ? 'Closed' : 'Fermé'}
+                                  </Text>
+                                </View>
+                              ) : null}
+                            </View>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                               <Pressable
                                 onPress={() => togglePlace(step.stop.id)}
@@ -473,6 +494,55 @@ export default function MobileItineraryPlannerScreen() {
                       </View>
                     );
                   })}
+
+                  {activeDay.alongTheRouteSuggestions && activeDay.alongTheRouteSuggestions.length > 0 ? (
+                    <View
+                      style={{
+                        marginTop: 8,
+                        padding: 10,
+                        borderRadius: 14,
+                        borderWidth: 1,
+                        borderStyle: 'dashed',
+                        borderColor: colors.emerald,
+                        backgroundColor: tc.sand,
+                        gap: 6
+                      }}
+                    >
+                      <Text style={{ fontSize: 10, fontWeight: '900', color: colors.emerald, textTransform: 'uppercase' }}>
+                        {isEn ? 'Along your route' : 'Sur votre route'}
+                      </Text>
+                      {activeDay.alongTheRouteSuggestions.map((sug) => (
+                        <Pressable
+                          key={sug.id}
+                          onPress={() => router.push(`/listings/${sug.slug}`)}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            padding: 8,
+                            borderRadius: 10,
+                            borderWidth: 1,
+                            borderColor: tc.line,
+                            backgroundColor: tc.white
+                          }}
+                        >
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 12, fontWeight: '800', color: tc.ink }} numberOfLines={1}>
+                              {sug.categoryKey === 'freight' ? '📦 ' : '🍽 '}
+                              {sug.title}
+                            </Text>
+                            <Text style={{ fontSize: 10, fontWeight: '600', color: tc.textMuted }} numberOfLines={1}>
+                              {isEn ? sug.reasonEn : sug.reasonFr}
+                            </Text>
+                          </View>
+                          <Text style={{ fontSize: 10, fontWeight: '800', color: colors.emerald }}>
+                            ~{sug.travelMinutesEstimate}m
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
 

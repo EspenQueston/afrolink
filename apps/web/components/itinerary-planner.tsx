@@ -767,10 +767,25 @@ export function ItineraryPlanner({
                               {step.arrivalTime}–{step.departureTime}
                             </span>
                           </div>
-                          <div className="mt-2 flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
-                              {step.visitMinutes} min{step.outsideHoursWarning ? (isEn ? ' · Near close' : ' · Fin proche') : ''}
-                            </span>
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+                                {step.visitMinutes} min
+                              </span>
+                              {step.openStatusAtArrival === 'open_confirmed' ? (
+                                <span className="rounded-full bg-[#064E3B]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#10B981]/15 dark:text-[#34D399]">
+                                  {isEn ? 'Open at arrival ✓' : 'Ouvert à l’arrivée ✓'}
+                                </span>
+                              ) : step.openStatusAtArrival === 'closing_soon' || step.outsideHoursWarning ? (
+                                <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]">
+                                  {isEn ? 'Closing soon' : 'Ferme bientôt'}
+                                </span>
+                              ) : step.openStatusAtArrival === 'closed_risk' ? (
+                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-extrabold text-red-700">
+                                  {isEn ? 'Likely closed' : 'Fermé à l’arrivée'}
+                                </span>
+                              ) : null}
+                            </div>
                             <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
@@ -794,6 +809,37 @@ export function ItineraryPlanner({
                       </div>
                     );
                   })}
+
+                  {/* Sprint 3: Along-the-Route Contextual Suggestions (Nearby Cargo / Restaurant) */}
+                  {activeDay.alongTheRouteSuggestions && activeDay.alongTheRouteSuggestions.length > 0 ? (
+                    <div className="mt-3 space-y-2 rounded-2xl border border-dashed border-[#064E3B]/30 bg-[#F3F5EE]/70 p-3 dark:border-[#34D399]/30 dark:bg-[#091812]">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
+                        {isEn ? 'Along your route' : 'Sur votre route'}
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {activeDay.alongTheRouteSuggestions.map((sug) => (
+                          <Link
+                            key={sug.id}
+                            href={`/${locale}/places/${sug.slug}`}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-[#DCE5DD] bg-white px-3 py-2 text-xs transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#0D2119]"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-black text-[#0B1F17] dark:text-white">
+                                {sug.categoryKey === 'freight' ? '📦 ' : '🍽 '}
+                                {sug.title}
+                              </p>
+                              <p className="truncate text-[10.5px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                                {isEn ? sug.reasonEn : sug.reasonFr}
+                              </p>
+                            </div>
+                            <span className="shrink-0 rounded-lg bg-[#F3F5EE] px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#132A20] dark:text-[#34D399]">
+                              ~{sug.travelMinutesEstimate}m
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
 

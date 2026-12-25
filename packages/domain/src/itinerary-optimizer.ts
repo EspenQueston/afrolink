@@ -47,6 +47,24 @@ export interface ItineraryOptimizationInput {
   travelMatrixMinutes?: Record<string, number>;
 }
 
+export type OpenStatusAtArrival =
+  | 'open_confirmed'
+  | 'open_assumed'
+  | 'closing_soon'
+  | 'closed_risk';
+
+export interface AlongTheRouteSuggestion {
+  id: string;
+  slug: string;
+  title: string;
+  categoryKey: 'freight' | 'restaurants';
+  districtName: string | null;
+  distanceKm: number;
+  travelMinutesEstimate: number;
+  reasonFr: string;
+  reasonEn: string;
+}
+
 export interface ScheduledItineraryStop {
   stop: ItineraryStopInput;
   order: number;
@@ -63,6 +81,8 @@ export interface ScheduledItineraryStop {
   trafficLevel: TrafficLevel;
   hoursAssumed: boolean;
   outsideHoursWarning: boolean;
+  openStatusAtArrival: OpenStatusAtArrival;
+  minutesUntilClose: number;
   lunchBeforeStop: { startTime: string; endTime: string; durationMinutes: number } | null;
 }
 
@@ -79,6 +99,7 @@ export interface OptimizedItineraryDay {
   estimatedStartTime: string;
   estimatedEndTime: string;
   hasPeakTraffic: boolean;
+  alongTheRouteSuggestions?: AlongTheRouteSuggestion[];
 }
 
 export interface ItineraryOptimizationResult {
@@ -112,6 +133,20 @@ const CATEGORY_DEFAULT_VISIT_MIN: Record<string, number> = {
 
 const DEFAULT_OPEN_MIN = 9 * 60 + 30; // 09:30
 const DEFAULT_CLOSE_MIN = 18 * 60; // 18:00
+
+/** Category-aware Guangdong opening windows (wholesale markets close early, cargo warehouses close late). */
+const CATEGORY_DEFAULT_HOURS: Record<string, { open: number; close: number }> = {
+  markets: { open: 9 * 60 + 30, close: 17 * 60 + 30 },
+  freight: { open: 9 * 60, close: 20 * 60 + 30 },
+  restaurants: { open: 11 * 60, close: 22 * 60 },
+  hotels: { open: 0, close: 23 * 60 + 59 },
+  sourcing: { open: 9 * 60 + 30, close: 18 * 60 + 30 },
+  interpreters: { open: 8 * 60 + 30, close: 19 * 60 + 30 }
+};
+
+export function getDefaultOpeningWindow(categoryKey: string): { open: number; close: number } {
+  return CATEGORY_DEFAULT_HOURS[categoryKey] ?? { open: DEFAULT_OPEN_MIN, close: DEFAULT_CLOSE_MIN };
+}
 
 export function formatMinutesAsClock(totalMinutes: number): string {
   const clamped = Math.max(0, Math.round(totalMinutes));
@@ -574,8 +609,9 @@ export function optimizeMultiDayItinerary(
         bufferPercent,
         input.travelMatrixMinutes
       );
-      const openMin = stop.openMinutes ?? DEFAULT_OPEN_MIN;
-      const closeMin = stop.closeMinutes ?? DEFAULT_CLOSE_MIN;
+      const catWin = getDefaultOpeningWindow(stop.categoryKey);
+      const openMin = stop.openMinutes ?? catWin.open;
+      const closeMin = stop.closeMinutes ?? catWin.close;
       const visitMinutes = stop.visitMinutes ?? getDefaultVisitMinutes(stop.categoryKey);
       const rawArrival = curTime + leg.travelMinutes + leg.bufferMinutes;
       const waitMinutes = Math.max(0, openMin - rawArrival);
@@ -588,7 +624,16 @@ export function optimizeMultiDayItinerary(
         continue;
       }
 
+      const minutesUntilClose = Math.round(closeMin - arrivalMinutes);
       const outsideHoursWarning = departureMinutes > closeMin + 15;
+      const openStatusAtArrival: OpenStatusAtArrival =
+        arrivalMinutes >= closeMin
+          ? 'closed_risk'
+          : departureMinutes > closeMin + 15
+            ? 'closing_soon'
+            : stop.hoursConfirmed
+              ? 'open_confirmed'
+              : 'open_assumed';
       if (leg.trafficLevel === 'peak') hasPeakTraffic = true;
 
       dayStops.push({
@@ -607,6 +652,8 @@ export function optimizeMultiDayItinerary(
         trafficLevel: leg.trafficLevel,
         hoursAssumed: !stop.hoursConfirmed,
         outsideHoursWarning,
+        openStatusAtArrival,
+        minutesUntilClose,
         lunchBeforeStop
       });
 
@@ -675,4 +722,73 @@ export function optimizeMultiDayItinerary(
       totalEstimatedCostCny: scheduledDays.reduce((acc, d) => acc + d.totalEstimatedCostCny, 0)
     }
   };
+}
+
+export interface AlongTheRouteCandidate {
+  id: string;
+  slug: string;
+  title: string;
+  categoryKey: string;
+  districtName?: string | null;
+  coordinates: GeoPoint;
+  isVerified?: boolean;
+}
+
+/**
+ * Amap/Meituan-style "Along the Route" contextual suggestions:
+ * Finds up to 1 nearby verified Freight/Cargo warehouse and 1 nearby Restaurant
+ * within `maxRadiusKm` (default 3.5 km) of the last stop of a day.
+ */
+export function findAlongTheRouteSuggestions(
+  anchorPoint: GeoPoint,
+  candidates: readonly AlongTheRouteCandidate[],
+  excludeIds: ReadonlySet<string>,
+  options: { maxRadiusKm?: number } = {}
+): AlongTheRouteSuggestion[] {
+  const maxRadiusKm = options.maxRadiusKm ?? 3.5;
+
+  const pickBest = (cat: 'freight' | 'restaurants'): AlongTheRouteSuggestion | null => {
+    const matching = candidates
+      .filter((c) => c.categoryKey === cat && !excludeIds.has(c.id))
+      .map((c) => {
+        const distKm = approximateDistanceMeters(anchorPoint, c.coordinates) / 1000;
+        return { c, distKm };
+      })
+      .filter((x) => x.distKm <= maxRadiusKm)
+      .sort((a, b) => {
+        // Prefer verified partners when within 1 km difference, otherwise nearest
+        const scoreA = a.distKm - (a.c.isVerified ? 0.6 : 0);
+        const scoreB = b.distKm - (b.c.isVerified ? 0.6 : 0);
+        return scoreA - scoreB;
+      });
+
+    const top = matching[0];
+    if (!top) return null;
+    const roundedKm = Number(top.distKm.toFixed(1));
+    const travelMin = Math.max(4, Math.round(top.distKm * 4 + 3));
+    return {
+      id: top.c.id,
+      slug: top.c.slug,
+      title: top.c.title,
+      categoryKey: cat,
+      districtName: top.c.districtName ?? null,
+      distanceKm: roundedKm,
+      travelMinutesEstimate: travelMin,
+      reasonFr:
+        cat === 'freight'
+          ? `Cargo à ${roundedKm} km pour déposer vos échantillons`
+          : `Restaurant à ${roundedKm} km sur votre trajet`,
+      reasonEn:
+        cat === 'freight'
+          ? `Cargo warehouse ${roundedKm} km away for sample drop-off`
+          : `Restaurant ${roundedKm} km along your route`
+    };
+  };
+
+  const out: AlongTheRouteSuggestion[] = [];
+  const cargo = pickBest('freight');
+  const resto = pickBest('restaurants');
+  if (cargo) out.push(cargo);
+  if (resto) out.push(resto);
+  return out;
 }

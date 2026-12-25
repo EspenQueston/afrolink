@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  findAlongTheRouteSuggestions,
   formatMinutesAsClock,
   getGuangdongTrafficProfile,
   optimizeMultiDayItinerary,
@@ -149,5 +150,88 @@ describe('TD-TOPTW multi-day sourcing itinerary optimizer', () => {
     const taxiCostPerKm =
       taxiPlan.summary.totalEstimatedCostCny / Math.max(0.1, taxiPlan.summary.totalDistanceKm);
     expect(motoCostPerKm).toBeLessThanOrEqual(taxiCostPerKm);
+  });
+
+  it('computes openStatusAtArrival and category-aware opening windows accurately', () => {
+    const confirmedMarket: ItineraryStopInput = {
+      id: 'm-early',
+      slug: 'early-market',
+      title: 'Canaan Market',
+      cityCode: 'guangzhou',
+      categoryKey: 'markets',
+      addressZh: '越秀区',
+      coordinates: { lat: 23.136, lng: 113.264 },
+      openMinutes: 9 * 60 + 30,
+      closeMinutes: 17 * 60 + 30,
+      hoursConfirmed: true,
+      visitMinutes: 60
+    };
+    const lateCargo: ItineraryStopInput = {
+      id: 'c-late',
+      slug: 'late-cargo',
+      title: 'Baiyun Cargo Hub',
+      cityCode: 'guangzhou',
+      categoryKey: 'freight',
+      addressZh: '白云区',
+      coordinates: { lat: 23.165, lng: 113.268 },
+      hoursConfirmed: true,
+      openMinutes: 9 * 60,
+      closeMinutes: 20 * 60 + 30,
+      visitMinutes: 45
+    };
+    const plan = optimizeMultiDayItinerary({
+      days: 1,
+      origin: { lat: 23.135, lng: 113.262, label: 'Xiaobei' },
+      stops: [confirmedMarket, lateCargo],
+      transportMode: 'taxi',
+      dayStartMinutes: 10 * 60
+    });
+    expect(plan.days[0]?.stops[0]?.openStatusAtArrival).toBe('open_confirmed');
+    expect(plan.days[0]?.stops[0]?.minutesUntilClose).toBeGreaterThan(0);
+  });
+
+  it('finds nearby freight & restaurant along-the-route suggestions excluding selected stops', () => {
+    const anchor = { lat: 23.136, lng: 113.264 };
+    const sugs = findAlongTheRouteSuggestions(
+      anchor,
+      [
+        {
+          id: 'already-in-trip',
+          slug: 'selected-cargo',
+          title: 'Selected Cargo',
+          categoryKey: 'freight',
+          coordinates: { lat: 23.1361, lng: 113.2641 },
+          isVerified: true
+        },
+        {
+          id: 'nearby-cargo',
+          slug: 'sahel-cargo',
+          title: 'Sahel Cargo',
+          categoryKey: 'freight',
+          coordinates: { lat: 23.142, lng: 113.266 },
+          isVerified: true
+        },
+        {
+          id: 'nearby-resto',
+          slug: 'dakar-kitchen',
+          title: 'Dakar Kitchen',
+          categoryKey: 'restaurants',
+          coordinates: { lat: 23.138, lng: 113.265 },
+          isVerified: false
+        },
+        {
+          id: 'far-cargo',
+          slug: 'shenzhen-cargo',
+          title: 'Shenzhen Cargo',
+          categoryKey: 'freight',
+          coordinates: { lat: 22.543, lng: 114.057 },
+          isVerified: true
+        }
+      ],
+      new Set(['already-in-trip'])
+    );
+    expect(sugs).toHaveLength(2);
+    expect(sugs.map((s) => s.id)).toEqual(['nearby-cargo', 'nearby-resto']);
+    expect(sugs[0]!.distanceKm).toBeLessThan(3.5);
   });
 });
