@@ -224,14 +224,16 @@ export function SiteHeader({
                   href={`/${locale}/account`}
                   onClick={() => setMenuOpen(false)}
                   aria-label={isEn ? 'My account' : 'Aller sur mon compte'}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#064E3B] text-[11px] font-extrabold text-white ring-2 ring-[#E2E7DC] transition hover:ring-[#064E3B] dark:ring-[#223D32] dark:hover:ring-[#34D399]"
+                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-extrabold text-white ring-2 ring-[#E2E7DC] transition hover:ring-[#064E3B] dark:ring-[#223D32] dark:hover:ring-[#34D399] ${
+                    viewer.avatarUrl ? 'bg-transparent' : 'bg-[#064E3B]'
+                  }`}
                 >
                   {viewer.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={viewer.avatarUrl}
                       alt={viewer.displayName}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
                     initials

@@ -9,6 +9,7 @@ import {
 } from '@afrolink/config/countries';
 import type { SupportedLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
+import { processAvatarWithoutBgAsDataUri } from '@/lib/remove-avatar-bg';
 
 function idem(prefix: string): string {
   const rand =
@@ -27,34 +28,9 @@ function initialsFrom(name: string, email: string): string {
   return src.slice(0, 2).toUpperCase();
 }
 
-/** Center-crops & resizes any uploaded photo to a crisp 256×256 JPEG data URI (~15–25 KB). */
+/** Automatically removes solid background & exports crisp transparent 256×256 PNG data URI. */
 async function compressAvatarFile(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Could not read file'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Invalid image file'));
-      img.onload = () => {
-        const size = 256;
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Canvas unavailable'));
-          return;
-        }
-        const side = Math.min(img.width, img.height);
-        const sx = (img.width - side) / 2;
-        const sy = (img.height - side) / 2;
-        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-        resolve(canvas.toDataURL('image/jpeg', 0.85));
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
+  return processAvatarWithoutBgAsDataUri(file);
 }
 
 export function AccountInteractivePanel({
@@ -273,14 +249,16 @@ export function AccountInteractivePanel({
             disabled={uploadingAvatar}
             onClick={() => fileInputRef.current?.click()}
             aria-label={isEn ? 'Change profile picture' : 'Changer la photo de profil'}
-            className="group relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-[#064E3B] bg-[#064E3B] text-xl font-black text-white shadow-md transition hover:border-[#F59E0B]"
+            className={`group relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-[#064E3B] text-xl font-black text-white shadow-md transition hover:border-[#F59E0B] ${
+              avatarUrl ? 'bg-transparent' : 'bg-[#064E3B]'
+            }`}
           >
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={avatarUrl}
                 alt={displayName}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             ) : (
               <span>{initialsFrom(displayName, initialProfile.email)}</span>

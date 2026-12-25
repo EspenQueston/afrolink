@@ -109,6 +109,9 @@ interface PartnerProfile {
   displayName: string;
   avatarUrl: string | null;
   phoneE164: string | null;
+  preferredChannel?: string;
+  preferredLocale?: string;
+  countryCode?: string | null;
 }
 
 interface ChatConversationItem {
@@ -171,12 +174,15 @@ export default function MobilePartnerDashboardScreen() {
   } | null>(null);
   const [savingListing, setSavingListing] = useState(false);
 
-  // Account form
+  // Account form (synchronized with /me User Account)
   const [accDisplayName, setAccDisplayName] = useState('');
   const [accPhone, setAccPhone] = useState('');
+  const [accPreferredChannel, setAccPreferredChannel] = useState('whatsapp');
+  const [accPreferredLocale, setAccPreferredLocale] = useState('fr');
   const [accAvatarUrl, setAccAvatarUrl] = useState<string | null>(null);
   const [accWechatQr, setAccWechatQr] = useState<string | null>(null);
   const [accSaving, setAccSaving] = useState(false);
+  const [syncingAcc, setSyncingAcc] = useState(false);
 
   // KYB form
   const [kybOpen, setKybOpen] = useState(false);
@@ -258,7 +264,14 @@ export default function MobilePartnerDashboardScreen() {
       });
       if (up.ok && up.url) {
         onUrl(up.url);
-        setNotice(isEn ? 'Image uploaded ✓' : 'Image importée ✓');
+        if (purpose === 'logo') {
+          await mobileApiRequest('/me', {
+            method: 'PATCH',
+            idempotencyPrefix: 'mob-partner-logo',
+            body: { avatarUrl: up.url }
+          }).catch(() => null);
+        }
+        setNotice(isEn ? 'Image uploaded & synced ✓' : 'Image importée et synchronisée ✓');
       } else {
         setNotice(up.message ?? (isEn ? 'Upload failed.' : 'Échec de l’import.'));
       }
@@ -306,6 +319,8 @@ export default function MobilePartnerDashboardScreen() {
           setProfile(p);
           setAccDisplayName(p.displayName ?? '');
           setAccPhone(p.phoneE164 ?? '');
+          setAccPreferredChannel(p.preferredChannel ?? 'whatsapp');
+          setAccPreferredLocale(p.preferredLocale ?? 'fr');
           setAccAvatarUrl(p.avatarUrl ?? null);
         }
       }
@@ -380,6 +395,28 @@ export default function MobilePartnerDashboardScreen() {
     }
   };
 
+  const syncFromUserAccount = async () => {
+    setSyncingAcc(true);
+    setNotice(null);
+    try {
+      const meRes = await mobileApiRequest<{ profile?: PartnerProfile } & Partial<PartnerProfile>>('/me');
+      if (meRes.ok) {
+        const p = meRes.data.profile ?? (meRes.data.id ? (meRes.data as PartnerProfile) : null);
+        if (p) {
+          setProfile(p);
+          setAccDisplayName(p.displayName ?? '');
+          setAccPhone(p.phoneE164 ?? '');
+          setAccPreferredChannel(p.preferredChannel ?? 'whatsapp');
+          setAccPreferredLocale(p.preferredLocale ?? 'fr');
+          setAccAvatarUrl(p.avatarUrl ?? null);
+          setNotice(isEn ? 'Synced from User Account ✓' : 'Synchronisé depuis Mon Compte ✓');
+        }
+      }
+    } finally {
+      setSyncingAcc(false);
+    }
+  };
+
   const saveAccountChanges = async () => {
     setAccSaving(true);
     setNotice(null);
@@ -389,7 +426,9 @@ export default function MobilePartnerDashboardScreen() {
         idempotencyPrefix: 'mob-partner-acc',
         body: {
           displayName: accDisplayName.trim() || undefined,
-          avatarUrl: accAvatarUrl
+          avatarUrl: accAvatarUrl,
+          preferredChannel: accPreferredChannel,
+          preferredLocale: accPreferredLocale
         }
       });
       if (!pRes.ok) {
@@ -524,9 +563,16 @@ export default function MobilePartnerDashboardScreen() {
           <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
         </Pressable>
         <View style={styles.headerCenter}>
-          <View style={styles.headerAvatar}>
+          <View
+            style={[
+              styles.headerAvatar,
+              avatarSrc
+                ? { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 999 }
+                : undefined
+            ]}
+          >
             {avatarSrc ? (
-              <Image source={{ uri: avatarSrc }} style={styles.headerAvatarImg} />
+              <Image source={{ uri: avatarSrc }} style={styles.headerAvatarImg} resizeMode="contain" />
             ) : (
               <Text style={styles.headerAvatarText}>{getInitials(brandName)}</Text>
             )}
@@ -713,10 +759,10 @@ export default function MobilePartnerDashboardScreen() {
               </View>
             </View>
 
-            {/* 7-Day Activity Visual Chart + Funnel */}
+            {/* Simplified 7-Day Activity Bar Visual */}
             <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
               <View style={styles.rowBetween}>
-                <Text style={[styles.cardTitle, { color: tc.ink }]}>
+                <Text style={[styles.cardTitle, { color: tc.ink, fontSize: 14 }]}>
                   {isEn ? '7-Day Activity' : 'Activité 7 jours'}
                 </Text>
                 <Text style={[styles.meta, { color: colors.emerald }]}>
@@ -725,11 +771,11 @@ export default function MobilePartnerDashboardScreen() {
               </View>
               <View style={styles.chartRow}>
                 {chartBars.map((ratio, idx) => {
-                  const barH = Math.max(12, Math.round((viewsVal > 0 ? ratio : 0.18) * 64));
+                  const barH = Math.max(10, Math.round((viewsVal > 0 ? ratio : 0.18) * 52));
                   const isToday = idx === chartBars.length - 1;
                   return (
                     <View key={idx} style={styles.chartCol}>
-                      <View style={styles.chartTrack}>
+                      <View style={[styles.chartTrack, { height: 52 }]}>
                         <View
                           style={[
                             styles.chartBar,
@@ -744,18 +790,6 @@ export default function MobilePartnerDashboardScreen() {
                     </View>
                   );
                 })}
-              </View>
-              <View style={{ gap: 6, marginTop: 4 }}>
-                {[
-                  { label: isEn ? 'Clicks' : 'Clics contact', val: clicksVal, color: colors.emerald },
-                  { label: isEn ? 'Accepted' : 'Leads acceptés', val: metrics.leadsAccepted ?? 0, color: colors.gold },
-                  { label: isEn ? 'Won' : 'Affaires gagnées', val: wonVal, color: '#0B1F17' }
-                ].map((row) => (
-                  <View key={row.label} style={styles.rowBetween}>
-                    <Text style={[styles.meta, { color: tc.textSecondary }]}>{row.label}</Text>
-                    <Text style={[styles.meta, { color: tc.ink, fontWeight: '900' }]}>{row.val}</Text>
-                  </View>
-                ))}
               </View>
             </View>
 
@@ -1135,14 +1169,45 @@ export default function MobilePartnerDashboardScreen() {
           </>
         ) : null}
 
-        {/* ════════════════════ 4. COMPTE TAB ════════════════════ */}
+        {/* ════════════════════ 4. COMPTE TAB (Synced with User Account + Security) ════════════════════ */}
         {!needsAuth && !notPartner && activeTab === 'account' ? (
           <>
+            {/* Linked Business Summary + Sync Button */}
+            <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
+              <View style={styles.rowBetween}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.meta, { color: tc.textMuted }]}>
+                    {isEn ? 'Linked Business' : 'Structure partenaire'}
+                  </Text>
+                  <Text style={[styles.cardTitle, { color: tc.ink }]}>{brandName}</Text>
+                  <Text style={[styles.meta, { color: colors.emerald }]}>
+                    {primaryListing ? `${formatCityLabel(primaryListing.slug.includes('foshan') ? 'foshan' : 'guangzhou')} · ${(primaryListing.categoryKey ?? 'B2B').toUpperCase()}` : 'Guangdong · B2B'}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => void syncFromUserAccount()}
+                  disabled={syncingAcc}
+                  style={[styles.outlineBtn, { borderColor: colors.emerald, paddingVertical: 7, paddingHorizontal: 10 }]}
+                >
+                  <Text style={[styles.outlineBtnText, { color: colors.emerald, fontSize: 11 }]}>
+                    {syncingAcc ? '…' : isEn ? '↻ Sync Account' : '↻ Synchroniser'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+
             <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={styles.accountAvatar}>
+                <View
+                  style={[
+                    styles.accountAvatar,
+                    avatarSrc
+                      ? { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 999 }
+                      : undefined
+                  ]}
+                >
                   {avatarSrc ? (
-                    <Image source={{ uri: avatarSrc }} style={styles.headerAvatarImg} />
+                    <Image source={{ uri: avatarSrc }} style={styles.headerAvatarImg} resizeMode="contain" />
                   ) : (
                     <Text style={{ fontSize: 18, fontWeight: '900', color: colors.gold }}>
                       {getInitials(accDisplayName || brandName)}
@@ -1165,7 +1230,7 @@ export default function MobilePartnerDashboardScreen() {
                   style={styles.smallEmeraldBtn}
                 >
                   <Text style={styles.smallEmeraldText}>
-                    {uploadingPurpose === 'logo' ? '…' : isEn ? 'Logo' : 'Logo'}
+                    {uploadingPurpose === 'logo' ? '…' : 'Logo'}
                   </Text>
                 </Pressable>
               </View>
@@ -1192,7 +1257,65 @@ export default function MobilePartnerDashboardScreen() {
                 placeholderTextColor={tc.placeholder}
                 style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
               />
+
+              <Text style={[styles.fieldLabel, { color: tc.textMuted }]}>
+                {isEn ? 'Preferred Channel' : 'Canal préféré'}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {(
+                  [
+                    { key: 'whatsapp', label: 'WhatsApp' },
+                    { key: 'wechat', label: 'WeChat' },
+                    { key: 'phone', label: isEn ? 'Phone' : 'Téléphone' },
+                    { key: 'email', label: 'E-mail' }
+                  ] as const
+                ).map((ch) => {
+                  const active = accPreferredChannel === ch.key;
+                  return (
+                    <Pressable
+                      key={ch.key}
+                      onPress={() => setAccPreferredChannel(ch.key)}
+                      style={[
+                        styles.outlineBtn,
+                        {
+                          paddingVertical: 6,
+                          paddingHorizontal: 10,
+                          borderColor: active ? colors.emerald : tc.line,
+                          backgroundColor: active ? colors.emerald : tc.sand
+                        }
+                      ]}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: active ? '#FFFFFF' : tc.ink }}>
+                        {ch.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
+
+            {/* Synchronized Security Card (2FA, Password, Connected Devices) */}
+            <Pressable
+              onPress={() => router.push('/account/security')}
+              style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}
+            >
+              <View style={styles.rowBetween}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                  <Ionicons name="shield-checkmark-outline" size={22} color={colors.emerald} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.cardTitle, { color: tc.ink, fontSize: 14 }]}>
+                      {isEn ? 'Account Security' : 'Sécurité du compte'}
+                    </Text>
+                    <Text style={[styles.meta, { color: tc.textMuted }]}>
+                      {isEn
+                        ? '2FA, password & connected devices (synced)'
+                        : '2FA, mot de passe & appareils connectés'}
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={tc.textMuted} />
+              </View>
+            </Pressable>
 
             {/* WeChat QR Image Upload Card */}
             <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
