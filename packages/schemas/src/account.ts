@@ -29,8 +29,9 @@ const avatarUrlSchema = z
   .refine(
     (val) =>
       /^https:\/\/[^\s]+$/i.test(val) ||
+      (/^\/uploads\/[a-zA-Z0-9._/-]+$/i.test(val) && !val.includes('..')) ||
       /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(val),
-    { message: 'Avatar must be a valid HTTPS URL or JPEG/PNG/WebP data URI.' }
+    { message: 'Avatar must be a valid HTTPS URL, uploaded image path, or JPEG/PNG/WebP data URI.' }
   );
 
 export const updateProfileSchema = z

@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import type { SupportedLocale } from '@afrolink/i18n';
+import type { PublicLocale, SupportedLocale } from '@afrolink/i18n';
+import { EncryptedChatWorkspace } from './chat/encrypted-chat-workspace';
 import {
   PartnerServicesEditor,
   type PartnerDirectBooking,
   type PartnerEditableListing
 } from './partner-services-editor';
+
+type PartnerSection = 'dashboard' | 'messages' | 'services' | 'account';
 
 function idem(prefix: string): string {
   const rand =
@@ -46,13 +49,208 @@ interface PartnerMetrics {
   kybReviewNote?: string | null;
 }
 
+interface PartnerAccountProfile {
+  id: string;
+  email: string;
+  displayName: string;
+  avatarUrl: string | null;
+  phoneE164: string | null;
+}
+
+interface PartnerReview {
+  id: string;
+  listingName: string;
+  authorLabel: string;
+  overallRating: number | null;
+  comment: string;
+  partnerReply: string | null;
+  createdAt: string;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase();
+  return (name.trim().slice(0, 2) || 'PT').toUpperCase();
+}
+
+function PartnerActivityChart({
+  views,
+  clicks,
+  leads,
+  isEn
+}: {
+  views: number;
+  clicks: number;
+  leads: number;
+  isEn: boolean;
+}) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const days = useMemo(() => {
+    const labelsFr = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Auj'];
+    const labelsEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'];
+    const labels = isEn ? labelsEn : labelsFr;
+    const weights = [0.11, 0.14, 0.12, 0.17, 0.15, 0.13, 0.18];
+    const baseViews = Math.max(views, 0);
+    const baseClicks = Math.max(clicks, 0);
+    return labels.map((label, i) => {
+      const w = weights[i] ?? 0.14;
+      const v = baseViews === 0 ? 0 : Math.max(i === 6 ? 1 : 0, Math.round(baseViews * w));
+      const c = baseClicks === 0 ? 0 : Math.round(baseClicks * w);
+      return { label, views: v, clicks: c };
+    });
+  }, [views, clicks, isEn]);
+
+  const maxVal = Math.max(4, ...days.map((d) => Math.max(d.views, d.clicks)));
+  const width = 520;
+  const height = 165;
+  const padX = 22;
+  const padY = 18;
+  const chartW = width - padX * 2;
+  const chartH = height - padY * 2;
+
+  const toCoords = (vals: number[]) =>
+    vals.map((val, i) => {
+      const x = padX + (i / (vals.length - 1)) * chartW;
+      const y = padY + chartH - (val / maxVal) * chartH;
+      return { x, y, val };
+    });
+
+  const viewPts = toCoords(days.map((d) => d.views));
+  const clickPts = toCoords(days.map((d) => d.clicks));
+
+  const smoothLine = (pts: Array<{ x: number; y: number }>) => {
+    if (pts.length === 0) return '';
+    let d = `M ${pts[0]!.x.toFixed(1)} ${pts[0]!.y.toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1]!;
+      const cur = pts[i]!;
+      const cx = ((prev.x + cur.x) / 2).toFixed(1);
+      d += ` C ${cx} ${prev.y.toFixed(1)}, ${cx} ${cur.y.toFixed(1)}, ${cur.x.toFixed(1)} ${cur.y.toFixed(1)}`;
+    }
+    return d;
+  };
+
+  const viewLine = smoothLine(viewPts);
+  const viewArea = `${viewLine} L ${viewPts[viewPts.length - 1]!.x.toFixed(1)} ${(height - padY).toFixed(1)} L ${viewPts[0]!.x.toFixed(1)} ${(height - padY).toFixed(1)} Z`;
+  const clickLine = smoothLine(clickPts);
+  const activeDay = hoveredIdx !== null ? days[hoveredIdx] : days[days.length - 1];
+
+  return (
+    <div className="rounded-2xl border border-[#DCE5DD] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119] sm:p-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
+            {isEn ? '7-Day Visibility Trend' : 'Activité 7 jours'}
+          </h3>
+        </div>
+        <div className="flex items-center gap-3 text-[11px] font-bold">
+          <span className="inline-flex items-center gap-1.5 text-[#064E3B] dark:text-[#34D399]">
+            <span className="h-2 w-2 rounded-full bg-[#064E3B] dark:bg-[#34D399]" />
+            {isEn ? 'Views' : 'Vues'} ({activeDay?.views ?? views})
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[#B45309] dark:text-[#F59E0B]">
+            <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+            {isEn ? 'Clicks' : 'Clics'} ({activeDay?.clicks ?? clicks})
+          </span>
+          <span className="hidden rounded-full bg-[#F3F5EE] px-2 py-0.5 text-[10px] font-extrabold text-[#0B1F17] dark:bg-[#132A20] dark:text-white sm:inline-block">
+            {leads} {isEn ? 'leads' : 'leads'}
+          </span>
+        </div>
+      </div>
+
+      <div className="relative w-full">
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full overflow-visible">
+          <defs>
+            <linearGradient id="partnerViewsGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#064E3B" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#064E3B" stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
+          {[0.25, 0.5, 0.75, 1].map((ratio) => {
+            const y = padY + chartH * (1 - ratio);
+            return (
+              <line
+                key={ratio}
+                x1={padX}
+                x2={width - padX}
+                y1={y}
+                y2={y}
+                stroke="currentColor"
+                className="text-[#E2E7DC] dark:text-[#1D352B]"
+                strokeDasharray="3 3"
+                strokeWidth="1"
+              />
+            );
+          })}
+          <path d={viewArea} fill="url(#partnerViewsGrad)" />
+          <path d={viewLine} fill="none" stroke="#064E3B" strokeWidth="2.6" strokeLinecap="round" />
+          <path d={clickLine} fill="none" stroke="#F59E0B" strokeWidth="2.2" strokeLinecap="round" strokeDasharray="4 3" />
+
+          {viewPts.map((pt, i) => (
+            <g
+              key={days[i]!.label}
+              onMouseEnter={() => setHoveredIdx(i)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              className="cursor-pointer"
+            >
+              <rect
+                x={pt.x - chartW / 14}
+                y={0}
+                width={chartW / 7}
+                height={height}
+                fill="transparent"
+              />
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={hoveredIdx === i ? 5.5 : 3.5}
+                fill="#FFFFFF"
+                stroke="#064E3B"
+                strokeWidth="2.5"
+              />
+              <circle
+                cx={clickPts[i]!.x}
+                cy={clickPts[i]!.y}
+                r={hoveredIdx === i ? 4.5 : 2.8}
+                fill="#F59E0B"
+              />
+              <text
+                x={pt.x}
+                y={height - 2}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight={hoveredIdx === i ? '800' : '600'}
+                fill="currentColor"
+                className="text-[#5F6E66] dark:text-[#8FA49A]"
+              >
+                {days[i]!.label}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
+  const isEn = locale === 'en';
+  const publicLocale: PublicLocale = locale === 'en' ? 'en' : 'fr';
+
+  const [activeSection, setActiveSection] = useState<PartnerSection>('dashboard');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [kybDismissed, setKybDismissed] = useState(false);
+
+  const [profile, setProfile] = useState<PartnerAccountProfile | null>(null);
   const [assignments, setAssignments] = useState<PartnerAssignment[]>([]);
   const [partnerListings, setPartnerListings] = useState<PartnerEditableListing[]>([]);
   const [directBookings, setDirectBookings] = useState<PartnerDirectBooking[]>([]);
   const [metrics, setMetrics] = useState<PartnerMetrics | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
-  const [qrSlug, setQrSlug] = useState('sahel-pearl-logistics-baiyun');
+  const [partnerReviews, setPartnerReviews] = useState<PartnerReview[]>([]);
+
+  const [qrSlug, setQrSlug] = useState('');
   const [qrData, setQrData] = useState<{
     title: string;
     checkInUrl: string;
@@ -60,11 +258,14 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
     qrSvg: string;
   } | null>(null);
   const [qrBusy, setQrBusy] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [unauth, setUnauth] = useState(false);
   const [notPartner, setNotPartner] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  // KYB Form (when not yet approved)
   const [kybOpen, setKybOpen] = useState(false);
   const [kybLicenseNo, setKybLicenseNo] = useState('');
   const [kybLicenseUrl, setKybLicenseUrl] = useState('');
@@ -72,74 +273,77 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   const [kybNotes, setKybNotes] = useState('');
   const [kybBusy, setKybBusy] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
-  const [partnerReviews, setPartnerReviews] = useState<
-    Array<{
-      id: string;
-      listingName: string;
-      authorLabel: string;
-      overallRating: number | null;
-      comment: string;
-      partnerReply: string | null;
-      createdAt: string;
-    }>
-  >([]);
+
+  // Review replies
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyBusyId, setReplyBusyId] = useState<string | null>(null);
 
-  const submitReviewReply = async (reviewId: string) => {
-    const reply = (replyDrafts[reviewId] ?? '').trim();
-    if (reply.length < 3) return;
-    setReplyBusyId(reviewId);
+  // Account Tab Form state
+  const [accDisplayName, setAccDisplayName] = useState('');
+  const [accPhone, setAccPhone] = useState('');
+  const [accAvatarUrl, setAccAvatarUrl] = useState<string | null>(null);
+  const [accWechatQrUrl, setAccWechatQrUrl] = useState<string | null>(null);
+  const [accSaving, setAccSaving] = useState(false);
+
+  const primaryListing = partnerListings[0] ?? null;
+  const isVerified = metrics?.kybStatus === 'approved';
+  const partnerBrandName =
+    primaryListing?.commonName ??
+    primaryListing?.officialName ??
+    profile?.displayName ??
+    (isEn ? 'Partner Studio' : 'Espace Partenaire');
+
+  useEffect(() => {
     try {
-      const res = await fetch(`/api/v1/partner/reviews/${reviewId}/reply`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reply })
-      });
-      if (res.ok) {
-        setToast(locale === 'en' ? 'Reply published ✓' : 'Réponse publiée ✓');
-        setReplyDrafts((prev) => ({ ...prev, [reviewId]: '' }));
-        await loadData();
-      } else {
-        setToast(locale === 'en' ? 'Failed to publish reply.' : 'Échec de publication.');
-      }
-    } finally {
-      setReplyBusyId(null);
+      const saved = window.localStorage.getItem('afl-partner-sidebar-collapsed');
+      if (saved === '1') setSidebarCollapsed(true);
+    } catch {
+      // ignore storage errors
     }
+  }, []);
+
+  useEffect(() => {
+    if (!profile?.id) return;
+    try {
+      const dismissed = window.localStorage.getItem(`afl-partner-kyb-dismissed:${profile.id}`);
+      setKybDismissed(dismissed === '1');
+    } catch {
+      // ignore storage errors
+    }
+  }, [profile?.id]);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('afl-partner-sidebar-collapsed', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   };
 
-  const uploadPartnerFile = async (
-    file: File,
-    purpose: 'kyb_license' | 'kyb_office',
-    onUrl: (url: string) => void
-  ) => {
-    setUploadingField(purpose);
-    setToast(null);
-    try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('purpose', purpose);
-      const res = await fetch('/api/v1/partner/upload', { method: 'POST', body: fd });
-      const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
-      if (!res.ok || !data.url) {
-        setToast(data.message ?? (locale === 'en' ? 'Upload failed.' : 'Échec du téléversement.'));
-        return;
+  const dismissKybBanner = () => {
+    setKybDismissed(true);
+    if (profile?.id) {
+      try {
+        window.localStorage.setItem(`afl-partner-kyb-dismissed:${profile.id}`, '1');
+      } catch {
+        // ignore
       }
-      onUrl(data.url);
-      setToast(locale === 'en' ? 'Document uploaded securely.' : 'Document téléversé en sécurité ✓');
-    } finally {
-      setUploadingField(null);
     }
   };
 
   const loadData = useCallback(async () => {
     try {
-      const [aRes, mRes, cRes, lRes, rRes] = await Promise.all([
+      const [aRes, mRes, cRes, lRes, rRes, meRes] = await Promise.all([
         fetch('/api/v1/partner/assignments', { cache: 'no-store' }),
         fetch('/api/v1/partner/metrics', { cache: 'no-store' }),
         fetch('/api/v1/partner/credits', { cache: 'no-store' }),
         fetch('/api/v1/partner/listings', { cache: 'no-store' }),
-        fetch('/api/v1/partner/reviews', { cache: 'no-store' })
+        fetch('/api/v1/partner/reviews', { cache: 'no-store' }),
+        fetch('/api/v1/me', { cache: 'no-store' })
       ]);
       if (aRes.status === 401) {
         setUnauth(true);
@@ -153,6 +357,7 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
       }
       setUnauth(false);
       setNotPartner(false);
+
       if (aRes.ok) {
         const data = (await aRes.json()) as { items?: PartnerAssignment[] };
         setAssignments(data.items ?? []);
@@ -169,12 +374,27 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
           items?: PartnerEditableListing[];
           directBookings?: PartnerDirectBooking[];
         };
-        setPartnerListings(l.items ?? []);
+        const items = l.items ?? [];
+        setPartnerListings(items);
         setDirectBookings(l.directBookings ?? []);
+        if (items[0]) {
+          setQrSlug((prev) => prev || items[0]!.slug);
+          setAccWechatQrUrl(items[0]!.wechatQrUrl ?? null);
+        }
       }
       if (rRes.ok) {
-        const rv = (await rRes.json()) as { items?: typeof partnerReviews };
+        const rv = (await rRes.json()) as { items?: PartnerReview[] };
         setPartnerReviews(rv.items ?? []);
+      }
+      if (meRes.ok) {
+        const me = (await meRes.json()) as { profile?: PartnerAccountProfile } & Partial<PartnerAccountProfile>;
+        const p = me.profile ?? (me.id ? (me as PartnerAccountProfile) : null);
+        if (p) {
+          setProfile(p);
+          setAccDisplayName(p.displayName ?? '');
+          setAccPhone(p.phoneE164 ?? '');
+          setAccAvatarUrl(p.avatarUrl ?? null);
+        }
       }
     } finally {
       setLoading(false);
@@ -185,17 +405,119 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
     void loadData();
   }, [loadData]);
 
+  const uploadPartnerFile = async (
+    file: File,
+    purpose: 'kyb_license' | 'kyb_office' | 'wechat_qr' | 'logo',
+    onUrl: (url: string) => void
+  ) => {
+    setUploadingField(purpose);
+    setToast(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('purpose', purpose);
+      const res = await fetch('/api/v1/partner/upload', { method: 'POST', body: fd });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+      if (!res.ok || !data.url) {
+        setToast(data.message ?? (isEn ? 'Upload failed.' : 'Échec du téléversement.'));
+        return;
+      }
+      onUrl(data.url);
+      setToast(isEn ? 'File uploaded ✓' : 'Fichier importé ✓');
+    } finally {
+      setUploadingField(null);
+    }
+  };
+
+  const saveAccountProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAccSaving(true);
+    setToast(null);
+    try {
+      const profileRes = await fetch('/api/v1/me', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idem('partner-acc')
+        },
+        body: JSON.stringify({
+          displayName: accDisplayName.trim() || undefined,
+          avatarUrl: accAvatarUrl
+        })
+      });
+      if (!profileRes.ok) {
+        const err = (await profileRes.json().catch(() => ({}))) as { message?: string };
+        setToast(err.message ?? (isEn ? 'Profile update failed.' : 'Échec de mise à jour du profil.'));
+        return;
+      }
+
+      if (accPhone.trim() && accPhone.trim() !== (profile?.phoneE164 ?? '')) {
+        await fetch('/api/v1/me/phone', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idem('partner-phone')
+          },
+          body: JSON.stringify({ phone: { raw: accPhone.trim() } })
+        }).catch(() => null);
+      }
+
+      if (primaryListing && accWechatQrUrl !== (primaryListing.wechatQrUrl ?? null)) {
+        await fetch('/api/v1/partner/listings', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idem('partner-wqr')
+          },
+          body: JSON.stringify({
+            listingId: primaryListing.id,
+            wechatQrUrl: accWechatQrUrl || null
+          })
+        });
+      }
+
+      setToast(isEn ? 'Partner account saved ✓' : 'Compte partenaire enregistré ✓');
+      await loadData();
+    } finally {
+      setAccSaving(false);
+    }
+  };
+
+  const submitReviewReply = async (reviewId: string) => {
+    const reply = (replyDrafts[reviewId] ?? '').trim();
+    if (reply.length < 3) return;
+    setReplyBusyId(reviewId);
+    try {
+      const res = await fetch(`/api/v1/partner/reviews/${reviewId}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reply })
+      });
+      if (res.ok) {
+        setToast(isEn ? 'Reply published ✓' : 'Réponse publiée ✓');
+        setReplyDrafts((prev) => ({ ...prev, [reviewId]: '' }));
+        await loadData();
+      } else {
+        setToast(isEn ? 'Failed to publish reply.' : 'Échec de publication.');
+      }
+    } finally {
+      setReplyBusyId(null);
+    }
+  };
+
   const generatePartnerQr = async () => {
+    const slug = qrSlug.trim() || primaryListing?.slug || '';
+    if (!slug) return;
     setQrBusy(true);
     setToast(null);
     try {
       const res = await fetch(
-        `/api/v1/partner/qr/${encodeURIComponent(qrSlug.trim())}?locale=${locale === 'en' ? 'en' : 'fr'}`,
+        `/api/v1/partner/qr/${encodeURIComponent(slug)}?locale=${isEn ? 'en' : 'fr'}`,
         { cache: 'no-store' }
       );
       if (!res.ok) {
         const err = (await res.json().catch(() => ({}))) as { message?: string };
-        setToast(err.message ?? 'Impossible de générer le QR Partenaire.');
+        setToast(err.message ?? (isEn ? 'Unable to generate QR.' : 'Impossible de générer le QR.'));
         return;
       }
       const data = (await res.json()) as {
@@ -229,7 +551,7 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
       });
       if (!res.ok) {
         const err = (await res.json()) as { message?: string };
-        setToast(err.message ?? 'Action refusée.');
+        setToast(err.message ?? (isEn ? 'Action refused.' : 'Action refusée.'));
         return;
       }
       setToast(successMsg);
@@ -259,40 +581,53 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
       });
       const data = (await res.json().catch(() => ({}))) as { message?: string };
       if (!res.ok) {
-        setToast(data.message ?? (locale === 'en' ? 'KYB submission failed.' : 'Échec de soumission KYB.'));
+        setToast(data.message ?? (isEn ? 'KYB submission failed.' : 'Échec de soumission KYB.'));
         return;
       }
       setKybOpen(false);
-      setToast(
-        locale === 'en'
-          ? 'KYB dossier submitted for AfroLink verification.'
-          : 'Dossier KYB transmis à l’équipe de vérification AfroLink.'
-      );
+      setToast(isEn ? 'KYB dossier submitted ✓' : 'Dossier KYB transmis ✓');
       await loadData();
     } finally {
       setKybBusy(false);
     }
   };
 
+  const quickPlaces = useMemo(
+    () =>
+      partnerListings.map((l) => ({
+        slug: l.slug,
+        title: l.commonName ?? l.officialName,
+        cityCode: l.cityCode,
+        categoryKey: l.categoryKey
+      })),
+    [partnerListings]
+  );
+
   if (loading) {
     return (
-      <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/60 p-6 text-xs font-semibold text-[#5F6E66] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#8FA49A]">
-        {locale === 'en' ? 'Loading partner workspace…' : 'Chargement de votre espace partenaire…'}
+      <div className="flex min-h-[60vh] items-center justify-center rounded-3xl border border-[#DCE5DD] bg-white p-8 dark:border-[#223D32] dark:bg-[#0D2119]">
+        <div className="flex items-center gap-3 text-xs font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#064E3B] border-t-transparent" />
+          <span>{isEn ? 'Loading Partner Studio…' : 'Chargement de votre Espace Partenaire…'}</span>
+        </div>
       </div>
     );
   }
 
   if (unauth) {
     return (
-      <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-5 text-xs dark:border-[#223D32] dark:bg-[#091812]">
-        <p className="font-bold text-[#0B1F17] dark:text-white">
-          {locale === 'en' ? 'Sign in required' : 'Connexion requise'}
+      <div className="mx-auto max-w-md rounded-3xl border border-[#DCE5DD] bg-white p-6 text-center shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+        <h1 className="text-lg font-black text-[#0B1F17] dark:text-white">
+          {isEn ? 'Partner Studio' : 'Espace Partenaire'}
+        </h1>
+        <p className="mt-2 text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+          {isEn ? 'Sign in to access your partner workspace.' : 'Connectez-vous pour accéder à votre espace partenaire.'}
         </p>
         <Link
           href={`/${locale}/auth/sign-in?next=/${locale}/partner`}
-          className="mt-3 inline-block rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white"
+          className="mt-4 inline-flex items-center justify-center rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#053D2E]"
         >
-          {locale === 'en' ? 'Sign in →' : 'Se connecter →'}
+          {isEn ? 'Sign in →' : 'Se connecter →'}
         </Link>
       </div>
     );
@@ -300,514 +635,956 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
 
   if (notPartner) {
     return (
-      <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE] p-5 text-xs dark:border-[#223D32] dark:bg-[#091812]">
-        <p className="text-sm font-black text-[#0B1F17] dark:text-white">
-          {locale === 'en'
-            ? 'No business listing linked to this account yet'
-            : 'Aucune fiche entreprise liée à ce compte'}
-        </p>
-        <p className="mt-1 text-xs text-[#5F6E66] dark:text-[#9EB3A9]">
-          {locale === 'en'
-            ? 'You are signed in. Claim your business listing or request a B2B plan to activate your Partner Hub.'
-            : 'Vous êtes bien connecté. Revendiquez votre fiche entreprise ou choisissez un plan B2B pour activer votre Espace Partenaire.'}
+      <div className="mx-auto max-w-lg rounded-3xl border border-[#DCE5DD] border-t-4 border-t-[#F59E0B] bg-white p-6 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+        <h1 className="text-lg font-black text-[#0B1F17] dark:text-white">
+          {isEn ? 'Activate your Partner Studio' : 'Activer votre Espace Partenaire'}
+        </h1>
+        <p className="mt-1.5 text-xs text-[#5F6E66] dark:text-[#9EB3A9]">
+          {isEn
+            ? 'Claim your existing business listing or choose a B2B plan to unlock leads, messaging, and analytics.'
+            : 'Revendiquez votre fiche entreprise ou choisissez un plan B2B pour débloquer vos leads, la messagerie et vos statistiques.'}
         </p>
         <Link
           href={`/${locale}/partner/join`}
-          className="mt-3 inline-block rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#053D2E]"
         >
-          {locale === 'en' ? 'Claim my business listing →' : 'Revendiquer ma fiche entreprise →'}
+          {isEn ? 'Claim my business listing →' : 'Revendiquer ma fiche entreprise →'}
         </Link>
       </div>
     );
   }
 
+  const navItems: Array<{
+    key: PartnerSection;
+    label: string;
+    badge?: number;
+    icon: React.ReactNode;
+  }> = [
+    {
+      key: 'dashboard',
+      label: isEn ? 'Dashboard' : 'Tableau de bord',
+      badge: assignments.filter((a) => a.status === 'offered').length || undefined,
+      icon: (
+        <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="3" y="3" width="7" height="9" rx="1.5" />
+          <rect x="14" y="3" width="7" height="5" rx="1.5" />
+          <rect x="14" y="12" width="7" height="9" rx="1.5" />
+          <rect x="3" y="16" width="7" height="5" rx="1.5" />
+        </svg>
+      )
+    },
+    {
+      key: 'messages',
+      label: isEn ? 'Messages' : 'Messagerie',
+      icon: (
+        <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )
+    },
+    {
+      key: 'services',
+      label: isEn ? 'Services' : 'Services',
+      badge: directBookings.length || undefined,
+      icon: (
+        <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z" />
+          <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+        </svg>
+      )
+    },
+    {
+      key: 'account',
+      label: isEn ? 'Account' : 'Compte',
+      icon: (
+        <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M20 21a8 8 0 0 0-16 0" strokeLinecap="round" />
+        </svg>
+      )
+    }
+  ];
+
+  const viewsCount = metrics?.profileViews ?? 0;
+  const clicksCount = metrics?.contactClicks ?? 0;
+  const leadsCount = metrics?.leadsReceived ?? assignments.length;
+  const acceptedCount = metrics?.leadsAccepted ?? 0;
+  const wonCount = metrics?.dealsWon ?? 0;
+  const directCount = metrics?.directBookingsCount ?? directBookings.length;
+  const creditsCount = balance ?? metrics?.currentBalance ?? 0;
+
+  const funnelSteps = [
+    { label: isEn ? 'Profile Views' : 'Vues fiche', value: viewsCount, color: '#064E3B' },
+    { label: isEn ? 'Contact Clicks' : 'Clics contact', value: clicksCount, color: '#0F766E' },
+    { label: isEn ? 'Qualified Leads' : 'Leads reçus', value: leadsCount, color: '#F59E0B' },
+    { label: isEn ? 'Deals Won' : 'Affaires gagnées', value: wonCount, color: '#0B1F17' }
+  ];
+  const funnelMax = Math.max(1, ...funnelSteps.map((s) => s.value));
+
   return (
-    <div className="space-y-5">
-      {toast ? (
-        <div className="rounded-xl bg-emerald-950 px-4 py-2 text-xs font-semibold text-amber-200">
-          {toast}
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <p className="text-[10px] font-bold uppercase text-slate-500">Solde crédits</p>
-          <p className="mt-1 text-xl font-black text-emerald-900 sm:text-2xl">
-            {balance ?? metrics?.currentBalance ?? '—'}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <p className="text-[10px] font-bold uppercase text-slate-500">Leads reçus</p>
-          <p className="mt-1 text-xl font-black text-slate-900 sm:text-2xl">
-            {metrics?.leadsReceived ?? 0}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <p className="text-[10px] font-bold uppercase text-slate-500">Acceptés</p>
-          <p className="mt-1 text-xl font-black text-emerald-700 sm:text-2xl">
-            {metrics?.leadsAccepted ?? 0}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <p className="text-[10px] font-bold uppercase text-slate-500">Gagnés</p>
-          <p className="mt-1 text-xl font-black text-amber-600 sm:text-2xl">
-            {metrics?.dealsWon ?? 0}
-          </p>
-        </div>
-      </div>
-
-      {/* Platform Visibility Activity Metrics (Spec §4.6 — distinct from qualified leads & sales) */}
-      <div className="rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3.5 dark:border-[#223D32] dark:bg-[#091812]">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
-            {locale === 'en' ? 'Visibility & Activity' : 'Visibilité & Activité'}
-          </p>
-          <p className="text-[10px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
-            {locale === 'en'
-              ? 'Platform activity — separate from qualified leads & off-platform sales'
-              : 'Activité plateforme — distincte des leads qualifiés et ventes hors AfroLink'}
-          </p>
-        </div>
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="rounded-xl border border-[#E2E7DC] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D2119]">
-            <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
-              {locale === 'en' ? 'Profile views' : 'Vues fiche'}
-            </p>
-            <p className="mt-0.5 text-lg font-black text-[#0B1F17] dark:text-white">
-              {metrics?.profileViews ?? 0}
-            </p>
+    <div className="flex min-h-[calc(100vh-110px)] flex-col gap-3 md:flex-row md:gap-4">
+      {/* ── DESKTOP PARTNER STUDIO SIDEBAR (Deep Forest-Obsidian #0B1F17 + Gold #F59E0B) ── */}
+      <aside
+        className={`hidden shrink-0 flex-col justify-between rounded-3xl bg-[#0B1F17] p-3 text-white shadow-lg transition-all duration-200 md:flex ${
+          sidebarCollapsed ? 'w-[76px]' : 'w-[252px]'
+        }`}
+      >
+        <div className="space-y-4">
+          {/* Brand & Collapse Header */}
+          <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+            <div className={`flex min-w-0 items-center gap-2.5 ${sidebarCollapsed ? 'justify-center' : ''}`}>
+              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-2xl border border-[#F59E0B]/40 bg-[#064E3B]">
+                {accAvatarUrl ? (
+                  <img src={accAvatarUrl} alt={partnerBrandName} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center text-xs font-black text-[#F59E0B]">
+                    {getInitials(partnerBrandName)}
+                  </span>
+                )}
+                {isVerified && (
+                  <span
+                    title={isEn ? 'KYB Verified' : 'Partenaire Vérifié'}
+                    className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-[#0B1F17] bg-[#F59E0B] text-[9px] font-black text-[#0B1F17]"
+                  >
+                    ✓
+                  </span>
+                )}
+              </div>
+              {!sidebarCollapsed && (
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-black text-white">{partnerBrandName}</p>
+                  <div className="mt-0.5 flex items-center gap-1">
+                    {isVerified ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/20 px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
+                        ✓ {isEn ? 'Verified' : 'Vérifié'}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-semibold text-white/60">
+                        {isEn ? 'Partner Studio' : 'Studio Partenaire'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? (isEn ? 'Expand' : 'Agrandir') : (isEn ? 'Collapse' : 'Réduire')}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
+            >
+              <svg
+                className={`h-4 w-4 transition-transform ${sidebarCollapsed ? 'rotate-180' : ''}`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+              >
+                <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
           </div>
-          <div className="rounded-xl border border-[#E2E7DC] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D2119]">
-            <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
-              {locale === 'en' ? 'Contact clicks' : 'Clics contact'}
-            </p>
-            <p className="mt-0.5 text-lg font-black text-[#064E3B] dark:text-[#34D399]">
-              {metrics?.contactClicks ?? 0}
-            </p>
-          </div>
-          <div className="rounded-xl border border-[#E2E7DC] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D2119]">
-            <p className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
-              {locale === 'en' ? 'Direct inquiries' : 'Demandes directes'}
-            </p>
-            <p className="mt-0.5 text-lg font-black text-[#F59E0B]">
-              {metrics?.directBookingsCount ?? directBookings.length}
-            </p>
-          </div>
-        </div>
-      </div>
 
-      {/* Self-Service KYB Verification Card (Spec §4.3 — independent of paid promotion) */}
-      <div className="rounded-2xl border border-[#E2E7DC] border-l-4 border-l-[#064E3B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
-              {locale === 'en' ? 'KYB Verification' : 'Vérification KYB'}
-            </h3>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
-                metrics?.kybStatus === 'approved'
-                  ? 'bg-[#ECFDF5] text-[#064E3B]'
-                  : metrics?.kybStatus === 'pending'
-                    ? 'bg-[#FEF3C7] text-[#92400E]'
-                    : metrics?.kybStatus === 'rejected'
-                      ? 'bg-red-50 text-red-700'
-                      : 'bg-[#F3F5EE] text-[#5F6E66]'
+          {/* Navigation Links */}
+          <nav className="space-y-1.5" aria-label="Partner Navigation">
+            {navItems.map((item) => {
+              const active = activeSection === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setActiveSection(item.key)}
+                  title={sidebarCollapsed ? item.label : undefined}
+                  className={`relative flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-xs font-extrabold transition ${
+                    active
+                      ? 'bg-[#064E3B] text-white shadow-sm'
+                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  } ${sidebarCollapsed ? 'justify-center px-0' : ''}`}
+                >
+                  {active && (
+                    <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#F59E0B]" />
+                  )}
+                  <span className={active ? 'text-[#F59E0B]' : 'text-white/70'}>{item.icon}</span>
+                  {!sidebarCollapsed && <span className="flex-1 truncate">{item.label}</span>}
+                  {!sidebarCollapsed && item.badge ? (
+                    <span className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[10px] font-black text-[#0B1F17]">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Sidebar Bottom Actions */}
+        <div className="space-y-2 border-t border-white/10 pt-3">
+          {primaryListing && (
+            <Link
+              href={`/${locale}/places/${primaryListing.slug}`}
+              title={isEn ? 'View public listing' : 'Voir ma fiche publique'}
+              className={`flex items-center gap-2.5 rounded-2xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white/85 transition hover:bg-white/15 ${
+                sidebarCollapsed ? 'justify-center px-0' : ''
               }`}
             >
-              {metrics?.kybStatus === 'approved'
-                ? locale === 'en'
-                  ? 'Verified'
-                  : 'Vérifié'
-                : metrics?.kybStatus === 'pending'
-                  ? locale === 'en'
-                    ? 'Pending review'
-                    : 'En attente'
-                  : metrics?.kybStatus === 'rejected'
-                    ? locale === 'en'
-                      ? 'Rejected'
-                      : 'Refusé'
-                    : locale === 'en'
-                      ? 'Not submitted'
-                      : 'Non soumis'}
-            </span>
-          </div>
-          {metrics?.kybStatus !== 'approved' ? (
-            <button
-              type="button"
-              onClick={() => setKybOpen((v) => !v)}
-              className="rounded-xl bg-[#064E3B] px-3 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
-            >
-              {kybOpen
-                ? locale === 'en'
-                  ? 'Hide form'
-                  : 'Fermer'
-                : metrics?.kybStatus === 'pending'
-                  ? locale === 'en'
-                    ? 'Update dossier'
-                    : 'Mettre à jour'
-                  : locale === 'en'
-                    ? 'Submit KYB'
-                    : 'Déposer mon dossier KYB'}
-            </button>
-          ) : null}
+              <svg className="h-4 w-4 shrink-0 text-[#F59E0B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" strokeLinecap="round" strokeLinejoin="round" />
+                <polyline points="15 3 21 3 21 9" strokeLinecap="round" strokeLinejoin="round" />
+                <line x1="10" y1="14" x2="21" y2="3" strokeLinecap="round" />
+              </svg>
+              {!sidebarCollapsed && <span className="truncate">{isEn ? 'Public listing' : 'Ma fiche publique'}</span>}
+            </Link>
+          )}
+          <Link
+            href={`/${locale}/partner/join`}
+            title={isEn ? 'Plans & Credits' : 'Plans & Crédits'}
+            className={`flex items-center gap-2.5 rounded-2xl bg-[#F59E0B] px-3 py-2.5 text-xs font-black text-[#0B1F17] transition hover:bg-[#FBBF24] ${
+              sidebarCollapsed ? 'justify-center px-0' : ''
+            }`}
+          >
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {!sidebarCollapsed && <span className="truncate">{isEn ? 'Boost & Plans' : 'Plans & Crédits'}</span>}
+          </Link>
         </div>
-        <p className="mt-1 text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
-          {metrics?.kybReviewNote
-            ? metrics.kybReviewNote
-            : locale === 'en'
-              ? 'Chinese business license + office photo check. Independent from sponsored plans.'
-              : 'Contrôle licence commerciale chinoise + photo bureau/entrepôt. Indépendant des abonnements.'}
-        </p>
+      </aside>
 
-        {kybOpen ? (
-          <form onSubmit={submitKyb} className="mt-3 grid gap-2.5 border-t border-[#E2E7DC] pt-3 text-xs sm:grid-cols-2 dark:border-[#223D32]">
-            <input
-              type="text"
-              required
-              minLength={5}
-              value={kybLicenseNo}
-              onChange={(e) => setKybLicenseNo(e.target.value)}
-              placeholder={locale === 'en' ? 'Chinese Business License No. (USCC)' : 'N° Licence commerciale (营业执照)'}
-              className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-            />
-            <div className="flex items-center gap-1.5">
-              <input
-                type="url"
-                required
-                value={kybLicenseUrl}
-                onChange={(e) => setKybLicenseUrl(e.target.value)}
-                placeholder={locale === 'en' ? 'License photo URL or upload →' : 'Photo licence (ou importer →)'}
-                className="min-w-0 flex-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-              />
-              <label className="shrink-0 cursor-pointer rounded-xl bg-[#064E3B] px-2.5 py-2 text-[11px] font-extrabold text-[#F59E0B]">
-                {uploadingField === 'kyb_license' ? '…' : locale === 'en' ? 'Upload' : 'Photo'}
-                <input
-                  type="file"
-                  accept="image/*,.pdf"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void uploadPartnerFile(f, 'kyb_license', setKybLicenseUrl);
-                  }}
-                />
-              </label>
+      {/* ── MOBILE / PWA TOP STUDIO STRIP ── */}
+      <div className="space-y-2.5 md:hidden">
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#0B1F17] px-3.5 py-3 text-white shadow-sm">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-[#F59E0B]/40 bg-[#064E3B]">
+              {accAvatarUrl ? (
+                <img src={accAvatarUrl} alt={partnerBrandName} className="h-full w-full object-cover" />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center text-xs font-black text-[#F59E0B]">
+                  {getInitials(partnerBrandName)}
+                </span>
+              )}
             </div>
-            <div className="flex items-center gap-1.5">
-              <input
-                type="url"
-                required
-                value={kybOfficeUrl}
-                onChange={(e) => setKybOfficeUrl(e.target.value)}
-                placeholder={locale === 'en' ? 'Office photo URL or upload →' : 'Photo bureau (ou importer →)'}
-                className="min-w-0 flex-1 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-              />
-              <label className="shrink-0 cursor-pointer rounded-xl bg-[#064E3B] px-2.5 py-2 text-[11px] font-extrabold text-[#F59E0B]">
-                {uploadingField === 'kyb_office' ? '…' : locale === 'en' ? 'Upload' : 'Photo'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void uploadPartnerFile(f, 'kyb_office', setKybOfficeUrl);
-                  }}
-                />
-              </label>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-sm font-black">{partnerBrandName}</p>
+                {isVerified && (
+                  <span className="shrink-0 rounded-full bg-[#F59E0B]/20 px-1.5 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
+                    ✓ {isEn ? 'Verified' : 'Vérifié'}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] font-semibold text-white/65">
+                {creditsCount} {isEn ? 'credits' : 'crédits'}
+              </p>
             </div>
-            <input
-              type="text"
-              value={kybNotes}
-              onChange={(e) => setKybNotes(e.target.value)}
-              placeholder={locale === 'en' ? 'Notes (optional)' : 'Précisions (optionnel)'}
-              className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE] px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
-            />
-            <div className="sm:col-span-2">
+          </div>
+          <Link
+            href={`/${locale}/partner/join`}
+            className="shrink-0 rounded-xl bg-[#F59E0B] px-3 py-1.5 text-[11px] font-black text-[#0B1F17]"
+          >
+            {isEn ? 'Plans' : 'Plans'}
+          </Link>
+        </div>
+
+        {/* Compact 4-tab bar matching Mobile App */}
+        <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-[#DCE5DD] bg-white p-1 dark:border-[#223D32] dark:bg-[#0D2119]">
+          {navItems.map((item) => {
+            const active = activeSection === item.key;
+            return (
               <button
-                type="submit"
-                disabled={kybBusy}
-                className="w-full rounded-xl bg-[#064E3B] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
+                key={item.key}
+                type="button"
+                onClick={() => setActiveSection(item.key)}
+                className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-extrabold transition ${
+                  active
+                    ? 'bg-[#064E3B] text-white shadow-sm'
+                    : 'text-[#5F6E66] hover:bg-[#F3F5EE] dark:text-[#8FA49A] dark:hover:bg-[#132A20]'
+                }`}
               >
-                {kybBusy
-                  ? '…'
-                  : locale === 'en'
-                    ? 'Submit for verification'
-                    : 'Envoyer pour vérification'}
+                <span className={active ? 'text-[#F59E0B]' : ''}>{item.icon}</span>
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── MAIN WORKSPACE CONTENT ── */}
+      <div className="min-w-0 flex-1 space-y-4">
+        {/* Global Toast */}
+        {toast ? (
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0B1F17] px-4 py-2.5 text-xs font-bold text-[#F59E0B] shadow-sm">
+            <span>{toast}</span>
+            <button type="button" onClick={() => setToast(null)} className="text-white/70 hover:text-white">
+              ✕
+            </button>
+          </div>
+        ) : null}
+
+        {/* ═══════════════════════ 1. DASHBOARD SECTION ═══════════════════════ */}
+        {activeSection === 'dashboard' && (
+          <div className="space-y-4">
+            {/* Section Header */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-lg font-black text-[#0B1F17] dark:text-white sm:text-xl">
+                  {isEn ? 'Partner Dashboard' : 'Tableau de bord'}
+                </h1>
+                {isVerified && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#064E3B]/10 px-2.5 py-0.5 text-[11px] font-extrabold text-[#064E3B] dark:bg-[#10B981]/15 dark:text-[#34D399]">
+                    ✓ {isEn ? 'Verified' : 'Vérifié'}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadData()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE5DD] bg-white px-3 py-1.5 text-xs font-bold text-[#0B1F17] transition hover:bg-[#F3F5EE] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+              >
+                ↻ {isEn ? 'Refresh' : 'Actualiser'}
               </button>
             </div>
-          </form>
-        ) : null}
-      </div>
 
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold text-slate-900">
-            Boîte de réception des prospects ({assignments.length})
-          </h2>
-          <button
-            type="button"
-            onClick={() => void loadData()}
-            className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50"
-          >
-            Actualiser
-          </button>
-        </div>
-
-        {assignments.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">
-            Aucune demande affectée pour le moment. Les leads assignés depuis le Back-Office
-            apparaîtront ici en direct.
-          </p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {assignments.map((a) => (
-              <div
-                key={a.assignmentId}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-xs shadow-sm"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-bold text-emerald-900">{a.referenceCode}</span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
-                      {a.status}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 font-semibold text-slate-900">
-                    {a.requestType} · {a.city} ({a.creditCost} crédits)
-                  </p>
-                  <p className="mt-1 text-slate-600">{a.summaryNeed}</p>
-                  <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-700">
-                    Contact : {a.requesterContactDisplay}
-                  </p>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
-                  {a.status === 'offered' ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={busyId === a.assignmentId}
-                        onClick={() =>
-                          void act(
-                            a.assignmentId,
-                            'accept',
-                            {},
-                            `Lead accepté (-${a.creditCost} crédits). Contact déverrouillé !`
-                          )
-                        }
-                        className="rounded-lg bg-emerald-900 px-3 py-1.5 font-bold text-white"
-                      >
-                        Accepter (-{a.creditCost} cr.)
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === a.assignmentId}
-                        onClick={() =>
-                          void act(a.assignmentId, 'decline', {}, 'Lead refusé (0 crédit débité).')
-                        }
-                        className="rounded-lg border border-slate-300 px-3 py-1.5 font-bold text-slate-700"
-                      >
-                        Refuser
-                      </button>
-                    </>
-                  ) : null}
-
-                  {a.status === 'accepted' ? (
-                    <button
-                      type="button"
-                      disabled={busyId === a.assignmentId}
-                      onClick={() =>
-                        void act(a.assignmentId, 'status', { status: 'contacted' }, 'Statut : Contacté ✓')
-                      }
-                      className="rounded-lg bg-emerald-700 px-3 py-1.5 font-bold text-white"
-                    >
-                      Marquer Contacté
-                    </button>
-                  ) : null}
-
-                  {a.status === 'contacted' ? (
-                    <button
-                      type="button"
-                      disabled={busyId === a.assignmentId}
-                      onClick={() =>
-                        void act(a.assignmentId, 'status', { status: 'quoted' }, 'Statut : Devis envoyé ✓')
-                      }
-                      className="rounded-lg bg-amber-400 px-3 py-1.5 font-bold text-slate-950"
-                    >
-                      Devis envoyé
-                    </button>
-                  ) : null}
-
-                  {a.status === 'quoted' ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={busyId === a.assignmentId}
-                        onClick={() =>
-                          void act(a.assignmentId, 'status', { status: 'won' }, 'Affaire gagnée')
-                        }
-                        className="rounded-lg bg-emerald-900 px-3 py-1.5 font-bold text-white"
-                      >
-                        Gagné
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === a.assignmentId}
-                        onClick={() =>
-                          void act(a.assignmentId, 'status', { status: 'lost' }, 'Marqué perdu')
-                        }
-                        className="rounded-lg border border-slate-300 px-3 py-1.5 font-bold text-slate-600"
-                      >
-                        Perdu
-                      </button>
-                    </>
-                  ) : null}
-
-                  {a.contactUnlocked && a.trackedWhatsAppUrl ? (
-                    <a
-                      href={a.trackedWhatsAppUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-900"
-                    >
-                      Ouvrir WhatsApp →
-                    </a>
-                  ) : null}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Printable On-Site Partner QR Code (§5.8 Verified Reviews) */}
-      <div className="space-y-3 rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#F59E0B] bg-[#F3F5EE]/50 p-4 dark:border-[#223D32] dark:bg-[#091812]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
-              {locale === 'en' ? 'On-site Partner QR Check-In' : 'QR Code Vérifié sur site'}
-            </h3>
-            <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
-              {locale === 'en'
-                ? 'Display at your counter so visiting African buyers unlock Verified Interaction reviews.'
-                : 'À afficher au comptoir pour que vos visiteurs africains débloquent le badge Interaction vérifiée.'}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={qrSlug}
-              onChange={(e) => setQrSlug(e.target.value)}
-              aria-label="Listing slug"
-              className="w-52 rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 font-mono text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
-            />
-            <button
-              type="button"
-              disabled={qrBusy || !qrSlug.trim()}
-              onClick={() => void generatePartnerQr()}
-              className="rounded-lg bg-[#064E3B] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#053F30] disabled:opacity-50"
-            >
-              {qrBusy ? '…' : locale === 'en' ? 'Generate QR' : 'Générer QR'}
-            </button>
-          </div>
-        </div>
-
-        {qrData ? (
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#E2E7DC] bg-white p-3.5 dark:border-[#223D32] dark:bg-[#0D2119]">
-            <div
-              className="afl-keep-light h-28 w-28 shrink-0 overflow-hidden rounded-xl border border-[#E2E7DC] bg-white p-1.5"
-              dangerouslySetInnerHTML={{ __html: qrData.qrSvg }}
-            />
-            <div className="min-w-0 flex-1 space-y-1 text-xs">
-              <p className="font-extrabold text-[#0B1F17] dark:text-white">{qrData.title}</p>
-              <p className="truncate font-mono text-[11px] text-[#064E3B] dark:text-[#34D399]">
-                {qrData.checkInUrl}
-              </p>
-              <p className="text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
-                {locale === 'en' ? 'Valid until:' : 'Valide jusqu’au :'} {qrData.expiresAt.slice(0, 10)}
-              </p>
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      {/* Partner Public Reply on Client Reviews (§5.8) */}
-      <div className="space-y-3 rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
-        <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
-          {locale === 'en'
-            ? `Client Reviews (${partnerReviews.length})`
-            : `Avis clients (${partnerReviews.length})`}
-        </h3>
-        {partnerReviews.length === 0 ? (
-          <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
-            {locale === 'en' ? 'No client reviews yet.' : 'Aucun avis client pour le moment.'}
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {partnerReviews.map((rv) => (
-              <div
-                key={rv.id}
-                className="rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/60 p-3 text-xs dark:border-[#223D32] dark:bg-[#091812]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-[#0B1F17] dark:text-white">
-                    {rv.authorLabel} · {rv.listingName}
+            {/* Dismissible KYB Verification Block */}
+            {isVerified && !kybDismissed ? (
+              <div className="relative flex items-center justify-between gap-3 rounded-2xl border border-[#064E3B]/25 bg-gradient-to-r from-[#064E3B] to-[#0B1F17] px-4 py-3.5 text-white shadow-sm">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B] text-base font-black text-[#0B1F17]">
+                    ✓
                   </span>
-                  {typeof rv.overallRating === 'number' ? (
-                    <span className="font-extrabold text-[#F59E0B]">★ {rv.overallRating}</span>
-                  ) : null}
-                </div>
-                <p className="mt-1 text-[#0B1F17]/85 dark:text-[#D5E6DD]">{rv.comment}</p>
-                {rv.partnerReply ? (
-                  <div className="mt-2 rounded-lg border-l-2 border-[#064E3B] bg-[#064E3B]/10 px-2.5 py-1.5 text-[11px] text-[#0B1F17] dark:text-[#D5E6DD]">
-                    <span className="font-bold text-[#064E3B] dark:text-[#34D399]">
-                      {locale === 'en' ? 'Your reply: ' : 'Votre réponse : '}
-                    </span>
-                    {rv.partnerReply}
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-black">{isEn ? 'KYB Verification' : 'Vérification KYB'}</p>
+                      <span className="rounded-full bg-[#F59E0B]/20 px-2 py-0.5 text-[10px] font-black uppercase text-[#F59E0B]">
+                        {isEn ? 'Verified' : 'Vérifié'}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-white/75">
+                      {isEn
+                        ? 'Your business is verified. Your badge is active on your profile.'
+                        : 'Votre entreprise est vérifiée. Votre badge est actif sur votre compte.'}
+                    </p>
                   </div>
-                ) : null}
-                <div className="mt-2 flex gap-2">
-                  <input
-                    type="text"
-                    value={replyDrafts[rv.id] ?? ''}
-                    onChange={(e) =>
-                      setReplyDrafts((prev) => ({ ...prev, [rv.id]: e.target.value }))
-                    }
-                    placeholder={
-                      rv.partnerReply
-                        ? locale === 'en'
-                          ? 'Update your public reply…'
-                          : 'Modifier votre réponse…'
-                        : locale === 'en'
-                          ? 'Write a public reply…'
-                          : 'Répondre publiquement…'
-                    }
-                    className="min-w-0 flex-1 rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
-                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissKybBanner}
+                  aria-label={isEn ? 'Close banner' : 'Fermer'}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-sm font-bold text-white/80 transition hover:bg-white/20 hover:text-white"
+                >
+                  ✕
+                </button>
+              </div>
+            ) : !isVerified ? (
+              <div className="rounded-2xl border border-[#F59E0B]/40 bg-white p-4 shadow-sm dark:border-[#F59E0B]/30 dark:bg-[#0D2119]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
+                    <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
+                      {isEn ? 'KYB Verification' : 'Vérification KYB'}
+                    </h3>
+                    <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#92400E]">
+                      {metrics?.kybStatus === 'pending'
+                        ? isEn ? 'Pending' : 'En attente'
+                        : metrics?.kybStatus === 'rejected'
+                          ? isEn ? 'Action needed' : 'À corriger'
+                          : isEn ? 'Required' : 'Non soumis'}
+                    </span>
+                  </div>
                   <button
                     type="button"
-                    disabled={replyBusyId === rv.id || (replyDrafts[rv.id] ?? '').trim().length < 3}
-                    onClick={() => void submitReviewReply(rv.id)}
-                    className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-xs font-extrabold text-white disabled:opacity-40"
+                    onClick={() => setKybOpen((v) => !v)}
+                    className="rounded-xl bg-[#064E3B] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#053D2E]"
                   >
-                    {replyBusyId === rv.id ? '…' : locale === 'en' ? 'Reply' : 'Répondre'}
+                    {kybOpen
+                      ? isEn ? 'Close' : 'Fermer'
+                      : isEn ? 'Submit KYB' : 'Déposer mon dossier'}
+                  </button>
+                </div>
+                {kybOpen ? (
+                  <form onSubmit={submitKyb} className="mt-3 grid gap-2.5 border-t border-[#E2E7DC] pt-3 text-xs sm:grid-cols-2 dark:border-[#223D32]">
+                    <input
+                      type="text"
+                      required
+                      minLength={5}
+                      value={kybLicenseNo}
+                      onChange={(e) => setKybLicenseNo(e.target.value)}
+                      placeholder={isEn ? 'Business License No. (USCC)' : 'N° Licence commerciale (营业执照)'}
+                      className="rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        required
+                        value={kybLicenseUrl}
+                        onChange={(e) => setKybLicenseUrl(e.target.value)}
+                        placeholder={isEn ? 'License photo →' : 'Photo licence →'}
+                        className="min-w-0 flex-1 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                      />
+                      <label className="shrink-0 cursor-pointer rounded-xl bg-[#064E3B] px-3 py-2 text-[11px] font-extrabold text-[#F59E0B]">
+                        {uploadingField === 'kyb_license' ? '…' : isEn ? 'Upload' : 'Importer'}
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) void uploadPartnerFile(f, 'kyb_license', setKybLicenseUrl);
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        required
+                        value={kybOfficeUrl}
+                        onChange={(e) => setKybOfficeUrl(e.target.value)}
+                        placeholder={isEn ? 'Office photo →' : 'Photo bureau →'}
+                        className="min-w-0 flex-1 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                      />
+                      <label className="shrink-0 cursor-pointer rounded-xl bg-[#064E3B] px-3 py-2 text-[11px] font-extrabold text-[#F59E0B]">
+                        {uploadingField === 'kyb_office' ? '…' : isEn ? 'Upload' : 'Importer'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) void uploadPartnerFile(f, 'kyb_office', setKybOfficeUrl);
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      value={kybNotes}
+                      onChange={(e) => setKybNotes(e.target.value)}
+                      placeholder={isEn ? 'Notes (optional)' : 'Précisions (optionnel)'}
+                      className="rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    />
+                    <div className="sm:col-span-2">
+                      <button
+                        type="submit"
+                        disabled={kybBusy}
+                        className="w-full rounded-xl bg-[#064E3B] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#053D2E] disabled:opacity-50"
+                      >
+                        {kybBusy ? '…' : isEn ? 'Submit KYB' : 'Envoyer pour vérification'}
+                      </button>
+                    </div>
+                  </form>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* 4 Modern KPI Cards */}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="rounded-2xl bg-gradient-to-br from-[#064E3B] to-[#0B1F17] p-4 text-white shadow-sm">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-white/75">
+                    {isEn ? 'Credits' : 'Solde crédits'}
+                  </p>
+                  <Link
+                    href={`/${locale}/partner/join`}
+                    className="rounded-lg bg-[#F59E0B] px-2 py-0.5 text-[10px] font-black text-[#0B1F17]"
+                  >
+                    + {isEn ? 'Top up' : 'Recharger'}
+                  </Link>
+                </div>
+                <p className="mt-2 text-2xl font-black sm:text-3xl">{creditsCount}</p>
+              </div>
+
+              <div className="rounded-2xl border border-[#DCE5DD] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'Profile Views' : 'Vues fiche'}
+                </p>
+                <p className="mt-2 text-2xl font-black text-[#0B1F17] dark:text-white sm:text-3xl">{viewsCount}</p>
+                <p className="mt-1 text-[11px] font-semibold text-[#064E3B] dark:text-[#34D399]">
+                  {clicksCount} {isEn ? 'contact clicks' : 'clics contact'}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#DCE5DD] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'B2B Leads' : 'Leads reçus'}
+                </p>
+                <p className="mt-2 text-2xl font-black text-[#0B1F17] dark:text-white sm:text-3xl">{leadsCount}</p>
+                <p className="mt-1 text-[11px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                  {acceptedCount} {isEn ? 'accepted' : 'acceptés'}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#DCE5DD] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'Direct Requests' : 'Demandes directes'}
+                </p>
+                <p className="mt-2 text-2xl font-black text-[#F59E0B] sm:text-3xl">{directCount}</p>
+                <p className="mt-1 text-[11px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                  {wonCount} {isEn ? 'deals won' : 'gagnés'}
+                </p>
+              </div>
+            </div>
+
+            {/* Charts Row: 7-day SVG Activity Curve + Conversion Funnel */}
+            <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+              <PartnerActivityChart
+                views={viewsCount}
+                clicks={clicksCount}
+                leads={leadsCount}
+                isEn={isEn}
+              />
+
+              <div className="flex flex-col justify-between rounded-2xl border border-[#DCE5DD] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119] sm:p-5">
+                <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
+                  {isEn ? 'Conversion Funnel' : 'Entonnoir de conversion'}
+                </h3>
+                <div className="mt-3 space-y-3">
+                  {funnelSteps.map((step) => {
+                    const pct = Math.max(step.value > 0 ? 12 : 3, Math.round((step.value / funnelMax) * 100));
+                    return (
+                      <div key={step.label} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-[#0B1F17] dark:text-white">{step.label}</span>
+                          <span className="font-black text-[#064E3B] dark:text-[#34D399]">{step.value}</span>
+                        </div>
+                        <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F3F5EE] dark:bg-[#132A20]">
+                          <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{ width: `${pct}%`, backgroundColor: step.color }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Leads Inbox */}
+            <div className="rounded-2xl border border-[#DCE5DD] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119] sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
+                  {isEn ? `B2B Leads Inbox (${assignments.length})` : `Boîte de réception des prospects (${assignments.length})`}
+                </h2>
+              </div>
+
+              {assignments.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#D6DFD8] bg-[#F3F5EE]/40 py-7 text-center text-xs font-medium text-[#5F6E66] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#8FA49A]">
+                  {isEn ? 'No B2B leads assigned yet.' : 'Aucune demande affectée pour le moment.'}
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {assignments.map((a) => (
+                    <div
+                      key={a.assignmentId}
+                      className="flex flex-col justify-between rounded-2xl border border-[#DCE5DD] bg-[#F3F5EE]/50 p-4 text-xs dark:border-[#223D32] dark:bg-[#091812]"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-black text-[#064E3B] dark:text-[#34D399]">{a.referenceCode}</span>
+                          <span className="rounded-full bg-[#064E3B]/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#064E3B] dark:bg-[#10B981]/15 dark:text-[#34D399]">
+                            {a.status}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 font-extrabold text-[#0B1F17] dark:text-white">
+                          {a.requestType} · {a.city} ({a.creditCost} cr.)
+                        </p>
+                        <p className="mt-1 text-[#5F6E66] dark:text-[#9EB3A9]">{a.summaryNeed}</p>
+                        <p className="mt-2 rounded-xl bg-white px-3 py-1.5 font-mono text-[11px] font-semibold text-[#0B1F17] dark:bg-[#0D2119] dark:text-white">
+                          {a.requesterContactDisplay}
+                        </p>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#DCE5DD] pt-3 dark:border-[#223D32]">
+                        {a.status === 'offered' ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busyId === a.assignmentId}
+                              onClick={() =>
+                                void act(a.assignmentId, 'accept', {}, isEn ? 'Lead accepted ✓' : 'Lead accepté ✓')
+                              }
+                              className="rounded-xl bg-[#064E3B] px-3 py-1.5 font-extrabold text-white"
+                            >
+                              {isEn ? `Accept (-${a.creditCost})` : `Accepter (-${a.creditCost} cr.)`}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === a.assignmentId}
+                              onClick={() =>
+                                void act(a.assignmentId, 'decline', {}, isEn ? 'Lead declined.' : 'Lead refusé.')
+                              }
+                              className="rounded-xl border border-[#DCE5DD] bg-white px-3 py-1.5 font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                            >
+                              {isEn ? 'Decline' : 'Refuser'}
+                            </button>
+                          </>
+                        ) : null}
+                        {a.status === 'accepted' ? (
+                          <button
+                            type="button"
+                            disabled={busyId === a.assignmentId}
+                            onClick={() =>
+                              void act(a.assignmentId, 'status', { status: 'contacted' }, 'Contacted ✓')
+                            }
+                            className="rounded-xl bg-[#064E3B] px-3 py-1.5 font-extrabold text-white"
+                          >
+                            {isEn ? 'Mark Contacted' : 'Contacté'}
+                          </button>
+                        ) : null}
+                        {a.status === 'contacted' ? (
+                          <button
+                            type="button"
+                            disabled={busyId === a.assignmentId}
+                            onClick={() =>
+                              void act(a.assignmentId, 'status', { status: 'quoted' }, 'Quoted ✓')
+                            }
+                            className="rounded-xl bg-[#F59E0B] px-3 py-1.5 font-extrabold text-[#0B1F17]"
+                          >
+                            {isEn ? 'Quote Sent' : 'Devis envoyé'}
+                          </button>
+                        ) : null}
+                        {a.status === 'quoted' ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busyId === a.assignmentId}
+                              onClick={() => void act(a.assignmentId, 'status', { status: 'won' }, 'Won ✓')}
+                              className="rounded-xl bg-[#064E3B] px-3 py-1.5 font-extrabold text-white"
+                            >
+                              {isEn ? 'Won' : 'Gagné'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === a.assignmentId}
+                              onClick={() => void act(a.assignmentId, 'status', { status: 'lost' }, 'Lost')}
+                              className="rounded-xl border border-[#DCE5DD] px-3 py-1.5 font-bold text-[#5F6E66]"
+                            >
+                              {isEn ? 'Lost' : 'Perdu'}
+                            </button>
+                          </>
+                        ) : null}
+                        {a.contactUnlocked && a.trackedWhatsAppUrl ? (
+                          <a
+                            href={a.trackedWhatsAppUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-xl bg-[#064E3B]/10 px-3 py-1.5 font-extrabold text-[#064E3B] dark:bg-[#10B981]/15 dark:text-[#34D399]"
+                          >
+                            WhatsApp ↗
+                          </a>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Compact On-Site Verified QR Generator */}
+            <div className="rounded-2xl border border-[#DCE5DD] border-l-4 border-l-[#F59E0B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
+                    {isEn ? 'On-Site Verified QR Code' : 'QR Code Vérifié sur site'}
+                  </h3>
+                </div>
+                <div className="flex items-center gap-2">
+                  {partnerListings.length > 1 ? (
+                    <select
+                      value={qrSlug}
+                      onChange={(e) => setQrSlug(e.target.value)}
+                      className="rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 py-1.5 text-xs font-bold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    >
+                      {partnerListings.map((l) => (
+                        <option key={l.id} value={l.slug}>
+                          {l.commonName ?? l.officialName}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="rounded-xl bg-[#F3F5EE] px-3 py-1.5 font-mono text-xs font-semibold text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]">
+                      {qrSlug || primaryListing?.slug || '—'}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    disabled={qrBusy || !(qrSlug || primaryListing?.slug)}
+                    onClick={() => void generatePartnerQr()}
+                    className="rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#053D2E] disabled:opacity-50"
+                  >
+                    {qrBusy ? '…' : isEn ? 'Generate QR' : 'Générer QR'}
                   </button>
                 </div>
               </div>
-            ))}
+              {qrData ? (
+                <div className="mt-3 flex flex-wrap items-center gap-4 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 p-3 dark:border-[#223D32] dark:bg-[#091812]">
+                  <div
+                    className="afl-keep-light h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-[#DCE5DD] bg-white p-1.5"
+                    dangerouslySetInnerHTML={{ __html: qrData.qrSvg }}
+                  />
+                  <div className="min-w-0 flex-1 space-y-1 text-xs">
+                    <p className="font-black text-[#0B1F17] dark:text-white">{qrData.title}</p>
+                    <p className="truncate font-mono text-[11px] text-[#064E3B] dark:text-[#34D399]">{qrData.checkInUrl}</p>
+                    <p className="text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
+                      {isEn ? 'Valid until' : 'Valide jusqu’au'} {qrData.expiresAt.slice(0, 10)}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </div>
           </div>
         )}
-      </div>
 
-      {/* Partner Self-Service: Direct Bookings, Services, Tariff Grid & Portfolio */}
-      <PartnerServicesEditor
-        locale={locale}
-        listings={partnerListings}
-        directBookings={directBookings}
-        onSaved={(msg) => {
-          setToast(msg);
-          void loadData();
-        }}
-      />
+        {/* ═══════════════════════ 2. MESSAGERIE SECTION ═══════════════════════ */}
+        {activeSection === 'messages' && (
+          <div className="space-y-3">
+            <EncryptedChatWorkspace locale={publicLocale} quickPlaces={quickPlaces} />
+          </div>
+        )}
+
+        {/* ═══════════════════════ 3. SERVICES SECTION ═══════════════════════ */}
+        {activeSection === 'services' && (
+          <div className="space-y-5">
+            <PartnerServicesEditor
+              locale={locale}
+              listings={partnerListings}
+              directBookings={directBookings}
+              onSaved={(msg) => {
+                setToast(msg);
+                void loadData();
+              }}
+            />
+
+            {/* Client Reviews & Partner Public Reply */}
+            <div className="rounded-2xl border border-[#DCE5DD] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119] sm:p-5">
+              <h3 className="mb-3 text-sm font-black text-[#0B1F17] dark:text-white">
+                {isEn ? `Client Reviews (${partnerReviews.length})` : `Avis clients (${partnerReviews.length})`}
+              </h3>
+              {partnerReviews.length === 0 ? (
+                <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+                  {isEn ? 'No client reviews yet.' : 'Aucun avis client pour le moment.'}
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {partnerReviews.map((rv) => (
+                    <div
+                      key={rv.id}
+                      className="rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 p-3.5 text-xs dark:border-[#223D32] dark:bg-[#091812]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-extrabold text-[#0B1F17] dark:text-white">
+                          {rv.authorLabel} · {rv.listingName}
+                        </span>
+                        {typeof rv.overallRating === 'number' ? (
+                          <span className="font-black text-[#F59E0B]">★ {rv.overallRating}</span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-[#0B1F17]/85 dark:text-[#D5E6DD]">{rv.comment}</p>
+                      {rv.partnerReply ? (
+                        <div className="mt-2 rounded-lg border-l-2 border-[#064E3B] bg-[#064E3B]/10 px-3 py-1.5 text-[11px] text-[#0B1F17] dark:text-[#D5E6DD]">
+                          <span className="font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                            {isEn ? 'Your reply: ' : 'Votre réponse : '}
+                          </span>
+                          {rv.partnerReply}
+                        </div>
+                      ) : null}
+                      <div className="mt-2.5 flex gap-2">
+                        <input
+                          type="text"
+                          value={replyDrafts[rv.id] ?? ''}
+                          onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [rv.id]: e.target.value }))}
+                          placeholder={isEn ? 'Write a public reply…' : 'Répondre publiquement…'}
+                          className="min-w-0 flex-1 rounded-xl border border-[#DCE5DD] bg-white px-3 py-1.5 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                        />
+                        <button
+                          type="button"
+                          disabled={replyBusyId === rv.id || (replyDrafts[rv.id] ?? '').trim().length < 3}
+                          onClick={() => void submitReviewReply(rv.id)}
+                          className="rounded-xl bg-[#064E3B] px-3.5 py-1.5 text-xs font-extrabold text-white disabled:opacity-40"
+                        >
+                          {replyBusyId === rv.id ? '…' : isEn ? 'Reply' : 'Répondre'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ═══════════════════════ 4. COMPTE SECTION ═══════════════════════ */}
+        {activeSection === 'account' && (
+          <form onSubmit={saveAccountProfile} className="space-y-4">
+            {/* Identity Header Card with Permanent Verified Badge + Logo Upload */}
+            <div className="rounded-2xl border border-[#DCE5DD] bg-white p-5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E7DC] pb-5 dark:border-[#223D32]">
+                <div className="flex items-center gap-4">
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-[#064E3B] bg-[#0B1F17]">
+                    {accAvatarUrl ? (
+                      <img src={accAvatarUrl} alt={partnerBrandName} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-lg font-black text-[#F59E0B]">
+                        {getInitials(accDisplayName || partnerBrandName)}
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-black text-[#0B1F17] dark:text-white">
+                        {accDisplayName || partnerBrandName}
+                      </h2>
+                      {isVerified ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-black text-[#F59E0B]">
+                          ✓ {isEn ? 'Verified Partner' : 'Vérifié'}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-[#F3F5EE] px-2.5 py-0.5 text-[11px] font-bold text-[#5F6E66] dark:bg-[#132A20] dark:text-[#8FA49A]">
+                          {isEn ? 'Unverified' : 'En attente KYB'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+                      {profile?.email ?? '—'}
+                    </p>
+                  </div>
+                </div>
+
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#064E3B]/30 bg-[#F3F5EE] px-3.5 py-2 text-xs font-extrabold text-[#064E3B] transition hover:bg-[#064E3B] hover:text-white dark:border-[#223D32] dark:bg-[#091812] dark:text-[#34D399]">
+                  <span>
+                    {uploadingField === 'logo'
+                      ? isEn ? 'Uploading…' : 'Import…'
+                      : isEn ? 'Change Logo' : 'Changer le logo'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void uploadPartnerFile(f, 'logo', (url) => setAccAvatarUrl(url));
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+
+              {/* Account Details Fields */}
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                    {isEn ? 'Full Name / Brand' : 'Nom / Raison commerciale'}
+                  </span>
+                  <input
+                    type="text"
+                    value={accDisplayName}
+                    onChange={(e) => setAccDisplayName(e.target.value)}
+                    className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                  />
+                </label>
+
+                <label className="space-y-1.5">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                    {isEn ? 'Email Address' : 'Adresse e-mail'}
+                  </span>
+                  <input
+                    type="email"
+                    value={profile?.email ?? ''}
+                    readOnly
+                    className="w-full cursor-not-allowed rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3.5 py-2.5 text-xs font-semibold text-[#5F6E66] dark:border-[#223D32] dark:bg-[#091812]/60 dark:text-[#8FA49A]"
+                  />
+                </label>
+
+                <label className="space-y-1.5 sm:col-span-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#5F6E66] dark:text-[#8FA49A]">
+                    {isEn ? 'Phone / WhatsApp (with country code)' : 'Téléphone / WhatsApp (avec indicatif)'}
+                  </span>
+                  <input
+                    type="tel"
+                    value={accPhone}
+                    onChange={(e) => setAccPhone(e.target.value)}
+                    placeholder="+86 138 0000 0000"
+                    className="w-full rounded-xl border border-[#DCE5DD] bg-[#F3F5EE]/50 px-3.5 py-2.5 text-xs font-bold text-[#0B1F17] outline-none focus:border-[#064E3B] focus:bg-white dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* WeChat QR Upload Card (Image Upload Only — No URL Input) */}
+            <div className="rounded-2xl border border-[#DCE5DD] bg-white p-5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#DCE5DD] bg-[#F3F5EE] dark:border-[#223D32] dark:bg-[#091812]">
+                    {accWechatQrUrl ? (
+                      <img src={accWechatQrUrl} alt="WeChat QR" className="h-full w-full object-contain p-1" />
+                    ) : (
+                      <span className="text-[10px] font-extrabold uppercase text-[#5F6E66] dark:text-[#8FA49A]">QR</span>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black text-[#0B1F17] dark:text-white">
+                      {isEn ? 'WeChat QR Code' : 'QR Code WeChat'}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+                      {accWechatQrUrl
+                        ? isEn ? 'Active on your public listing.' : 'Affiché sur votre fiche publique.'
+                        : isEn ? 'Upload your scannable WeChat QR image.' : 'Importez votre image QR WeChat.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label className="cursor-pointer rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#053D2E]">
+                    {uploadingField === 'wechat_qr'
+                      ? '…'
+                      : accWechatQrUrl
+                        ? isEn ? 'Replace QR' : 'Remplacer'
+                        : isEn ? 'Upload QR' : 'Importer QR'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void uploadPartnerFile(f, 'wechat_qr', (url) => setAccWechatQrUrl(url));
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                  {accWechatQrUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setAccWechatQrUrl(null)}
+                      className="rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50 dark:border-red-900/40"
+                    >
+                      {isEn ? 'Remove' : 'Retirer'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Link
+                href={`/${locale}/account`}
+                className="text-xs font-bold text-[#064E3B] underline-offset-4 hover:underline dark:text-[#34D399]"
+              >
+                {isEn ? 'Security & connected devices →' : 'Sécurité & appareils connectés →'}
+              </Link>
+              <button
+                type="submit"
+                disabled={accSaving}
+                className="rounded-xl bg-[#064E3B] px-6 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#053D2E] disabled:opacity-50"
+              >
+                {accSaving
+                  ? isEn ? 'Saving…' : 'Enregistrement…'
+                  : isEn ? 'Save Account' : 'Enregistrer le compte'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
     </div>
   );
 }

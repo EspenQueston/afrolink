@@ -150,7 +150,7 @@ export async function mobileUploadPartnerFile(params: {
   uri: string;
   mimeType?: string;
   fileName?: string;
-  purpose: 'kyb_license' | 'kyb_office' | 'wechat_qr';
+  purpose: 'kyb_license' | 'kyb_office' | 'wechat_qr' | 'listing_photo' | 'logo';
 }): Promise<{ ok: boolean; url?: string; message?: string }> {
   assertTransportSecurity();
   const storedCookie =

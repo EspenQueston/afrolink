@@ -49,6 +49,8 @@ export function SiteShell({
       : /^\/(fr|en)\/?$/.test(pathname) || /^\/(fr|en)\/about\/?$/.test(pathname);
 
   const isMessagesRoute = /^\/(fr|en)\/messages(\/|$)/.test(pathname);
+  const isPartnerStudioRoute = /^\/(fr|en)\/partner\/?$/.test(pathname);
+  const hideFooterChrome = isMessagesRoute || isPartnerStudioRoute;
 
   if (resolvedAuthRoute) {
     return (
@@ -100,13 +102,15 @@ export function SiteShell({
           children
         ) : isMessagesRoute ? (
           <div className="mx-auto w-full max-w-6xl px-1.5 pb-[74px] pt-1.5 md:px-6 md:py-3">{children}</div>
+        ) : isPartnerStudioRoute ? (
+          <div className="mx-auto w-full max-w-[1440px] px-2 pb-[82px] pt-2 md:px-5 md:py-4">{children}</div>
         ) : (
           <div className="mx-auto w-full max-w-6xl px-2 py-3 sm:px-6 sm:py-6">{children}</div>
         )}
       </main>
 
-      {/* Architectural Dark Footer — hidden on /messages for full-height app-like chat */}
-      {isMessagesRoute ? null : (
+      {/* Architectural Dark Footer — hidden on /messages and /partner Studio for clean full-height workspace */}
+      {hideFooterChrome ? null : (
       <footer className="afl-footer-aurora relative overflow-hidden border-t border-white/10 pb-20 text-white/80 md:pb-0">
         {/* Subtle perspective grid floor */}
         <div
@@ -314,7 +318,7 @@ export function SiteShell({
       </footer>
       )}
 
-      {isMessagesRoute ? null : (
+      {hideFooterChrome ? null : (
         <BackToTopButton label={isEn ? 'Back to top' : 'Remonter en haut de la page'} />
       )}
       <MobileBottomNav locale={locale} isAuthenticated={Boolean(viewer)} />
