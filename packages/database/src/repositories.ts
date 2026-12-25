@@ -2195,9 +2195,9 @@ export function createRepositories(ctx: RepositoryContext) {
 
         for (const org of store.organizations.values()) {
           if (org.status !== 'active' || org.trustStatus === 'suspended') continue;
-          // Credit balance gate: do not auto-assign partners who lack sufficient lead credits
+          // Partners with 0 credits remain eligible to receive matching requests;
+          // they are prompted to Top-Up or Upgrade when clicking Accept.
           const walletBalance = store.creditWallets.get(org.id) ?? 0;
-          if (walletBalance < creditCost) continue;
 
           const orgListings = Array.from(store.listings.values()).filter(
             (l) => l.organizationId === org.id && l.status === 'published'
@@ -2230,8 +2230,12 @@ export function createRepositories(ctx: RepositoryContext) {
           const trustScore = trustMap[org.trustStatus] ?? 40;
           const activeLoad = orgActiveLoad.get(org.id) ?? 0;
           const fairnessScore = Math.max(40, 100 - activeLoad * 12);
-          const composite = Math.round(
-            fitScore * 0.4 + trustScore * 0.3 + ratingScore * 0.15 + fairnessScore * 0.15
+          const creditReadyBonus = walletBalance >= creditCost ? 4 : 0;
+          const composite = Math.min(
+            100,
+            Math.round(
+              fitScore * 0.4 + trustScore * 0.3 + ratingScore * 0.15 + fairnessScore * 0.15 + creditReadyBonus
+            )
           );
           candidates.push({ orgId: org.id, score: composite });
         }

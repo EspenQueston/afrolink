@@ -54,6 +54,19 @@ function collectRawAlerts(): Omit<AdminNotificationItem, 'isRead'>[] {
     });
   }
 
+  for (const tu of (store.creditTopUpRequests ?? new Map()).values()) {
+    if (tu.status !== 'pending') continue;
+    items.push({
+      id: `tu-${tu.id}`,
+      category: 'subscription',
+      severity: 'high',
+      title: `Top-Up +${tu.credits} crédits · ${tu.companyName}`,
+      subtitle: `${tu.referenceCode} · ${tu.paymentMethod === 'alipay' ? 'Alipay' : 'WeChat Pay'} · ${tu.email}`,
+      href: '/billing',
+      createdAt: tu.createdAt
+    });
+  }
+
   for (const sub of (store.partnerSubscriptions ?? new Map()).values()) {
     if (sub.status !== 'pending') continue;
     items.push({

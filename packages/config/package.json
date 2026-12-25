@@ -11,6 +11,7 @@
     "./guangdong": "./src/guangdong-directory.ts",
     "./countries": "./src/countries.ts",
     "./tariff-presets": "./src/tariff-presets.ts",
+    "./billing": "./src/billing-catalog.ts",
     "./security": "./src/security.ts",
     "./tsconfig/base.json": "./tsconfig/base.json",
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",

@@ -33,6 +33,22 @@ interface IncomingPlanRequest {
   createdAt: string;
 }
 
+interface IncomingTopUpRequest {
+  id: string;
+  referenceCode: string;
+  organizationId: string;
+  companyName: string;
+  email: string;
+  packCode: string;
+  credits: number;
+  amountUsd: number;
+  paymentMethod: 'wechat_pay' | 'alipay';
+  paymentProofUrl: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewNote: string | null;
+  createdAt: string;
+}
+
 interface PlatformPaymentConfig {
   wechatQrUrl: string | null;
   alipayQrUrl: string | null;
@@ -51,6 +67,7 @@ export function AdminBillingManager() {
   const [plans, setPlans] = useState<CommercialPlan[]>([]);
   const [subs, setSubs] = useState<SubscriptionItem[]>([]);
   const [planRequests, setPlanRequests] = useState<IncomingPlanRequest[]>([]);
+  const [topUpRequests, setTopUpRequests] = useState<IncomingTopUpRequest[]>([]);
   const [partners, setPartners] = useState<PartnerCrmItem[]>([]);
   const [organizationId, setOrganizationId] = useState('');
   const [tier, setTier] = useState<PlanTier>('verified');
@@ -71,11 +88,12 @@ export function AdminBillingManager() {
     setLoading(true);
     setError(null);
     try {
-      const [bRes, pRes, sRes, qRes] = await Promise.all([
+      const [bRes, pRes, sRes, qRes, tRes] = await Promise.all([
         fetch('/api/admin/billing', { cache: 'no-store' }),
         fetch('/api/admin/partners', { cache: 'no-store' }),
         fetch('/api/admin/subscriptions', { cache: 'no-store' }),
-        fetch('/api/admin/payment-config', { cache: 'no-store' })
+        fetch('/api/admin/payment-config', { cache: 'no-store' }),
+        fetch('/api/admin/topups', { cache: 'no-store' })
       ]);
       const bData = await bRes.json().catch(() => ({}));
       if (!bRes.ok) {
@@ -93,6 +111,12 @@ export function AdminBillingManager() {
       if (sRes.ok) {
         const sData = await sRes.json().catch(() => ({}));
         setPlanRequests((sData.items ?? []) as IncomingPlanRequest[]);
+      }
+      if (tRes.ok) {
+        const tData = (await tRes.json().catch(() => ({}))) as {
+          items?: IncomingTopUpRequest[];
+        };
+        setTopUpRequests(tData.items ?? []);
       }
       if (qRes.ok) {
         const qData = (await qRes.json().catch(() => ({}))) as {
@@ -217,11 +241,36 @@ export function AdminBillingManager() {
     }
   };
 
+  const reviewTopUp = async (id: string, action: 'approve' | 'reject') => {
+    setUpdatingId(id);
+    setMsg(null);
+    try {
+      const res = await fetch(`/api/admin/topups/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string; newBalance?: number };
+      if (!res.ok) {
+        setMsg(data.message ?? 'Action refused.');
+        return;
+      }
+      setMsg(
+        action === 'approve'
+          ? `Top-Up approved ✓ New balance: ${data.newBalance ?? '—'} credits.`
+          : 'Top-Up rejected.'
+      );
+      await load();
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 text-xs">
         <p className="font-bold text-[#5F6E66] dark:text-[#8FA49A]">
-          {subs.length} abonnement(s) B2B actif(s) · {planRequests.filter((r) => r.status === 'pending').length} demande(s) en attente
+          {subs.length} active plan(s) · {planRequests.filter((r) => r.status === 'pending').length} plan request(s) · {topUpRequests.filter((t) => t.status === 'pending').length} top-up(s) pending
         </p>
         <button
           type="button"
@@ -237,6 +286,94 @@ export function AdminBillingManager() {
           {error}
         </div>
       ) : null}
+
+      {/* Credit Top-Up Requests Queue (3 / 5 / 10 / 15 credits) */}
+      <div className="space-y-3 rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#F59E0B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
+            Credit Top-Up Requests ({topUpRequests.length})
+          </h2>
+          <span className="rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-[10px] font-black text-[#92400E] dark:text-[#F59E0B]">
+            {topUpRequests.filter((t) => t.status === 'pending').length} pending
+          </span>
+        </div>
+
+        {topUpRequests.length === 0 ? (
+          <p className="py-2 text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+            No credit top-up requests yet.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {topUpRequests.map((tu) => (
+              <div
+                key={tu.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-3 text-xs dark:border-[#223D32] dark:bg-[#091812]"
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-[#064E3B] px-1.5 py-0.5 font-mono text-[10px] font-black text-[#F59E0B]">
+                      {tu.referenceCode}
+                    </span>
+                    <span className="font-black text-[#0B1F17] dark:text-white">
+                      +{tu.credits} credits
+                    </span>
+                    <span className="font-bold text-[#064E3B] dark:text-[#34D399]">
+                      ({tu.companyName})
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                        tu.status === 'pending'
+                          ? 'bg-[#FEF3C7] text-[#92400E]'
+                          : tu.status === 'approved'
+                            ? 'bg-[#064E3B] text-white'
+                            : 'bg-red-100 text-red-700'
+                      }`}
+                    >
+                      {tu.status}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
+                    {tu.email} · {tu.paymentMethod === 'alipay' ? 'Alipay' : 'WeChat Pay'} · ${tu.amountUsd} · {tu.createdAt.slice(0, 16).replace('T', ' ')}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {tu.paymentProofUrl ? (
+                    <a
+                      href={resolveProofHref(tu.paymentProofUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#064E3B] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#34D399]"
+                    >
+                      Proof ↗
+                    </a>
+                  ) : null}
+                  {tu.status === 'pending' ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={updatingId === tu.id}
+                        onClick={() => void reviewTopUp(tu.id, 'approve')}
+                        className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#053F30] disabled:opacity-50"
+                      >
+                        Approve (+{tu.credits} cr.)
+                      </button>
+                      <button
+                        type="button"
+                        disabled={updatingId === tu.id}
+                        onClick={() => void reviewTopUp(tu.id, 'reject')}
+                        className="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-50 dark:border-red-900/40 dark:bg-[#0D2119]"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Platform WeChat Pay & Alipay QR Config */}
       <form

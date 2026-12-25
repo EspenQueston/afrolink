@@ -60,13 +60,14 @@ export function assertLeadReadyForDistribution(input: LeadDistributionPreconditi
   }
 }
 
+/** Unified B2B rule: 1 accepted request = 1 credit debited. */
 const DEFAULT_CREDIT_COST_BY_TYPE: Record<RequestType, number> = {
-  sourcing: 15,
-  freight: 12,
-  business_support: 15,
-  office: 10,
-  interpretation: 6,
-  accommodation: 5
+  sourcing: 1,
+  freight: 1,
+  business_support: 1,
+  office: 1,
+  interpretation: 1,
+  accommodation: 1
 };
 
 export function getLeadCreditCost(requestType: RequestType): number {

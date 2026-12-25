@@ -9,6 +9,7 @@ import type { PublicLocale, SupportedLocale } from '@afrolink/i18n';
 import { processAvatarWithoutBgAsFile } from '@/lib/remove-avatar-bg';
 import { AccountSecurityPanel } from './auth/account-security-panel';
 import { EncryptedChatWorkspace } from './chat/encrypted-chat-workspace';
+import { PartnerBillingPanel } from './partner-billing-panel';
 import {
   PartnerServicesEditor,
   type PartnerDirectBooking,
@@ -248,6 +249,8 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
   const publicLocale: PublicLocale = locale === 'en' ? 'en' : 'fr';
 
   const [activeSection, setActiveSection] = useState<PartnerSection>('dashboard');
+  const [billingFocus, setBillingFocus] = useState<'topup' | 'upgrade' | null>(null);
+  const [insufficientCreditLead, setInsufficientCreditLead] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [kybDismissed, setKybDismissed] = useState(false);
 
@@ -632,10 +635,24 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
         body: JSON.stringify(body)
       });
       if (!res.ok) {
-        const err = (await res.json()) as { message?: string };
+        const err = (await res.json().catch(() => ({}))) as { error?: string; code?: string; message?: string };
+        if (
+          res.status === 402 ||
+          err.error === 'INSUFFICIENT_CREDITS' ||
+          err.code === 'INSUFFICIENT_CREDITS'
+        ) {
+          setInsufficientCreditLead(assignmentId);
+          setToast(
+            isEn
+              ? 'Not enough credits to accept this request (1 credit required).'
+              : 'Vous n’avez pas assez de crédits pour accepter cette demande (1 crédit requis).'
+          );
+          return;
+        }
         setToast(err.message ?? (isEn ? 'Action refused.' : 'Action refusée.'));
         return;
       }
+      setInsufficientCreditLead(null);
       setToast(successMsg);
       await loadData();
     } finally {
@@ -1166,12 +1183,16 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
                   <p className="text-[11px] font-bold uppercase tracking-wide text-white/75">
                     {isEn ? 'Credits' : 'Solde crédits'}
                   </p>
-                  <Link
-                    href={`/${locale}/partner/join`}
-                    className="rounded-lg bg-[#F59E0B] px-2 py-0.5 text-[10px] font-black text-[#0B1F17]"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBillingFocus('topup');
+                      setActiveSection('account');
+                    }}
+                    className="rounded-lg bg-[#F59E0B] px-2 py-0.5 text-[10px] font-black text-[#0B1F17] transition hover:bg-[#FBBF24]"
                   >
                     + {isEn ? 'Top up' : 'Recharger'}
-                  </Link>
+                  </button>
                 </div>
                 <p className="mt-2 text-2xl font-black sm:text-3xl">{creditsCount}</p>
               </div>
@@ -1249,6 +1270,46 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
                   {isEn ? `B2B Leads Inbox (${assignments.length})` : `Boîte de réception des prospects (${assignments.length})`}
                 </h2>
               </div>
+
+              {/* Insufficient Credits Action Prompt: Top-Up OR Upgrade Plan */}
+              {insufficientCreditLead ? (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F59E0B] bg-[#FEF3C7]/60 p-3.5 text-xs dark:bg-[#F59E0B]/15">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-black text-[#0B1F17] dark:text-white">
+                      {isEn
+                        ? 'Insufficient credits to accept this request'
+                        : 'Crédits insuffisants pour accepter cette demande'}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-[#5F6E66] dark:text-[#D5E6DD]">
+                      {isEn
+                        ? 'Top up credits (3, 5, 10 or 15) or upgrade to a monthly plan.'
+                        : 'Rechargez vos crédits (3, 5, 10 ou 15) ou passez à un plan supérieur.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBillingFocus('topup');
+                        setActiveSection('account');
+                      }}
+                      className="rounded-xl bg-[#064E3B] px-3.5 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#053D2E]"
+                    >
+                      + {isEn ? 'Top-Up Credits' : 'Recharger (Top-Up)'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBillingFocus('upgrade');
+                        setActiveSection('account');
+                      }}
+                      className="rounded-xl bg-[#F59E0B] px-3.5 py-2 text-[11px] font-black text-[#0B1F17] transition hover:bg-[#FBBF24]"
+                    >
+                      ↑ {isEn ? 'Upgrade Plan' : 'Plan supérieur'}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
 
               {assignments.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#D6DFD8] bg-[#F3F5EE]/40 py-7 text-center text-xs font-medium text-[#5F6E66] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#8FA49A]">
@@ -1806,6 +1867,13 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
                 </button>
               </div>
             </form>
+
+            {/* Billing, Subscription (Upgrade/Downgrade) & Credit Top-Up (3, 5, 10, 15) */}
+            <PartnerBillingPanel
+              locale={locale}
+              initialMode={billingFocus}
+              onUpdated={() => void loadData()}
+            />
 
             {/* Full Synchronized Security Panel (2FA, Phone, Password, Connected Devices) */}
             <div className="rounded-2xl border border-[#DCE5DD] bg-white p-5 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">

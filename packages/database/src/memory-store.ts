@@ -402,6 +402,26 @@ export interface StoredChatMessage {
   createdAt: string;
 }
 
+export interface StoredCreditTopUpRequest {
+  id: string;
+  referenceCode: string;
+  organizationId: string;
+  userId: string;
+  companyName: string;
+  email: string;
+  packCode: 'topup_3' | 'topup_5' | 'topup_10' | 'topup_15';
+  credits: 3 | 5 | 10 | 15;
+  amountUsd: number;
+  paymentMethod: 'wechat_pay' | 'alipay';
+  paymentProofUrl: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewNote: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface StoredStaffInvitation {
   id: string;
   email: string;
@@ -495,6 +515,7 @@ export interface MemoryDatabaseState {
   chatMessages: Map<string, StoredChatMessage[]>;
   staffInvitations: Map<string, StoredStaffInvitation>;
   staffCredentials: Map<string, StoredStaffCredential>;
+  creditTopUpRequests: Map<string, StoredCreditTopUpRequest>;
 }
 
 const GLOBAL_STORE_KEY = '__AFROLINK_PHASE2_MEMORY_STORE__';
@@ -553,7 +574,8 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
     chatConversations: new Map(),
     chatMessages: new Map(),
     staffInvitations: new Map(),
-    staffCredentials: new Map()
+    staffCredentials: new Map(),
+    creditTopUpRequests: new Map()
   };
 }
 
@@ -965,7 +987,8 @@ function createFreshMemoryState(): MemoryDatabaseState {
     chatConversations: new Map(),
     chatMessages: new Map(),
     staffInvitations: new Map(),
-    staffCredentials: new Map()
+    staffCredentials: new Map(),
+    creditTopUpRequests: new Map()
   };
 }
 
@@ -992,6 +1015,9 @@ export function getMemoryStore(): MemoryDatabaseState {
   }
   if (!st.staffCredentials) {
     st.staffCredentials = new Map();
+  }
+  if (!st.creditTopUpRequests) {
+    st.creditTopUpRequests = new Map();
   }
   return st;
 }

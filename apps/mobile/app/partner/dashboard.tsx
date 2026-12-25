@@ -30,6 +30,7 @@ import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
 import {
   mobileApiRequest,
   mobileUploadPartnerFile,
+  mobileUploadPaymentProof,
   resolveMobileAssetUrl
 } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
@@ -194,6 +195,32 @@ export default function MobilePartnerDashboardScreen() {
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [insufficientCredits, setInsufficientCredits] = useState(false);
+  const [billingData, setBillingData] = useState<{
+    walletBalance: number;
+    subscription: {
+      planCode: 'starter' | 'verified' | 'growth' | 'business';
+      planName: string;
+      monthlyUsd: number;
+      includedMonthlyCredits: number;
+      featuresFr: string[];
+      featuresEn: string[];
+      status: string;
+      startedAt: string | null;
+      expiresAt: string | null;
+      daysRemaining: number | null;
+    };
+    plans: Array<{ code: 'starter' | 'verified' | 'growth' | 'business'; rank: number; name: string; monthlyUsd: number; includedMonthlyCredits: number }>;
+    topUpPacks: Array<{ code: 'topup_3' | 'topup_5' | 'topup_10' | 'topup_15'; credits: number; priceUsd: number }>;
+    paymentConfig: { wechatQrUrl: string | null; alipayQrUrl: string | null; wechatAccountName: string | null; alipayAccountName: string | null };
+  } | null>(null);
+  const [topUpOpen, setTopUpOpen] = useState(false);
+  const [selectedTopUpPack, setSelectedTopUpPack] = useState<'topup_3' | 'topup_5' | 'topup_10' | 'topup_15'>('topup_5');
+  const [payMethod, setPayMethod] = useState<'wechat_pay' | 'alipay'>('wechat_pay');
+  const [proofUrl, setProofUrl] = useState<string | null>(null);
+  const [planMode, setPlanMode] = useState<'upgrade' | 'downgrade' | null>(null);
+  const [targetPlanCode, setTargetPlanCode] = useState<'starter' | 'verified' | 'growth' | 'business'>('verified');
+  const [billingBusy, setBillingBusy] = useState(false);
   const [qrSlug, setQrSlug] = useState('');
   const [qrData, setQrData] = useState<PartnerQrResponse | null>(null);
   const [qrPanelOpen, setQrPanelOpen] = useState(false);
@@ -295,14 +322,18 @@ export default function MobilePartnerDashboardScreen() {
       }
       setNotPartner(false);
 
-      const [cRes, mRes, lRes, rRes, meRes, chRes] = await Promise.all([
+      const [cRes, mRes, lRes, rRes, meRes, chRes, bRes] = await Promise.all([
         mobileApiRequest<PartnerCredits>('/partner/credits'),
         mobileApiRequest<PartnerMetrics & { metrics?: PartnerMetrics }>('/partner/metrics'),
         mobileApiRequest<{ items?: PartnerListingSummary[]; directBookings?: PartnerDirectBooking[] }>('/partner/listings'),
         mobileApiRequest<{ items?: PartnerReviewItem[] }>('/partner/reviews'),
         mobileApiRequest<{ profile?: PartnerProfile } & Partial<PartnerProfile>>('/me'),
-        mobileApiRequest<{ items?: ChatConversationItem[] }>('/chat/conversations')
+        mobileApiRequest<{ items?: ChatConversationItem[] }>('/chat/conversations'),
+        mobileApiRequest<NonNullable<typeof billingData>>('/partner/billing')
       ]);
+      if (bRes.ok && bRes.data?.subscription) {
+        setBillingData(bRes.data);
+      }
 
       setAssignments(aRes.ok && Array.isArray(aRes.data.items) ? aRes.data.items : []);
       setCredits(cRes.data.wallet?.balanceCredits ?? cRes.data.balance ?? 0);
@@ -528,21 +559,110 @@ export default function MobilePartnerDashboardScreen() {
   const actOnAssignment = async (id: string, action: 'accept' | 'decline') => {
     setBusyId(id);
     try {
-      const res = await mobileApiRequest<{ message?: string }>(`/partner/assignments/${id}/${action}`, {
-        method: 'POST',
-        idempotencyPrefix: `mob-partner-${action}`,
-        body: action === 'decline' ? { reason: 'capacity_full' } : {}
-      });
+      const res = await mobileApiRequest<{ error?: string; code?: string; message?: string }>(
+        `/partner/assignments/${id}/${action}`,
+        {
+          method: 'POST',
+          idempotencyPrefix: `mob-partner-${action}`,
+          body: action === 'decline' ? { reason: 'capacity_full' } : {}
+        }
+      );
+      if (
+        !res.ok &&
+        (res.status === 402 || res.data.error === 'INSUFFICIENT_CREDITS' || res.data.code === 'INSUFFICIENT_CREDITS')
+      ) {
+        setInsufficientCredits(true);
+        setNotice(
+          isEn
+            ? 'Not enough credits (1 credit required).'
+            : 'Crédits insuffisants (1 crédit requis).'
+        );
+        return;
+      }
+      setInsufficientCredits(false);
       setNotice(
         res.ok
           ? action === 'accept'
-            ? isEn ? 'Lead accepted ✓' : 'Lead accepté ✓'
+            ? isEn ? 'Lead accepted (-1 credit) ✓' : 'Lead accepté (-1 crédit) ✓'
             : isEn ? 'Lead declined.' : 'Lead refusé.'
           : res.data.message ?? (isEn ? 'Action failed.' : 'Échec.')
       );
       if (res.ok) await load();
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const pickPaymentProof = async () => {
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.78
+    });
+    if (picked.canceled || !picked.assets?.[0]) return;
+    const asset = picked.assets[0];
+    setBillingBusy(true);
+    try {
+      const up = await mobileUploadPaymentProof({
+        uri: asset.uri,
+        mimeType: asset.mimeType ?? 'image/jpeg',
+        fileName: asset.fileName ?? 'payment-proof.jpg'
+      });
+      if (up.ok && up.url) {
+        setProofUrl(up.url);
+        setNotice(isEn ? 'Payment proof uploaded ✓' : 'Preuve importée ✓');
+      } else {
+        setNotice(up.message ?? (isEn ? 'Upload failed.' : 'Échec import preuve.'));
+      }
+    } finally {
+      setBillingBusy(false);
+    }
+  };
+
+  const submitTopUp = async () => {
+    if (!proofUrl) {
+      setNotice(isEn ? 'Upload WeChat/Alipay proof first.' : 'Importez votre preuve WeChat/Alipay.');
+      return;
+    }
+    setBillingBusy(true);
+    try {
+      const res = await mobileApiRequest<{ message?: string }>('/partner/credits/topup', {
+        method: 'POST',
+        body: { packCode: selectedTopUpPack, paymentMethod: payMethod, paymentProofUrl: proofUrl }
+      });
+      setNotice(res.data.message ?? (res.ok ? 'Top-Up envoyé ✓' : 'Échec Top-Up.'));
+      if (res.ok) {
+        setProofUrl(null);
+        setTopUpOpen(false);
+        await load();
+      }
+    } finally {
+      setBillingBusy(false);
+    }
+  };
+
+  const submitPlanChange = async () => {
+    if (targetPlanCode !== 'starter' && !proofUrl) {
+      setNotice(isEn ? 'Upload payment proof first.' : 'Importez votre preuve de paiement.');
+      return;
+    }
+    setBillingBusy(true);
+    try {
+      const res = await mobileApiRequest<{ message?: string }>('/partner/billing/change-plan', {
+        method: 'POST',
+        body: {
+          targetPlanCode,
+          paymentMethod: targetPlanCode === 'starter' ? 'free' : payMethod,
+          ...(targetPlanCode !== 'starter' && proofUrl ? { paymentProofUrl: proofUrl } : {})
+        }
+      });
+      setNotice(res.data.message ?? (res.ok ? 'Demande envoyée ✓' : 'Échec.'));
+      if (res.ok) {
+        setProofUrl(null);
+        setPlanMode(null);
+        await load();
+      }
+    } finally {
+      setBillingBusy(false);
     }
   };
 
@@ -797,6 +917,39 @@ export default function MobilePartnerDashboardScreen() {
             <Text style={[styles.sectionTitle, { color: tc.ink }]}>
               {isEn ? `B2B Leads (${assignments.length})` : `Prospects B2B (${assignments.length})`}
             </Text>
+            {insufficientCredits ? (
+              <View style={[styles.card, { backgroundColor: '#FEF3C7', borderColor: colors.gold }]}>
+                <Text style={[styles.cardTitle, { color: '#0B1F17', fontSize: 13 }]}>
+                  {isEn ? 'Not enough credits to accept' : 'Crédits insuffisants pour accepter'}
+                </Text>
+                <View style={styles.rowGap}>
+                  <Pressable
+                    onPress={() => {
+                      setTopUpOpen(true);
+                      setPlanMode(null);
+                      setActiveTab('account');
+                    }}
+                    style={[styles.smallEmeraldBtn, { flex: 1 }]}
+                  >
+                    <Text style={styles.smallEmeraldText}>
+                      + {isEn ? 'Top-Up Credits' : 'Recharger (Top-Up)'}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setPlanMode('upgrade');
+                      setTopUpOpen(false);
+                      setActiveTab('account');
+                    }}
+                    style={[styles.planPill, { flex: 1, alignItems: 'center' }]}
+                  >
+                    <Text style={styles.planPillText}>
+                      ↑ {isEn ? 'Upgrade Plan' : 'Plan supérieur'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
             {assignments.length === 0 ? (
               <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
                 <Text style={[styles.body, { color: tc.textMuted, textAlign: 'center' }]}>
@@ -1293,6 +1446,202 @@ export default function MobilePartnerDashboardScreen() {
                 })}
               </View>
             </View>
+
+            {/* Billing, Subscription & Credit Top-Up (3, 5, 10, 15) */}
+            {billingData ? (
+              <View style={[styles.card, { backgroundColor: tc.white, borderColor: colors.emerald }]}>
+                <View style={styles.rowBetween}>
+                  <View>
+                    <Text style={[styles.meta, { color: tc.textMuted }]}>
+                      {isEn ? 'Billing & Plan' : 'Facturation & Abonnement'}
+                    </Text>
+                    <Text style={[styles.cardTitle, { color: tc.ink }]}>
+                      {billingData.subscription.planName} ·{' '}
+                      {billingData.subscription.monthlyUsd === 0
+                        ? isEn ? 'Free' : 'Gratuit'
+                        : `$${billingData.subscription.monthlyUsd}/m`}
+                    </Text>
+                  </View>
+                  <Text style={[styles.meta, { color: colors.gold, fontWeight: '900' }]}>
+                    {billingData.subscription.daysRemaining !== null
+                      ? `${billingData.subscription.daysRemaining}j`
+                      : isEn ? 'Pay as you go' : 'À la carte'}
+                  </Text>
+                </View>
+
+                <Text style={[styles.meta, { color: tc.textSecondary }]}>
+                  {billingData.subscription.startedAt ? `${isEn ? 'From' : 'Du'} ${billingData.subscription.startedAt.slice(0, 10)}` : ''}
+                  {billingData.subscription.expiresAt ? ` · ${isEn ? 'To' : 'Au'} ${billingData.subscription.expiresAt.slice(0, 10)}` : ''}
+                </Text>
+
+                {(isEn ? billingData.subscription.featuresEn : billingData.subscription.featuresFr).map((f) => (
+                  <Text key={f} style={[styles.meta, { color: tc.ink }]}>
+                    ✓ {f}
+                  </Text>
+                ))}
+
+                <View style={styles.rowGap}>
+                  <Pressable
+                    onPress={() => {
+                      setTopUpOpen((v) => !v);
+                      setPlanMode(null);
+                    }}
+                    style={[styles.smallEmeraldBtn, { flex: 1 }]}
+                  >
+                    <Text style={styles.smallEmeraldText}>+ {isEn ? 'Top-Up' : 'Recharger'}</Text>
+                  </Pressable>
+                  {billingData.subscription.planCode !== 'business' ? (
+                    <Pressable
+                      onPress={() => {
+                        const curRank = billingData.plans.find((p) => p.code === billingData.subscription.planCode)?.rank ?? 0;
+                        const next = billingData.plans.find((p) => p.rank > curRank);
+                        if (next) setTargetPlanCode(next.code);
+                        setPlanMode((m) => (m === 'upgrade' ? null : 'upgrade'));
+                        setTopUpOpen(false);
+                      }}
+                      style={[styles.planPill, { flex: 1, alignItems: 'center' }]}
+                    >
+                      <Text style={styles.planPillText}>↑ Upgrade</Text>
+                    </Pressable>
+                  ) : null}
+                  {billingData.subscription.planCode !== 'starter' ? (
+                    <Pressable
+                      onPress={() => {
+                        setTargetPlanCode('starter');
+                        setPlanMode((m) => (m === 'downgrade' ? null : 'downgrade'));
+                        setTopUpOpen(false);
+                      }}
+                      style={[styles.outlineBtn, { borderColor: tc.line, paddingVertical: 7 }]}
+                    >
+                      <Text style={[styles.outlineBtnText, { color: tc.ink, fontSize: 11 }]}>↓</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+
+                {topUpOpen ? (
+                  <View style={{ gap: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: tc.line }}>
+                    <Text style={[styles.meta, { color: tc.ink }]}>
+                      {isEn ? 'Choose Pack (1 credit = 1 request)' : 'Pack Crédits (1 crédit = 1 demande)'}
+                    </Text>
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      {billingData.topUpPacks.map((pk) => {
+                        const active = selectedTopUpPack === pk.code;
+                        return (
+                          <Pressable
+                            key={pk.code}
+                            onPress={() => setSelectedTopUpPack(pk.code)}
+                            style={[
+                              styles.outlineBtn,
+                              {
+                                flex: 1,
+                                paddingHorizontal: 4,
+                                borderColor: active ? colors.emerald : tc.line,
+                                backgroundColor: active ? colors.emerald : tc.sand
+                              }
+                            ]}
+                          >
+                            <Text style={{ fontSize: 12, fontWeight: '900', color: active ? '#FFFFFF' : tc.ink }}>
+                              +{pk.credits}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <View style={styles.rowGap}>
+                      <Pressable
+                        onPress={() => setPayMethod('wechat_pay')}
+                        style={[
+                          styles.outlineBtn,
+                          { flex: 1, borderColor: payMethod === 'wechat_pay' ? colors.emerald : tc.line }
+                        ]}
+                      >
+                        <Text style={[styles.outlineBtnText, { color: tc.ink, fontSize: 11 }]}>WeChat Pay</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => setPayMethod('alipay')}
+                        style={[
+                          styles.outlineBtn,
+                          { flex: 1, borderColor: payMethod === 'alipay' ? colors.emerald : tc.line }
+                        ]}
+                      >
+                        <Text style={[styles.outlineBtnText, { color: tc.ink, fontSize: 11 }]}>Alipay</Text>
+                      </Pressable>
+                    </View>
+                    {resolveMobileAssetUrl(
+                      payMethod === 'alipay'
+                        ? billingData.paymentConfig.alipayQrUrl
+                        : billingData.paymentConfig.wechatQrUrl
+                    ) ? (
+                      <Image
+                        source={{
+                          uri: resolveMobileAssetUrl(
+                            payMethod === 'alipay'
+                              ? billingData.paymentConfig.alipayQrUrl
+                              : billingData.paymentConfig.wechatQrUrl
+                          )!
+                        }}
+                        style={{ width: 120, height: 120, alignSelf: 'center', borderRadius: 10 }}
+                        resizeMode="contain"
+                      />
+                    ) : null}
+                    <Pressable onPress={() => void pickPaymentProof()} style={[styles.outlineBtn, { borderColor: colors.emerald }]}>
+                      <Text style={[styles.outlineBtnText, { color: colors.emerald }]}>
+                        {proofUrl ? '✓ Preuve importée' : isEn ? 'Upload Payment Proof *' : 'Importer preuve de paiement *'}
+                      </Text>
+                    </Pressable>
+                    <Pressable onPress={() => void submitTopUp()} disabled={billingBusy || !proofUrl} style={styles.primaryBtn}>
+                      <Text style={styles.primaryText}>
+                        {billingBusy ? '…' : isEn ? 'Submit Top-Up' : 'Envoyer le rechargement'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+
+                {planMode ? (
+                  <View style={{ gap: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: tc.line }}>
+                    <Text style={[styles.meta, { color: tc.ink }]}>
+                      {planMode === 'upgrade' ? 'Upgrade' : 'Downgrade'} → {targetPlanCode.toUpperCase()}
+                    </Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                      {billingData.plans
+                        .filter((p) => {
+                          const curRank = billingData.plans.find((x) => x.code === billingData.subscription.planCode)?.rank ?? 0;
+                          return planMode === 'upgrade' ? p.rank > curRank : p.rank < curRank;
+                        })
+                        .map((p) => (
+                          <Pressable
+                            key={p.code}
+                            onPress={() => setTargetPlanCode(p.code)}
+                            style={[
+                              styles.outlineBtn,
+                              {
+                                borderColor: targetPlanCode === p.code ? colors.emerald : tc.line,
+                                backgroundColor: targetPlanCode === p.code ? colors.emerald : tc.sand
+                              }
+                            ]}
+                          >
+                            <Text style={{ fontSize: 11, fontWeight: '800', color: targetPlanCode === p.code ? '#FFFFFF' : tc.ink }}>
+                              {p.name} (${p.monthlyUsd})
+                            </Text>
+                          </Pressable>
+                        ))}
+                    </View>
+                    {targetPlanCode !== 'starter' ? (
+                      <Pressable onPress={() => void pickPaymentProof()} style={[styles.outlineBtn, { borderColor: colors.emerald }]}>
+                        <Text style={[styles.outlineBtnText, { color: colors.emerald }]}>
+                          {proofUrl ? '✓ Preuve importée' : isEn ? 'Upload Payment Proof *' : 'Importer preuve WeChat/Alipay *'}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                    <Pressable onPress={() => void submitPlanChange()} disabled={billingBusy} style={styles.primaryBtn}>
+                      <Text style={styles.primaryText}>
+                        {billingBusy ? '…' : isEn ? 'Confirm Plan Change' : 'Confirmer'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
 
             {/* Synchronized Security Card (2FA, Password, Connected Devices) */}
             <Pressable
