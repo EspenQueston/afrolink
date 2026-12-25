@@ -3,10 +3,22 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as ImagePicker from 'expo-image-picker';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
-import { mobileApiRequest } from '../../src/services/api';
+import { mobileApiRequest, mobileUploadKybDocument } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
+
+type KybDocType = 'business_license' | 'representative_id' | 'storefront_photo';
+
+interface MobileUploadedDoc {
+  documentType: KybDocType;
+  storageKey: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+  fileName: string;
+  byteSize?: number;
+  sha256?: string;
+}
 
 export default function MobileClaimListingScreen() {
   const { slug, listingId: paramListingId, title: paramTitle } = useLocalSearchParams<{
@@ -32,9 +44,13 @@ export default function MobileClaimListingScreen() {
   const [displayName, setDisplayName] = useState(
     paramTitle ?? snapshotMatch?.commonName ?? snapshotMatch?.title ?? ''
   );
-  const [representativeRole, setRepresentativeRole] = useState(isEn ? 'Managing Director' : 'Directeur Général');
+  const [representativeRole, setRepresentativeRole] = useState(
+    isEn ? 'Managing Director' : 'Directeur Général'
+  );
   const [registrationNumber, setRegistrationNumber] = useState('');
-  const [corporatePhone, setCorporatePhone] = useState('+8613800138999');
+  const [corporatePhone, setCorporatePhone] = useState('+86');
+  const [docs, setDocs] = useState<Partial<Record<KybDocType, MobileUploadedDoc>>>({});
+  const [uploadingSlot, setUploadingSlot] = useState<KybDocType | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doneRef, setDoneRef] = useState<string | null>(null);
@@ -57,14 +73,60 @@ export default function MobileClaimListingScreen() {
       .catch(() => {});
   }, [resolvedListingId, slug, locale]);
 
+  const pickKybProof = async (docType: KybDocType) => {
+    setUploadingSlot(docType);
+    setError(null);
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.85
+      });
+      if (picked.canceled || !picked.assets?.[0]) return;
+      const asset = picked.assets[0];
+      const up = await mobileUploadKybDocument({
+        uri: asset.uri,
+        documentType: docType,
+        mimeType: asset.mimeType ?? 'image/jpeg',
+        fileName: asset.fileName ?? `${docType}.jpg`
+      });
+      if (!up.ok || !up.storageKey || !up.mimeType) {
+        setError(up.message ?? (isEn ? 'Upload failed (sign in first).' : 'Échec du téléversement (connexion requise).'));
+        return;
+      }
+      setDocs((prev) => ({
+        ...prev,
+        [docType]: {
+          documentType: docType,
+          storageKey: up.storageKey!,
+          mimeType: up.mimeType!,
+          fileName: asset.fileName ?? `${docType}.jpg`,
+          byteSize: up.byteSize,
+          sha256: up.sha256
+        }
+      }));
+    } finally {
+      setUploadingSlot(null);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!resolvedListingId) {
       setError(isEn ? 'Missing listing ID.' : 'Identifiant de fiche manquant.');
       return;
     }
+    if (!docs.business_license || !docs.representative_id) {
+      setError(
+        isEn
+          ? 'Please upload both your Business License and Representative ID.'
+          : 'Veuillez joindre la licence commerciale et votre pièce d’identité.'
+      );
+      return;
+    }
+
     setBusy(true);
     setError(null);
     try {
+      const uploadedDocs = Object.values(docs).filter((d): d is MobileUploadedDoc => Boolean(d));
       const res = await mobileApiRequest<{ id?: string; verificationCaseId?: string; message?: string }>(
         '/claims',
         {
@@ -76,7 +138,14 @@ export default function MobileClaimListingScreen() {
             displayName: displayName.trim(),
             representativeRole: representativeRole.trim(),
             businessRegistrationNumber: registrationNumber.trim(),
-            corporatePhoneE164: corporatePhone.trim()
+            corporatePhoneE164: corporatePhone.trim(),
+            documents: uploadedDocs.map((d) => ({
+              documentType: d.documentType,
+              storageKey: d.storageKey,
+              mimeType: d.mimeType,
+              byteSize: d.byteSize,
+              sha256: d.sha256
+            }))
           }
         }
       );
@@ -95,6 +164,24 @@ export default function MobileClaimListingScreen() {
       setBusy(false);
     }
   };
+
+  const docRows: ReadonlyArray<{ key: KybDocType; label: string; required: boolean }> = [
+    {
+      key: 'business_license',
+      label: isEn ? 'Business License *' : 'Licence commerciale *',
+      required: true
+    },
+    {
+      key: 'representative_id',
+      label: isEn ? 'Representative ID *' : 'Pièce d’identité *',
+      required: true
+    },
+    {
+      key: 'storefront_photo',
+      label: isEn ? 'Storefront / Warehouse (opt.)' : 'Photo devanture (opt.)',
+      required: false
+    }
+  ];
 
   return (
     <View style={[styles.root, { backgroundColor: tc.sand }]}>
@@ -119,7 +206,7 @@ export default function MobileClaimListingScreen() {
           {doneRef ? (
             <View style={[styles.successBox, { backgroundColor: tc.emeraldSoft }]}>
               <Text style={[styles.successTitle, { color: tc.emerald }]}>
-                {isEn ? 'KYB claim submitted' : 'Dossier KYB soumis'} ({doneRef})
+                {isEn ? 'KYB dossier submitted' : 'Dossier KYB soumis'} ({doneRef})
               </Text>
               <Pressable onPress={() => router.back()} style={styles.submitBtn}>
                 <Text style={styles.submitText}>{isEn ? 'Done' : 'Terminer'}</Text>
@@ -132,28 +219,28 @@ export default function MobileClaimListingScreen() {
               <TextInput
                 value={legalName}
                 onChangeText={setLegalName}
-                placeholder={isEn ? 'Legal company name' : 'Raison sociale légale'}
+                placeholder={isEn ? 'Legal company name *' : 'Raison sociale légale *'}
                 placeholderTextColor={tc.textMuted}
                 style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
               />
               <TextInput
                 value={displayName}
                 onChangeText={setDisplayName}
-                placeholder={isEn ? 'Commercial name' : 'Nom commercial'}
+                placeholder={isEn ? 'Commercial name *' : 'Nom commercial *'}
                 placeholderTextColor={tc.textMuted}
                 style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
               />
               <TextInput
                 value={representativeRole}
                 onChangeText={setRepresentativeRole}
-                placeholder={isEn ? 'Role / Title' : 'Fonction du représentant'}
+                placeholder={isEn ? 'Role / Title *' : 'Fonction du représentant *'}
                 placeholderTextColor={tc.textMuted}
                 style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
               />
               <TextInput
                 value={registrationNumber}
                 onChangeText={setRegistrationNumber}
-                placeholder={isEn ? 'Business license / USCC (encrypted)' : 'N° licence / USCC (chiffré)'}
+                placeholder={isEn ? 'Business license / USCC *' : 'N° licence / USCC *'}
                 placeholderTextColor={tc.textMuted}
                 style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
               />
@@ -165,9 +252,58 @@ export default function MobileClaimListingScreen() {
                 style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
               />
 
-              <Pressable onPress={() => void handleSubmit()} disabled={busy} style={styles.submitBtn}>
+              {/* Supporting Documents Upload */}
+              <View style={[styles.docsBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                <Text style={styles.docsHeader}>
+                  {isEn ? 'SUPPORTING DOCUMENTS' : 'JUSTIFICATIFS OFFICIELS'}
+                </Text>
+                {docRows.map((row) => {
+                  const uploaded = docs[row.key];
+                  const isUp = uploadingSlot === row.key;
+                  return (
+                    <View
+                      key={row.key}
+                      style={[styles.docRow, { backgroundColor: tc.white, borderColor: tc.line }]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.docLabel, { color: tc.ink }]} numberOfLines={1}>
+                          {row.label}
+                        </Text>
+                        {uploaded ? (
+                          <Text style={styles.docOk} numberOfLines={1}>
+                            ✓ {uploaded.fileName}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Pressable
+                        onPress={() => void pickKybProof(row.key)}
+                        disabled={Boolean(uploadingSlot)}
+                        style={styles.uploadBtn}
+                      >
+                        <Text style={styles.uploadBtnTxt}>
+                          {isUp
+                            ? '…'
+                            : uploaded
+                              ? isEn
+                                ? 'Replace'
+                                : 'Changer'
+                              : isEn
+                                ? 'Upload'
+                                : 'Photo'}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </View>
+
+              <Pressable
+                onPress={() => void handleSubmit()}
+                disabled={busy || Boolean(uploadingSlot)}
+                style={styles.submitBtn}
+              >
                 <Text style={styles.submitText}>
-                  {busy ? '…' : isEn ? 'Submit encrypted KYB claim' : 'Soumettre le dossier KYB'}
+                  {busy ? '…' : isEn ? 'Submit KYB dossier' : 'Soumettre le dossier KYB'}
                 </Text>
               </Pressable>
             </>
@@ -188,6 +324,22 @@ const styles = StyleSheet.create({
   heading: { fontSize: 20, fontWeight: '900' },
   sub: { fontSize: 13, fontWeight: '700' },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 13 },
+  docsBox: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 8 },
+  docsHeader: { fontSize: 10, fontWeight: '900', letterSpacing: 0.8, color: '#064E3B' },
+  docRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8
+  },
+  docLabel: { fontSize: 12, fontWeight: '800' },
+  docOk: { fontSize: 10.5, fontWeight: '700', color: '#064E3B', marginTop: 2 },
+  uploadBtn: { backgroundColor: '#064E3B', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
+  uploadBtnTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   submitBtn: { backgroundColor: '#064E3B', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
   submitText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   errorText: { color: '#DC2626', fontSize: 12, fontWeight: '700' },

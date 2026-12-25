@@ -2,17 +2,16 @@ import React from 'react';
 import { AdminVerificationsManager } from '@/components/admin-verifications-manager';
 
 export default function AdminVerificationsPage() {
+  const webUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3100';
+
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">
-          File de Vérification KYB & Terrain
+          KYB Verification Queue
         </h1>
-        <p className="text-xs text-slate-600 sm:text-sm">
-          Consultation sécurisée des justificatifs (URL signée ≤ 120 s) et décisions graduées avec date d’expiration.
-        </p>
       </div>
-      <AdminVerificationsManager />
+      <AdminVerificationsManager webUrl={webUrl} />
     </div>
   );
 }

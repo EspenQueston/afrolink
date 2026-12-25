@@ -260,3 +260,52 @@ export async function mobileUploadChatMedia(params: {
   };
   return { ok: res.ok, ...data };
 }
+
+export async function mobileUploadKybDocument(params: {
+  uri: string;
+  documentType: 'business_license' | 'representative_id' | 'storefront_photo';
+  mimeType?: string;
+  fileName?: string;
+}): Promise<{
+  ok: boolean;
+  storageKey?: string;
+  documentType?: 'business_license' | 'representative_id' | 'storefront_photo';
+  mimeType?: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+  byteSize?: number;
+  sha256?: string;
+  message?: string;
+}> {
+  assertTransportSecurity();
+  const storedCookie =
+    Platform.OS === 'web'
+      ? null
+      : await expoSecureSessionStorage.getItem(SESSION_COOKIE_STORE_KEY);
+  const fd = new FormData();
+  const type = params.mimeType ?? 'image/jpeg';
+  const name = params.fileName ?? `${params.documentType}.jpg`;
+  fd.append('documentType', params.documentType);
+  if (Platform.OS === 'web') {
+    const blob = await fetch(params.uri).then((r) => r.blob());
+    fd.append('file', new File([blob], name, { type }));
+  } else {
+    fd.append('file', { uri: params.uri, name, type } as unknown as Blob);
+  }
+  const headers: Record<string, string> = { 'X-AfroLink-Client': 'mobile' };
+  if (storedCookie) headers.Cookie = storedCookie;
+
+  const res = await fetch(`${MOBILE_API_BASE_URL}/claims/upload`, {
+    method: 'POST',
+    headers,
+    credentials: Platform.OS === 'web' ? 'include' : 'omit',
+    body: fd
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    storageKey?: string;
+    documentType?: 'business_license' | 'representative_id' | 'storefront_photo';
+    mimeType?: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+    byteSize?: number;
+    sha256?: string;
+    message?: string;
+  };
+  return { ok: res.ok, ...data };
+}
