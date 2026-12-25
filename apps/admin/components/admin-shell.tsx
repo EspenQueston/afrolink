@@ -11,7 +11,7 @@ interface NavItem {
   href: string;
   label: string;
   badge?: string;
-  icon: 'grid' | 'map' | 'users' | 'team' | 'inbox' | 'building' | 'shield' | 'flag' | 'book' | 'megaphone' | 'card' | 'lock';
+  icon: 'grid' | 'map' | 'users' | 'team' | 'inbox' | 'chat' | 'building' | 'shield' | 'flag' | 'book' | 'megaphone' | 'card' | 'lock';
 }
 
 const MENU_ITEMS: readonly NavItem[] = [
@@ -21,7 +21,7 @@ const MENU_ITEMS: readonly NavItem[] = [
   { href: '/users', label: 'Users', icon: 'users' },
   { href: '/team', label: 'Team', icon: 'team' },
   { href: '/requests', label: 'Requests', icon: 'inbox' },
-  { href: '/concierge', label: 'Concierge', icon: 'inbox' },
+  { href: '/concierge', label: 'Messaging', icon: 'chat' },
   { href: '/partners', label: 'Partners', icon: 'building' },
   { href: '/verifications', label: 'KYB', icon: 'shield' },
   { href: '/moderation', label: 'Moderation', icon: 'flag' }
@@ -75,6 +75,12 @@ function NavIcon({ name, active }: { name: NavItem['icon']; active: boolean }) {
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className={cls}>
           <path d="M3 11.5 5 4h10l2 7.5v4a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15.5v-4Z" />
           <path d="M3 11.5h4l1.2 2h3.6l1.2-2h4" />
+        </svg>
+      );
+    case 'chat':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className={cls}>
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v5A2.5 2.5 0 0 1 13.5 13H9l-3.5 3v-3H6.5A2.5 2.5 0 0 1 4 10.5v-5Z" />
         </svg>
       );
     case 'building':

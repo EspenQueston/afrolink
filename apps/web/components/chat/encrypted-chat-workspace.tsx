@@ -625,7 +625,7 @@ export function EncryptedChatWorkspace({
                             ? 'cursor-default border border-dashed border-[#CBD5CD] bg-white/70 text-[#5F6E66] italic dark:border-[#223D32] dark:bg-[#0D2119]/60 dark:text-[#8FA49A]'
                             : m.isMine
                               ? 'rounded-br-md bg-[#064E3B] text-white'
-                              : 'rounded-bl-md border border-[#E2E7DC] bg-white text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white'
+                              : 'rounded-bl-md border border-[#F59E0B]/40 bg-[#FEF3C7] text-[#0B1F17] dark:border-[#F59E0B]/40 dark:bg-[#F59E0B]/20 dark:text-[#FEF3C7]'
                         }`}
                       >
                         {/* Quoted Reply Snippet */}
@@ -695,7 +695,7 @@ export function EncryptedChatWorkspace({
                             className={`mt-1.5 block w-56 overflow-hidden rounded-2xl border shadow-sm transition hover:opacity-95 sm:w-64 ${
                               m.isMine
                                 ? 'border-white/20 bg-white/10 text-white'
-                                : 'border-[#E2E7DC] bg-[#F3F5EE] text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white'
+                                : 'border-[#F59E0B]/35 bg-white text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-white'
                             }`}
                           >
                             <div className="relative h-32 w-full overflow-hidden bg-[#0B1F17]/10">

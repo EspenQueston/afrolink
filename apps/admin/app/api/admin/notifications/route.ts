@@ -137,7 +137,7 @@ function collectRawAlerts(): Omit<AdminNotificationItem, 'isRead'>[] {
       id: `conc-${conv.id}`,
       category: 'request',
       severity: 'high',
-      title: `Concierge message · ${conv.buyerDisplayName}`,
+      title: `New message · ${conv.buyerDisplayName}`,
       subtitle: `${conv.partnerDisplayName} (${unreadBuyer} unread)`,
       href: '/concierge',
       createdAt: conv.lastMessageAt

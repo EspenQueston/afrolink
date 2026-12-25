@@ -66,7 +66,7 @@ export default function MobileChatThreadScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
-  const { colors: tc } = useAppTheme();
+  const { colors: tc, isDark } = useAppTheme();
   const isEn = locale === 'en';
 
   const [counterpart, setCounterpart] = useState('AfroLink');
@@ -393,7 +393,11 @@ export default function MobileChatThreadScreen() {
                       ? { backgroundColor: tc.white, borderColor: tc.line, borderWidth: 1 }
                       : m.isMine
                         ? { backgroundColor: colors.emerald }
-                        : { backgroundColor: tc.white, borderColor: tc.line, borderWidth: 1 }
+                        : {
+                            backgroundColor: isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7',
+                            borderColor: 'rgba(245, 158, 11, 0.45)',
+                            borderWidth: 1
+                          }
                   ]}
                 >
                   {m.replyTo ? (
@@ -437,7 +441,12 @@ export default function MobileChatThreadScreen() {
                       {isEn ? 'Message recalled' : 'Message retiré'}
                     </Text>
                   ) : m.text ? (
-                    <Text style={[styles.msgText, { color: m.isMine ? '#FFFFFF' : tc.ink }]}>
+                    <Text
+                      style={[
+                        styles.msgText,
+                        { color: m.isMine ? '#FFFFFF' : isDark ? '#FEF3C7' : '#0B1F17' }
+                      ]}
+                    >
                       {m.text}
                     </Text>
                   ) : null}
