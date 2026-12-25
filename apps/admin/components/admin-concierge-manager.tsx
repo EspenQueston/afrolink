@@ -125,6 +125,17 @@ export function AdminConciergeManager({ webUrl }: { webUrl: string }) {
     }
   }, [activeId, active?.messages.length]);
 
+  // WeChat-style auto-growing composer up to 144px (~6 lines), then vertical scroll
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const maxHeight = 144;
+    const nextHeight = Math.min(Math.max(el.scrollHeight, 40), maxHeight);
+    el.style.height = `${nextHeight}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
+  }, [draft, activeId, faqPanelOpen]);
+
   const selectThread = async (thread: MessagingThread) => {
     setActiveId(thread.id);
     if (thread.unreadCount > 0) {
@@ -811,7 +822,7 @@ export function AdminConciergeManager({ webUrl }: { webUrl: string }) {
                       }
                     }}
                     placeholder="Type a message or / for FAQ quick replies…"
-                    className="max-h-28 min-h-[36px] flex-1 resize-none rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-3.5 py-2 text-xs leading-relaxed text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                    className="max-h-[144px] min-h-[40px] flex-1 resize-none rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-3.5 py-2.5 text-xs leading-relaxed text-[#0B1F17] focus:border-[#064E3B] focus:outline-none dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
                   />
 
                   <button

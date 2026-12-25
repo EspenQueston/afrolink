@@ -84,6 +84,17 @@ export function EncryptedChatWorkspace({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const maxHeight = 144;
+    const nextHeight = Math.min(Math.max(el.scrollHeight, 40), maxHeight);
+    el.style.height = `${nextHeight}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
+  }, [draft, activeId]);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const initializedWithSlug = useRef(false);
 
@@ -1052,6 +1063,7 @@ export function EncryptedChatWorkspace({
               </button>
 
               <textarea
+                ref={composerRef}
                 rows={1}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
@@ -1063,7 +1075,7 @@ export function EncryptedChatWorkspace({
                   }
                 }}
                 placeholder={isEn ? 'Message…' : 'Écrire un message…'}
-                className="max-h-24 min-h-[36px] min-w-0 flex-1 resize-none rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-3.5 py-2 text-sm leading-5 font-medium text-[#0B1F17] outline-none focus:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
+                className="max-h-[144px] min-h-[40px] min-w-0 flex-1 resize-none rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 px-3.5 py-2 text-sm leading-5 font-medium text-[#0B1F17] outline-none focus:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-white"
               />
 
               <button

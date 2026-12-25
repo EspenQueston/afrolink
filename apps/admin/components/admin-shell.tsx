@@ -18,13 +18,16 @@ const MENU_ITEMS: readonly NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: 'grid' },
   { href: '/listings', label: 'Places', badge: '185', icon: 'map' },
   { href: '/bookings', label: 'Bookings', icon: 'inbox' },
-  { href: '/users', label: 'Users', icon: 'users' },
-  { href: '/team', label: 'Team', icon: 'team' },
   { href: '/requests', label: 'Requests', icon: 'inbox' },
-  { href: '/concierge', label: 'Messaging', icon: 'chat' },
+  { href: '/concierge', label: 'Messaging', icon: 'chat' }
+];
+
+const MANAGEMENT_ITEMS: readonly NavItem[] = [
   { href: '/partners', label: 'Partners', icon: 'building' },
   { href: '/verifications', label: 'KYB', icon: 'shield' },
-  { href: '/moderation', label: 'Moderation', icon: 'flag' }
+  { href: '/moderation', label: 'Moderation', icon: 'flag' },
+  { href: '/users', label: 'Users', icon: 'users' },
+  { href: '/team', label: 'Team', icon: 'team' }
 ];
 
 const GENERAL_ITEMS: readonly NavItem[] = [
@@ -34,6 +37,8 @@ const GENERAL_ITEMS: readonly NavItem[] = [
   { href: '/audit', label: 'Audit Logs', icon: 'lock' },
   { href: '/account', label: 'My Account', icon: 'users' }
 ];
+
+type NavSectionKey = 'menu' | 'management' | 'general';
 
 function NavIcon({ name, active }: { name: NavItem['icon']; active: boolean }) {
   const cls = `h-4 w-4 shrink-0 ${active ? 'text-[#064E3B] dark:text-[#34D399]' : 'text-[#5F6E66] dark:text-[#8FA49A]'}`;
@@ -147,14 +152,40 @@ export function AdminShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
+  const [openSections, setOpenSections] = useState<Record<NavSectionKey, boolean>>({
+    menu: true,
+    management: true,
+    general: true
+  });
 
   useEffect(() => {
     try {
       setCollapsed(window.localStorage.getItem('afl-admin-sidebar') === 'collapsed');
+      const saved = window.localStorage.getItem('afl-admin-nav-sections');
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<Record<NavSectionKey, boolean>>;
+        setOpenSections((prev) => ({
+          menu: typeof parsed.menu === 'boolean' ? parsed.menu : prev.menu,
+          management: typeof parsed.management === 'boolean' ? parsed.management : prev.management,
+          general: typeof parsed.general === 'boolean' ? parsed.general : prev.general
+        }));
+      }
     } catch {
       // ignore storage errors
     }
   }, []);
+
+  const toggleSection = (key: NavSectionKey) => {
+    setOpenSections((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        window.localStorage.setItem('afl-admin-nav-sections', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -199,52 +230,72 @@ export function AdminShell({
     router.push(q ? `/listings?q=${encodeURIComponent(q)}` : '/listings');
   };
 
-  const renderNavSection = (title: string, items: readonly NavItem[]) => (
-    <div className="space-y-1">
-      {rail ? (
-        <div className="mx-auto h-px w-6 bg-[#E2E7DC] dark:bg-[#1E352B]" aria-hidden />
-      ) : (
-        <p className="px-3 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#5F6E66] dark:text-[#8FA49A]">
-          {title}
-        </p>
-      )}
-      {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            title={rail ? item.label : undefined}
-            aria-label={rail ? item.label : undefined}
-            onClick={() => setMobileMenuOpen(false)}
-            className={`group relative flex items-center rounded-xl py-2 text-[13px] font-bold transition ${
-              rail ? 'justify-center px-0' : 'justify-between px-3'
-            } ${
-              active
-                ? 'bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#12271F] dark:text-white'
-                : 'text-[#4B5B53] hover:bg-[#F3F5EE]/70 hover:text-[#0B1F17] dark:text-[#9BB0A5] dark:hover:bg-[#12271F]/60 dark:hover:text-white'
-            }`}
+  const renderNavSection = (key: NavSectionKey, title: string, items: readonly NavItem[]) => {
+    const isOpen = rail ? true : openSections[key];
+    return (
+      <div className="space-y-1">
+        {rail ? (
+          <div className="mx-auto h-px w-6 bg-[#E2E7DC] dark:bg-[#1E352B]" aria-hidden />
+        ) : (
+          <button
+            type="button"
+            onClick={() => toggleSection(key)}
+            aria-expanded={isOpen}
+            className="flex w-full items-center justify-between rounded-lg px-3 py-1 text-left text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#5F6E66] transition hover:bg-[#F3F5EE]/70 hover:text-[#0B1F17] dark:text-[#8FA49A] dark:hover:bg-[#12271F]/60 dark:hover:text-white"
           >
-            {active ? (
-              <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-[#064E3B] dark:bg-[#F59E0B]" />
-            ) : null}
-            <span className="flex items-center gap-2.5">
-              <NavIcon name={item.icon} active={active} />
-              {rail ? null : <span>{item.label}</span>}
-            </span>
-            {item.badge && !rail ? (
-              <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                {item.badge}
-              </span>
-            ) : null}
-            {item.badge && rail ? (
-              <span className="absolute right-2 top-1.5 h-1.5 w-1.5 rounded-full bg-[#F59E0B]" aria-hidden />
-            ) : null}
-          </Link>
-        );
-      })}
-    </div>
-  );
+            <span>{title}</span>
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className={`h-3.5 w-3.5 transition-transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`}
+              aria-hidden
+            >
+              <path d="m6 8 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
+        {isOpen
+          ? items.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={rail ? item.label : undefined}
+                  aria-label={rail ? item.label : undefined}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`group relative flex items-center rounded-xl py-2 text-[13px] font-bold transition ${
+                    rail ? 'justify-center px-0' : 'justify-between px-3'
+                  } ${
+                    active
+                      ? 'bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#12271F] dark:text-white'
+                      : 'text-[#4B5B53] hover:bg-[#F3F5EE]/70 hover:text-[#0B1F17] dark:text-[#9BB0A5] dark:hover:bg-[#12271F]/60 dark:hover:text-white'
+                  }`}
+                >
+                  {active ? (
+                    <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-[#064E3B] dark:bg-[#F59E0B]" />
+                  ) : null}
+                  <span className="flex items-center gap-2.5">
+                    <NavIcon name={item.icon} active={active} />
+                    {rail ? null : <span>{item.label}</span>}
+                  </span>
+                  {item.badge && !rail ? (
+                    <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                  {item.badge && rail ? (
+                    <span className="absolute right-2 top-1.5 h-1.5 w-1.5 rounded-full bg-[#F59E0B]" aria-hidden />
+                  ) : null}
+                </Link>
+              );
+            })
+          : null}
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-[#F3F5EE] text-[#0B1F17] dark:bg-[#07140F] dark:text-[#F3F6F1]">
@@ -301,9 +352,10 @@ export function AdminShell({
               </button>
             </div>
 
-            <nav aria-label="Admin Navigation" className="space-y-5">
-              {renderNavSection('MENU', MENU_ITEMS)}
-              {renderNavSection('GENERAL', GENERAL_ITEMS)}
+            <nav aria-label="Admin Navigation" className="space-y-4">
+              {renderNavSection('menu', 'MENU', MENU_ITEMS)}
+              {renderNavSection('management', 'MANAGEMENT', MANAGEMENT_ITEMS)}
+              {renderNavSection('general', 'GENERAL', GENERAL_ITEMS)}
             </nav>
           </div>
 

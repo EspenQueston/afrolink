@@ -687,6 +687,8 @@ export default function MobileChatThreadScreen() {
           value={draft}
           onChangeText={setDraft}
           multiline
+          scrollEnabled
+          textAlignVertical="top"
           blurOnSubmit={false}
           placeholder={isEn ? 'Message…' : 'Écrire un message…'}
           placeholderTextColor={tc.placeholder}
@@ -877,7 +879,7 @@ const styles = StyleSheet.create({
   attachItem: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
   attachLabel: { fontSize: 11, fontWeight: '800' },
   moreReactBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, maxHeight: 96, minHeight: 36, borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, fontSize: 14 },
+  input: { flex: 1, maxHeight: 136, minHeight: 40, borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 9, fontSize: 14, lineHeight: 20 },
   sendBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.emerald, alignItems: 'center', justifyContent: 'center' },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(11,31,23,0.5)', justifyContent: 'flex-end' },
   actionSheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 10 },
