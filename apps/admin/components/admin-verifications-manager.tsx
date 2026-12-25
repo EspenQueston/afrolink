@@ -180,7 +180,7 @@ export function AdminVerificationsManager({ webUrl }: { webUrl: string }) {
       setActiveCase(null);
       notify(
         decisionOutcome === 'approved'
-          ? 'KYB approved — listing linked & partner notified.'
+          ? 'KYB approved ✓ — Account promoted to Partner & notification sent.'
           : decisionOutcome === 'more_info_required'
             ? 'Supplement requested — partner notified with your message.'
             : 'KYB rejected — partner notified.'

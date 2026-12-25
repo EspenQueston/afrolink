@@ -7,8 +7,18 @@ import { getAuthDictionary, type PublicLocale } from '@afrolink/i18n';
  * - Desktop: sleek 2-column elevated split card (Guangzhou photo + emerald overlay | crisp form)
  * - Mobile: clean centered card with generous breathing room and zero visual clutter
  */
-export function AuthFrame({ locale, children }: { locale: PublicLocale; children: React.ReactNode }) {
+export function AuthFrame({
+  locale,
+  intent,
+  children
+}: {
+  locale: PublicLocale;
+  intent?: string | null;
+  children: React.ReactNode;
+}) {
   const t = getAuthDictionary(locale);
+  const isEn = locale === 'en';
+  const isPartnerIntent = intent === 'partner';
   return (
     <div className="mx-auto w-full max-w-[440px] overflow-hidden rounded-[28px] border border-[#064E3B]/15 bg-white/95 shadow-[0_24px_60px_-24px_rgba(4,47,36,0.45)] backdrop-blur-xl motion-safe:animate-[afl-rise_.4s_ease-out] dark:border-emerald-400/20 dark:bg-[#081F17]/90 lg:grid lg:max-w-4xl lg:min-h-[580px] lg:grid-cols-[1.02fr_1fr]">
       <aside className="relative hidden overflow-hidden lg:block">
@@ -54,7 +64,23 @@ export function AuthFrame({ locale, children }: { locale: PublicLocale; children
       </aside>
 
       <div className="flex items-center justify-center p-6 sm:p-8 lg:p-10">
-        <div className="w-full max-w-[360px]">{children}</div>
+        <div className="w-full max-w-[360px] space-y-4">
+          <div
+            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[11px] font-bold ${
+              isPartnerIntent
+                ? 'border-[#F59E0B]/40 bg-[#FEF3C7]/70 text-[#0B1F17] dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/15 dark:text-[#FDE68A]'
+                : 'border-[#DCE5DD] bg-[#F3F5EE]/80 text-[#4B5B53] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#9EB3A9]'
+            }`}
+          >
+            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#064E3B] dark:bg-[#F59E0B]" />
+            <span>
+              {isEn
+                ? 'One AfroLink account · Client & Partner Studio'
+                : 'Compte unique AfroLink · Client & Espace Partenaire'}
+            </span>
+          </div>
+          {children}
+        </div>
       </div>
     </div>
   );

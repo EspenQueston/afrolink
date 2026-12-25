@@ -14,13 +14,13 @@ export default async function SignUpPage({
   searchParams
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; intent?: string }>;
 }) {
   const { locale: rawLocale } = await params;
-  const { next } = await searchParams;
+  const { next, intent } = await searchParams;
   const locale = resolvePublicLocale(rawLocale);
   return (
-    <AuthFrame locale={locale}>
+    <AuthFrame locale={locale} intent={intent ?? null}>
       <SignUpForm locale={locale} next={next ?? null} />
     </AuthFrame>
   );

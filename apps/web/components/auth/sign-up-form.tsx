@@ -149,7 +149,10 @@ export function SignUpForm({ locale, next }: { locale: PublicLocale; next?: stri
 
       <p className="mt-6 text-center text-sm text-[#5F6E66]">
         {t.signUp.have}{' '}
-        <Link href={`/${locale}/auth/sign-in`} className="font-bold text-[#064E3B] hover:underline">
+        <Link
+          href={`/${locale}/auth/sign-in${next ? `?next=${encodeURIComponent(next)}` : ''}`}
+          className="font-bold text-[#064E3B] hover:underline"
+        >
           {t.signUp.signIn}
         </Link>
       </p>

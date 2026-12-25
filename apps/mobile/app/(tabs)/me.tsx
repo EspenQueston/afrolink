@@ -74,6 +74,7 @@ export default function MeScreen() {
   const [draftChannel, setDraftChannel] = useState<(typeof CHANNELS)[number]>('whatsapp');
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
+  const [isPartner, setIsPartner] = useState(false);
 
   const openProfileEditor = () => {
     setDraftName(name ?? '');
@@ -187,12 +188,14 @@ export default function MeScreen() {
         setCounts(EMPTY);
         return;
       }
-      const [fav, req, trips, mfa] = await Promise.all([
+      const [fav, req, trips, mfa, partnerRes] = await Promise.all([
         mobileApiRequest<{ items?: unknown[] }>(`/favorites?locale=${locale}`),
         mobileApiRequest<{ items?: Array<{ status: string }> }>('/requests'),
         mobileApiRequest<{ items?: unknown[] }>('/trips'),
-        mobileApiRequest<{ enabled?: boolean }>('/auth/mfa')
+        mobileApiRequest<{ enabled?: boolean }>('/auth/mfa'),
+        mobileApiRequest<{ currentBalance?: number }>('/partner/metrics')
       ]);
+      setIsPartner(partnerRes.ok);
       const requests = req.ok ? req.data.items ?? [] : [];
       setCounts({
         favorites: fav.ok ? fav.data.items?.length ?? 0 : 0,
@@ -311,6 +314,39 @@ export default function MeScreen() {
             </View>
           )}
         </View>
+
+        {email && isPartner ? (
+          <Pressable
+            onPress={() => router.push('/partner/dashboard')}
+            style={[
+              styles.memberCard,
+              shadow.card,
+              { backgroundColor: '#0B1F17', borderWidth: 1, borderColor: 'rgba(245,158,11,0.35)' }
+            ]}
+          >
+            <View
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 9,
+                backgroundColor: colors.gold,
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '900', color: '#0B1F17' }}>✓</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.memberCardText, { fontSize: 13 }]}>
+                {isEn ? 'Partner Studio Active' : 'Espace Partenaire actif'}
+              </Text>
+              <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.72)', marginTop: 1 }}>
+                {isEn ? 'Open listings, leads & credits →' : 'Ouvrir fiches, leads & crédits →'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.gold} />
+          </Pressable>
+        ) : null}
 
         {email ? (
           <Pressable onPress={() => router.push('/account/security')} style={[styles.memberCard, shadow.card]}>

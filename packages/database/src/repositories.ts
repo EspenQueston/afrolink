@@ -3903,6 +3903,7 @@ export function createRepositories(ctx: RepositoryContext) {
         enqueueNotification(partnerUserId, 'partner_kyb_decided', {
           caseId,
           organizationId: vCase.organizationId,
+          decisionOutcome: input.decisionOutcome,
           status: input.decisionOutcome,
           grantedTrustLevel: input.grantedTrustLevel
         });

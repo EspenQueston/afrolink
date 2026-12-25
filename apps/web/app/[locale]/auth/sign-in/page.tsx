@@ -15,13 +15,13 @@ export default async function SignInPage({
   searchParams
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; intent?: string }>;
 }) {
   const { locale: rawLocale } = await params;
-  const { next } = await searchParams;
+  const { next, intent } = await searchParams;
   const locale = resolvePublicLocale(rawLocale);
   return (
-    <AuthFrame locale={locale}>
+    <AuthFrame locale={locale} intent={intent ?? null}>
       <AuthSignInForm locale={locale} next={next ?? null} demo={isDemoAuthAllowed()} />
     </AuthFrame>
   );

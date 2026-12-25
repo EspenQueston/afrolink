@@ -29,6 +29,7 @@ export default function MobileClaimListingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
+  const userEmail = useMobileUiStore((s) => s.userEmail);
   const { colors: tc } = useAppTheme();
   const isEn = locale === 'en';
 
@@ -195,7 +196,39 @@ export default function MobileClaimListingScreen() {
           </Text>
           {resolvedTitle ? <Text style={[styles.sub, { color: tc.emerald }]}>{resolvedTitle}</Text> : null}
 
-          {doneRef ? (
+          {!userEmail ? (
+            <View style={{ gap: 10, paddingTop: 6 }}>
+              <Text style={{ fontSize: 13, fontWeight: '800', color: tc.ink }}>
+                {isEn
+                  ? 'Sign in to verify ownership'
+                  : 'Connectez-vous pour revendiquer cette entreprise'}
+              </Text>
+              <Text style={{ fontSize: 12, lineHeight: 18, color: tc.textMuted }}>
+                {isEn
+                  ? 'One AfroLink account unlocks your Partner Studio automatically once approved.'
+                  : 'Un seul compte AfroLink débloque automatiquement votre Espace Partenaire après validation.'}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                <Pressable
+                  onPress={() => router.push('/(auth)/sign-in')}
+                  style={[styles.submitBtn, { flex: 1 }]}
+                >
+                  <Text style={styles.submitText}>{isEn ? 'Sign in →' : 'Se connecter →'}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => router.push('/(auth)/sign-up')}
+                  style={[
+                    styles.submitBtn,
+                    { flex: 1, backgroundColor: tc.sand, borderWidth: 1, borderColor: colors.emerald }
+                  ]}
+                >
+                  <Text style={[styles.submitText, { color: colors.emerald }]}>
+                    {isEn ? 'Create account' : 'Créer un compte'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : doneRef ? (
             <View style={[styles.successBox, { backgroundColor: tc.emeraldSoft }]}>
               <Text style={[styles.successTitle, { color: tc.emerald }]}>
                 {isEn ? 'KYB dossier submitted' : 'Dossier KYB soumis'} ({doneRef})

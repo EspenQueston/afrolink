@@ -60,7 +60,8 @@ export default function MobileSignUpScreen() {
       }
       if (res.data.needsConfirmation) return setSentTo(email.trim());
       await loadProfile();
-      router.replace('/');
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
     } catch {
       setError(t.errors.NETWORK);
     } finally {
@@ -83,6 +84,26 @@ export default function MobileSignUpScreen() {
         </Text>
       }
     >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: 'rgba(6,78,59,0.2)',
+          backgroundColor: 'rgba(6,78,59,0.06)',
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          marginBottom: 14
+        }}
+      >
+        <Text style={{ flex: 1, fontSize: 11, fontWeight: '700', color: colors.emerald }}>
+          {locale === 'en'
+            ? '✓ One AfroLink account · Client & Partner Studio'
+            : '✓ Compte unique AfroLink · Client & Espace Partenaire'}
+        </Text>
+      </View>
       <AuthField label={t.field.name} error={errors.displayName}>
         <AuthInput value={displayName} onChangeText={setDisplayName} textContentType="name" autoComplete="name" invalid={Boolean(errors.displayName)} />
       </AuthField>

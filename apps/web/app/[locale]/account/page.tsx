@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@afrolink/auth';
+import { hydrateActor, SESSION_COOKIE_NAME, verifySignedSessionCookie } from '@afrolink/auth';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
 import { getDictionary, resolvePublicLocale } from '@afrolink/i18n';
 import { Icon } from '@afrolink/ui-web';
@@ -22,11 +22,13 @@ export default async function AccountPage({
 
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const actor = rawToken ? await verifySignedSessionCookie(rawToken) : null;
+  const rawActor = rawToken ? await verifySignedSessionCookie(rawToken) : null;
+  const actor = rawActor ? await hydrateActor(rawActor) : null;
 
   if (!actor || actor.isBlocked || actor.recoveryOnly) {
     redirect(`/${locale}/auth/sign-in?next=${encodeURIComponent(`/${locale}/account`)}`);
   }
+  const isPartner = actor.orgMemberships.length > 0;
 
   let profile;
   let favoritesCount = 0;
@@ -76,6 +78,41 @@ export default async function AccountPage({
           </Link>
         </div>
       </div>
+
+      {/* 1-Click Partner Studio Welcome Strip (shown automatically once KYB approved) */}
+      {isPartner ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#064E3B]/25 bg-gradient-to-r from-[#0B1F17] to-[#064E3B] px-4 py-3.5 text-white shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B] text-sm font-black text-[#0B1F17]">
+              ✓
+            </span>
+            <div>
+              <p className="text-xs font-black">
+                {isEn ? 'Partner Studio Active' : 'Espace Partenaire actif'}
+              </p>
+              <p className="text-[11px] font-medium text-white/75">
+                {isEn
+                  ? 'Manage your listing, leads & credits.'
+                  : 'Gérez votre fiche, vos leads et vos crédits.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/${locale}/partner`}
+              className="rounded-xl bg-[#F59E0B] px-3.5 py-2 text-xs font-black text-[#0B1F17] transition hover:bg-[#FBBF24]"
+            >
+              {isEn ? 'Open Partner Studio →' : 'Ouvrir mon Espace Partenaire →'}
+            </Link>
+            <Link
+              href={`/${locale}/partner/join`}
+              className="rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/20"
+            >
+              {isEn ? 'Plans' : 'Plans'}
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       {/* Dianping-style Personal Shortcuts (Favorites · Planner · Quotes · Guides) */}
       <div className="grid grid-cols-4 gap-2">

@@ -94,6 +94,27 @@ export default function MobileSignInScreen() {
         </Text>
       }
     >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: 'rgba(6,78,59,0.2)',
+          backgroundColor: 'rgba(6,78,59,0.06)',
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          marginBottom: 14
+        }}
+      >
+        <Ionicons name="checkmark-circle" size={15} color={colors.emerald} />
+        <Text style={{ flex: 1, fontSize: 11, fontWeight: '700', color: colors.emerald }}>
+          {locale === 'en'
+            ? 'One AfroLink account · Client & Partner Studio'
+            : 'Compte unique AfroLink · Client & Espace Partenaire'}
+        </Text>
+      </View>
       <AuthField label={t.field.email}>
         <AuthInput
           value={email}

@@ -55,12 +55,14 @@ function formatNotifTitle(
       return isEn ? 'New client review on your listing' : 'Nouvel avis sur votre fiche';
     case 'kyb_decided':
     case 'partner_kyb_decided': {
-      const outcome = String(payload?.decisionOutcome ?? '');
+      const outcome = String(payload?.decisionOutcome ?? payload?.status ?? '');
       if (outcome === 'more_info_required') {
         return isEn ? 'KYB: Additional info required' : 'KYB : Complément requis';
       }
       if (outcome === 'approved') {
-        return isEn ? 'KYB verification approved ✓' : 'Vérification KYB approuvée ✓';
+        return isEn
+          ? 'KYB approved ✓ · Open Partner Studio →'
+          : 'KYB approuvé ✓ · Ouvrir mon Espace Partenaire →';
       }
       return isEn ? 'KYB verification decision' : 'Décision vérification KYB';
     }
@@ -102,7 +104,7 @@ function resolveMobileNotifRoute(n: NotificationItem): string {
     case 'partner_lead_assigned':
     case 'kyb_decided':
     case 'partner_kyb_decided': {
-      const outcome = String(n.payload?.decisionOutcome ?? '');
+      const outcome = String(n.payload?.decisionOutcome ?? n.payload?.status ?? '');
       return outcome === 'approved' ? '/partner/dashboard' : '/account/kyb';
     }
     case 'partner_booking_received':
