@@ -45,11 +45,29 @@ export default function MobilePartnerOnboardingScreen() {
   } | null>(null);
   const [submittingPlan, setSubmittingPlan] = useState(false);
   const [planMessage, setPlanMessage] = useState<string | null>(null);
+  const [isPartnerActive, setIsPartnerActive] = useState(false);
 
   useEffect(() => {
     void mobileApiRequest<{ config?: typeof paymentConfig }>('/partner/payment-config')
       .then((res) => {
         if (res.ok && res.data.config) setPaymentConfig(res.data.config);
+      })
+      .catch(() => {});
+
+    void Promise.all([
+      mobileApiRequest<{ items?: Array<{ id: string; commonName?: string | null; officialName?: string; title?: string }> }>('/partner/listings'),
+      mobileApiRequest<{ profile?: { displayName?: string; email?: string; phoneE164?: string | null } }>('/me')
+    ])
+      .then(([pRes, meRes]) => {
+        if (pRes.ok && Array.isArray(pRes.data.items)) {
+          setIsPartnerActive(true);
+          const first = pRes.data.items[0];
+          const prof = meRes.ok ? meRes.data.profile : null;
+          if (first) setCompanyName((prev) => prev || first.commonName || first.title || first.officialName || '');
+          if (prof?.displayName) setContactName((prev) => prev || prof.displayName || '');
+          if (prof?.email) setEmail((prev) => prev || prof.email || '');
+          if (prof?.phoneE164) setPhoneOrWechat((prev) => prev || prof.phoneE164 || '');
+        }
       })
       .catch(() => {});
   }, []);
@@ -135,7 +153,7 @@ export default function MobilePartnerOnboardingScreen() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      const qs = new URLSearchParams({ locale, limit: '10' });
+      const qs = new URLSearchParams({ locale, limit: '12', unclaimedOnly: '1' });
       if (query.trim()) qs.set('q', query.trim());
       if (city) qs.set('city', city);
       void mobileApiRequest<{ items?: ListingPublicSummary[] }>(`/catalog/listings?${qs.toString()}`)
@@ -251,7 +269,14 @@ export default function MobilePartnerOnboardingScreen() {
                   label: 'Starter',
                   tag: null,
                   monthlyUsd: 0,
-                  cta: isEn ? 'Activate Starter →' : 'Activer Starter →',
+                  cta:
+                    isPartnerActive
+                      ? isEn
+                        ? '✓ Active · Hub →'
+                        : '✓ Actif · Espace →'
+                      : isEn
+                        ? 'Activate Starter →'
+                        : 'Activer Starter →',
                   pts: isEn ? ['Claimed profile', 'Chinese address & GPS', 'Opening hours'] : ['Fiche vérifiable', 'Adresse chinoise & GPS', 'Gestion horaires']
                 },
                 {
@@ -328,6 +353,10 @@ export default function MobilePartnerOnboardingScreen() {
                   </View>
                   <Pressable
                     onPress={() => {
+                      if (plan.id === 'starter' && isPartnerActive) {
+                        router.push('/partner/dashboard');
+                        return;
+                      }
                       setSelectedPlan(active ? null : plan.id);
                       setPlanMessage(null);
                     }}

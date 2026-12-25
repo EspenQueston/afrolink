@@ -6,6 +6,7 @@ import {
   DomainError,
   getMemoryStore,
   isDomainError,
+  persistMemoryStoreToDisk,
   resolveExecutionMode,
   syncMemoryStoreFromDisk
 } from '@afrolink/database';
@@ -18,6 +19,7 @@ function enrichActorWithApprovedPartnerships(actor: RequestActor | null): Reques
 
   const existingIds = new Set(actor.orgMemberships.map((m) => m.organizationId));
   const merged = [...actor.orgMemberships];
+  let mutatedStore = false;
 
   const addIfActiveOrg = (orgId: string | null | undefined) => {
     if (!orgId || existingIds.has(orgId)) return;
@@ -32,8 +34,38 @@ function enrichActorWithApprovedPartnerships(actor: RequestActor | null): Reques
     if (claim.claimantUserId !== actor.userId) continue;
     const vCase = Array.from(store.verificationCases.values()).find((vc) => vc.claimId === claim.id);
     if (claim.status === 'approved' || vCase?.status === 'approved') {
-      addIfActiveOrg(claim.organizationId ?? vCase?.organizationId);
+      const targetOrgId = claim.organizationId ?? vCase?.organizationId ?? claim.id;
+      // Auto-heal missing organization entry for claims created before org auto-creation
+      if (!store.organizations.has(targetOrgId)) {
+        const nowIso = new Date().toISOString();
+        store.organizations.set(targetOrgId, {
+          id: targetOrgId,
+          legalName: claim.legalName,
+          displayName: claim.displayName,
+          orgType: 'partner',
+          registrationNoEncrypted: claim.registrationNoEncrypted,
+          trustStatus: 'identity_checked',
+          lastVerifiedAt: vCase?.decidedAt ?? nowIso,
+          verificationExpiresAt:
+            vCase?.expiresAt ?? new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString(),
+          status: 'active'
+        });
+        if (!store.creditWallets.has(targetOrgId)) {
+          store.creditWallets.set(targetOrgId, 0);
+        }
+        claim.organizationId = targetOrgId;
+        const listing = store.listings.get(claim.listingId);
+        if (listing && !listing.organizationId) {
+          listing.organizationId = targetOrgId;
+        }
+        mutatedStore = true;
+      }
+      addIfActiveOrg(targetOrgId);
     }
+  }
+
+  if (mutatedStore) {
+    persistMemoryStoreToDisk();
   }
 
   // 2. Active partner subscriptions matching user's email also grant owner access

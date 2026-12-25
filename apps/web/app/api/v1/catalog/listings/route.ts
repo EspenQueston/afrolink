@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getMemoryStore, syncMemoryStoreFromDisk } from '@afrolink/database';
 import { resolvePublicLocale } from '@afrolink/i18n';
 import { catalogSearchQuerySchema } from '@afrolink/schemas';
 import { getRequestContext, jsonErrorResponse } from '@/lib/api-helpers';
@@ -51,7 +52,26 @@ export async function GET(request: Request) {
       );
     }
 
+    const unclaimedOnly =
+      url.searchParams.get('unclaimedOnly') === '1' ||
+      url.searchParams.get('unclaimedOnly') === 'true';
+
     const result = await repos.catalog.searchListings(parsed.data, locale);
+    if (unclaimedOnly) {
+      syncMemoryStoreFromDisk();
+      const store = getMemoryStore();
+      const filtered = result.items.filter((item) => {
+        const stored = store.listings.get(item.id);
+        if (!stored) return false;
+        // Already claimed listings and public wholesale markets cannot be claimed
+        return !stored.organizationId && stored.categoryKey !== 'markets';
+      });
+      return NextResponse.json(
+        { ...result, items: filtered, total: filtered.length },
+        { status: 200, headers: { 'X-Request-Id': requestId } }
+      );
+    }
+
     return NextResponse.json(result, {
       status: 200,
       headers: { 'X-Request-Id': requestId }

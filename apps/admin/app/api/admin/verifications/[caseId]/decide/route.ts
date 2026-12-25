@@ -83,22 +83,36 @@ export async function POST(
 
         if (parsed.decisionOutcome === 'approved') {
           const nowIso = new Date().toISOString();
-          if (org) {
-            org.status = 'active';
-            org.trustStatus = parsed.grantedTrustLevel;
-            org.lastVerifiedAt = nowIso;
-            org.verificationExpiresAt = parsed.expiresAt;
-            if (!store.creditWallets.has(org.id)) {
-              store.creditWallets.set(org.id, 0);
-            }
+          let targetOrg = org;
+          if (!targetOrg) {
+            targetOrg = {
+              id: vCase.organizationId,
+              legalName: claim?.legalName ?? listing?.officialName ?? 'AfroLink Partner',
+              displayName: claim?.displayName ?? listing?.commonName ?? listing?.officialName ?? 'AfroLink Partner',
+              orgType: 'partner',
+              registrationNoEncrypted: claim?.registrationNoEncrypted ?? null,
+              trustStatus: parsed.grantedTrustLevel,
+              lastVerifiedAt: nowIso,
+              verificationExpiresAt: parsed.expiresAt,
+              status: 'active'
+            };
+            store.organizations.set(targetOrg.id, targetOrg);
+          } else {
+            targetOrg.status = 'active';
+            targetOrg.trustStatus = parsed.grantedTrustLevel;
+            targetOrg.lastVerifiedAt = nowIso;
+            targetOrg.verificationExpiresAt = parsed.expiresAt;
+          }
+          if (!store.creditWallets.has(targetOrg.id)) {
+            store.creditWallets.set(targetOrg.id, 0);
           }
           if (listing) {
-            listing.organizationId = vCase.organizationId;
+            listing.organizationId = targetOrg.id;
             listing.trustStatus = parsed.grantedTrustLevel;
             listing.updatedAt = nowIso;
           }
           if (claim) {
-            claim.organizationId = vCase.organizationId;
+            claim.organizationId = targetOrg.id;
             claim.status = 'approved';
           }
         } else if (parsed.decisionOutcome === 'rejected' && claim) {

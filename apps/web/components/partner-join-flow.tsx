@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { formatCityLabel, GUANGDONG_CITIES } from '@afrolink/config/guangdong';
 import type { PublicLocale } from '@afrolink/i18n';
 import type { ListingPublicSummary } from '@afrolink/schemas';
@@ -58,11 +59,22 @@ const TIERS = [
 ] as const;
 
 export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
+  const router = useRouter();
   const isEn = locale === 'en';
   const [query, setQuery] = useState('');
   const [city, setCity] = useState('');
   const [results, setResults] = useState<ListingPublicSummary[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Active partner detection (skip redundant Starter form & auto-prefill paid upgrades)
+  const [isPartnerActive, setIsPartnerActive] = useState(false);
+  const [ownedListings, setOwnedListings] = useState<Array<{ id: string; slug: string; title: string; cityCode: string }>>([]);
+  const [partnerPrefill, setPartnerPrefill] = useState<{
+    companyName: string;
+    contactName: string;
+    email: string;
+    phoneOrWechat: string;
+  } | null>(null);
 
   // Horizontal carousel scroll state for mobile arrows
   const tiersTrackRef = useRef<HTMLDivElement | null>(null);
@@ -121,6 +133,32 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
         if (d?.config) setPaymentConfig(d.config);
       })
       .catch(() => {});
+
+    // Check if logged-in user is already an approved Partner
+    void Promise.all([
+      fetch('/api/v1/partner/listings', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/v1/me', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    ]).then(([pData, meData]) => {
+      if (pData && Array.isArray(pData.items)) {
+        setIsPartnerActive(true);
+        const mapped = (pData.items as Array<{ id: string; slug: string; commonName?: string | null; officialName?: string; title?: string; cityCode?: string }>).map(
+          (l) => ({
+            id: l.id,
+            slug: l.slug,
+            title: l.commonName || l.title || l.officialName || l.slug,
+            cityCode: l.cityCode || 'guangzhou'
+          })
+        );
+        setOwnedListings(mapped);
+        const prof = (meData?.profile ?? meData) as { displayName?: string; email?: string; phoneE164?: string | null } | null;
+        setPartnerPrefill({
+          companyName: mapped[0]?.title ?? prof?.displayName ?? '',
+          contactName: prof?.displayName ?? '',
+          email: prof?.email ?? '',
+          phoneOrWechat: prof?.phoneE164 ?? ''
+        });
+      }
+    });
   }, []);
 
   const handleUploadProof = async (file: File) => {
@@ -143,6 +181,19 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
   };
 
   const openPlanModal = (planId: PlanId) => {
+    // Already-approved partners have Starter active automatically — send straight to Partner Hub
+    if (planId === 'starter' && isPartnerActive) {
+      router.push(`/${locale}/partner`);
+      return;
+    }
+    if (partnerPrefill) {
+      if (!companyName) setCompanyName(partnerPrefill.companyName);
+      if (!contactName) setContactName(partnerPrefill.contactName);
+      if (!email) setEmail(partnerPrefill.email);
+      if (!phoneOrWechat && partnerPrefill.phoneOrWechat) {
+        setPhoneOrWechat(partnerPrefill.phoneOrWechat);
+      }
+    }
     setSelectedPlan(planId);
     setPlanError(null);
     setPlanReceipt(null);
@@ -212,7 +263,7 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const qs = new URLSearchParams({ locale, limit: '8' });
+        const qs = new URLSearchParams({ locale, limit: '12', unclaimedOnly: '1' });
         if (query.trim()) qs.set('q', query.trim());
         if (city) qs.set('city', city);
         const res = await fetch(`/api/v1/catalog/listings?${qs.toString()}`, {
@@ -262,6 +313,29 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
           </Link>
         </div>
       </section>
+
+      {/* Active Partner Status Banner when user is already approved */}
+      {isPartnerActive ? (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#064E3B]/25 bg-[#F3F5EE] p-3.5 dark:border-[#223D32] dark:bg-[#0D2119] sm:p-4">
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-xs font-black text-[#064E3B] dark:text-[#34D399]">
+              ✓ {isEn ? 'Active Partner Account (Starter included)' : 'Compte Partenaire actif (Plan Starter inclus)'}
+            </p>
+            {ownedListings.length > 0 ? (
+              <p className="truncate text-[11px] font-semibold text-[#4B5B53] dark:text-[#C2D1C9]">
+                {isEn ? 'Your listing(s): ' : 'Fiche(s) liée(s) : '}
+                {ownedListings.map((l) => l.title).join(', ')}
+              </p>
+            ) : null}
+          </div>
+          <Link
+            href={`/${locale}/partner`}
+            className="shrink-0 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-[#053F30]"
+          >
+            {isEn ? 'Open Partner Hub →' : 'Ouvrir mon Espace →'}
+          </Link>
+        </section>
+      ) : null}
 
       {/* 4 Official Tiers — Exact 2-Column Snap Carousel on Mobile with Left/Right Arrows */}
       <section className="space-y-2">
@@ -349,7 +423,11 @@ export function PartnerJoinFlow({ locale }: { locale: PublicLocale }) {
                       : 'bg-[#064E3B] text-white hover:bg-[#053F30]'
                   }`}
                 >
-                  {isEn ? tier.ctaEn : tier.ctaFr} →
+                  {tier.id === 'starter' && isPartnerActive
+                    ? isEn
+                      ? '✓ Active · Open Hub →'
+                      : '✓ Actif · Mon Espace →'
+                    : `${isEn ? tier.ctaEn : tier.ctaFr} →`}
                 </button>
               </div>
             </div>
