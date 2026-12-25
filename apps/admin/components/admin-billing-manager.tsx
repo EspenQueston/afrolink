@@ -74,6 +74,8 @@ export function AdminBillingManager() {
   const [invoiceRef, setInvoiceRef] = useState('');
   const [busy, setBusy] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [planQueueTab, setPlanQueueTab] = useState<'pending' | 'history'>('pending');
+  const [topUpQueueTab, setTopUpQueueTab] = useState<'pending' | 'history'>('pending');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -289,90 +291,122 @@ export function AdminBillingManager() {
 
       {/* Credit Top-Up Requests Queue (3 / 5 / 10 / 15 credits) */}
       <div className="space-y-3 rounded-2xl border border-[#E2E7DC] border-t-[3px] border-t-[#F59E0B] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
-            Credit Top-Up Requests ({topUpRequests.length})
-          </h2>
-          <span className="rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-[10px] font-black text-[#92400E] dark:text-[#F59E0B]">
-            {topUpRequests.filter((t) => t.status === 'pending').length} pending
-          </span>
-        </div>
-
-        {topUpRequests.length === 0 ? (
-          <p className="py-2 text-xs text-[#5F6E66] dark:text-[#8FA49A]">
-            No credit top-up requests yet.
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {topUpRequests.map((tu) => (
-              <div
-                key={tu.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-3 text-xs dark:border-[#223D32] dark:bg-[#091812]"
-              >
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-[#064E3B] px-1.5 py-0.5 font-mono text-[10px] font-black text-[#F59E0B]">
-                      {tu.referenceCode}
-                    </span>
-                    <span className="font-black text-[#0B1F17] dark:text-white">
-                      +{tu.credits} credits
-                    </span>
-                    <span className="font-bold text-[#064E3B] dark:text-[#34D399]">
-                      ({tu.companyName})
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
-                        tu.status === 'pending'
-                          ? 'bg-[#FEF3C7] text-[#92400E]'
-                          : tu.status === 'approved'
-                            ? 'bg-[#064E3B] text-white'
-                            : 'bg-red-100 text-red-700'
-                      }`}
-                    >
-                      {tu.status}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
-                    {tu.email} · {tu.paymentMethod === 'alipay' ? 'Alipay' : 'WeChat Pay'} · ${tu.amountUsd} · {tu.createdAt.slice(0, 16).replace('T', ' ')}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {tu.paymentProofUrl ? (
-                    <a
-                      href={resolveProofHref(tu.paymentProofUrl)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#064E3B] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#34D399]"
-                    >
-                      Proof ↗
-                    </a>
-                  ) : null}
-                  {tu.status === 'pending' ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={updatingId === tu.id}
-                        onClick={() => void reviewTopUp(tu.id, 'approve')}
-                        className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#053F30] disabled:opacity-50"
-                      >
-                        Approve (+{tu.credits} cr.)
-                      </button>
-                      <button
-                        type="button"
-                        disabled={updatingId === tu.id}
-                        onClick={() => void reviewTopUp(tu.id, 'reject')}
-                        className="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-50 dark:border-red-900/40 dark:bg-[#0D2119]"
-                      >
-                        Reject
-                      </button>
-                    </>
-                  ) : null}
+        {(() => {
+          const pendingTopUps = topUpRequests.filter((t) => t.status === 'pending');
+          const historyTopUps = topUpRequests.filter((t) => t.status !== 'pending');
+          const visibleTopUps = topUpQueueTab === 'pending' ? pendingTopUps : historyTopUps;
+          return (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
+                  Credit Top-Up Requests ({pendingTopUps.length})
+                </h2>
+                <div className="flex items-center gap-1 rounded-xl bg-[#F3F5EE] p-1 text-[11px] font-extrabold dark:bg-[#091812]">
+                  <button
+                    type="button"
+                    onClick={() => setTopUpQueueTab('pending')}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      topUpQueueTab === 'pending'
+                        ? 'bg-[#064E3B] text-white'
+                        : 'text-[#5F6E66] hover:text-[#0B1F17] dark:text-[#8FA49A] dark:hover:text-white'
+                    }`}
+                  >
+                    Pending ({pendingTopUps.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTopUpQueueTab('history')}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      topUpQueueTab === 'history'
+                        ? 'bg-[#064E3B] text-white'
+                        : 'text-[#5F6E66] hover:text-[#0B1F17] dark:text-[#8FA49A] dark:hover:text-white'
+                    }`}
+                  >
+                    History ({historyTopUps.length})
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
+
+              {visibleTopUps.length === 0 ? (
+                <p className="py-1.5 text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+                  {topUpQueueTab === 'pending'
+                    ? 'No pending credit top-up requests.'
+                    : 'No processed credit top-ups yet.'}
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {visibleTopUps.map((tu) => (
+                    <div
+                      key={tu.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-3 text-xs dark:border-[#223D32] dark:bg-[#091812]"
+                    >
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded bg-[#064E3B] px-1.5 py-0.5 font-mono text-[10px] font-black text-[#F59E0B]">
+                            {tu.referenceCode}
+                          </span>
+                          <span className="font-black text-[#0B1F17] dark:text-white">
+                            +{tu.credits} credits
+                          </span>
+                          <span className="font-bold text-[#064E3B] dark:text-[#34D399]">
+                            ({tu.companyName})
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                              tu.status === 'pending'
+                                ? 'bg-[#FEF3C7] text-[#92400E]'
+                                : tu.status === 'approved'
+                                  ? 'bg-[#064E3B] text-white'
+                                  : 'bg-red-100 text-red-700'
+                            }`}
+                          >
+                            {tu.status}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#5F6E66] dark:text-[#8FA49A]">
+                          {tu.email} · {tu.paymentMethod === 'alipay' ? 'Alipay' : 'WeChat Pay'} · ${tu.amountUsd} · {tu.createdAt.slice(0, 16).replace('T', ' ')}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {tu.paymentProofUrl ? (
+                          <a
+                            href={resolveProofHref(tu.paymentProofUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-lg border border-[#E2E7DC] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#064E3B] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-[#34D399]"
+                          >
+                            Proof ↗
+                          </a>
+                        ) : null}
+                        {tu.status === 'pending' ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={updatingId === tu.id}
+                              onClick={() => void reviewTopUp(tu.id, 'approve')}
+                              className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#053F30] disabled:opacity-50"
+                            >
+                              Approve (+{tu.credits} cr.)
+                            </button>
+                            <button
+                              type="button"
+                              disabled={updatingId === tu.id}
+                              onClick={() => void reviewTopUp(tu.id, 'reject')}
+                              className="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-50 dark:border-red-900/40 dark:bg-[#0D2119]"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          );
+        })()}
       </div>
 
       {/* Platform WeChat Pay & Alipay QR Config */}
@@ -479,102 +513,134 @@ export function AdminBillingManager() {
 
       {/* Incoming Partner Plan Requests (from /partner/join & Mobile) */}
       <section className="rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119]">
-        <div className="flex items-center justify-between gap-2 pb-3">
-          <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
-            Demandes d’activation Plans B2B ({planRequests.length})
-          </h2>
-          <span className="text-[11px] font-bold text-[#064E3B] dark:text-[#34D399]">
-            Resend + Activation 1-clic
-          </span>
-        </div>
-        {planRequests.length === 0 ? (
-          <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
-            Aucune demande reçue pour le moment depuis /partner/join ou l’app mobile.
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {planRequests.map((req) => (
-              <div
-                key={req.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-3 dark:border-[#223D32] dark:bg-[#091812]"
-              >
-                <div className="min-w-0 space-y-0.5 text-xs">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#F59E0B]">
-                      {req.planCode}
-                    </span>
-                    <span className="font-mono text-[10px] font-bold text-[#5F6E66]">
-                      {req.referenceCode}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                        req.status === 'active'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : req.status === 'rejected'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {req.status}
-                    </span>
-                    <span className="text-[10px] text-[#5F6E66]">
-                      Email ({req.adminEmailTo}): {req.adminEmailStatus === 'sent' ? '✓ Sent' : 'Logged'}
-                    </span>
-                    {req.paymentMethod && req.paymentMethod !== 'free' ? (
-                      <span className="rounded-full bg-[#F59E0B]/20 px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] dark:text-[#F59E0B]">
-                        {req.paymentMethod === 'wechat_pay'
-                          ? 'WeChat Pay'
-                          : req.paymentMethod === 'alipay'
-                            ? 'Alipay'
-                            : req.paymentMethod}
-                      </span>
-                    ) : null}
-                    {req.paymentProofUrl ? (
-                      <a
-                        href={resolveProofHref(req.paymentProofUrl)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10px] font-extrabold text-white hover:bg-[#053F30]"
-                      >
-                        Voir la preuve ↗
-                      </a>
-                    ) : null}
-                  </div>
-                  <p className="font-black text-[#0B1F17] dark:text-white">
-                    {req.companyName} · <span className="font-semibold">{req.contactName}</span>
-                  </p>
-                  <p className="text-[11px] text-[#5F6E66] dark:text-[#9EB3A9]">
-                    {req.phoneOrWechat} · {req.email} · {req.cityCode}
-                    {req.creditsGranted > 0 ? ` · +${req.creditsGranted} cr.` : ''}
-                  </p>
-                  {req.notes ? (
-                    <p className="text-[11px] italic text-[#5F6E66]">{req.notes}</p>
-                  ) : null}
+        {(() => {
+          const pendingPlans = planRequests.filter((r) => r.status === 'pending');
+          const historyPlans = planRequests.filter((r) => r.status !== 'pending');
+          const visiblePlans = planQueueTab === 'pending' ? pendingPlans : historyPlans;
+          return (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+                <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
+                  Demandes d’activation Plans B2B ({pendingPlans.length})
+                </h2>
+                <div className="flex items-center gap-1 rounded-xl bg-[#F3F5EE] p-1 text-[11px] font-extrabold dark:bg-[#091812]">
+                  <button
+                    type="button"
+                    onClick={() => setPlanQueueTab('pending')}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      planQueueTab === 'pending'
+                        ? 'bg-[#064E3B] text-white'
+                        : 'text-[#5F6E66] hover:text-[#0B1F17] dark:text-[#8FA49A] dark:hover:text-white'
+                    }`}
+                  >
+                    Pending ({pendingPlans.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlanQueueTab('history')}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      planQueueTab === 'history'
+                        ? 'bg-[#064E3B] text-white'
+                        : 'text-[#5F6E66] hover:text-[#0B1F17] dark:text-[#8FA49A] dark:hover:text-white'
+                    }`}
+                  >
+                    History ({historyPlans.length})
+                  </button>
                 </div>
-                {req.status === 'pending' ? (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={updatingId === req.id}
-                      onClick={() => void handlePlanRequestAction(req.id, 'active')}
-                      className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#053F30] disabled:opacity-60"
-                    >
-                      Activer (30j) ✓
-                    </button>
-                    <button
-                      type="button"
-                      disabled={updatingId === req.id}
-                      onClick={() => void handlePlanRequestAction(req.id, 'rejected')}
-                      className="rounded-lg border border-red-300 px-2.5 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-50 disabled:opacity-60"
-                    >
-                      Refuser
-                    </button>
-                  </div>
-                ) : null}
               </div>
-            ))}
-          </div>
-        )}
+              {visiblePlans.length === 0 ? (
+                <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
+                  {planQueueTab === 'pending'
+                    ? 'Aucune demande en attente — les plans activés apparaissent automatiquement dans le tableau ci-dessous.'
+                    : 'Aucun historique de demande traitée.'}
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {visiblePlans.map((req) => (
+                    <div
+                      key={req.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/50 p-3 dark:border-[#223D32] dark:bg-[#091812]"
+                    >
+                      <div className="min-w-0 space-y-0.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#F59E0B]">
+                            {req.planCode}
+                          </span>
+                          <span className="font-mono text-[10px] font-bold text-[#5F6E66]">
+                            {req.referenceCode}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                              req.status === 'active'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : req.status === 'rejected'
+                                  ? 'bg-red-100 text-red-800'
+                                  : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {req.status}
+                          </span>
+                          <span className="text-[10px] text-[#5F6E66]">
+                            Email ({req.adminEmailTo}): {req.adminEmailStatus === 'sent' ? '✓ Sent' : 'Logged'}
+                          </span>
+                          {req.paymentMethod && req.paymentMethod !== 'free' ? (
+                            <span className="rounded-full bg-[#F59E0B]/20 px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] dark:text-[#F59E0B]">
+                              {req.paymentMethod === 'wechat_pay'
+                                ? 'WeChat Pay'
+                                : req.paymentMethod === 'alipay'
+                                  ? 'Alipay'
+                                  : req.paymentMethod}
+                            </span>
+                          ) : null}
+                          {req.paymentProofUrl ? (
+                            <a
+                              href={resolveProofHref(req.paymentProofUrl)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10px] font-extrabold text-white hover:bg-[#053F30]"
+                            >
+                              Voir la preuve ↗
+                            </a>
+                          ) : null}
+                        </div>
+                        <p className="font-black text-[#0B1F17] dark:text-white">
+                          {req.companyName} · <span className="font-semibold">{req.contactName}</span>
+                        </p>
+                        <p className="text-[11px] text-[#5F6E66] dark:text-[#9EB3A9]">
+                          {req.phoneOrWechat} · {req.email} · {req.cityCode}
+                          {req.creditsGranted > 0 ? ` · +${req.creditsGranted} cr.` : ''}
+                        </p>
+                        {req.notes ? (
+                          <p className="text-[11px] italic text-[#5F6E66]">{req.notes}</p>
+                        ) : null}
+                      </div>
+                      {req.status === 'pending' ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={updatingId === req.id}
+                            onClick={() => void handlePlanRequestAction(req.id, 'active')}
+                            className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#053F30] disabled:opacity-60"
+                          >
+                            Activer (30j) ✓
+                          </button>
+                          <button
+                            type="button"
+                            disabled={updatingId === req.id}
+                            onClick={() => void handlePlanRequestAction(req.id, 'rejected')}
+                            className="rounded-lg border border-red-300 px-2.5 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                          >
+                            Refuser
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          );
+        })()}
       </section>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {plans.map((p) => (

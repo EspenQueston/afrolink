@@ -476,7 +476,39 @@ export async function listSubscriptions(actor: RepositoryActor): Promise<Subscri
       }));
     });
   }
-  return getCommercialMemory().subscriptions;
+  syncMemoryStoreFromDisk();
+  const store = getMemoryStore();
+  const base = getCommercialMemory().subscriptions;
+  const seenIds = new Set<string>(base.map((s) => s.id));
+  const seenRefs = new Set<string>(
+    base.map((s) => s.externalInvoiceRef).filter((v): v is string => Boolean(v))
+  );
+
+  const syncedFromPartnerReqs: SubscriptionItem[] = [];
+  for (const ps of store.partnerSubscriptions.values()) {
+    if (ps.status !== 'active') continue;
+    if (seenIds.has(ps.id) || seenRefs.has(ps.referenceCode)) continue;
+    const org = ps.organizationId ? store.organizations.get(ps.organizationId) : undefined;
+    const startIso = (ps.activatedAt ?? ps.createdAt).slice(0, 10);
+    const endIso = ps.expiresAt
+      ? ps.expiresAt.slice(0, 10)
+      : new Date(Date.parse(ps.activatedAt ?? ps.createdAt) + 30 * 86400 * 1000).toISOString().slice(0, 10);
+    syncedFromPartnerReqs.push({
+      id: ps.id,
+      organizationId: ps.organizationId ?? ps.id,
+      organizationName: org?.displayName || ps.companyName || ps.contactName,
+      tier: ps.planCode,
+      status: 'active',
+      periodStart: startIso,
+      periodEnd: endIso,
+      externalInvoiceRef: ps.referenceCode,
+      createdAt: ps.activatedAt ?? ps.createdAt
+    });
+  }
+
+  return [...syncedFromPartnerReqs, ...base].sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+  );
 }
 
 export async function createSubscription(
@@ -526,19 +558,47 @@ export async function createSubscription(
     });
   }
 
+  syncMemoryStoreFromDisk();
   const store = getMemoryStore();
   const org = store.organizations.get(input.organizationId);
+  const nowIso = new Date().toISOString();
+  const subId = crypto.randomUUID();
+  const refCode = input.externalInvoiceRef?.trim() || `ADM-${subId.slice(0, 8).toUpperCase()}`;
   const sub: SubscriptionItem = {
-    id: crypto.randomUUID(),
+    id: subId,
     organizationId: input.organizationId,
     organizationName: org?.displayName ?? input.organizationId,
     tier: input.tier,
     status: 'active',
     periodStart: input.periodStart,
     periodEnd: input.periodEnd,
-    externalInvoiceRef: input.externalInvoiceRef ?? null,
-    createdAt: new Date().toISOString()
+    externalInvoiceRef: refCode,
+    createdAt: nowIso
   };
   getCommercialMemory().subscriptions.unshift(sub);
+  // Also persist into shared partnerSubscriptions so Partner Billing & restarts stay 100% synced
+  store.partnerSubscriptions.set(subId, {
+    id: subId,
+    referenceCode: refCode,
+    organizationId: input.organizationId,
+    planCode: input.tier,
+    status: 'active',
+    companyName: org?.displayName ?? input.organizationId,
+    contactName: org?.displayName ?? 'Partner',
+    phoneOrWechat: '',
+    email: '',
+    cityCode: 'guangzhou',
+    creditsGranted: AFROLINK_PLANS.find((p) => p.tier === input.tier)?.includedMonthlyCredits ?? 0,
+    notes: 'Activated manually by Admin',
+    paymentMethod: input.tier === 'starter' ? 'free' : 'bank_transfer',
+    paymentProofUrl: null,
+    adminEmailTo: 'admin@afrolink.app',
+    adminEmailStatus: 'sent',
+    activatedAt: `${input.periodStart}T00:00:00.000Z`,
+    expiresAt: `${input.periodEnd}T23:59:59.000Z`,
+    createdAt: nowIso,
+    updatedAt: nowIso
+  });
+  persistMemoryStoreToDisk();
   return sub;
 }
