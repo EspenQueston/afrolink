@@ -67,9 +67,6 @@ export default async function AdminDashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">Dashboard</h1>
-          <p className="mt-0.5 truncate text-[11px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
-            Guangzhou · Foshan · Shenzhen · Dongguan · Zhongshan · Zhaoqing · {supabase.projectRef ?? 'local'} ({syncLabel})
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <Link
@@ -82,7 +79,7 @@ export default async function AdminDashboardPage() {
             href="/team?add=1"
             className="inline-flex items-center rounded-full border border-[#0B1F17]/20 bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#0B1F17] transition hover:border-[#064E3B] hover:text-[#064E3B] dark:border-[#223D32] dark:bg-[#12271F] dark:text-white"
           >
-            + Add Member
+            + Invite Member
           </Link>
         </div>
       </div>
@@ -120,9 +117,6 @@ export default async function AdminDashboardPage() {
             </div>
             <p className={`mt-1.5 text-2xl font-black leading-none tracking-tight ${k.primary ? '' : 'text-[#0B1F17] dark:text-white'}`}>
               {k.value}
-            </p>
-            <p className={`mt-1.5 truncate text-[10px] font-semibold ${k.primary ? 'text-white/75' : 'text-[#5F6E66] dark:text-[#8FA49A]'}`}>
-              {k.sub}
             </p>
           </Link>
         ))}

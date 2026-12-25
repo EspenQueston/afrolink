@@ -8,9 +8,6 @@ export default function AdminRequestsPage() {
         <h1 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">
           Demandes Qualifiées, Affectations & Crédits B2B
         </h1>
-        <p className="text-xs text-slate-600 sm:text-sm">
-          Assignation plafonnée à 1–2 partenaires vérifiés, remboursement objectif et rechargement sur facture B2B.
-        </p>
       </div>
       <AdminRequestsManager />
     </div>

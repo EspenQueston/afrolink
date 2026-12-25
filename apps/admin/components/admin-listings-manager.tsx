@@ -711,9 +711,6 @@ export function AdminListingsManager() {
           <h1 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">
             Places Management
           </h1>
-          <p className="mt-0.5 text-xs font-medium text-[#5F6E66] dark:text-[#8FA49A]">
-            Full CRUD across all 6 Guangdong cities · translations, contacts, hours & media.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

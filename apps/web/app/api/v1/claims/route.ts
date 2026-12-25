@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import {
   getMemoryStore,
+  isEmailReservedForStaff,
   persistMemoryStoreToDisk,
   syncMemoryStoreFromDisk
 } from '@afrolink/database';
@@ -21,6 +22,16 @@ const uploadedKybDocSchema = z.object({
 export async function POST(request: Request) {
   return handleIdempotentMutation<Record<string, unknown>>(request, {
     handler: async ({ body, repos, actor }) => {
+      if (actor && (actor.staffRoles.length > 0 || (actor.email ? isEmailReservedForStaff(actor.email) : false))) {
+        return {
+          status: 403,
+          body: {
+            error: 'STAFF_EMAIL_RESERVED',
+            message:
+              'Un compte membre de l’équipe Admin AfroLink ne peut pas revendiquer une fiche partenaire.'
+          }
+        };
+      }
       const rawObj = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
 
       // Server-side validation of core claim fields

@@ -402,6 +402,28 @@ export interface StoredChatMessage {
   createdAt: string;
 }
 
+export interface StoredStaffInvitation {
+  id: string;
+  email: string;
+  displayName: string;
+  roleKey: StaffRoleKey;
+  tokenHash: string;
+  invitedByUserId: string;
+  invitedByEmail: string;
+  accessExpiresAt: string | null;
+  inviteExpiresAt: string;
+  status: 'pending' | 'accepted' | 'revoked';
+  acceptedUserId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoredStaffCredential {
+  salt: string;
+  hash: string;
+  updatedAt: string;
+}
+
 export interface StoredIdempotencyRecord {
   scopeKey: string;
   payloadHash: string;
@@ -471,6 +493,8 @@ export interface MemoryDatabaseState {
   adImpressionLog: StoredAdImpression[];
   chatConversations: Map<string, StoredChatConversation>;
   chatMessages: Map<string, StoredChatMessage[]>;
+  staffInvitations: Map<string, StoredStaffInvitation>;
+  staffCredentials: Map<string, StoredStaffCredential>;
 }
 
 const GLOBAL_STORE_KEY = '__AFROLINK_PHASE2_MEMORY_STORE__';
@@ -527,7 +551,9 @@ export function createEmptyMemoryState(): MemoryDatabaseState {
     sponsoredCampaigns: new Map(),
     adImpressionLog: [],
     chatConversations: new Map(),
-    chatMessages: new Map()
+    chatMessages: new Map(),
+    staffInvitations: new Map(),
+    staffCredentials: new Map()
   };
 }
 
@@ -937,7 +963,9 @@ function createFreshMemoryState(): MemoryDatabaseState {
     ]),
     adImpressionLog: [],
     chatConversations: new Map(),
-    chatMessages: new Map()
+    chatMessages: new Map(),
+    staffInvitations: new Map(),
+    staffCredentials: new Map()
   };
 }
 
@@ -959,7 +987,67 @@ export function getMemoryStore(): MemoryDatabaseState {
   if (!st.chatMessages) {
     st.chatMessages = new Map();
   }
+  if (!st.staffInvitations) {
+    st.staffInvitations = new Map();
+  }
+  if (!st.staffCredentials) {
+    st.staffCredentials = new Map();
+  }
   return st;
+}
+
+/**
+ * Returns true if the given email belongs to an active Admin Team member
+ * or an active/accepted Admin Team invitation. Such emails are strictly
+ * barred from registering as regular users or partners.
+ */
+export function isEmailReservedForStaff(rawEmail: string): boolean {
+  const email = rawEmail.trim().toLowerCase();
+  if (!email) return false;
+  syncMemoryStoreFromDisk();
+  const store = getMemoryStore();
+  const nowMs = Date.now();
+
+  for (const profile of store.profiles.values()) {
+    if (profile.email.trim().toLowerCase() === email) {
+      const roles = store.staffRolesByUser.get(profile.id);
+      if (roles && roles.size > 0) return true;
+    }
+  }
+  for (const inv of store.staffInvitations.values()) {
+    if (inv.email.trim().toLowerCase() !== email) continue;
+    if (inv.status === 'accepted') return true;
+    if (inv.status === 'pending' && Date.parse(inv.inviteExpiresAt) > nowMs) return true;
+  }
+  return false;
+}
+
+/**
+ * Returns true if the given email is already registered on AfroLink as a
+ * regular user or partner (non-staff profile, partner organization member,
+ * claim owner, or partner subscription). Such emails cannot be invited to
+ * the Admin Team.
+ */
+export function isEmailUsedByRegularOrPartner(rawEmail: string): boolean {
+  const email = rawEmail.trim().toLowerCase();
+  if (!email) return false;
+  syncMemoryStoreFromDisk();
+  const store = getMemoryStore();
+
+  for (const profile of store.profiles.values()) {
+    if (profile.email.trim().toLowerCase() !== email) continue;
+    const roles = store.staffRolesByUser.get(profile.id);
+    const isStaff = Boolean(roles && roles.size > 0);
+    if (!isStaff) return true;
+    // Even if a legacy profile filed a partner claim, treat as partner
+    for (const claim of store.claims.values()) {
+      if (claim.claimantUserId === profile.id) return true;
+    }
+  }
+  for (const sub of store.partnerSubscriptions.values()) {
+    if (sub.email.trim().toLowerCase() === email) return true;
+  }
+  return false;
 }
 
 export function resetMemoryStore(): MemoryDatabaseState {

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, isEmailReservedForStaff, resolveExecutionMode } from '@afrolink/database';
 import { generateTrackingReference } from '@afrolink/utils';
 import { notifyAdminOfPartnerPlanRequest } from '@/lib/booking-email';
 import { getRequestContext } from '@/lib/api-helpers';
@@ -158,6 +158,16 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+  if (isEmailReservedForStaff(input.email)) {
+    return NextResponse.json(
+      {
+        error: 'STAFF_EMAIL_RESERVED',
+        message:
+          'Cette adresse e-mail appartient à un membre de l’équipe Admin AfroLink et ne peut pas être enregistrée comme partenaire.'
+      },
+      { status: 409 }
+    );
+  }
   const referenceCode = generateTrackingReference();
 
   let actorEmail: string | null = null;

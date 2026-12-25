@@ -1,5 +1,5 @@
 import { assertDemoAuthAllowed, AuthServiceError, resolveAuthMode, supabaseSignUp, type RequestActor } from '@afrolink/auth';
-import { createDataAccess, getMemoryStore, resolveExecutionMode } from '@afrolink/database';
+import { createDataAccess, getMemoryStore, isEmailReservedForStaff, resolveExecutionMode } from '@afrolink/database';
 import { signUpSchema } from '@afrolink/schemas';
 import { NextResponse } from 'next/server';
 import { authRoute, confirmUrl, respondWithSupabaseSession, sessionResponse } from '@/lib/auth-api';
@@ -12,6 +12,15 @@ import { authRoute, confirmUrl, respondWithSupabaseSession, sessionResponse } fr
 export const POST = authRoute(async (request, { body, requestId }) => {
   const input = signUpSchema.parse(body);
   const normalizedEmail = input.email.trim().toLowerCase();
+
+  // Strict separation: Admin Team emails can never be registered as regular users or partners.
+  if (isEmailReservedForStaff(normalizedEmail)) {
+    throw new AuthServiceError(
+      'STAFF_EMAIL_RESERVED',
+      409,
+      'This email is reserved for an AfroLink Admin Team member and cannot be registered as a user or partner.'
+    );
+  }
 
   if (resolveAuthMode() === 'supabase') {
     const result = await supabaseSignUp({

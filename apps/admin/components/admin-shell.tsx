@@ -202,7 +202,7 @@ export function AdminShell({
   // Icons-only rail applies on desktop; the mobile drawer always shows labels
   const rail = collapsed && !mobileMenuOpen;
 
-  if (pathname.startsWith('/auth')) {
+  if (pathname.startsWith('/auth') || pathname.startsWith('/invite')) {
     return (
       <div className="afl-auth-bg flex min-h-screen flex-col">
         <header className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4">

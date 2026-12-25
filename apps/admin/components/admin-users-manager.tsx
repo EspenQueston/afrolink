@@ -238,9 +238,6 @@ export function AdminUsersManager() {
           <h1 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-white">
             Users Management
           </h1>
-          <p className="mt-0.5 text-xs font-medium text-[#5F6E66] dark:text-[#8FA49A]">
-            Manage buyers, travelers, and partners · profile edits, access blocks, and GDPR anonymization.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

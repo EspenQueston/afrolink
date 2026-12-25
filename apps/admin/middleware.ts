@@ -31,7 +31,8 @@ const PUBLIC_ADMIN_PATHS = new Set([
   '/auth/mfa',
   '/api/admin/auth/session',
   '/api/admin/auth/mfa',
-  '/api/admin/auth/mfa/enroll'
+  '/api/admin/auth/mfa/enroll',
+  '/api/admin/team/invitations/accept'
 ]);
 
 export async function middleware(request: NextRequest) {
@@ -106,6 +107,7 @@ export async function middleware(request: NextRequest) {
     pathname === '/favicon.ico' ||
     pathname === '/icon.png' ||
     /\.(png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(pathname) ||
+    pathname.startsWith('/invite/') ||
     PUBLIC_ADMIN_PATHS.has(pathname)
   ) {
     return pass();
