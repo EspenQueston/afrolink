@@ -123,13 +123,14 @@ export default function MobileAccountKybScreen() {
     try {
       const docsArray = Object.values(newDocs).filter((d): d is UploadedDoc => Boolean(d));
       const res = await mobileApiRequest<{ ok?: boolean; message?: string }>(
-        `/claims/${encodeURIComponent(caseId)}/supplement`,
+        '/claims/supplement',
         {
           method: 'POST',
           body: {
-            legalName: legalName.trim() || undefined,
-            displayName: displayName.trim() || undefined,
-            businessRegistrationNumber: regNumber.trim().length >= 6 ? regNumber.trim() : undefined,
+            caseId,
+            legalName: legalName.trim(),
+            displayName: displayName.trim(),
+            businessRegistrationNumber: regNumber.trim() || undefined,
             note: note.trim() || undefined,
             documents: docsArray.map((d) => ({
               documentType: d.documentType,
@@ -296,30 +297,30 @@ export default function MobileAccountKybScreen() {
                     <TextInput
                       value={legalName}
                       onChangeText={setLegalName}
-                      placeholder={isEn ? 'Legal company name' : 'Raison sociale'}
+                      placeholder={isEn ? 'Legal company name *' : 'Raison sociale *'}
                       placeholderTextColor={tc.textMuted}
                       style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
                     />
                     <TextInput
                       value={displayName}
                       onChangeText={setDisplayName}
-                      placeholder={isEn ? 'Commercial name' : 'Nom commercial'}
+                      placeholder={isEn ? 'Commercial name *' : 'Nom commercial *'}
                       placeholderTextColor={tc.textMuted}
                       style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
                     />
                     <TextInput
                       value={regNumber}
                       onChangeText={setRegNumber}
-                      placeholder={isEn ? 'Updated License / USCC (opt.)' : 'Nouveau N° licence (opt.)'}
+                      placeholder={isEn ? 'Updated License / USCC (optional)' : 'Nouveau N° licence (optionnel)'}
                       placeholderTextColor={tc.textMuted}
                       style={[styles.input, { backgroundColor: tc.sand, borderColor: tc.line, color: tc.ink }]}
                     />
 
                     {(
                       [
-                        { key: 'business_license', label: isEn ? 'Business License' : 'Licence commerciale' },
-                        { key: 'representative_id', label: isEn ? 'Representative ID' : 'Pièce d’identité' },
-                        { key: 'storefront_photo', label: isEn ? 'Storefront Photo' : 'Photo devanture' }
+                        { key: 'business_license', label: isEn ? 'Business License *' : 'Licence commerciale *' },
+                        { key: 'representative_id', label: isEn ? 'Representative ID *' : 'Pièce d’identité *' },
+                        { key: 'storefront_photo', label: isEn ? 'Storefront Photo (opt.)' : 'Photo devanture (opt.)' }
                       ] as const
                     ).map((slot) => {
                       const up = newDocs[slot.key];

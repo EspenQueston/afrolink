@@ -56,6 +56,7 @@ export function AccountKybClaimsPanel({ locale }: { locale: PublicLocale }) {
   const [uploadingSlot, setUploadingSlot] = useState<KybDocType | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -130,15 +131,17 @@ export function AccountKybClaimsPanel({ locale }: { locale: PublicLocale }) {
   const handleResubmit = async (caseId: string) => {
     setSubmitting(true);
     setFeedback(null);
+    setFieldErrors({});
     try {
       const docsArray = Object.values(newDocs).filter((d): d is UploadedDoc => Boolean(d));
-      const res = await fetch(`/api/v1/claims/${encodeURIComponent(caseId)}/supplement`, {
+      const res = await fetch('/api/v1/claims/supplement', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          legalName: legalName.trim() || undefined,
-          displayName: displayName.trim() || undefined,
-          businessRegistrationNumber: regNumber.trim().length >= 6 ? regNumber.trim() : undefined,
+          caseId,
+          legalName: legalName.trim(),
+          displayName: displayName.trim(),
+          businessRegistrationNumber: regNumber.trim() || undefined,
           note: note.trim() || undefined,
           documents: docsArray.map((d) => ({
             documentType: d.documentType,
@@ -149,16 +152,21 @@ export function AccountKybClaimsPanel({ locale }: { locale: PublicLocale }) {
           }))
         })
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        fieldErrors?: Record<string, string>;
+      };
       if (!res.ok || !data.ok) {
         setFeedback({
           tone: 'err',
           text:
             data.message ??
             (isEn
-              ? 'Please upload a document or enter updated details.'
-              : 'Ajoutez au moins un document ou une précision avant de renvoyer.')
+              ? 'Please complete all required fields (*) and documents.'
+              : 'Veuillez compléter tous les champs et justificatifs obligatoires (*).')
         });
+        if (data.fieldErrors) setFieldErrors(data.fieldErrors);
         return;
       }
       setFeedback({
@@ -288,73 +296,92 @@ export function AccountKybClaimsPanel({ locale }: { locale: PublicLocale }) {
                 ) : null}
               </div>
 
-              {/* Inline Supplement Upload & Correction Form */}
+              {/* Inline Supplement Upload & Correction Form (Server-Validated) */}
               {isSupplement && isExpanded && d.caseId ? (
                 <div className="mt-3 space-y-3 border-t border-[#F59E0B]/30 pt-3">
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    <label className="space-y-1">
-                      <span className="font-bold text-[#0B1F17] dark:text-white">
-                        {isEn ? 'Legal Name' : 'Raison sociale'}
+                  {/* Mandatory Fields Block */}
+                  <div className="space-y-2.5 rounded-xl border border-[#E2E7DC] bg-white/80 p-3 dark:border-[#223D32] dark:bg-[#0D2119]/70">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#F59E0B]">
+                        {isEn ? 'Required Information & Documents' : 'Informations & justificatifs obligatoires'}
+                      </p>
+                      <span className="text-[10px] font-bold text-[#B91C1C]">
+                        * {isEn ? 'Required' : 'Obligatoire'}
                       </span>
-                      <input
-                        value={legalName}
-                        onChange={(e) => setLegalName(e.target.value)}
-                        className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-bold text-[#0B1F17] dark:text-white">
-                        {isEn ? 'Commercial Name' : 'Nom commercial'}
-                      </span>
-                      <input
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
-                      />
-                    </label>
-                  </div>
+                    </div>
 
-                  <label className="block space-y-1">
-                    <span className="font-bold text-[#0B1F17] dark:text-white">
-                      {isEn
-                        ? 'Updated License / USCC (leave blank to keep current)'
-                        : 'Nouveau N° licence / USCC (laisser vide pour conserver)'}
-                    </span>
-                    <input
-                      value={regNumber}
-                      onChange={(e) => setRegNumber(e.target.value)}
-                      placeholder="91440101MA..."
-                      className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 font-mono text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
-                    />
-                  </label>
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      <label className="space-y-1">
+                        <span className="font-bold text-[#0B1F17] dark:text-white">
+                          {isEn ? 'Legal Name' : 'Raison sociale'}{' '}
+                          <span className="text-[#B91C1C]">*</span>
+                        </span>
+                        <input
+                          value={legalName}
+                          onChange={(e) => setLegalName(e.target.value)}
+                          className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                        />
+                        {fieldErrors.legalName ? (
+                          <span className="block text-[10.5px] font-bold text-[#B91C1C]">
+                            {fieldErrors.legalName}
+                          </span>
+                        ) : null}
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-bold text-[#0B1F17] dark:text-white">
+                          {isEn ? 'Commercial Name' : 'Nom commercial'}{' '}
+                          <span className="text-[#B91C1C]">*</span>
+                        </span>
+                        <input
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                          className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                        />
+                        {fieldErrors.displayName ? (
+                          <span className="block text-[10.5px] font-bold text-[#B91C1C]">
+                            {fieldErrors.displayName}
+                          </span>
+                        ) : null}
+                      </label>
+                    </div>
 
-                  {/* Upload Missing Documents */}
-                  <div className="space-y-1.5">
-                    <p className="font-bold text-[#0B1F17] dark:text-white">
-                      {isEn ? 'Upload missing or clearer documents' : 'Ajouter les justificatifs manquants'}
-                    </p>
-                    {(['business_license', 'representative_id', 'storefront_photo'] as const).map(
-                      (slot) => {
+                    {/* Mandatory Documents */}
+                    <div className="space-y-1.5">
+                      {(['business_license', 'representative_id'] as const).map((slot) => {
                         const up = newDocs[slot];
+                        const alreadyOnFile = d.documents.some((doc) => doc.documentType === slot);
                         return (
                           <div
                             key={slot}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 dark:border-[#223D32] dark:bg-[#0D2119]"
+                            className={`flex items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2 dark:bg-[#0D2119] ${
+                              fieldErrors[slot]
+                                ? 'border-[#B91C1C]'
+                                : 'border-[#E2E7DC] dark:border-[#223D32]'
+                            }`}
                           >
                             <div className="min-w-0">
                               <p className="truncate font-bold text-[#0B1F17] dark:text-white">
-                                {isEn ? DOC_LABELS[slot].en : DOC_LABELS[slot].fr}
+                                {isEn ? DOC_LABELS[slot].en : DOC_LABELS[slot].fr}{' '}
+                                <span className="text-[#B91C1C]">*</span>
                               </p>
                               {up ? (
                                 <p className="truncate text-[10.5px] font-semibold text-[#064E3B] dark:text-[#34D399]">
                                   ✓ {up.fileName}
+                                </p>
+                              ) : alreadyOnFile ? (
+                                <p className="text-[10.5px] font-semibold text-[#064E3B] dark:text-[#34D399]">
+                                  ✓ {isEn ? 'Already on file' : 'Déjà transmis'}
+                                </p>
+                              ) : fieldErrors[slot] ? (
+                                <p className="text-[10.5px] font-bold text-[#B91C1C]">
+                                  {fieldErrors[slot]}
                                 </p>
                               ) : null}
                             </div>
                             <label className="shrink-0 cursor-pointer rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-white">
                               {uploadingSlot === slot
                                 ? '…'
-                                : up
+                                : up || alreadyOnFile
                                   ? isEn
                                     ? 'Replace'
                                     : 'Remplacer'
@@ -373,26 +400,85 @@ export function AccountKybClaimsPanel({ locale }: { locale: PublicLocale }) {
                             </label>
                           </div>
                         );
-                      }
-                    )}
+                      })}
+                    </div>
                   </div>
 
-                  <label className="block space-y-1">
-                    <span className="font-bold text-[#0B1F17] dark:text-white">
-                      {isEn ? 'Reply note to verifier (optional)' : 'Message pour le vérificateur (optionnel)'}
-                    </span>
-                    <textarea
-                      rows={2}
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder={
-                        isEn
-                          ? 'Added clearer business license scan…'
-                          : 'J’ai ajouté le scan lisible de la licence commerciale…'
-                      }
-                      className="w-full resize-none rounded-xl border border-[#E2E7DC] bg-white p-2.5 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
-                    />
-                  </label>
+                  {/* Optional Fields Block */}
+                  <div className="space-y-2.5 rounded-xl border border-dashed border-[#E2E7DC] bg-white/60 p-3 dark:border-[#223D32] dark:bg-[#0D2119]/40">
+                    <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#5F6E66] dark:text-[#8FA49A]">
+                      {isEn ? 'Optional Updates' : 'Compléments optionnels'}
+                    </p>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold text-[#0B1F17] dark:text-white">
+                        {isEn
+                          ? 'Updated License / USCC (leave blank to keep current)'
+                          : 'Nouveau N° licence / USCC (laisser vide pour conserver)'}
+                      </span>
+                      <input
+                        value={regNumber}
+                        onChange={(e) => setRegNumber(e.target.value)}
+                        placeholder="91440101MA..."
+                        className="w-full rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 font-mono text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                      />
+                      {fieldErrors.businessRegistrationNumber ? (
+                        <span className="block text-[10.5px] font-bold text-[#B91C1C]">
+                          {fieldErrors.businessRegistrationNumber}
+                        </span>
+                      ) : null}
+                    </label>
+
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E2E7DC] bg-white px-3 py-2 dark:border-[#223D32] dark:bg-[#0D2119]">
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-[#0B1F17] dark:text-white">
+                          {isEn ? DOC_LABELS.storefront_photo.en : DOC_LABELS.storefront_photo.fr}
+                        </p>
+                        {newDocs.storefront_photo ? (
+                          <p className="truncate text-[10.5px] font-semibold text-[#064E3B] dark:text-[#34D399]">
+                            ✓ {newDocs.storefront_photo.fileName}
+                          </p>
+                        ) : null}
+                      </div>
+                      <label className="shrink-0 cursor-pointer rounded-lg border border-[#064E3B] px-3 py-1.5 text-[11px] font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                        {uploadingSlot === 'storefront_photo'
+                          ? '…'
+                          : newDocs.storefront_photo
+                            ? isEn
+                              ? 'Replace'
+                              : 'Remplacer'
+                            : isEn
+                              ? 'Upload'
+                              : 'Téléverser'}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            void handleUpload('storefront_photo', e.target.files?.[0]);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold text-[#0B1F17] dark:text-white">
+                        {isEn ? 'Reply note to verifier' : 'Message pour le vérificateur'}
+                      </span>
+                      <textarea
+                        rows={2}
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder={
+                          isEn
+                            ? 'Added clearer business license scan…'
+                            : 'J’ai ajouté le scan lisible de la licence commerciale…'
+                        }
+                        className="w-full resize-none rounded-xl border border-[#E2E7DC] bg-white p-2.5 text-xs text-[#0B1F17] dark:border-[#223D32] dark:bg-[#0D2119] dark:text-white"
+                      />
+                    </label>
+                  </div>
 
                   <div className="flex items-center justify-end gap-2">
                     <button

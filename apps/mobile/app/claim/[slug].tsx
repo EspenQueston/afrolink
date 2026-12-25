@@ -114,14 +114,6 @@ export default function MobileClaimListingScreen() {
       setError(isEn ? 'Missing listing ID.' : 'Identifiant de fiche manquant.');
       return;
     }
-    if (!docs.business_license || !docs.representative_id) {
-      setError(
-        isEn
-          ? 'Please upload both your Business License and Representative ID.'
-          : 'Veuillez joindre la licence commerciale et votre pièce d’identité.'
-      );
-      return;
-    }
 
     setBusy(true);
     setError(null);
