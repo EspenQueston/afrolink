@@ -25,14 +25,38 @@ export function WebSettingsClient({
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2800);
   };
 
-  const clearLocalCache = () => {
+  const clearLocalCache = async () => {
+    let cleared = 0;
     try {
-      localStorage.removeItem('afrolink_web_push_prompt_v1');
-      localStorage.removeItem('afrolink_seen_announcements_v1');
+      const cacheKeys = [
+        'afrolink_web_push_prompt_v1',
+        'afrolink_seen_announcements_v1',
+        'afrolink_web_location_prompt_v1'
+      ];
+      for (const k of cacheKeys) {
+        if (localStorage.getItem(k) !== null) {
+          localStorage.removeItem(k);
+          cleared += 1;
+        }
+      }
+      sessionStorage.clear();
     } catch {
-      // ignore
+      // ignore storage restrictions
     }
-    showToast(isEn ? 'Local cache cleared.' : 'Cache local vidé.');
+    try {
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        const names = await window.caches.keys();
+        await Promise.all(names.map((n) => window.caches.delete(n)));
+        cleared += names.length;
+      }
+    } catch {
+      // ignore cache API errors
+    }
+    showToast(
+      isEn
+        ? `Cache cleared (${cleared} items).`
+        : `Cache local et PWA vidé (${cleared} éléments).`
+    );
   };
 
   const handleSignOut = async () => {
@@ -76,11 +100,11 @@ export function WebSettingsClient({
         </p>
         <div className="divide-y divide-[#F3F5EE] overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white dark:divide-[#223D32] dark:border-[#223D32] dark:bg-[#0D2119]">
           <Link
-            href={`/${locale}/account`}
+            href={`/${locale}/account#profile-info`}
             className="flex items-center justify-between gap-3 px-4 py-3.5 text-xs font-bold text-[#0B1F17] transition hover:bg-[#F3F5EE]/70 dark:text-white dark:hover:bg-[#12271F]"
           >
             <span>{isEn ? 'Account info' : 'Informations du compte'}</span>
-            <span className="truncate text-[#5F6E66] dark:text-[#8FA49A]">{displayName || email} ›</span>
+            <span className="text-[#5F6E66] dark:text-[#8FA49A]">{displayName || email} ›</span>
           </Link>
           <Link
             href={`/${locale}/account#security`}
@@ -88,13 +112,6 @@ export function WebSettingsClient({
           >
             <span>{isEn ? 'Security & Connected Devices' : 'Sécurité & Appareils connectés'}</span>
             <span className="text-[#5F6E66] dark:text-[#8FA49A]">2FA · Sessions ›</span>
-          </Link>
-          <Link
-            href={`/${locale}/partner/join`}
-            className="flex items-center justify-between gap-3 px-4 py-3.5 text-xs font-bold text-[#0B1F17] transition hover:bg-[#F3F5EE]/70 dark:text-white dark:hover:bg-[#12271F]"
-          >
-            <span>{isEn ? 'Payment methods' : 'Moyens de paiement'}</span>
-            <span className="text-[#064E3B] dark:text-[#34D399]">WeChat · Alipay ›</span>
           </Link>
         </div>
       </section>
@@ -161,7 +178,7 @@ export function WebSettingsClient({
           </div>
           <button
             type="button"
-            onClick={clearLocalCache}
+            onClick={() => void clearLocalCache()}
             className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-xs font-bold text-[#0B1F17] transition hover:bg-[#F3F5EE]/70 dark:text-white dark:hover:bg-[#12271F]"
           >
             <span>{isEn ? 'Clear local cache' : 'Vider le cache local'}</span>

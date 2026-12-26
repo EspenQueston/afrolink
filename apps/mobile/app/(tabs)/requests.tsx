@@ -1,13 +1,24 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { getDictionary } from '@afrolink/i18n';
+import { getAppDictionary } from '../../src/i18n';
 import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
 import { mobileApiRequest } from '../../src/services/api';
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
+
+type RequestFilter = 'all' | 'open' | 'active' | 'done';
+
+const OPEN_STATUSES = new Set(['draft', 'contact_verified', 'consented', 'qualified']);
+const ACTIVE_STATUSES = new Set(['matched', 'accepted', 'contacted', 'quoted']);
+
+function normalizeFilter(raw: string | undefined): RequestFilter {
+  if (raw === 'open' || raw === 'active' || raw === 'done' || raw === 'all') return raw;
+  return 'all';
+}
 
 interface RequestSummary {
   id: string;
@@ -22,14 +33,42 @@ interface RequestSummary {
 export default function MobileRequestsTabScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { filter: filterParam } = useLocalSearchParams<{ filter?: string }>();
   const locale = useMobileUiStore((s) => s.locale);
   const { colors: tc } = useAppTheme();
   const dict = getDictionary(locale);
+  const statusLabels = getAppDictionary(locale).me.status;
   const isEn = locale === 'en';
 
   const [items, setItems] = useState<RequestSummary[]>([]);
+  const [activeFilter, setActiveFilter] = useState<RequestFilter>(() => normalizeFilter(filterParam));
   const [needsAuth, setNeedsAuth] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (filterParam) {
+      setActiveFilter(normalizeFilter(filterParam));
+    }
+  }, [filterParam]);
+
+  const counts = useMemo(
+    () => ({
+      all: items.length,
+      open: items.filter((r) => OPEN_STATUSES.has(r.status)).length,
+      active: items.filter((r) => ACTIVE_STATUSES.has(r.status)).length,
+      done: items.filter((r) => !OPEN_STATUSES.has(r.status) && !ACTIVE_STATUSES.has(r.status)).length
+    }),
+    [items]
+  );
+
+  const visibleItems = useMemo(() => {
+    if (activeFilter === 'open') return items.filter((r) => OPEN_STATUSES.has(r.status));
+    if (activeFilter === 'active') return items.filter((r) => ACTIVE_STATUSES.has(r.status));
+    if (activeFilter === 'done') {
+      return items.filter((r) => !OPEN_STATUSES.has(r.status) && !ACTIVE_STATUSES.has(r.status));
+    }
+    return items;
+  }, [items, activeFilter]);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -81,6 +120,35 @@ export default function MobileRequestsTabScreen() {
         {dict.requests.maxRecipientsNotice}
       </Text>
 
+      {!needsAuth ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+        >
+          {(['all', 'open', 'active', 'done'] as const).map((key) => {
+            const active = activeFilter === key;
+            return (
+              <Pressable
+                key={key}
+                onPress={() => setActiveFilter(key)}
+                style={[
+                  styles.filterPill,
+                  {
+                    backgroundColor: active ? colors.emerald : tc.white,
+                    borderColor: active ? colors.emerald : tc.line
+                  }
+                ]}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '800', color: active ? '#FFFFFF' : tc.ink }}>
+                  {statusLabels[key]} ({counts[key]})
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
       {needsAuth ? (
         <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
           <Text style={[styles.body, { color: tc.textSecondary }]}>
@@ -115,9 +183,25 @@ export default function MobileRequestsTabScreen() {
             </Text>
           </Pressable>
         </View>
+      ) : visibleItems.length === 0 ? (
+        <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line, alignItems: 'center' }]}>
+          <Text style={[styles.body, { color: tc.textMuted, textAlign: 'center' }]}>
+            {isEn
+              ? `No requests in "${statusLabels[activeFilter]}".`
+              : `Aucune demande dans « ${statusLabels[activeFilter]} ».`}
+          </Text>
+          <Pressable
+            onPress={() => setActiveFilter('all')}
+            style={[styles.filterPill, { borderColor: colors.emerald, backgroundColor: tc.emeraldSoft }]}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '800', color: colors.emerald }}>
+              {isEn ? 'Show all requests' : 'Afficher toutes les demandes'}
+            </Text>
+          </Pressable>
+        </View>
       ) : (
         <View style={{ gap: 10 }}>
-          {items.map((req) => (
+          {visibleItems.map((req) => (
             <Pressable
               key={req.id}
               onPress={() => router.push(`/requests/${req.id}`)}
@@ -165,6 +249,12 @@ const styles = StyleSheet.create({
   },
   newBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   notice: { fontSize: 12, padding: 10, borderRadius: 10, fontWeight: '600' },
+  filterPill: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 13,
+    paddingVertical: 7
+  },
   card: { borderRadius: 14, borderWidth: 1, padding: 16, gap: 10 },
   cardTitle: { fontSize: 16, fontWeight: '800' },
   body: { fontSize: 13, lineHeight: 19 },

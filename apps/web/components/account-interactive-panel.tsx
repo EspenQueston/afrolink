@@ -240,7 +240,7 @@ export function AccountInteractivePanel({
     'mt-1 w-full rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/60 px-3 py-2 text-xs font-medium text-[#0B1F17] focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-[#223D32] dark:bg-[#091812] dark:text-[#F3F6F1] sm:text-sm';
 
   return (
-    <div className="space-y-5">
+    <div id="profile-info" className="scroll-mt-24 space-y-5">
       {/* Live Profile Identity & Avatar Uploader Card */}
       <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-4 dark:border-[#223D32] dark:bg-[#091812]">
         <div className="relative">

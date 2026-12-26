@@ -14,7 +14,13 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ThemePreference } from '@afrolink/config';
+import { GUANGDONG_CITIES } from '@afrolink/config/guangdong';
 import { signOut, WEB_BASE_URL } from '../../src/services/auth';
+import {
+  buildPresetMobileLocation,
+  detectMobileCurrentLocation,
+  saveMobileLocationPref
+} from '../../src/services/location';
 import { unregisterPushTokenAsync } from '../../src/services/push';
 import { expoSecureSessionStorage } from '../../src/services/secure-storage';
 import { useMobileUiStore } from '../../src/store/ui-store';
@@ -68,10 +74,13 @@ export default function MobileSettingsScreen() {
   const setLocale = useMobileUiStore((s) => s.setLocale);
   const email = useMobileUiStore((s) => s.userEmail);
   const userLocation = useMobileUiStore((s) => s.userLocation);
+  const setUserLocation = useMobileUiStore((s) => s.setUserLocation);
   const { preference: themePref, setPreference: setThemePref, colors: tc } = useAppTheme();
   const isEn = locale === 'en';
 
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [locBusy, setLocBusy] = useState(false);
+  const [locFeedback, setLocFeedback] = useState<string | null>(null);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -101,8 +110,89 @@ export default function MobileSettingsScreen() {
   };
 
   const clearLocalCache = async () => {
-    await expoSecureSessionStorage.removeItem('afrolink_mobile_push_prompt_v1');
-    showToast(isEn ? 'Local cache cleared.' : 'Cache local vidé.');
+    let cleared = 0;
+    const cacheKeys = [
+      'afrolink_mobile_push_prompt_v1',
+      'afrolink_mobile_catalog_cache_v1',
+      'afrolink_mobile_offline_trips_v1',
+      'afrolink_seen_announcements_v1'
+    ];
+    for (const k of cacheKeys) {
+      try {
+        await expoSecureSessionStorage.removeItem(k);
+        cleared += 1;
+      } catch {
+        // ignore missing key
+      }
+    }
+    if (Platform.OS === 'web') {
+      try {
+        const g = globalThis as {
+          caches?: { keys: () => Promise<string[]>; delete: (name: string) => Promise<boolean> };
+          sessionStorage?: { clear: () => void };
+        };
+        if (g.caches) {
+          const names = await g.caches.keys();
+          await Promise.all(names.map((n: string) => g.caches!.delete(n)));
+          cleared += names.length;
+        }
+        g.sessionStorage?.clear();
+      } catch {
+        // ignore cache API errors
+      }
+    }
+    showToast(
+      isEn
+        ? `Local cache cleared (${cleared} items).`
+        : `Cache local vidé (${cleared} éléments).`
+    );
+  };
+
+  const handleUseGpsLocation = async () => {
+    setLocBusy(true);
+    setLocFeedback(null);
+    try {
+      const res = await detectMobileCurrentLocation(locale);
+      if (!res.ok) {
+        setLocFeedback(res.message);
+        return;
+      }
+      setUserLocation(res.location);
+      await saveMobileLocationPref({
+        choice: 'gps',
+        location: res.location,
+        updatedAt: new Date().toISOString()
+      });
+      setLocFeedback(`✓ ${res.location.label}`);
+      showToast(isEn ? 'Location updated via GPS ✓' : 'Localisation mise à jour via GPS ✓');
+    } finally {
+      setLocBusy(false);
+    }
+  };
+
+  const handleSelectCityPreset = async (cityCode: (typeof GUANGDONG_CITIES)[number]['code']) => {
+    const preset = buildPresetMobileLocation(cityCode);
+    if (!preset) return;
+    setUserLocation(preset);
+    await saveMobileLocationPref({
+      choice: 'preset',
+      location: preset,
+      updatedAt: new Date().toISOString()
+    });
+    setLocationModalOpen(false);
+    showToast(isEn ? `Location set to ${preset.label}` : `Localisation définie : ${preset.label}`);
+  };
+
+  const handleResetLocation = async () => {
+    setUserLocation(null);
+    await saveMobileLocationPref({
+      choice: 'disabled',
+      location: null,
+      updatedAt: new Date().toISOString()
+    });
+    setLocFeedback(null);
+    setLocationModalOpen(false);
+    showToast(isEn ? 'Location reset to Auto.' : 'Localisation réinitialisée (Auto).');
   };
 
   return (
@@ -139,20 +229,17 @@ export default function MobileSettingsScreen() {
               icon="person-circle-outline"
               label={isEn ? 'Account info' : 'Informations du compte'}
               value={email ?? (isEn ? 'Sign in' : 'Connexion')}
-              onPress={() => router.push(email ? '/(tabs)/me' : '/(auth)/sign-in')}
+              onPress={() =>
+                email
+                  ? router.push({ pathname: '/(tabs)/me', params: { edit: 'profile' } })
+                  : router.push('/(auth)/sign-in')
+              }
               tc={tc}
             />
             <SettingRow
               icon="shield-checkmark-outline"
               label={isEn ? 'Security & Connected Devices' : 'Sécurité & Appareils'}
               onPress={() => router.push('/account/security')}
-              tc={tc}
-            />
-            <SettingRow
-              icon="card-outline"
-              label={isEn ? 'Payment methods' : 'Moyens de paiement'}
-              value="WeChat · Alipay"
-              onPress={() => setPaymentModalOpen(true)}
               tc={tc}
               isLast
             />
@@ -189,7 +276,10 @@ export default function MobileSettingsScreen() {
               icon="location-outline"
               label={isEn ? 'Location' : 'Localisation'}
               value={userLocation?.label ?? (isEn ? 'Auto' : 'Auto')}
-              onPress={() => router.push('/(tabs)/home')}
+              onPress={() => {
+                setLocFeedback(null);
+                setLocationModalOpen(true);
+              }}
               tc={tc}
               isLast
             />
@@ -260,57 +350,105 @@ export default function MobileSettingsScreen() {
         ) : null}
       </ScrollView>
 
-      {/* Payment Methods Modal */}
+      {/* Location Settings Modal (GPS + 6 Guangdong Cities + Reset) */}
       <Modal
-        visible={paymentModalOpen}
+        visible={locationModalOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setPaymentModalOpen(false)}
+        onRequestClose={() => setLocationModalOpen(false)}
       >
-        <Pressable style={styles.backdrop} onPress={() => setPaymentModalOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setLocationModalOpen(false)}>
           <Pressable
             onPress={(e) => e.stopPropagation()}
             style={[styles.sheet, { backgroundColor: tc.white, borderColor: tc.line }]}
           >
             <View style={styles.sheetHead}>
               <Text style={[styles.sheetTitle, { color: tc.ink }]}>
-                {isEn ? 'Payment methods' : 'Moyens de paiement'}
+                {isEn ? 'Location preferences' : 'Localisation'}
               </Text>
-              <Pressable onPress={() => setPaymentModalOpen(false)} hitSlop={10}>
+              <Pressable onPress={() => setLocationModalOpen(false)} hitSlop={10}>
                 <Ionicons name="close" size={20} color={tc.ink} />
               </Pressable>
             </View>
+
             <View style={[styles.payRow, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-              <Ionicons name="qr-code-outline" size={20} color={colors.emerald} />
+              <Ionicons name="location" size={18} color={colors.emerald} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.payTitle, { color: tc.ink }]}>WeChat Pay QR</Text>
+                <Text style={[styles.payTitle, { color: tc.ink }]}>
+                  {userLocation?.label ?? (isEn ? 'Automatic (not set)' : 'Automatique (non définie)')}
+                </Text>
                 <Text style={[styles.paySub, { color: tc.textMuted }]}>
-                  {isEn ? 'Partner plans & verification' : 'Plans partenaires & vérification'}
+                  {userLocation
+                    ? userLocation.source === 'gps'
+                      ? isEn ? 'GPS position active' : 'Position GPS active'
+                      : isEn ? 'Selected Guangdong city' : 'Ville Guangdong sélectionnée'
+                    : isEn
+                      ? 'Choose GPS or a default city below'
+                      : 'Activez le GPS ou choisissez une ville'}
                 </Text>
               </View>
-              <Text style={[styles.payBadge, { color: colors.emerald }]}>Actif</Text>
             </View>
-            <View style={[styles.payRow, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-              <Ionicons name="qr-code-outline" size={20} color={colors.emerald} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.payTitle, { color: tc.ink }]}>Alipay QR</Text>
-                <Text style={[styles.paySub, { color: tc.textMuted }]}>
-                  {isEn ? 'Partner plans & credits' : 'Plans partenaires & crédits'}
-                </Text>
-              </View>
-              <Text style={[styles.payBadge, { color: colors.emerald }]}>Actif</Text>
-            </View>
+
             <Pressable
-              onPress={() => {
-                setPaymentModalOpen(false);
-                router.push('/partner/dashboard');
-              }}
-              style={styles.sheetPrimaryBtn}
+              disabled={locBusy}
+              onPress={() => void handleUseGpsLocation()}
+              style={[styles.sheetPrimaryBtn, { opacity: locBusy ? 0.6 : 1 }]}
             >
               <Text style={styles.sheetPrimaryTxt}>
-                {isEn ? 'Manage partner billing →' : 'Gérer mes paiements partenaire →'}
+                {locBusy
+                  ? '…'
+                  : isEn
+                    ? 'Use my GPS location'
+                    : 'Utiliser ma position GPS'}
               </Text>
             </Pressable>
+
+            {locFeedback ? (
+              <Text style={{ fontSize: 12, fontWeight: '700', color: locFeedback.startsWith('✓') ? colors.emerald : colors.alert }}>
+                {locFeedback}
+              </Text>
+            ) : null}
+
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {GUANGDONG_CITIES.map((city) => {
+                const active = userLocation?.source === 'preset' && userLocation.label.startsWith(city.name);
+                return (
+                  <Pressable
+                    key={city.code}
+                    onPress={() => void handleSelectCityPreset(city.code)}
+                    style={{
+                      paddingHorizontal: 11,
+                      paddingVertical: 8,
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: active ? colors.emerald : tc.line,
+                      backgroundColor: active ? colors.emerald : tc.sand
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: active ? '#FFFFFF' : tc.ink }}>
+                      {city.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {userLocation ? (
+              <Pressable
+                onPress={() => void handleResetLocation()}
+                style={{
+                  borderWidth: 1,
+                  borderColor: tc.line,
+                  borderRadius: radius.md,
+                  paddingVertical: 10,
+                  alignItems: 'center'
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '700', color: tc.textSecondary }}>
+                  {isEn ? 'Reset to Auto' : 'Réinitialiser (Auto)'}
+                </Text>
+              </Pressable>
+            ) : null}
           </Pressable>
         </Pressable>
       </Modal>

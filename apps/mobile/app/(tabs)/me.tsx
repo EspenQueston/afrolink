@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Image,
   Linking,
@@ -11,7 +11,7 @@ import {
   TextInput,
   View
 } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -45,6 +45,7 @@ const EMPTY: Counts = { favorites: 0, requests: 0, trips: 0, open: 0, active: 0,
 
 export default function MeScreen() {
   const router = useRouter();
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
   const insets = useSafeAreaInsets();
   const locale = useMobileUiStore((s) => s.locale);
   const setLocale = useMobileUiStore((s) => s.setLocale);
@@ -76,7 +77,7 @@ export default function MeScreen() {
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
   const [isPartner, setIsPartner] = useState(false);
 
-  const openProfileEditor = () => {
+  const openProfileEditor = useCallback(() => {
     setDraftName(name ?? '');
     setDraftCountry(countryCode ?? null);
     setDraftAvatar(avatarUrl ?? '');
@@ -85,7 +86,14 @@ export default function MeScreen() {
     setProfileModalView('form');
     setCountrySearch('');
     setProfileModalOpen(true);
-  };
+  }, [name, countryCode, avatarUrl, preferredChannel]);
+
+  useEffect(() => {
+    if (edit === 'profile' && email) {
+      openProfileEditor();
+      router.setParams({ edit: undefined });
+    }
+  }, [edit, email, openProfileEditor, router]);
 
   const filteredCountries = useMemo(() => {
     const q = countrySearch.trim().toLowerCase();
@@ -277,14 +285,9 @@ export default function MeScreen() {
                 </View>
               </View>
               <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {name}
-                  </Text>
-                  <View style={styles.memberPill}>
-                    <Text style={styles.memberText}>{t.member}</Text>
-                  </View>
-                </View>
+                <Text style={styles.name} numberOfLines={1}>
+                  {name}
+                </Text>
                 <Text style={styles.email} numberOfLines={1}>
                   {email}
                 </Text>
@@ -315,45 +318,47 @@ export default function MeScreen() {
           )}
         </View>
 
-        {email && isPartner ? (
-          <Pressable
-            onPress={() => router.push('/partner/dashboard')}
-            style={[
-              styles.memberCard,
-              shadow.card,
-              { backgroundColor: '#0B1F17', borderWidth: 1, borderColor: 'rgba(245,158,11,0.35)' }
-            ]}
-          >
-            <View
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 9,
-                backgroundColor: colors.gold,
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <Text style={{ fontSize: 13, fontWeight: '900', color: '#0B1F17' }}>✓</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.memberCardText, { fontSize: 13 }]}>
-                {isEn ? 'Partner Studio Active' : 'Espace Partenaire actif'}
-              </Text>
-              <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.72)', marginTop: 1 }}>
-                {isEn ? 'Open listings, leads & credits →' : 'Ouvrir fiches, leads & crédits →'}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.gold} />
-          </Pressable>
-        ) : null}
-
         {email ? (
-          <Pressable onPress={() => router.push('/account/security')} style={[styles.memberCard, shadow.card]}>
-            <Ionicons name={counts.mfa ? 'shield-checkmark' : 'shield-outline'} size={22} color={counts.mfa ? colors.gold : colors.white} />
-            <Text style={styles.memberCardText}>{counts.mfa ? t.secured : t.unsecured}</Text>
-            <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.7)" />
-          </Pressable>
+          <View style={styles.topCardsStack}>
+            {isPartner ? (
+              <Pressable
+                onPress={() => router.push('/partner/dashboard')}
+                style={[
+                  styles.memberCard,
+                  shadow.card,
+                  { backgroundColor: '#0B1F17', borderWidth: 1, borderColor: 'rgba(245,158,11,0.35)' }
+                ]}
+              >
+                <View
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 9,
+                    backgroundColor: colors.gold,
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '900', color: '#0B1F17' }}>✓</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.memberCardText, { fontSize: 13 }]}>
+                    {isEn ? 'Partner Studio Active' : 'Espace Partenaire actif'}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.72)', marginTop: 1 }}>
+                    {isEn ? 'Open listings, leads & credits →' : 'Ouvrir fiches, leads & crédits →'}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.gold} />
+              </Pressable>
+            ) : null}
+
+            <Pressable onPress={() => router.push('/account/security')} style={[styles.memberCard, shadow.card]}>
+              <Ionicons name={counts.mfa ? 'shield-checkmark' : 'shield-outline'} size={22} color={counts.mfa ? colors.gold : colors.white} />
+              <Text style={styles.memberCardText}>{counts.mfa ? t.secured : t.unsecured}</Text>
+              <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.7)" />
+            </Pressable>
+          </View>
         ) : null}
 
         {email && !phone ? (
@@ -383,7 +388,10 @@ export default function MeScreen() {
         <View style={[styles.card, { backgroundColor: themeColors.white }]}>
           <View style={styles.cardHead}>
             <Text style={[styles.cardTitle, { color: themeColors.ink }]}>{t.requests}</Text>
-            <Pressable onPress={() => router.push('/(tabs)/requests')} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Pressable
+              onPress={() => router.push({ pathname: '/(tabs)/requests', params: { filter: 'all' } })}
+              style={{ flexDirection: 'row', alignItems: 'center' }}
+            >
               <Text style={[styles.cardLink, { color: themeColors.textMuted }]}>{t.all}</Text>
               <Ionicons name="chevron-forward" size={14} color={themeColors.textMuted} />
             </Pressable>
@@ -397,7 +405,11 @@ export default function MeScreen() {
                 ['all', 'documents-outline', counts.requests]
               ] as Array<[keyof typeof t.status, IconName, number]>
             ).map(([k, icon, n]) => (
-              <Pressable key={k} onPress={() => router.push('/(tabs)/requests')} style={styles.cell}>
+              <Pressable
+                key={k}
+                onPress={() => router.push({ pathname: '/(tabs)/requests', params: { filter: k } })}
+                style={styles.cell}
+              >
                 <View>
                   <Ionicons name={icon} size={26} color={themeColors.ink} />
                   {email && n > 0 && k !== 'all' ? (
@@ -741,7 +753,7 @@ const styles = StyleSheet.create({
     borderRadius: 110,
     backgroundColor: 'rgba(245,158,11,0.12)'
   },
-  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingRight: 44 },
   avatar: {
     width: 64,
     height: 64,
@@ -776,9 +788,12 @@ const styles = StyleSheet.create({
   guestBtn: { height: 42, paddingHorizontal: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   guestBtnOutline: { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
   guestBtnText: { fontSize: 14, fontWeight: '800', color: colors.white },
-  memberCard: {
+  topCardsStack: {
     marginHorizontal: 12,
-    marginTop: -36,
+    marginTop: -32,
+    gap: 10
+  },
+  memberCard: {
     backgroundColor: colors.ink,
     borderRadius: radius.lg,
     flexDirection: 'row',
