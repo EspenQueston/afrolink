@@ -16,7 +16,7 @@ import { ExpandableTitle } from '@/components/expandable-title';
 import { FreightDetailView } from '@/components/freight-detail-view';
 import { InterpreterDetailView } from '@/components/interpreter-detail-view';
 import { LiveDistanceBadge } from '@/components/live-distance-badge';
-import { OfficeAdvisoryCta } from '@/components/office-advisory-cta';
+import { OfficeAdvisoryDetailView } from '@/components/office-advisory-detail-view';
 import { PlaceAlbumHero } from '@/components/place-album-hero';
 import { PlaceInteractiveActions } from '@/components/place-interactive-actions';
 import { PlaceNearbyProviders } from '@/components/place-nearby-providers';
@@ -225,6 +225,20 @@ export default async function PlaceDetailPage({
           trackingRef={sampleTrackingRef}
           viewer={viewer}
         />
+      ) : listing.categoryKey === 'offices' || listing.categoryKey === 'business_services' ? (
+        <OfficeAdvisoryDetailView
+          locale={locale}
+          cityLabel={cityLabel}
+          album={album}
+          listing={{
+            ...listing,
+            categoryKey: listing.categoryKey
+          }}
+          ratingSummary={ratingSummary}
+          whatsappUrl={whatsappUrl}
+          trackingRef={sampleTrackingRef}
+          viewer={viewer}
+        />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.45fr_0.95fr] lg:items-start">
         {/* Left: Interactive Album Hero + Compact Meta + Clickable Chinese Driver Address + Score & Reviews */}
@@ -355,16 +369,6 @@ export default async function PlaceDetailPage({
               </span>
             ) : null}
           </div>
-          {listing.categoryKey === 'offices' || listing.categoryKey === 'business_services' ? (
-            <OfficeAdvisoryCta
-              locale={locale}
-              categoryKey={listing.categoryKey}
-              listingSlug={listing.slug}
-              listingName={listing.commonName ?? listing.title}
-              contacts={listing.contacts}
-              viewerName={viewer.displayName}
-            />
-          ) : null}
           <PlaceInteractiveActions
             locale={locale}
             listingId={listing.id}

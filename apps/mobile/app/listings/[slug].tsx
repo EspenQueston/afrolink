@@ -56,6 +56,7 @@ import { MobileB2BInquiryModal } from '../../src/components/mobile-b2b-inquiry-m
 import { MobileDirectBookingModal } from '../../src/components/mobile-direct-booking-modal';
 import { MobileFreightSection } from '../../src/components/mobile-freight-section';
 import { MobileInterpreterSection } from '../../src/components/mobile-interpreter-section';
+import { MobileOfficeAdvisorySection } from '../../src/components/mobile-office-advisory-section';
 import { MobileOfficeCta } from '../../src/components/mobile-office-cta';
 import { MobileRestaurantSection } from '../../src/components/mobile-restaurant-section';
 import { MobileSourcingSection } from '../../src/components/mobile-sourcing-section';
@@ -981,6 +982,111 @@ export default function MobileListingDetailScreen() {
               <View style={styles.badgeRow}>{srcBadges}</View>
             </View>
           );
+        })() : listing.categoryKey === 'offices' || listing.categoryKey === 'business_services' ? (() => {
+          const isOffice = listing.categoryKey === 'offices';
+          const officeBadges = [
+            <View
+              key="type"
+              style={[
+                styles.hotelSolidGreenPill,
+                { backgroundColor: isDark ? '#10B981' : colors.emerald }
+              ]}
+            >
+              <Text
+                style={[
+                  styles.hotelSolidGreenPillText,
+                  { color: isDark ? '#04140E' : '#FFFFFF' }
+                ]}
+              >
+                {isOffice
+                  ? isEn
+                    ? 'Office & Coworking'
+                    : 'Bureaux & Coworking'
+                  : isEn
+                    ? 'B2B Advisory'
+                    : 'Conseil B2B'}
+              </Text>
+            </View>,
+            <View
+              key="highlight"
+              style={[
+                styles.hotelOutlineGreenPill,
+                {
+                  backgroundColor: isDark ? 'rgba(6,78,59,0.45)' : '#ECFDF5',
+                  borderColor: isDark ? 'rgba(16,185,129,0.45)' : 'rgba(6,78,59,0.28)'
+                }
+              ]}
+            >
+              <Text
+                style={[
+                  styles.hotelOutlineGreenPillText,
+                  { color: isDark ? '#34D399' : colors.emerald }
+                ]}
+              >
+                ✓ {isOffice ? (isEn ? 'Trade Address OK' : 'Domiciliation OK') : 'FR · EN · 中文'}
+              </Text>
+            </View>,
+            <MobileTrustBadge key="trust" trustLevel={listing.trustLevel} locale={locale} />,
+            userLocation ? (
+              (() => {
+                const meters = approximateDistanceMeters(userLocation, listing.coordinatesWgs84);
+                return (
+                  <View key="dist" style={styles.distBadge}>
+                    <Ionicons name="location-outline" size={11} color={colors.gold} />
+                    <Text style={styles.distBadgeText}>{formatDistanceLabel(meters, locale)}</Text>
+                  </View>
+                );
+              })()
+            ) : (
+              <Pressable
+                key="dist-trigger"
+                disabled={locating}
+                onPress={() => {
+                  setLocating(true);
+                  void detectMobileCurrentLocation(locale)
+                    .then((res) => {
+                      if (res.ok) setUserLocation(res.location);
+                      else notify(res.message);
+                    })
+                    .finally(() => setLocating(false));
+                }}
+                style={[styles.distTriggerPill, { backgroundColor: tc.emeraldSoft, borderColor: tc.emerald }]}
+              >
+                <Ionicons name="navigate" size={10} color={colors.gold} />
+                <Text style={[styles.distTriggerText, { color: tc.emerald }]}>
+                  {locating ? 'GPS…' : isEn ? 'My distance' : 'Ma distance'}
+                </Text>
+              </Pressable>
+            )
+          ]
+            .filter(Boolean)
+            .slice(0, 4);
+
+          return (
+            <View
+              style={[
+                styles.infoCard,
+                { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }
+              ]}
+            >
+              <View style={styles.hotelTitleRow}>
+                <ExpandableTitle
+                  text={listing.commonName ?? listing.title}
+                  style={[styles.placeTitle, { color: tc.ink }]}
+                  containerStyle={{ flex: 1 }}
+                />
+                <View style={styles.hotelPriceInline}>
+                  <Text style={[styles.hotelPriceVal, { color: isDark ? '#34D399' : colors.emerald }]}>
+                    {isOffice ? '¥980' : '¥1 200'}
+                  </Text>
+                  <Text style={[styles.hotelPriceUnit, { color: tc.textMuted }]}>
+                    {isOffice ? (isEn ? '/mo+' : '/mois+') : '+'}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.badgeRow}>{officeBadges}</View>
+            </View>
+          );
         })() : (
           <View style={[styles.infoCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
             <ExpandableTitle
@@ -1186,13 +1292,16 @@ export default function MobileListingDetailScreen() {
         />
 
         {listing.categoryKey === 'offices' || listing.categoryKey === 'business_services' ? (
-          <MobileOfficeCta
-            locale={locale}
-            categoryKey={listing.categoryKey}
-            listingSlug={listing.slug}
-            listingName={listing.commonName ?? listing.title}
-            contacts={listing.contacts ?? []}
-          />
+          <>
+            <MobileOfficeAdvisorySection locale={locale} categoryKey={listing.categoryKey} />
+            <MobileOfficeCta
+              locale={locale}
+              categoryKey={listing.categoryKey}
+              listingSlug={listing.slug}
+              listingName={listing.commonName ?? listing.title}
+              contacts={listing.contacts ?? []}
+            />
+          </>
         ) : null}
 
         {/* 3. Clickable Chinese Driver Card -> Fullscreen Taxi Mode */}
@@ -1469,57 +1578,6 @@ export default function MobileListingDetailScreen() {
                   ))}
                 </View>
               ) : null}
-            </View>
-          ) : null}
-
-          {/* Direct Message Toggle */}
-          <Pressable
-            onPress={() => setContactOpen((v) => !v)}
-            style={[styles.toggleBar, { backgroundColor: tc.sand, borderColor: tc.line }]}
-          >
-            <View style={styles.toggleLeft}>
-              <Ionicons name="chatbubble-ellipses-outline" size={15} color={tc.emerald} />
-              <Text style={[styles.toggleText, { color: tc.ink }]}>
-                {isEn ? 'Send a direct message' : 'Envoyer un message direct'}
-              </Text>
-            </View>
-            <Ionicons name={contactOpen ? 'chevron-up' : 'chevron-down'} size={15} color={tc.emerald} />
-          </Pressable>
-
-          {contactOpen ? (
-            <View style={[styles.inquiryBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-              <TextInput
-                value={senderName}
-                onChangeText={setSenderName}
-                placeholder={isEn ? 'Your name / company' : 'Votre nom / société'}
-                placeholderTextColor={tc.textMuted}
-                style={[styles.input, { backgroundColor: tc.white, borderColor: tc.line, color: tc.ink }]}
-              />
-              <TextInput
-                value={contactValue}
-                onChangeText={setContactValue}
-                placeholder="WhatsApp / WeChat / Email"
-                placeholderTextColor={tc.textMuted}
-                style={[styles.input, { backgroundColor: tc.white, borderColor: tc.line, color: tc.ink }]}
-              />
-              <TextInput
-                value={contactMsg}
-                onChangeText={setContactMsg}
-                placeholder={isEn ? 'Products, quantities, visit date…' : 'Produits, quantités, date de visite…'}
-                placeholderTextColor={tc.textMuted}
-                multiline
-                numberOfLines={3}
-                style={[styles.input, styles.textArea, { backgroundColor: tc.white, borderColor: tc.line, color: tc.ink }]}
-              />
-              <Pressable
-                onPress={() => void handleDirectMessage()}
-                disabled={sending}
-                style={styles.sendBtn}
-              >
-                <Text style={styles.sendBtnText}>
-                  {sending ? '…' : isEn ? 'Send inquiry' : 'Envoyer'}
-                </Text>
-              </Pressable>
             </View>
           ) : null}
 
