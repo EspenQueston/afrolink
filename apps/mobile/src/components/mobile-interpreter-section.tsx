@@ -140,7 +140,7 @@ export function MobileInterpreterSection({
                     ¥{m.rateCny}/{isEn ? 'd' : 'j'}
                   </Text>
                   <Text style={[styles.missionHours, { color: mutedCol }]}>
-                    {m.hoursIncluded}h
+                    {m.hoursIncluded}h · ~${Math.round(m.rateCny / 7.2)}
                   </Text>
                 </View>
               </Pressable>

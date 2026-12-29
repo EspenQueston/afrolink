@@ -123,6 +123,120 @@ const INTERPRETER_MISSION_KEYS: ReadonlyArray<{ key: InterpreterMissionKey; labe
   { key: 'technical_negotiation', label: 'Technical Negotiation' }
 ];
 
+const GUANGDONG_CITY_PRESETS = [
+  'Guangzhou',
+  'Foshan',
+  'Shenzhen',
+  'Dongguan',
+  'Zhongshan',
+  'Zhaoqing',
+  'Yiwu'
+] as const;
+
+const LANGUAGE_PAIR_PRESETS = [
+  'FR ↔ 中文',
+  'EN ↔ 中文',
+  'AR ↔ 中文',
+  'PT ↔ 中文',
+  'SW ↔ 中文',
+  'FR ↔ EN'
+] as const;
+
+const SOURCING_SECTOR_PRESETS = [
+  'Mobilier',
+  'Textile & Mode',
+  'Électronique',
+  'Quincaillerie',
+  'Cosmétiques',
+  'Solaire & Énergie',
+  'Éclairage',
+  'Matériaux BTP',
+  'Pièces Auto'
+] as const;
+
+function AdminMultiChipSelector({
+  label,
+  values,
+  presets,
+  placeholder,
+  onChange
+}: {
+  label: string;
+  values: string[];
+  presets: readonly string[];
+  placeholder: string;
+  onChange: (next: string[]) => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const allOptions = Array.from(new Set([...presets, ...values]));
+
+  const toggle = (item: string) => {
+    const exists = values.includes(item);
+    if (exists) {
+      if (values.length <= 1) return;
+      onChange(values.filter((v) => v !== item));
+    } else {
+      onChange([...values, item]);
+    }
+  };
+
+  const addCustom = () => {
+    const clean = draft.trim();
+    if (!clean) return;
+    if (!values.includes(clean)) {
+      onChange([...values, clean]);
+    }
+    setDraft('');
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <span className={LABEL_CLS}>{label}</span>
+      <div className="flex flex-wrap gap-1.5">
+        {allOptions.map((item) => {
+          const active = values.includes(item);
+          return (
+            <button
+              key={item}
+              type="button"
+              onClick={() => toggle(item)}
+              className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                active
+                  ? 'border-[#064E3B] bg-[#064E3B] text-white dark:border-[#10B981] dark:bg-[#10B981] dark:text-[#04140E]'
+                  : 'border-[#DCE5DD] bg-white text-[#4B5B53] hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]'
+              }`}
+            >
+              {active ? `✓ ${item}` : item}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <input
+          type="text"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addCustom();
+            }
+          }}
+          placeholder={placeholder}
+          className={INPUT_CLS}
+        />
+        <button
+          type="button"
+          onClick={addCustom}
+          className="h-9 shrink-0 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 text-[11px] font-extrabold text-[#064E3B] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#132A20] dark:text-[#34D399]"
+        >
+          + Add
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function createDefaultFreightProfile(): FreightProfile {
   return {
     modes: ['sea_lcl', 'air_cargo'],
@@ -771,7 +885,7 @@ export function AdminSourcingProfileEditor({
         <p className="mb-2 text-xs font-black text-[#064E3B] dark:text-[#34D399]">
           Sourcing Fees, Sectors & QC Capabilities
         </p>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="grid grid-cols-2 items-end gap-2.5 sm:grid-cols-5">
           <label className="space-y-1">
             <span className={LABEL_CLS}>Min Order ($ USD)</span>
             <input
@@ -803,7 +917,7 @@ export function AdminSourcingProfileEditor({
               className={INPUT_CLS}
             />
           </label>
-          <label className="space-y-1">
+          <label className="min-w-0 space-y-1">
             <span className={LABEL_CLS}>QC Fee (¥ CNY)</span>
             <input
               type="number"
@@ -814,41 +928,37 @@ export function AdminSourcingProfileEditor({
               className={INPUT_CLS}
             />
           </label>
+          <label className="min-w-0 space-y-1">
+            <span className={LABEL_CLS}>Container Loading (¥)</span>
+            <input
+              type="number"
+              value={value.containerLoadingFeeCny ?? 0}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  containerLoadingFeeCny: Number(e.target.value) || undefined
+                })
+              }
+              className={INPUT_CLS}
+            />
+          </label>
         </div>
 
-        <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
-          <label className="space-y-1">
-            <span className={LABEL_CLS}>Sectors (comma-separated)</span>
-            <input
-              value={value.sectors.join(', ')}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  sectors: e.target.value
-                    .split(',')
-                    .map((s) => s.trim())
-                    .filter(Boolean)
-                })
-              }
-              className={INPUT_CLS}
-            />
-          </label>
-          <label className="space-y-1">
-            <span className={LABEL_CLS}>Cities Covered (comma-separated)</span>
-            <input
-              value={value.citiesCovered.join(', ')}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  citiesCovered: e.target.value
-                    .split(',')
-                    .map((s) => s.trim())
-                    .filter(Boolean)
-                })
-              }
-              className={INPUT_CLS}
-            />
-          </label>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <AdminMultiChipSelector
+            label="Product Sectors"
+            values={value.sectors}
+            presets={SOURCING_SECTOR_PRESETS}
+            placeholder="Add custom sector…"
+            onChange={(next) => onChange({ ...value, sectors: next })}
+          />
+          <AdminMultiChipSelector
+            label="Cities Covered"
+            values={value.citiesCovered}
+            presets={GUANGDONG_CITY_PRESETS}
+            placeholder="Add custom city…"
+            onChange={(next) => onChange({ ...value, citiesCovered: next })}
+          />
         </div>
 
         <div className="mt-2.5 flex flex-wrap gap-4 text-xs font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
@@ -893,9 +1003,9 @@ export function AdminSourcingProfileEditor({
         {value.services.map((svc, idx) => (
           <div
             key={svc.id}
-            className="grid grid-cols-1 gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-4"
+            className="grid grid-cols-1 items-end gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-12"
           >
-            <label className="space-y-0.5">
+            <label className="min-w-0 space-y-0.5 sm:col-span-3">
               <span className={LABEL_CLS}>Type</span>
               <select
                 value={svc.key}
@@ -909,15 +1019,15 @@ export function AdminSourcingProfileEditor({
                 ))}
               </select>
             </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Title FR</span>
+            <label className="min-w-0 space-y-0.5 sm:col-span-3">
+              <span className={LABEL_CLS}>Title</span>
               <input
                 value={svc.nameFr}
                 onChange={(e) => updateService(idx, { nameFr: e.target.value, nameEn: e.target.value })}
                 className={INPUT_CLS}
               />
             </label>
-            <label className="space-y-0.5">
+            <label className="min-w-0 space-y-0.5 sm:col-span-3">
               <span className={LABEL_CLS}>Pricing Label</span>
               <input
                 value={svc.pricingLabelFr}
@@ -930,15 +1040,29 @@ export function AdminSourcingProfileEditor({
                 className={INPUT_CLS}
               />
             </label>
-            <div className="flex items-end justify-end">
+            <label className="min-w-0 space-y-0.5 sm:col-span-2">
+              <span className={LABEL_CLS}>Turnaround</span>
+              <input
+                value={svc.turnaroundFr ?? ''}
+                placeholder="48h / 3-5j"
+                onChange={(e) =>
+                  updateService(idx, {
+                    turnaroundFr: e.target.value,
+                    turnaroundEn: e.target.value
+                  })
+                }
+                className={INPUT_CLS}
+              />
+            </label>
+            <div className="flex items-end justify-end sm:col-span-1">
               <button
                 type="button"
                 onClick={() =>
                   onChange({ ...value, services: value.services.filter((_, i) => i !== idx) })
                 }
-                className="rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-bold text-red-600"
+                className="h-9 rounded-xl border border-red-200 px-2.5 text-[11px] font-bold text-red-600 dark:border-red-900/60 dark:text-red-400"
               >
-                Remove
+                ✕
               </button>
             </div>
           </div>
@@ -1008,15 +1132,16 @@ export function AdminInterpreterProfileEditor({
               className={INPUT_CLS}
             />
           </label>
-          <label className="space-y-1">
+          <label className="min-w-0 space-y-1">
             <span className={LABEL_CLS}>Base City</span>
-            <input
+            <AdminPresetSelectOrCustom
               value={value.baseCity}
-              onChange={(e) => onChange({ ...value, baseCity: e.target.value })}
-              className={INPUT_CLS}
+              options={GUANGDONG_CITY_PRESETS.map((c) => ({ value: c, label: c }))}
+              placeholder="City name…"
+              onChange={(nextVal) => onChange({ ...value, baseCity: nextVal })}
             />
           </label>
-          <label className="space-y-1">
+          <label className="min-w-0 space-y-1">
             <span className={LABEL_CLS}>Years Exp.</span>
             <input
               type="number"
@@ -1029,39 +1154,21 @@ export function AdminInterpreterProfileEditor({
           </label>
         </div>
 
-        <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
-          <label className="space-y-1">
-            <span className={LABEL_CLS}>Language Pairs (comma-separated)</span>
-            <input
-              value={value.languagePairs.join(', ')}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  languagePairs: e.target.value
-                    .split(',')
-                    .map((s) => s.trim())
-                    .filter(Boolean)
-                })
-              }
-              className={INPUT_CLS}
-            />
-          </label>
-          <label className="space-y-1">
-            <span className={LABEL_CLS}>Cities Covered (comma-separated)</span>
-            <input
-              value={value.citiesCovered.join(', ')}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  citiesCovered: e.target.value
-                    .split(',')
-                    .map((s) => s.trim())
-                    .filter(Boolean)
-                })
-              }
-              className={INPUT_CLS}
-            />
-          </label>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <AdminMultiChipSelector
+            label="Language Pairs"
+            values={value.languagePairs}
+            presets={LANGUAGE_PAIR_PRESETS}
+            placeholder="e.g. ES ↔ 中文"
+            onChange={(next) => onChange({ ...value, languagePairs: next })}
+          />
+          <AdminMultiChipSelector
+            label="Cities Covered"
+            values={value.citiesCovered}
+            presets={GUANGDONG_CITY_PRESETS}
+            placeholder="Add custom city…"
+            onChange={(next) => onChange({ ...value, citiesCovered: next })}
+          />
         </div>
 
         <label className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
@@ -1093,9 +1200,9 @@ export function AdminInterpreterProfileEditor({
         {value.missions.map((m, idx) => (
           <div
             key={m.id}
-            className="grid grid-cols-1 gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-4"
+            className="grid grid-cols-1 items-end gap-2 rounded-2xl border border-[#DCE5DD] bg-white p-3 dark:border-[#223D32] dark:bg-[#0D1E17] sm:grid-cols-12"
           >
-            <label className="space-y-0.5">
+            <label className="min-w-0 space-y-0.5 sm:col-span-3">
               <span className={LABEL_CLS}>Mission Type</span>
               <select
                 value={m.key}
@@ -1111,16 +1218,16 @@ export function AdminInterpreterProfileEditor({
                 ))}
               </select>
             </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Label FR</span>
+            <label className="min-w-0 space-y-0.5 sm:col-span-4">
+              <span className={LABEL_CLS}>Label</span>
               <input
                 value={m.nameFr}
                 onChange={(e) => updateMission(idx, { nameFr: e.target.value, nameEn: e.target.value })}
                 className={INPUT_CLS}
               />
             </label>
-            <label className="space-y-0.5">
-              <span className={LABEL_CLS}>Rate (¥ CNY/day)</span>
+            <label className="min-w-0 space-y-0.5 sm:col-span-2">
+              <span className={LABEL_CLS}>Rate (¥/day)</span>
               <input
                 type="number"
                 value={m.rateCny}
@@ -1128,15 +1235,28 @@ export function AdminInterpreterProfileEditor({
                 className={INPUT_CLS}
               />
             </label>
-            <div className="flex items-end justify-end">
+            <label className="min-w-0 space-y-0.5 sm:col-span-2">
+              <span className={LABEL_CLS}>Hours</span>
+              <input
+                type="number"
+                min={1}
+                max={24}
+                value={m.hoursIncluded}
+                onChange={(e) =>
+                  updateMission(idx, { hoursIncluded: Number(e.target.value) || 8 })
+                }
+                className={INPUT_CLS}
+              />
+            </label>
+            <div className="flex items-end justify-end sm:col-span-1">
               <button
                 type="button"
                 onClick={() =>
                   onChange({ ...value, missions: value.missions.filter((_, i) => i !== idx) })
                 }
-                className="rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-bold text-red-600"
+                className="h-9 rounded-xl border border-red-200 px-2.5 text-[11px] font-bold text-red-600 dark:border-red-900/60 dark:text-red-400"
               >
-                Remove
+                ✕
               </button>
             </div>
           </div>
