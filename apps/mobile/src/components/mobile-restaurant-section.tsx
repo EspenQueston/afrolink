@@ -35,30 +35,9 @@ export function MobileRestaurantSection({
   return (
     <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
       <View style={styles.headerRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.kicker, { color: tc.emerald }]}>
-            {isEn ? 'SIGNATURE DISHES & MENUS' : 'PLATS PHARES & MENUS'}
-          </Text>
-          <View style={styles.metaPills}>
-            {profile.halalCertified ? (
-              <View style={[styles.halalBadge, { backgroundColor: tc.emerald }]}>
-                <Text style={styles.halalText}>✓ Halal</Text>
-              </View>
-            ) : null}
-            <View style={styles.spendBadge}>
-              <Text style={styles.spendText}>
-                ¥{profile.avgSpendCny}/{isEn ? 'pers' : 'pers'}
-              </Text>
-            </View>
-            {profile.privateRoomAvailable ? (
-              <View style={[styles.softPill, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-                <Text style={[styles.softPillText, { color: tc.ink }]}>
-                  {isEn ? 'Private B2B Room' : 'Salon Privé'}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
+        <Text style={[styles.kicker, { color: isDark ? '#34D399' : tc.emerald }]}>
+          {isEn ? 'SIGNATURE DISHES & MENUS' : 'PLATS PHARES & MENUS'}
+        </Text>
         <Pressable
           onPress={onReserveTable}
           style={[
@@ -67,7 +46,7 @@ export function MobileRestaurantSection({
           ]}
         >
           <Text style={[styles.reserveBtnText, { color: isDark ? colors.ink : '#FFFFFF' }]}>
-            {isEn ? 'Table' : 'Réserver'}
+            {isEn ? 'Reserve Table' : 'Réserver une table'}
           </Text>
         </Pressable>
       </View>
@@ -148,51 +127,14 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8
   },
   kicker: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '900',
     letterSpacing: 1
-  },
-  metaPills: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 6
-  },
-  halalBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3
-  },
-  halalText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800'
-  },
-  spendBadge: {
-    borderRadius: 999,
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 9,
-    paddingVertical: 3
-  },
-  spendText: {
-    color: '#92400E',
-    fontSize: 10,
-    fontWeight: '900'
-  },
-  softPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 2
-  },
-  softPillText: {
-    fontSize: 10,
-    fontWeight: '700'
   },
   reserveBtn: {
     borderRadius: 10,

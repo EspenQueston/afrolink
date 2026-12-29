@@ -655,6 +655,129 @@ export default function MobileListingDetailScreen() {
               <View style={styles.badgeRow}>{hotelGreenPills}</View>
             </View>
           );
+        })() : listing.categoryKey === 'restaurants' && listing.restaurantProfile ? (() => {
+          const restProfile = listing.restaurantProfile;
+          const restGreenPills = [
+            restProfile.halalCertified ? (
+              <View
+                key="halal"
+                style={[
+                  styles.hotelSolidGreenPill,
+                  { backgroundColor: isDark ? '#10B981' : colors.emerald }
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.hotelSolidGreenPillText,
+                    { color: isDark ? '#04140E' : '#FFFFFF' }
+                  ]}
+                >
+                  ✓ Halal
+                </Text>
+              </View>
+            ) : null,
+            restProfile.privateRoomAvailable ? (
+              <View
+                key="private-room"
+                style={[
+                  styles.hotelOutlineGreenPill,
+                  {
+                    backgroundColor: isDark ? 'rgba(6,78,59,0.45)' : '#ECFDF5',
+                    borderColor: isDark ? 'rgba(16,185,129,0.45)' : 'rgba(6,78,59,0.28)'
+                  }
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.hotelOutlineGreenPillText,
+                    { color: isDark ? '#34D399' : colors.emerald }
+                  ]}
+                >
+                  ✓ {isEn ? 'Private B2B Room' : 'Salon Privé B2B'}
+                </Text>
+              </View>
+            ) : null,
+            <MobileTrustBadge key="trust" trustLevel={listing.trustLevel} locale={locale} />,
+            userLocation ? (
+              (() => {
+                const meters = approximateDistanceMeters(userLocation, listing.coordinatesWgs84);
+                return (
+                  <View key="dist" style={styles.distBadge}>
+                    <Ionicons name="location-outline" size={11} color={colors.gold} />
+                    <Text style={styles.distBadgeText}>{formatDistanceLabel(meters, locale)}</Text>
+                  </View>
+                );
+              })()
+            ) : (
+              <Pressable
+                key="dist-trigger"
+                disabled={locating}
+                onPress={() => {
+                  setLocating(true);
+                  void detectMobileCurrentLocation(locale)
+                    .then((res) => {
+                      if (res.ok) setUserLocation(res.location);
+                      else notify(res.message);
+                    })
+                    .finally(() => setLocating(false));
+                }}
+                style={[styles.distTriggerPill, { backgroundColor: tc.emeraldSoft, borderColor: tc.emerald }]}
+              >
+                <Ionicons name="navigate" size={10} color={colors.gold} />
+                <Text style={[styles.distTriggerText, { color: tc.emerald }]}>
+                  {locating ? 'GPS…' : isEn ? 'My distance' : 'Ma distance'}
+                </Text>
+              </Pressable>
+            ),
+            hoursConfirmed && listing.isOpenNow ? (
+              <View
+                key="open"
+                style={[
+                  styles.hotelOutlineGreenPill,
+                  {
+                    backgroundColor: isDark ? 'rgba(6,78,59,0.45)' : '#ECFDF5',
+                    borderColor: isDark ? 'rgba(16,185,129,0.45)' : 'rgba(6,78,59,0.28)'
+                  }
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.hotelOutlineGreenPillText,
+                    { color: isDark ? '#34D399' : colors.emerald }
+                  ]}
+                >
+                  • {isEn ? 'Open now' : 'Ouvert'}
+                </Text>
+              </View>
+            ) : null
+          ]
+            .filter(Boolean)
+            .slice(0, 4);
+
+          return (
+            <View
+              style={[
+                styles.infoCard,
+                { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }
+              ]}
+            >
+              <View style={styles.hotelTitleRow}>
+                <ExpandableTitle
+                  text={listing.commonName ?? listing.title}
+                  style={[styles.placeTitle, { color: tc.ink }]}
+                />
+                <View style={styles.hotelPriceInline}>
+                  <Text style={[styles.hotelPriceVal, { color: isDark ? '#34D399' : colors.emerald }]}>
+                    ¥{restProfile.avgSpendCny}
+                  </Text>
+                  <Text style={[styles.hotelPriceUnit, { color: tc.textMuted }]}>
+                    /pers
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.badgeRow}>{restGreenPills}</View>
+            </View>
+          );
         })() : (
           <View style={[styles.infoCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
             <ExpandableTitle
