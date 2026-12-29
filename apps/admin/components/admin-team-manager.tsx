@@ -59,7 +59,7 @@ export function AdminTeamManager() {
   const [loading, setLoading] = useState(true);
 
   // Email Invitation Modal state (UUID option removed)
-  const [modalOpen, setModalOpen] = useState(searchParams.get('add') === '1');
+  const [modalOpen, setModalOpen] = useState(searchParams?.get('add') === '1');
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteName, setInviteName] = useState('');
   const [roleKey, setRoleKey] = useState<StaffRole>('verifier');

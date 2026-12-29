@@ -74,7 +74,7 @@ function getNodeFs(): {
 } | null {
   try {
     if (typeof process === 'undefined' || !process.versions?.node) return null;
-    // Preferred: Node >= 22 built-in loader (works inside bundled Next.js routes where `require` is unavailable)
+    // Preferred: Node >= 22 built-in loader (works inside bundled Next.js routes without eval/Function)
     const getBuiltin = (process as unknown as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule;
     if (typeof getBuiltin === 'function') {
       const mod = getBuiltin.call(process, 'node:fs');
@@ -87,16 +87,7 @@ function getNodeFs(): {
         };
       }
     }
-    // Fallback: dynamic require hidden from Edge bundler
-    const req = (globalThis as unknown as { __non_webpack_require__?: (id: string) => unknown }).__non_webpack_require__ ??
-      (Function('return typeof require === "function" ? require : null')() as ((id: string) => unknown) | null);
-    if (!req) return null;
-    return req('node:fs') as {
-      readFileSync: (p: string, enc: string) => string;
-      writeFileSync: (p: string, data: string, enc: string) => void;
-      existsSync: (p: string) => boolean;
-      statSync: (p: string) => { mtimeMs: number };
-    };
+    return null;
   } catch {
     return null;
   }

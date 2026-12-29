@@ -275,13 +275,13 @@ export function AdminListingsManager() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [city, setCity] = useState(searchParams.get('city') ?? '');
+  const [city, setCity] = useState(searchParams?.get('city') ?? '');
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
-  const [q, setQ] = useState(searchParams.get('q') ?? '');
+  const [q, setQ] = useState(searchParams?.get('q') ?? '');
 
   const [showCsv, setShowCsv] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(searchParams.get('create') === '1');
+  const [drawerOpen, setDrawerOpen] = useState(searchParams?.get('create') === '1');
   const [drawerTab, setDrawerTab] = useState<'core' | 'translations' | 'media' | 'profile'>('core');
   const [trLocale, setTrLocale] = useState<'fr' | 'en' | 'zh-CN'>('en');
   const [form, setForm] = useState<PlaceFormState>(createEmptyForm);
