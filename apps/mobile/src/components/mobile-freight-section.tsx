@@ -49,7 +49,6 @@ export function MobileFreightSection({
     profile.modes[0] ?? 'air_cargo'
   );
   const [selectedTariffId, setSelectedTariffId] = useState(profile.tariffGrid?.[0]?.id ?? '');
-  const [tariffQty, setTariffQty] = useState('2');
   const [activeDropdown, setActiveDropdown] = useState<'country' | 'city' | 'mode' | null>(null);
 
   const activeCorridor = useMemo(
@@ -412,7 +411,10 @@ export function MobileFreightSection({
               return (
                 <Pressable
                   key={t.id}
-                  onPress={() => setSelectedTariffId(t.id)}
+                  onPress={() => {
+                    setSelectedTariffId(t.id);
+                    setSelectedMode(t.mode);
+                  }}
                   style={[
                     styles.corridorRow,
                     {
@@ -437,66 +439,6 @@ export function MobileFreightSection({
               );
             })}
           </View>
-
-          {/* Quick Product Estimate Card (Country + City + Mode + Product aware) */}
-          {activeTariff && (
-            <View style={[styles.quickEstBox, { backgroundColor: subtleBg, borderColor: borderCol }]}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.quickEstKicker}>
-                  {isEn ? 'QUICK PRODUCT ESTIMATE' : 'SIMULATEUR PRODUIT'}
-                </Text>
-                <Text style={[styles.quickEstCtx, { color: mutedCol }]}>
-                  {activeCity?.city ?? activeCorridor?.portOrHub} ·{' '}
-                  {isEn ? MODE_LABELS[activeTariff.mode].en : MODE_LABELS[activeTariff.mode].fr}
-                </Text>
-              </View>
-              <Text style={[styles.corridorName, { color: textCol }]}>
-                {isEn ? activeTariff.productCategoryEn : activeTariff.productCategoryFr}
-              </Text>
-              <View style={styles.calcInputRow}>
-                <Text style={[styles.calcLabel, { color: mutedCol }]}>
-                  {isEn ? 'Qty' : 'Qté'} ({formatFreightUnit(activeTariff.unit, isEn)})
-                </Text>
-                <TextInput
-                  value={tariffQty}
-                  onChangeText={setTariffQty}
-                  keyboardType="decimal-pad"
-                  style={[
-                    styles.calcInput,
-                    { backgroundColor: cardBg, borderColor: borderCol, color: textCol }
-                  ]}
-                />
-              </View>
-              <View style={styles.estimateBox}>
-                <View style={styles.estimateTop}>
-                  <Text style={styles.estimateEyebrow}>{activeTariff.transitDays}</Text>
-                  <View style={styles.transitPill}>
-                    <Text style={styles.transitTxt}>{tariffResult.currencyLabel}</Text>
-                  </View>
-                </View>
-                <Text style={styles.estimateAmount}>
-                  {formatFreightMoney(
-                    (Number(tariffQty) || 1) * activeTariff.displayPrice,
-                    activeTariff.displayCurrency
-                  )}
-                </Text>
-              </View>
-              <Pressable
-                onPress={() =>
-                  onRequestQuote({
-                    destination: `${isEn ? activeCorridor?.countryNameEn : activeCorridor?.countryNameFr} — ${activeCity?.city ?? activeCorridor?.portOrHub ?? ''}`,
-                    mode: activeTariff.mode,
-                    volumeOrWeight: `${tariffQty || '1'} ${formatFreightUnit(activeTariff.unit, isEn)} (${isEn ? activeTariff.productCategoryEn : activeTariff.productCategoryFr})`
-                  })
-                }
-                style={styles.ctaBtn}
-              >
-                <Text style={styles.ctaTxt}>
-                  {isEn ? 'Book this shipment' : 'Expédier ce colis'}
-                </Text>
-              </Pressable>
-            </View>
-          )}
 
           {(profile.paymentTermsFr || profile.roundingRulesFr) ? (
             <View style={{ gap: 4, paddingTop: 4 }}>
@@ -683,9 +625,6 @@ const styles = StyleSheet.create({
   airPrice: { fontSize: 11, fontWeight: '800', color: '#B45309' },
   modePill: { borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
   modePillTxt: { fontSize: 11, fontWeight: '800' },
-  quickEstBox: { borderRadius: 14, borderWidth: 1, padding: 11, gap: 8 },
-  quickEstKicker: { fontSize: 10, fontWeight: '900', color: '#064E3B', letterSpacing: 0.6 },
-  quickEstCtx: { fontSize: 10, fontWeight: '700' },
   calcInputRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   calcLabel: { fontSize: 12, fontWeight: '800' },
   calcInput: {

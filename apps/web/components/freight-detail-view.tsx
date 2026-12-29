@@ -114,7 +114,6 @@ export function FreightDetailView({
     profile.modes[0] ?? 'air_cargo'
   );
   const [selectedTariffId, setSelectedTariffId] = useState(profile.tariffGrid?.[0]?.id ?? '');
-  const [tariffQty, setTariffQty] = useState('2');
   const [modalOpen, setModalOpen] = useState(false);
 
   const activeCorridor = useMemo(
@@ -357,135 +356,52 @@ export function FreightDetailView({
             </div>
           </div>
 
-          <div className="grid gap-3.5 lg:grid-cols-12">
-            <div className="overflow-x-auto lg:col-span-8">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#DCE5DD] text-[10px] uppercase tracking-wider text-[#5F6E66] dark:border-[#1E3B2E] dark:text-[#8FA49A]">
-                    <th className="pb-2 font-bold">{isEn ? 'Product' : 'Produit'}</th>
-                    <th className="pb-2 font-bold">{isEn ? 'Mode' : 'Mode'}</th>
-                    <th className="pb-2 font-bold">{isEn ? 'Rate / Unit' : 'Tarif / Unité'}</th>
-                    <th className="pb-2 font-bold">{isEn ? 'Duration' : 'Durée'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EDF2EE] dark:divide-[#183026]">
-                  {filteredTariffs.map((t) => {
-                    const isSel = activeTariff?.id === t.id;
-                    return (
-                      <tr
-                        key={t.id}
-                        onClick={() => setSelectedTariffId(t.id)}
-                        className={`cursor-pointer transition ${
-                          isSel
-                            ? 'bg-[#064E3B]/10 dark:bg-[#064E3B]/25'
-                            : 'hover:bg-[#F3F5EE] dark:hover:bg-[#132A20]'
-                        }`}
-                      >
-                        <td className="py-2.5 pr-2 font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
-                          {isEn ? t.productCategoryEn : t.productCategoryFr}
-                        </td>
-                        <td className="py-2.5 pr-2">
-                          <span className="whitespace-nowrap rounded bg-[#F3F5EE] px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#132A20] dark:text-[#34D399]">
-                            {isEn ? MODE_LABELS[t.mode].en : MODE_LABELS[t.mode].fr}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap py-2.5 pr-2 font-extrabold text-[#064E3B] dark:text-[#34D399]">
-                          {formatFreightMoney(t.displayPrice, t.displayCurrency)} /{' '}
-                          {formatFreightUnit(t.unit, isEn)}
-                        </td>
-                        <td className="py-2.5 font-semibold text-[#B45309] dark:text-[#FBBF24]">
-                          {t.transitDays}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {activeTariff && (
-              <div className="flex flex-col justify-between gap-3 rounded-2xl bg-[#F3F5EE] p-3.5 dark:bg-[#132A20] lg:col-span-4">
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
-                      {isEn ? 'Quick Product Estimate' : 'Simulateur Produit'}
-                    </p>
-                    <span className="text-[10px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
-                      {activeCity?.city ?? activeCorridor?.portOrHub} ·{' '}
-                      {isEn ? MODE_LABELS[activeTariff.mode].en : MODE_LABELS[activeTariff.mode].fr}
-                    </span>
-                  </div>
-
-                  {/* Quick Country / City / Mode Selectors inside Product Estimator */}
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <select
-                      aria-label={isEn ? 'Country' : 'Pays'}
-                      value={activeCorridor?.countryCode ?? selectedCountry}
-                      onChange={(e) => {
-                        const nextCode = e.target.value;
-                        setSelectedCountry(nextCode);
-                        const nextC = profile.corridors.find((c) => c.countryCode === nextCode);
-                        setSelectedCity(nextC ? resolveCorridorCities(nextC)[0]?.city ?? '' : '');
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#DCE5DD] text-[10px] uppercase tracking-wider text-[#5F6E66] dark:border-[#1E3B2E] dark:text-[#8FA49A]">
+                  <th className="pb-2 font-bold">{isEn ? 'Product' : 'Produit'}</th>
+                  <th className="pb-2 font-bold">{isEn ? 'Mode' : 'Mode'}</th>
+                  <th className="pb-2 font-bold">{isEn ? 'Rate / Unit' : 'Tarif / Unité'}</th>
+                  <th className="pb-2 font-bold">{isEn ? 'Duration' : 'Durée'}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EDF2EE] dark:divide-[#183026]">
+                {filteredTariffs.map((t) => {
+                  const isSel = activeTariff?.id === t.id;
+                  return (
+                    <tr
+                      key={t.id}
+                      onClick={() => {
+                        setSelectedTariffId(t.id);
+                        setSelectedMode(t.mode);
                       }}
-                      className="rounded-xl border border-[#DCE5DD] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#0D1E17] dark:text-[#F3F6F1]"
+                      className={`cursor-pointer transition ${
+                        isSel
+                          ? 'bg-[#064E3B]/10 dark:bg-[#064E3B]/25'
+                          : 'hover:bg-[#F3F5EE] dark:hover:bg-[#132A20]'
+                      }`}
                     >
-                      {profile.corridors.map((c) => (
-                        <option key={`qe-c-${c.countryCode}`} value={c.countryCode}>
-                          {isEn ? c.countryNameEn : c.countryNameFr}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      aria-label={isEn ? 'City' : 'Ville'}
-                      value={activeCity?.city ?? ''}
-                      onChange={(e) => setSelectedCity(e.target.value)}
-                      className="rounded-xl border border-[#DCE5DD] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#0D1E17] dark:text-[#F3F6F1]"
-                    >
-                      {corridorCities.map((c) => (
-                        <option key={`qe-city-${c.city}`} value={c.city}>
-                          {c.city}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <p className="text-xs font-extrabold text-[#0B1F17] dark:text-[#F3F6F1]">
-                    {isEn ? activeTariff.productCategoryEn : activeTariff.productCategoryFr}
-                  </p>
-                  <label className="block space-y-1">
-                    <span className="text-[10px] font-bold uppercase text-[#5F6E66] dark:text-[#8FA49A]">
-                      {isEn ? 'Quantity' : 'Quantité'} ({formatFreightUnit(activeTariff.unit, isEn)})
-                    </span>
-                    <input
-                      type="number"
-                      min={0.1}
-                      step={activeTariff.unit === 'cbm' ? 0.1 : 1}
-                      value={tariffQty}
-                      onChange={(e) => setTariffQty(e.target.value)}
-                      className="w-full rounded-xl border border-[#DCE5DD] bg-white px-3 py-2 text-sm font-extrabold text-[#0B1F17] dark:border-[#1E3B2E] dark:bg-[#0D1E17] dark:text-[#F3F6F1]"
-                    />
-                  </label>
-                  <div className="rounded-xl bg-[#064E3B] p-3 text-white">
-                    <p className="text-[10px] font-bold uppercase text-white/75">
-                      {activeTariff.transitDays}
-                    </p>
-                    <p className="mt-0.5 text-xl font-extrabold">
-                      {formatFreightMoney(
-                        (Number(tariffQty) || 1) * activeTariff.displayPrice,
-                        activeTariff.displayCurrency
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(true)}
-                  className="w-full rounded-xl bg-[#F59E0B] py-2 text-xs font-extrabold text-[#0B1F17]"
-                >
-                  {isEn ? 'Book this shipment' : 'Expédier ce colis'}
-                </button>
-              </div>
-            )}
+                      <td className="py-2.5 pr-2 font-bold text-[#0B1F17] dark:text-[#F3F6F1]">
+                        {isEn ? t.productCategoryEn : t.productCategoryFr}
+                      </td>
+                      <td className="py-2.5 pr-2">
+                        <span className="whitespace-nowrap rounded bg-[#F3F5EE] px-2 py-0.5 text-[10px] font-extrabold text-[#064E3B] dark:bg-[#132A20] dark:text-[#34D399]">
+                          {isEn ? MODE_LABELS[t.mode].en : MODE_LABELS[t.mode].fr}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap py-2.5 pr-2 font-extrabold text-[#064E3B] dark:text-[#34D399]">
+                        {formatFreightMoney(t.displayPrice, t.displayCurrency)} /{' '}
+                        {formatFreightUnit(t.unit, isEn)}
+                      </td>
+                      <td className="py-2.5 font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                        {t.transitDays}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
 
           {(profile.roundingRulesFr ||
