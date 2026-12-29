@@ -50,6 +50,7 @@ import {
   generateTrackingReference
 } from '@afrolink/utils';
 import { PILOT_LISTINGS_SNAPSHOT } from '../../src/data/pilot-listings';
+import { ExpandableTitle } from '../../src/components/expandable-title';
 import { MobileAccommodationSection } from '../../src/components/mobile-accommodation-section';
 import { MobileB2BInquiryModal } from '../../src/components/mobile-b2b-inquiry-modal';
 import { MobileDirectBookingModal } from '../../src/components/mobile-direct-booking-modal';
@@ -638,13 +639,10 @@ export default function MobileListingDetailScreen() {
               ]}
             >
               <View style={styles.hotelTitleRow}>
-                <Text
-                  style={[styles.placeTitle, { color: tc.ink, flex: 1 }]}
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                >
-                  {listing.commonName ?? listing.title}
-                </Text>
+                <ExpandableTitle
+                  text={listing.commonName ?? listing.title}
+                  style={[styles.placeTitle, { color: tc.ink }]}
+                />
                 <View style={styles.hotelPriceInline}>
                   <Text style={[styles.hotelPriceVal, { color: isDark ? '#34D399' : colors.emerald }]}>
                     ¥{accProfile.startingPriceCny}
@@ -659,15 +657,11 @@ export default function MobileListingDetailScreen() {
           );
         })() : (
           <View style={[styles.infoCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
-            <Text
+            <ExpandableTitle
+              text={listing.commonName ?? listing.title}
               style={[styles.placeTitle, { color: tc.ink }]}
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-            >
-              {listing.commonName ?? listing.title}
-            </Text>
+              containerStyle={{ flex: 0 }}
+            />
             <View style={styles.badgeRow}>
               <MobileTrustBadge trustLevel={listing.trustLevel} locale={locale} />
               <MobileTrustExplainer trustLevel={listing.trustLevel} locale={locale} />
@@ -1948,7 +1942,7 @@ const styles = StyleSheet.create({
   toastBox: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
   toastText: { color: '#F59E0B', fontSize: 12, fontWeight: '700' },
   infoCard: { borderRadius: 18, borderWidth: 1, borderTopWidth: 3, padding: 14, gap: 10 },
-  hotelTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  hotelTitleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   hotelPriceInline: { flexDirection: 'row', alignItems: 'baseline', gap: 2, flexShrink: 0 },
   hotelPriceVal: { fontSize: 17, fontWeight: '900', letterSpacing: -0.3 },
   hotelPriceUnit: { fontSize: 11, fontWeight: '600' },

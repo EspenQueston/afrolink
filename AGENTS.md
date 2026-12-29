@@ -14,6 +14,7 @@ These rules apply globally to all existing and future features across **Web Desk
 - **Security copy:** Never expose raw cipher names (`AES-256`, `AES-256-GCM`) on the frontend; display `"Conversation chiffrée"` / `"Encrypted conversation"`.
 - **Settings:** Do not display a `"Moyens de paiement"` / `"Payment methods"` entry in user Settings (Partner billing lives in Partner Studio).
 - **Mobile-first parity:** Every user-facing feature change must be mirrored across Web/PWA and the native Mobile App.
+- **Truncated Titles (`...`) Always Expandable:** Whenever any structure name (hotel, cargo, restaurant, market, sourcing, interpreter, office, room) is truncated with `...` on Web/PWA or Mobile App, use `ExpandableTitle` so tapping/clicking smoothly unfolds the full name inline and toggles back cleanly.
 
 ## 3. Accommodation / Hotel Listing Detail Pages
 - **Header Badges (Max 4 Green Pills Only):** Display ONLY green highlight badges directly below the hotel/apartment name (e.g., property type, Foreign Passport OK, trust badge, distance), **strictly capped at 4 maximum** on both Web/PWA (`apps/web/components/accommodation-detail-view.tsx`) and Mobile App (`apps/mobile/app/listings/[slug].tsx`). Never display dark/black amenity tag pills with grey text.

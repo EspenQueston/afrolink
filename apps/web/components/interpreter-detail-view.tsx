@@ -13,6 +13,7 @@ import type {
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { B2BInquiryModal } from './b2b-inquiry-modal';
 import { TrustExplainerPill } from './trust-explainer-pill';
+import { ExpandableTitle } from './expandable-title';
 import { PlaceAlbumHero } from './place-album-hero';
 import { PlaceInteractiveActions } from './place-interactive-actions';
 import { PlaceNearbyProviders } from './place-nearby-providers';
@@ -129,9 +130,11 @@ export function InterpreterDetailView({
               )}
             </div>
 
-            <h1 className="text-xl font-extrabold leading-tight text-[#0B1F17] dark:text-[#F3F6F1]">
-              {titleName}
-            </h1>
+            <ExpandableTitle
+              text={titleName}
+              as="h1"
+              className="text-xl font-extrabold leading-tight text-[#0B1F17] dark:text-[#F3F6F1]"
+            />
 
             {/* Prominent Language Pairs */}
             <div className="flex flex-wrap gap-2">

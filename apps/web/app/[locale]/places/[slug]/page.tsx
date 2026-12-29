@@ -12,6 +12,7 @@ import { formatLocalizedDate, getDictionary, resolvePublicLocale } from '@afroli
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { buildTrackedWhatsAppUrl, generateTrackingReference } from '@afrolink/utils';
 import { AccommodationDetailView } from '@/components/accommodation-detail-view';
+import { ExpandableTitle } from '@/components/expandable-title';
 import { FreightDetailView } from '@/components/freight-detail-view';
 import { InterpreterDetailView } from '@/components/interpreter-detail-view';
 import { LiveDistanceBadge } from '@/components/live-distance-badge';
@@ -240,12 +241,11 @@ export default async function PlaceDetailPage({
             />
 
             <div className="mt-4 space-y-3">
-              <h1
-                title={listing.commonName ?? listing.title}
-                className="truncate text-lg font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl"
-              >
-                {listing.commonName ?? listing.title}
-              </h1>
+              <ExpandableTitle
+                text={listing.commonName ?? listing.title}
+                as="h1"
+                className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl"
+              />
 
               {/* Trust, Score, Open/Closed & Last Checked Row (no grey subtitle or EN-FR-ZH chip) */}
               <div className="flex flex-wrap items-center gap-2">

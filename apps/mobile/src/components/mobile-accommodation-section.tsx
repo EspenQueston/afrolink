@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AccommodationProfile, AccommodationUnit } from '@afrolink/schemas';
 import { colors, useAppTheme } from '../theme';
+import { ExpandableTitle } from './expandable-title';
 
 const CNY_PER_USD = 7.2;
 
@@ -132,9 +133,10 @@ export function MobileAccommodationSection({
               <Image source={{ uri: unit.imageUrl }} style={styles.unitImg} resizeMode="cover" />
               <View style={styles.unitBody}>
                 <View style={styles.unitTopRow}>
-                  <Text style={[styles.unitName, { color: tc.ink }]} numberOfLines={1}>
-                    {isEn ? unit.nameEn : unit.nameFr}
-                  </Text>
+                  <ExpandableTitle
+                    text={isEn ? unit.nameEn : unit.nameFr}
+                    style={[styles.unitName, { color: tc.ink }]}
+                  />
                   <View style={[styles.unitAreaPill, { backgroundColor: tc.sand }]}>
                     <Text style={[styles.unitArea, { color: tc.textSecondary }]}>{unit.areaSqm} m²</Text>
                   </View>

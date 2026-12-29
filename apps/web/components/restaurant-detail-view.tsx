@@ -13,6 +13,7 @@ import type {
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { DirectBookingModal } from './direct-booking-modal';
 import { LiveDistanceBadge } from './live-distance-badge';
+import { ExpandableTitle } from './expandable-title';
 import { PlaceAlbumHero } from './place-album-hero';
 import { PlaceInteractiveActions } from './place-interactive-actions';
 import { PlaceNearbyProviders } from './place-nearby-providers';
@@ -114,13 +115,12 @@ export function RestaurantDetailView({
           />
 
           <div className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h1
-                title={displayName}
-                className="min-w-0 flex-1 truncate text-lg font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl"
-              >
-                {displayName}
-              </h1>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <ExpandableTitle
+                text={displayName}
+                as="h1"
+                className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl"
+              />
               <div className="shrink-0 rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-black text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]">
                 ¥{profile.avgSpendCny} / {isEn ? 'pers' : 'pers'}
               </div>

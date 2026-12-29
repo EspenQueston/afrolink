@@ -13,6 +13,7 @@ import type {
 } from '@afrolink/schemas';
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { DirectBookingModal } from './direct-booking-modal';
+import { ExpandableTitle } from './expandable-title';
 import { LiveDistanceBadge } from './live-distance-badge';
 import { PlaceAlbumHero } from './place-album-hero';
 import { PlaceInteractiveActions } from './place-interactive-actions';
@@ -157,13 +158,12 @@ export function AccommodationDetailView({
           />
 
           <div className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h1
-                title={displayName}
-                className="min-w-0 flex-1 truncate text-lg font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl"
-              >
-                {displayName}
-              </h1>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <ExpandableTitle
+                text={displayName}
+                as="h1"
+                className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl"
+              />
               <div className="shrink-0 text-right">
                 <span className="text-lg font-black text-[#064E3B] dark:text-[#34D399]">
                   ¥{stayMode === 'monthly' && profile.monthlyRateFromCny ? profile.monthlyRateFromCny : profile.startingPriceCny}
@@ -345,9 +345,11 @@ export function AccommodationDetailView({
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="truncate text-sm font-black text-[#0B1F17] dark:text-[#F3F6F1]">
-                        {isEn ? unit.nameEn : unit.nameFr}
-                      </h3>
+                      <ExpandableTitle
+                        text={isEn ? unit.nameEn : unit.nameFr}
+                        as="h3"
+                        className="text-sm font-black text-[#0B1F17] dark:text-[#F3F6F1]"
+                      />
                       <span className="shrink-0 rounded-md bg-[#F3F5EE] px-2 py-0.5 text-[10px] font-bold text-[#4B5B53] dark:bg-[#12271F] dark:text-[#C2D1C9]">
                         {unit.areaSqm} m²
                       </span>

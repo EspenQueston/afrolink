@@ -13,6 +13,7 @@ import type {
 import { DriverAddressCard, SponsoredBadge, TrustBadge } from '@afrolink/ui-web';
 import { B2BInquiryModal } from './b2b-inquiry-modal';
 import { TrustExplainerPill } from './trust-explainer-pill';
+import { ExpandableTitle } from './expandable-title';
 import { PlaceAlbumHero } from './place-album-hero';
 import { PlaceInteractiveActions } from './place-interactive-actions';
 import { PlaceNearbyProviders } from './place-nearby-providers';
@@ -126,9 +127,11 @@ export function SourcingDetailView({
               )}
             </div>
 
-            <h1 className="text-xl font-extrabold leading-tight text-[#0B1F17] dark:text-[#F3F6F1]">
-              {titleName}
-            </h1>
+            <ExpandableTitle
+              text={titleName}
+              as="h1"
+              className="text-xl font-extrabold leading-tight text-[#0B1F17] dark:text-[#F3F6F1]"
+            />
 
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div className="rounded-2xl bg-[#F3F5EE] p-2.5 dark:bg-[#132A20]">
