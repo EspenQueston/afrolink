@@ -8,52 +8,18 @@ import {
 import { directBookingRequestSchema } from '@afrolink/schemas';
 import { generateTrackingReference } from '@afrolink/utils';
 import { notifyAdminOfBooking } from '@/lib/booking-email';
+import {
+  consumePersistentRateLimit,
+  extractTrustedClientIp,
+  hashClientIdentifier
+} from '@/lib/security-rate-limit';
 
 export const dynamic = 'force-dynamic';
 
 const MAX_BODY_BYTES = 8_192;
-const rateBuckets = new Map<string, { count: number; resetAt: number }>();
-const adminEmailBuckets = new Map<string, { count: number; resetAt: number }>();
-
-function checkRateLimit(key: string, maxRequests: number, windowMs: number): { allowed: boolean } {
-  const now = Date.now();
-  if (rateBuckets.size > 5_000) {
-    for (const [k, v] of rateBuckets) {
-      if (v.resetAt <= now) rateBuckets.delete(k);
-    }
-  }
-  const cur = rateBuckets.get(key);
-  if (!cur || cur.resetAt <= now) {
-    rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true };
-  }
-  if (cur.count >= maxRequests) return { allowed: false };
-  cur.count += 1;
-  return { allowed: true };
-}
 
 function allowAdminEmailBurst(listingId: string): boolean {
-  const now = Date.now();
-  const key = `email:${listingId}`;
-  const cur = adminEmailBuckets.get(key);
-  if (!cur || cur.resetAt <= now) {
-    adminEmailBuckets.set(key, { count: 1, resetAt: now + 600_000 });
-    return true;
-  }
-  if (cur.count >= 5) return false;
-  cur.count += 1;
-  return true;
-}
-
-function getClientIp(request: Request): string {
-  // Prefer trusted edge/proxy headers over client-spoofable x-forwarded-for
-  return (
-    request.headers.get('cf-connecting-ip')?.trim() ||
-    request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip')?.trim() ||
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    'local'
-  );
+  return consumePersistentRateLimit('booking-admin-email', listingId, 5, 600_000).allowed;
 }
 
 function todayUtcIso(): string {
@@ -67,8 +33,8 @@ function addDaysUtcIso(days: number): string {
 }
 
 export async function POST(request: Request) {
-  const ip = getClientIp(request);
-  const rl = checkRateLimit(`direct-booking:${ip}`, 15, 60_000);
+  const ipHash = hashClientIdentifier(extractTrustedClientIp(request));
+  const rl = consumePersistentRateLimit('direct-booking', ipHash, 15, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { code: 'RATE_LIMITED', message: 'Trop de demandes. Réessayez dans une minute.' },

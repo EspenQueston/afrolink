@@ -3975,6 +3975,53 @@ export function createRepositories(ctx: RepositoryContext) {
       };
     },
 
+    findEligibleReviewInteraction(slug: string): {
+      type: 'accepted_request_assignment' | 'logged_contact_event';
+      id: string;
+    } | null {
+      if (!ctx.actor?.userId) return null;
+      const listing = Array.from(store.listings.values()).find((l) => l.slug === slug);
+      if (!listing) return null;
+      const userId = ctx.actor.userId;
+
+      const reviewedKeys = new Set(
+        Array.from(store.reviews.values())
+          .filter((r) => r.authorUserId === userId)
+          .map((r) => `${r.traceableInteractionType}:${r.traceableInteractionId}`)
+      );
+
+      // 1. Prefer an accepted service request assignment on this listing's organization
+      if (listing.organizationId) {
+        for (const assignment of store.requestAssignments.values()) {
+          if (
+            assignment.organizationId === listing.organizationId &&
+            ['accepted', 'contacted', 'quoted', 'won', 'lost'].includes(assignment.status)
+          ) {
+            const req = store.serviceRequests.get(assignment.requestId);
+            if (
+              req?.requesterId === userId &&
+              !reviewedKeys.has(`accepted_request_assignment:${assignment.id}`)
+            ) {
+              return { type: 'accepted_request_assignment', id: assignment.id };
+            }
+          }
+        }
+      }
+
+      // 2. Otherwise check a real prior logged contact event owned by this user on this listing
+      for (const evt of store.contactEvents.values()) {
+        if (
+          evt.userId === userId &&
+          evt.listingId === listing.id &&
+          !reviewedKeys.has(`logged_contact_event:${evt.id}`)
+        ) {
+          return { type: 'logged_contact_event', id: evt.id };
+        }
+      }
+
+      return null;
+    },
+
     submitReview(
       slug: string,
       input: {

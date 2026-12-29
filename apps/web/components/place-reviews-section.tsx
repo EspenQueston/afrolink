@@ -117,6 +117,34 @@ export function PlaceReviewsSection({
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [eligibleInteraction, setEligibleInteraction] = useState<{
+    type: 'accepted_request_assignment' | 'logged_contact_event';
+    id: string;
+  } | null | undefined>(undefined);
+
+  const checkReviewEligibility = async () => {
+    try {
+      const res = await fetch(`/api/v1/listings/${encodeURIComponent(slug)}/reviews`, {
+        cache: 'no-store'
+      });
+      if (!res.ok) {
+        setEligibleInteraction(null);
+        return null;
+      }
+      const data = (await res.json()) as {
+        eligibleInteraction?: {
+          type: 'accepted_request_assignment' | 'logged_contact_event';
+          id: string;
+        } | null;
+      };
+      const found = data.eligibleInteraction ?? null;
+      setEligibleInteraction(found);
+      return found;
+    } catch {
+      setEligibleInteraction(null);
+      return null;
+    }
+  };
 
   const summary = useMemo(
     () => (reviews === initialReviews ? initialSummary : computeLocalSummary(reviews)),
@@ -162,25 +190,14 @@ export function PlaceReviewsSection({
     setBusy(true);
     setStatusMsg(null);
     try {
-      // Ensure an eligible logged_contact_event exists for the authenticated user on this listing
-      const evtRes = await fetch('/api/v1/analytics/events', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Idempotency-Key': idempKey('review-evt')
-        },
-        body: JSON.stringify({
-          name: 'contact_action_clicked',
-          listingId,
-          properties: { channel: 'web_review_check_in', eventSource: 'web_click' }
-        })
-      });
-      const evtData = (await evtRes.json()) as { contactEventId?: string; id?: string };
-      const interactionId = evtData.contactEventId ?? evtData.id;
-      if (!evtRes.ok || !interactionId) {
+      const verified =
+        eligibleInteraction !== undefined ? eligibleInteraction : await checkReviewEligibility();
+      if (!verified) {
         setStatusMsg({
           tone: 'err',
-          text: isEn ? 'Unable to verify interaction. Please retry.' : 'Impossible de vérifier votre interaction.'
+          text: isEn
+            ? 'Contact this listing first (Encrypted Chat, WhatsApp, or on-site QR) to publish a verified review.'
+            : 'Contactez d’abord cet établissement (Messagerie directe, WhatsApp ou scan QR sur place) pour publier un avis vérifié.'
         });
         return;
       }
@@ -193,8 +210,8 @@ export function PlaceReviewsSection({
         },
         body: JSON.stringify({
           listingId,
-          traceableInteractionType: 'logged_contact_event',
-          traceableInteractionId: interactionId,
+          traceableInteractionType: verified.type,
+          traceableInteractionId: verified.id,
           overallRating,
           criteriaRatings: { responsiveness, transparency, accuracy },
           comment: comment.trim()
@@ -276,7 +293,11 @@ export function PlaceReviewsSection({
         {isAuthenticated ? (
           <button
             type="button"
-            onClick={() => setComposerOpen((v) => !v)}
+            onClick={() => {
+              const next = !composerOpen;
+              setComposerOpen(next);
+              if (next) void checkReviewEligibility();
+            }}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#053F30]"
           >
             <span className="text-[#F59E0B]">★</span>
