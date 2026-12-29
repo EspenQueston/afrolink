@@ -131,7 +131,7 @@ export default async function PlaceDetailPage({
   };
 
   return (
-    <article className="afl-animate-in space-y-5">
+    <article className="afl-animate-in min-w-0 max-w-full overflow-x-hidden space-y-5">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -247,52 +247,52 @@ export default async function PlaceDetailPage({
                 className="text-lg font-black tracking-tight text-[#0B1F17] dark:text-[#F3F6F1] sm:text-2xl"
               />
 
-              {/* Trust, Score, Open/Closed & Last Checked Row (no grey subtitle or EN-FR-ZH chip) */}
+              {/* Strictly capped to 4 badges max (all colors combined) */}
               <div className="flex flex-wrap items-center gap-2">
-                <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
-                <TrustExplainerPill trustLevel={listing.trustLevel} locale={locale} />
-                {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
-                <LiveDistanceBadge
-                  coords={listing.coordinatesWgs84}
-                  locale={locale}
-                  showTravelTime
-                  promptWhenUnset
-                />
-                {ratingSummary.averageScore !== null ? (
-                  <a
-                    href="#place-reviews"
-                    className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-black text-[#92400E] transition hover:bg-[#FDE68A] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]"
-                  >
-                    <span>★ {ratingSummary.averageScore.toFixed(1)} / 5</span>
-                    <span className="font-semibold opacity-80">({ratingSummary.reviewCount})</span>
-                  </a>
-                ) : null}
-                {listing.hoursConfirmed ? (
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                      listing.isOpenNow
-                        ? 'bg-[#ECFDF5] text-[#064E3B] dark:bg-emerald-950/60 dark:text-[#34D399]'
-                        : 'bg-[#F3F5EE] text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]'
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        listing.isOpenNow ? 'bg-[#064E3B] dark:bg-[#34D399]' : 'bg-[#8E9A93]'
-                      }`}
-                    />
-                    {listing.isOpenNow ? dict.common.openNow : dict.common.closedNow}
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F5EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]">
-                    {isEn ? 'Hours unconfirmed' : 'Horaires à confirmer'}
-                  </span>
+                {(
+                  [
+                    <TrustBadge key="trust" trustLevel={listing.trustLevel} locale={locale} />,
+                    listing.isSponsoredPlacement ? (
+                      <SponsoredBadge key="sponsored" locale={locale} />
+                    ) : null,
+                    <LiveDistanceBadge
+                      key="distance"
+                      coords={listing.coordinatesWgs84}
+                      locale={locale}
+                      showTravelTime
+                      promptWhenUnset
+                    />,
+                    listing.hoursConfirmed ? (
+                      <span
+                        key="hours"
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          listing.isOpenNow
+                            ? 'bg-[#ECFDF5] text-[#064E3B] dark:bg-emerald-950/60 dark:text-[#34D399]'
+                            : 'bg-[#F3F5EE] text-[#5F6E66] dark:bg-[#091812] dark:text-[#8FA49A]'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            listing.isOpenNow ? 'bg-[#064E3B] dark:bg-[#34D399]' : 'bg-[#8E9A93]'
+                          }`}
+                        />
+                        {listing.isOpenNow ? dict.common.openNow : dict.common.closedNow}
+                      </span>
+                    ) : null,
+                    ratingSummary.averageScore !== null ? (
+                      <a
+                        key="rating"
+                        href="#place-reviews"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-black text-[#92400E] transition hover:bg-[#FDE68A] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]"
+                      >
+                        <span>★ {ratingSummary.averageScore.toFixed(1)}</span>
+                        <span className="font-semibold opacity-80">({ratingSummary.reviewCount})</span>
+                      </a>
+                    ) : null
+                  ]
+                    .filter(Boolean)
+                    .slice(0, 4)
                 )}
-                {listing.lastCheckedAt ? (
-                  <span className="text-[11px] font-medium text-[#5F6E66] dark:text-[#8FA49A]">
-                    {dict.common.lastCheckedPrefix}{' '}
-                    {formatLocalizedDate(listing.lastCheckedAt, locale)}
-                  </span>
-                ) : null}
               </div>
 
               {/* Service / Specialty Tags */}

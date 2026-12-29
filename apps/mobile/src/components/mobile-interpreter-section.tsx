@@ -44,16 +44,22 @@ export function MobileInterpreterSection({
     [profile, days, targetCity, selectedMission]
   );
 
-  const cardBg = isDark ? '#0D1E17' : '#FFFFFF';
-  const subtleBg = isDark ? '#132A20' : '#F3F5EE';
-  const borderCol = isDark ? '#1E3B2E' : '#DCE5DD';
+  const cardBg = isDark ? '#12271F' : '#FFFFFF';
+  const subtleBg = isDark ? '#091812' : '#F3F5EE';
+  const borderCol = isDark ? '#223D32' : '#DCE5DD';
   const textCol = isDark ? '#F3F6F1' : '#0B1F17';
   const mutedCol = isDark ? '#8FA49A' : '#5F6E66';
+  const accentGreen = isDark ? '#34D399' : '#064E3B';
+  const accentAmber = isDark ? '#FBBF24' : '#B45309';
 
   return (
     <View style={styles.wrap}>
-      {/* Language Pairs & Base Rate */}
+      {/* Language Pairs & Base/Out-of-City Rates */}
       <View style={[styles.card, { backgroundColor: cardBg, borderColor: borderCol }]}>
+        <Text style={[styles.kicker, { color: accentGreen }]}>
+          {isEn ? 'LANGUAGES & DAILY RATES' : 'LANGUES & TARIFS JOURNALIERS'}
+        </Text>
+
         <View style={styles.chipRow}>
           {profile.languagePairs.map((pair) => {
             const active = selectedLangPair === pair;
@@ -64,55 +70,48 @@ export function MobileInterpreterSection({
                 style={[
                   styles.langPill,
                   {
-                    backgroundColor: active ? '#064E3B' : subtleBg,
+                    backgroundColor: active ? (isDark ? '#10B981' : '#064E3B') : subtleBg,
                     borderWidth: 1,
-                    borderColor: active ? '#064E3B' : borderCol
+                    borderColor: active ? (isDark ? '#10B981' : '#064E3B') : borderCol
                   }
                 ]}
               >
-                <Text style={[styles.langPillTxt, { color: active ? '#FFFFFF' : textCol }]}>
+                <Text
+                  style={[
+                    styles.langPillTxt,
+                    { color: active ? (isDark ? '#04140E' : '#FFFFFF') : textCol }
+                  ]}
+                >
                   {pair}
                 </Text>
               </Pressable>
             );
           })}
-          {profile.cantonFairExperienced && (
-            <View style={[styles.langPill, { backgroundColor: 'rgba(245,158,11,0.18)' }]}>
-              <Text style={[styles.langPillTxt, { color: isDark ? '#FBBF24' : '#B45309' }]}>
-                Canton Fair
-              </Text>
-            </View>
-          )}
-          {profile.yearsExperience ? (
-            <View style={[styles.langPill, { backgroundColor: subtleBg }]}>
-              <Text style={[styles.langPillTxt, { color: textCol }]}>
-                {profile.yearsExperience}+ {isEn ? 'yrs' : 'ans'}
-              </Text>
-            </View>
-          ) : null}
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1, borderRadius: 12, padding: 10, backgroundColor: subtleBg }}>
-            <Text style={{ fontSize: 10, fontWeight: '800', color: mutedCol }}>
+        <View style={styles.rateRow}>
+          <View style={[styles.rateBox, { backgroundColor: subtleBg, borderColor: borderCol }]}>
+            <Text style={[styles.rateLabel, { color: mutedCol }]} numberOfLines={1}>
               {isEn ? `IN ${profile.baseCity.toUpperCase()}` : `DANS ${profile.baseCity.toUpperCase()}`}
             </Text>
-            <Text style={{ fontSize: 16, fontWeight: '900', color: '#064E3B', marginTop: 2 }}>
-              ¥{profile.dailyRateCny}/{isEn ? 'day' : 'j'}
+            <Text style={[styles.rateVal, { color: accentGreen }]}>
+              ¥{profile.dailyRateCny}
+              <Text style={[styles.rateUnit, { color: mutedCol }]}>/{isEn ? 'day' : 'j'}</Text>
             </Text>
           </View>
-          <View style={{ flex: 1, borderRadius: 12, padding: 10, backgroundColor: subtleBg }}>
-            <Text style={{ fontSize: 10, fontWeight: '800', color: mutedCol }}>
+          <View style={[styles.rateBox, { backgroundColor: subtleBg, borderColor: borderCol }]}>
+            <Text style={[styles.rateLabel, { color: mutedCol }]} numberOfLines={1}>
               {isEn ? 'OUTSIDE CITY' : 'HORS VILLE'}
             </Text>
-            <Text style={{ fontSize: 16, fontWeight: '900', color: '#B45309', marginTop: 2 }}>
-              ¥{profile.dailyRateCny + profile.outOfCitySupplementCny}/{isEn ? 'day' : 'j'}
+            <Text style={[styles.rateVal, { color: accentAmber }]}>
+              ¥{profile.dailyRateCny + profile.outOfCitySupplementCny}
+              <Text style={[styles.rateUnit, { color: mutedCol }]}>/{isEn ? 'day' : 'j'}</Text>
             </Text>
           </View>
         </View>
 
         <Text style={[styles.sectionTitle, { color: textCol }]}>
-          {isEn ? 'Missions & Daily Rates' : 'Missions & Tarifs Journaliers'}
+          {isEn ? 'Select a Mission' : 'Missions & Tarifs'}
         </Text>
         <View style={styles.missionList}>
           {profile.missions.map((m) => {
@@ -124,17 +123,26 @@ export function MobileInterpreterSection({
                 style={[
                   styles.missionCard,
                   {
-                    backgroundColor: active ? 'rgba(6,78,59,0.12)' : subtleBg,
-                    borderColor: active ? '#064E3B' : borderCol
+                    backgroundColor: active
+                      ? isDark
+                        ? 'rgba(16,185,129,0.16)'
+                        : '#ECFDF5'
+                      : subtleBg,
+                    borderColor: active ? accentGreen : borderCol
                   }
                 ]}
               >
                 <Text style={[styles.missionName, { color: textCol }]}>
                   {isEn ? m.nameEn : m.nameFr}
                 </Text>
-                <Text style={styles.missionPrice}>
-                  ¥{m.rateCny}/{isEn ? 'day' : 'j'} · {m.hoursIncluded}h
-                </Text>
+                <View style={styles.missionRight}>
+                  <Text style={[styles.missionPrice, { color: accentGreen }]}>
+                    ¥{m.rateCny}/{isEn ? 'd' : 'j'}
+                  </Text>
+                  <Text style={[styles.missionHours, { color: mutedCol }]}>
+                    {m.hoursIncluded}h
+                  </Text>
+                </View>
               </Pressable>
             );
           })}
@@ -142,46 +150,61 @@ export function MobileInterpreterSection({
       </View>
 
       {/* Days & City Simulator */}
-      <View style={[styles.card, { backgroundColor: subtleBg, borderColor: borderCol }]}>
-        <Text style={[styles.sectionTitle, { color: textCol }]}>
-          {isEn ? 'Days & City Simulator' : 'Simulateur Jours & Ville'}
+      <View style={[styles.card, { backgroundColor: cardBg, borderColor: borderCol }]}>
+        <Text style={[styles.kicker, { color: accentGreen }]}>
+          {isEn ? 'DAYS & CITY SIMULATOR' : 'SIMULATEUR JOURS & VILLE'}
         </Text>
 
-        <View style={[styles.stepperCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
+        <View style={[styles.stepperCard, { backgroundColor: subtleBg, borderColor: borderCol }]}>
           <Text style={[styles.stepperLbl, { color: textCol }]}>
             {isEn ? 'Duration' : 'Durée'}
           </Text>
           <View style={styles.stepperBtns}>
             <Pressable
               onPress={() => setDays((d) => Math.max(1, d - 1))}
-              style={[styles.stepBtn, { backgroundColor: subtleBg }]}
+              style={[styles.stepBtn, { backgroundColor: cardBg, borderColor: borderCol, borderWidth: 1 }]}
             >
               <Text style={[styles.stepTxt, { color: textCol }]}>−</Text>
             </Pressable>
-            <Text style={[styles.stepVal, { color: textCol }]}>
+            <Text style={[styles.stepVal, { color: accentGreen }]}>
               {days} {isEn ? (days > 1 ? 'days' : 'day') : days > 1 ? 'jours' : 'jour'}
             </Text>
             <Pressable
-              onPress={() => setDays((d) => Math.min(7, d + 1))}
-              style={[styles.stepBtn, { backgroundColor: '#064E3B' }]}
+              onPress={() => setDays((d) => Math.min(14, d + 1))}
+              style={[styles.stepBtn, { backgroundColor: isDark ? '#10B981' : '#064E3B' }]}
             >
-              <Text style={[styles.stepTxt, { color: '#FFFFFF' }]}>+</Text>
+              <Text style={[styles.stepTxt, { color: isDark ? '#04140E' : '#FFFFFF' }]}>+</Text>
             </Pressable>
           </View>
         </View>
 
         <View style={styles.chipRow}>
-          {profile.citiesCovered.map((c) => (
-            <Pressable
-              key={c}
-              onPress={() => setTargetCity(c)}
-              style={[styles.cityPill, { backgroundColor: targetCity === c ? '#064E3B' : cardBg }]}
-            >
-              <Text style={[styles.cityTxt, { color: targetCity === c ? '#FFFFFF' : textCol }]}>
-                {c}
-              </Text>
-            </Pressable>
-          ))}
+          {profile.citiesCovered.map((c) => {
+            const active = targetCity === c;
+            return (
+              <Pressable
+                key={c}
+                onPress={() => setTargetCity(c)}
+                style={[
+                  styles.cityPill,
+                  {
+                    backgroundColor: active ? (isDark ? '#10B981' : '#064E3B') : subtleBg,
+                    borderColor: active ? (isDark ? '#10B981' : '#064E3B') : borderCol,
+                    borderWidth: 1
+                  }
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.cityTxt,
+                    { color: active ? (isDark ? '#04140E' : '#FFFFFF') : textCol }
+                  ]}
+                >
+                  {c}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <View style={styles.estimateBox}>
@@ -222,45 +245,54 @@ export function MobileInterpreterSection({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 10 },
-  card: { borderRadius: 16, borderWidth: 1, padding: 12, gap: 10 },
+  wrap: { gap: 12 },
+  card: { borderRadius: 20, borderWidth: 1, padding: 14, gap: 11 },
+  kicker: { fontSize: 10.5, fontWeight: '900', letterSpacing: 1 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  langPill: { backgroundColor: '#064E3B', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
-  langPillTxt: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
-  sectionTitle: { fontSize: 15, fontWeight: '900' },
+  langPill: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 10 },
+  langPillTxt: { fontSize: 12, fontWeight: '800' },
+  rateRow: { flexDirection: 'row', gap: 8 },
+  rateBox: { flex: 1, borderRadius: 14, borderWidth: 1, padding: 11 },
+  rateLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.4 },
+  rateVal: { fontSize: 17, fontWeight: '900', marginTop: 3 },
+  rateUnit: { fontSize: 11, fontWeight: '600' },
+  sectionTitle: { fontSize: 14, fontWeight: '900', marginTop: 2 },
   missionList: { gap: 8 },
   missionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 11,
-    gap: 8
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    gap: 10
   },
   missionName: { fontSize: 13, fontWeight: '800', flex: 1 },
-  missionPrice: { fontSize: 12, fontWeight: '900', color: '#064E3B' },
+  missionRight: { alignItems: 'flex-end', flexShrink: 0 },
+  missionPrice: { fontSize: 13, fontWeight: '900' },
+  missionHours: { fontSize: 10.5, fontWeight: '700' },
   stepperCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 12,
-    paddingVertical: 8
+    paddingVertical: 9
   },
   stepperLbl: { fontSize: 13, fontWeight: '800' },
   stepperBtns: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stepBtn: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   stepTxt: { fontSize: 16, fontWeight: '900' },
-  stepVal: { fontSize: 13, fontWeight: '900', minWidth: 52, textAlign: 'center' },
+  stepVal: { fontSize: 13, fontWeight: '900', minWidth: 56, textAlign: 'center' },
   cityPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   cityTxt: { fontSize: 12, fontWeight: '800' },
   estimateBox: { backgroundColor: '#064E3B', borderRadius: 16, padding: 14 },
-  estimateEyebrow: { color: 'rgba(255,255,255,0.8)', fontSize: 10, fontWeight: '800' },
+  estimateEyebrow: { color: 'rgba(255,255,255,0.8)', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
   estimateAmount: { color: '#FFFFFF', fontSize: 22, fontWeight: '900', marginTop: 4 },
-  estimateUsd: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.8)' },
-  estimateDetail: { color: 'rgba(255,255,255,0.8)', fontSize: 11, marginTop: 2 },
-  ctaBtn: { backgroundColor: '#F59E0B', borderRadius: 14, paddingVertical: 12, alignItems: 'center' },
+  estimateUsd: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.82)' },
+  estimateDetail: { color: 'rgba(255,255,255,0.82)', fontSize: 11, marginTop: 3 },
+  ctaBtn: { backgroundColor: '#F59E0B', borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
   ctaTxt: { color: '#0B1F17', fontSize: 14, fontWeight: '900' }
 });

@@ -141,7 +141,8 @@ export function ExpandableTitle({
 
 const styles = StyleSheet.create({
   wrap: {
-    flex: 1,
+    alignSelf: 'stretch',
+    flexShrink: 1,
     minWidth: 0
   },
   row: {

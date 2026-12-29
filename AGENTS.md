@@ -16,8 +16,10 @@ These rules apply globally to all existing and future features across **Web Desk
 - **Mobile-first parity:** Every user-facing feature change must be mirrored across Web/PWA and the native Mobile App.
 - **Truncated Titles (`...`) Always Expandable:** Whenever any structure name (hotel, cargo, restaurant, market, sourcing, interpreter, office, room) is truncated with `...` on Web/PWA or Mobile App, use `ExpandableTitle` so tapping/clicking smoothly unfolds the full name inline and toggles back cleanly.
 
-## 3. Accommodation / Hotel & Restaurant Listing Detail Pages
-- **Header Badges (Max 4 Green Pills Only, All Colors Combined):** Display ONLY green highlight badges directly below the hotel/apartment or restaurant name (e.g., property type / Halal, Foreign Passport OK / Private B2B Room, trust badge, distance), **strictly capped at 4 maximum** on both Web/PWA (`apps/web/components/accommodation-detail-view.tsx`, `apps/web/components/restaurant-detail-view.tsx`) and Mobile App (`apps/mobile/app/listings/[slug].tsx`). Never display dark/black amenity or cuisine tag pills with grey text.
-- **No Mobile Header Description:** Keep the Mobile hotel and restaurant header cards identical to PWA (expandable title + inline rate + ≤ 4 green badges) with no paragraph description.
+## 3. Listing Detail Pages (Hotels, Restaurants, Interpreters, Sourcing & General)
+- **Header Badges (Strict Max 4 Total — ALL Colors Combined):** Never display more than **4 badges total** (green, white, black, amber combined) directly below any structure title on Web/PWA or Mobile App. Never display dark/black amenity or cuisine tag strips below hotel/restaurant/interpreter/sourcing headers.
+- **No Mobile Header Description:** Keep Mobile header cards clean and 1:1 with PWA (expandable title + inline key rate + ≤ 4 badges) with no paragraph description.
+- **iPhone SE (375px) Zero-Overflow Grid:** Always use `grid-cols-[minmax(0,1fr)]` + `min-w-0` + `overflow-hidden` on detail view layouts and cards so narrow viewports never overflow horizontally.
+- **Dark Mode Contrast (Mobile):** Never hardcode dark `#064E3B` text/icons on dark backgrounds; always use `#34D399` (`tc.emerald`) in dark mode and `#064E3B` in light mode.
 - **Room Cards Parity (Mobile = PWA):** Use the PWA vertical room card layout (full-width top image, title + area pill, specs, green tags, divider + price & Book button) on Mobile (`apps/mobile/src/components/mobile-accommodation-section.tsx`) instead of a compact horizontal list row.
 - **Zero Grey Filler Copy:** Omit grey deposit/caution prose under *Hotel Policies* and omit grey empty-state review prompts (e.g. *"Soyez le premier acheteur connecté à noter ce lieu"*).

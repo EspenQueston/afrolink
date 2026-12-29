@@ -136,6 +136,7 @@ export function MobileAccommodationSection({
                   <ExpandableTitle
                     text={isEn ? unit.nameEn : unit.nameFr}
                     style={[styles.unitName, { color: tc.ink }]}
+                    containerStyle={{ flex: 1 }}
                   />
                   <View style={[styles.unitAreaPill, { backgroundColor: tc.sand }]}>
                     <Text style={[styles.unitArea, { color: tc.textSecondary }]}>{unit.areaSqm} m²</Text>

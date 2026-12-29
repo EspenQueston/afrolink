@@ -195,43 +195,43 @@ export function PlaceAlbumHero({
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0B1F17]/80 via-[#0B1F17]/25 to-transparent" />
 
           {/* Top bar: single flex row so location pill truncates cleanly and never collides with right icons */}
-          <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => router.back()}
                 aria-label={isEn ? 'Back' : 'Retour'}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0B1F17]/65 text-white backdrop-blur-md transition hover:bg-[#064E3B]"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0B1F17]/65 text-white backdrop-blur-md transition hover:bg-[#064E3B] sm:h-9 sm:w-9"
               >
                 <Icon name="arrowLeft" className="h-4 w-4" />
               </button>
-              <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[#0B1F17]/65 px-2.5 py-1.5 text-[11px] font-bold text-white backdrop-blur-md">
+              <span className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-full bg-[#0B1F17]/65 px-2 py-1 text-[10.5px] font-bold text-white backdrop-blur-md sm:px-2.5 sm:py-1.5 sm:text-[11px]">
                 <Icon name="pin" className="h-3 w-3 shrink-0 text-[#F59E0B]" />
                 <span className="truncate">{locationBadge}</span>
               </span>
             </div>
 
             {/* Top-right: Favorite, Share, More (•••) floating circular controls */}
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => void handleFavorite()}
               aria-label={isEn ? 'Save place' : 'Enregistrer'}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition ${
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition sm:h-9 sm:w-9 ${
                 saved
                   ? 'bg-[#F59E0B] text-[#0B1F17]'
                   : 'bg-[#0B1F17]/60 text-white hover:bg-[#064E3B]'
               }`}
             >
-              <Icon name={saved ? 'heartFilled' : 'heart'} className="h-4 w-4" />
+              <Icon name={saved ? 'heartFilled' : 'heart'} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
             <button
               type="button"
               onClick={() => void handleShare()}
               aria-label={isEn ? 'Share' : 'Partager'}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0B1F17]/60 text-white backdrop-blur-md transition hover:bg-[#064E3B]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0B1F17]/60 text-white backdrop-blur-md transition hover:bg-[#064E3B] sm:h-9 sm:w-9"
             >
-              <Icon name="share" className="h-4 w-4" />
+              <Icon name="share" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
             <div className="relative">
               <button
@@ -239,9 +239,9 @@ export function PlaceAlbumHero({
                 onClick={() => setMoreOpen((v) => !v)}
                 aria-expanded={moreOpen}
                 aria-label={isEn ? 'More options' : 'Plus d’options'}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0B1F17]/60 text-white backdrop-blur-md transition hover:bg-[#064E3B]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0B1F17]/60 text-white backdrop-blur-md transition hover:bg-[#064E3B] sm:h-9 sm:w-9"
               >
-                <span className="text-sm font-black tracking-widest leading-none">•••</span>
+                <span className="text-xs font-black tracking-widest leading-none sm:text-sm">•••</span>
               </button>
               {moreOpen ? (
                 <div className="absolute right-0 top-11 z-30 w-52 overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white py-1.5 shadow-xl dark:border-[#223D32] dark:bg-[#0D2119]">

@@ -173,10 +173,10 @@ export function FreightDetailView({
   const titleName = listing.commonName ?? listing.title;
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       {/* Compact Hero + Identity */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
           <PlaceAlbumHero
             locale={locale}
             listingId={listing.id}
@@ -188,30 +188,34 @@ export function FreightDetailView({
           />
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-3xl border border-[#DCE5DD] bg-white p-5 dark:border-[#1E3B2E] dark:bg-[#0D1E17] lg:col-span-5">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
-              <TrustExplainerPill trustLevel={listing.trustLevel} locale={locale} />
-              {listing.isSponsoredPlacement && <SponsoredBadge locale={locale} />}
-              {profile.ddpAvailable && (
-                <span className="rounded-full bg-[#F59E0B]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309] dark:text-[#FBBF24]">
-                  DDP {isEn ? 'Customs Included' : 'Dédouanement inclus'}
-                </span>
-              )}
-              {listing.lastCheckedAt && (
-                <span className="text-[11px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
-                  {isEn ? 'Checked' : 'Dernier contrôle'} ·{' '}
-                  {formatLocalizedDate(listing.lastCheckedAt, locale)}
-                </span>
-              )}
-            </div>
-
+        <div className="min-w-0 overflow-hidden flex flex-col justify-between gap-4 rounded-3xl border border-[#DCE5DD] bg-white p-4 sm:p-5 dark:border-[#1E3B2E] dark:bg-[#0D1E17] lg:col-span-5">
+          <div className="min-w-0 space-y-3">
             <ExpandableTitle
               text={titleName}
               as="h1"
               className="text-xl font-extrabold leading-tight text-[#0B1F17] dark:text-[#F3F6F1]"
             />
+
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  <TrustBadge key="trust" trustLevel={listing.trustLevel} locale={locale} />,
+                  listing.isSponsoredPlacement ? (
+                    <SponsoredBadge key="sponsored" locale={locale} />
+                  ) : null,
+                  profile.ddpAvailable ? (
+                    <span
+                      key="ddp"
+                      className="rounded-full bg-[#F59E0B]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309] dark:text-[#FBBF24]"
+                    >
+                      DDP {isEn ? 'Customs Included' : 'Dédouanement inclus'}
+                    </span>
+                  ) : null
+                ]
+                  .filter(Boolean)
+                  .slice(0, 4)
+              )}
+            </div>
 
             <div className="flex flex-wrap gap-1.5">
               {profile.modes.map((m) => (
