@@ -14,3 +14,9 @@ These rules apply globally to all existing and future features across **Web Desk
 - **Security copy:** Never expose raw cipher names (`AES-256`, `AES-256-GCM`) on the frontend; display `"Conversation chiffrée"` / `"Encrypted conversation"`.
 - **Settings:** Do not display a `"Moyens de paiement"` / `"Payment methods"` entry in user Settings (Partner billing lives in Partner Studio).
 - **Mobile-first parity:** Every user-facing feature change must be mirrored across Web/PWA and the native Mobile App.
+
+## 3. Accommodation / Hotel Listing Detail Pages
+- **Header Badges (Max 4 Green Pills Only):** Display ONLY green highlight badges directly below the hotel/apartment name (e.g., property type, Foreign Passport OK, trust badge, distance), **strictly capped at 4 maximum** on both Web/PWA (`apps/web/components/accommodation-detail-view.tsx`) and Mobile App (`apps/mobile/app/listings/[slug].tsx`). Never display dark/black amenity tag pills with grey text.
+- **No Mobile Header Description:** Keep the Mobile hotel header card identical to PWA (title + `/night` rate inline + ≤ 4 green badges) with no paragraph description.
+- **Room Cards Parity (Mobile = PWA):** Use the PWA vertical room card layout (full-width top image, title + area pill, specs, green tags, divider + price & Book button) on Mobile (`apps/mobile/src/components/mobile-accommodation-section.tsx`) instead of a compact horizontal list row.
+- **Zero Grey Filler Copy:** Omit grey deposit/caution prose under *Hotel Policies* and omit grey empty-state review prompts (e.g. *"Soyez le premier acheteur connecté à noter ce lieu"*).

@@ -27,76 +27,44 @@ export function MobileAccommodationSection({
     [profile]
   );
 
-  const propertyLabel =
-    profile.propertyType === 'serviced_apartment'
-      ? isEn
-        ? 'Serviced Apartment'
-        : 'Appartement Meublé'
-      : profile.propertyType === 'residence'
-        ? isEn
-          ? 'Business Residence'
-          : 'Résidence Affaires'
-        : isEn
-          ? 'Business Hotel'
-          : 'Hôtel d’Affaires';
-
   return (
     <View style={[styles.card, { backgroundColor: tc.white, borderColor: tc.line }]}>
       <View style={styles.headerRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.kicker, { color: tc.emerald }]}>
-            {isEn ? 'ROOMS & RATES' : 'CHAMBRES & TARIFS'}
-          </Text>
-          <View style={styles.metaPills}>
-            <View style={[styles.typeBadge, { backgroundColor: tc.emerald }]}>
-              <Text style={styles.typeBadgeText}>{propertyLabel}</Text>
-            </View>
-            {profile.foreignGuestRegistration ? (
-              <View
-                style={[
-                  styles.foreignBadge,
-                  { backgroundColor: isDark ? '#0B2E22' : '#ECFDF5', borderColor: tc.emerald }
-                ]}
-              >
-                <Text style={[styles.foreignBadgeText, { color: tc.emerald }]}>
-                  ✓ {isEn ? 'Passport OK (涉外)' : 'Passeport OK (涉外)'}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
+        <Text style={[styles.kicker, { color: isDark ? '#34D399' : tc.emerald }]}>
+          {isEn ? 'ROOMS & RATES' : 'CHAMBRES & TARIFS'}
+        </Text>
         {hasMonthly ? (
           <View style={[styles.modeToggle, { backgroundColor: tc.sand, borderColor: tc.line }]}>
             <Pressable
               onPress={() => setStayMode('nightly')}
               style={[
                 styles.modeBtn,
-                stayMode === 'nightly' && { backgroundColor: tc.emerald }
+                stayMode === 'nightly' && { backgroundColor: isDark ? '#10B981' : tc.emerald }
               ]}
             >
               <Text
                 style={[
                   styles.modeBtnText,
-                  { color: stayMode === 'nightly' ? '#FFFFFF' : tc.textSecondary }
+                  { color: stayMode === 'nightly' ? (isDark ? '#04140E' : '#FFFFFF') : tc.textSecondary }
                 ]}
               >
-                {isEn ? 'Night' : 'Nuit'}
+                {isEn ? 'Nightly' : 'Nuitée'}
               </Text>
             </Pressable>
             <Pressable
               onPress={() => setStayMode('monthly')}
               style={[
                 styles.modeBtn,
-                stayMode === 'monthly' && { backgroundColor: tc.emerald }
+                stayMode === 'monthly' && { backgroundColor: isDark ? '#10B981' : tc.emerald }
               ]}
             >
               <Text
                 style={[
                   styles.modeBtnText,
-                  { color: stayMode === 'monthly' ? '#FFFFFF' : tc.textSecondary }
+                  { color: stayMode === 'monthly' ? (isDark ? '#04140E' : '#FFFFFF') : tc.textSecondary }
                 ]}
               >
-                {isEn ? '30d+' : 'Mois'}
+                {isEn ? 'Monthly (30d+)' : 'Mensuel (30j+)'}
               </Text>
             </Pressable>
           </View>
@@ -150,21 +118,7 @@ export function MobileAccommodationSection({
         </View>
       </View>
 
-      {/* Amenities Pills */}
-      {profile.amenities.length > 0 ? (
-        <View style={styles.amenitiesRow}>
-          {profile.amenities.map((a) => (
-            <View
-              key={a}
-              style={[styles.amenityChip, { backgroundColor: tc.sand, borderColor: tc.line }]}
-            >
-              <Text style={[styles.amenityText, { color: tc.textSecondary }]}>{a}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      {/* Units List */}
+      {/* Room Cards — Unified 1:1 with PWA Vertical Card Layout */}
       <View style={styles.unitsList}>
         {profile.units.map((unit) => {
           const useMonthly = stayMode === 'monthly' && Boolean(unit.monthlyRateCny);
@@ -173,36 +127,69 @@ export function MobileAccommodationSection({
           return (
             <View
               key={unit.id}
-              style={[styles.unitCard, { backgroundColor: tc.sand, borderColor: tc.line }]}
+              style={[styles.unitCard, { backgroundColor: isDark ? 'rgba(11,31,23,0.55)' : tc.white, borderColor: tc.line }]}
             >
-              <Image source={{ uri: unit.imageUrl }} style={styles.unitImg} />
+              <Image source={{ uri: unit.imageUrl }} style={styles.unitImg} resizeMode="cover" />
               <View style={styles.unitBody}>
                 <View style={styles.unitTopRow}>
                   <Text style={[styles.unitName, { color: tc.ink }]} numberOfLines={1}>
                     {isEn ? unit.nameEn : unit.nameFr}
                   </Text>
-                  <Text style={[styles.unitArea, { color: tc.textSecondary }]}>{unit.areaSqm} m²</Text>
+                  <View style={[styles.unitAreaPill, { backgroundColor: tc.sand }]}>
+                    <Text style={[styles.unitArea, { color: tc.textSecondary }]}>{unit.areaSqm} m²</Text>
+                  </View>
                 </View>
                 <Text style={[styles.unitSpecs, { color: tc.textSecondary }]} numberOfLines={1}>
-                  {isEn ? unit.bedConfigEn : unit.bedConfigFr} · max {unit.maxGuests}
+                  {isEn ? unit.bedConfigEn : unit.bedConfigFr} · max {unit.maxGuests} pers.
+                  {unit.hasWindow ? (isEn ? ' · Window' : ' · Fenêtre') : ''}
                 </Text>
-                <View style={styles.unitTags}>
-                  {unit.breakfastIncluded ? (
-                    <Text style={[styles.unitTag, { color: tc.emerald }]}>
-                      {isEn ? 'Breakfast' : 'Petit-déj'}
-                    </Text>
-                  ) : null}
-                  {unit.freeCancellation ? (
-                    <Text style={[styles.unitTag, { color: tc.emerald }]}>
-                      {isEn ? 'Free cancel' : 'Annul. gratuite'}
-                    </Text>
-                  ) : null}
-                </View>
-                <View style={styles.unitFooter}>
+                {(unit.breakfastIncluded || unit.freeCancellation || (unit.monthlyRateCny && !useMonthly)) ? (
+                  <View style={styles.unitTags}>
+                    {unit.breakfastIncluded ? (
+                      <View
+                        style={[
+                          styles.unitTagPill,
+                          { backgroundColor: isDark ? 'rgba(6,78,59,0.5)' : '#ECFDF5' }
+                        ]}
+                      >
+                        <Text style={[styles.unitTag, { color: isDark ? '#34D399' : colors.emerald }]}>
+                          {isEn ? 'Breakfast included' : 'Petit-déj inclus'}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {unit.freeCancellation ? (
+                      <View
+                        style={[
+                          styles.unitTagPill,
+                          { backgroundColor: isDark ? 'rgba(6,78,59,0.5)' : '#ECFDF5' }
+                        ]}
+                      >
+                        <Text style={[styles.unitTag, { color: isDark ? '#34D399' : colors.emerald }]}>
+                          {isEn ? 'Free cancel' : 'Annulation gratuite'}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {unit.monthlyRateCny && !useMonthly ? (
+                      <View
+                        style={[
+                          styles.unitTagPill,
+                          { backgroundColor: isDark ? 'rgba(245,158,11,0.2)' : '#FEF3C7' }
+                        ]}
+                      >
+                        <Text style={[styles.unitTag, { color: isDark ? '#F59E0B' : '#92400E' }]}>
+                          {isEn ? `Monthly ¥${unit.monthlyRateCny}` : `Mensuel ¥${unit.monthlyRateCny}`}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+                <View style={[styles.unitFooter, { borderTopColor: tc.line }]}>
                   <View>
-                    <Text style={[styles.unitPrice, { color: tc.emerald }]}>¥{totalCny}</Text>
+                    <Text style={[styles.unitPrice, { color: isDark ? '#34D399' : colors.emerald }]}>
+                      ¥{totalCny}
+                    </Text>
                     <Text style={[styles.unitSubPrice, { color: tc.textMuted }]}>
-                      ~${totalUsd} · {useMonthly ? (isEn ? '1 mo' : '1 mois') : `${nights}n`}
+                      ~${totalUsd} USD · {useMonthly ? (isEn ? '1 mo' : '1 mois') : `${nights} n`}
                     </Text>
                   </View>
                   <Pressable
@@ -228,10 +215,10 @@ export function MobileAccommodationSection({
         })}
       </View>
 
-      {/* Structured Hotel Policies Card */}
+      {/* Structured Hotel Policies Card (Zero grey filler text) */}
       <View style={[styles.policyBox, { backgroundColor: tc.sand, borderColor: tc.line }]}>
         <View style={styles.policyHead}>
-          <Text style={[styles.kicker, { color: tc.emerald }]}>
+          <Text style={[styles.kicker, { color: isDark ? '#34D399' : tc.emerald }]}>
             {isEn ? 'HOTEL POLICIES' : 'POLITIQUE DE L’ÉTABLISSEMENT'}
           </Text>
           <Text style={[styles.policyHours, { color: tc.ink }]}>
@@ -250,7 +237,7 @@ export function MobileAccommodationSection({
                   { backgroundColor: isDark ? '#0B2E22' : '#ECFDF5', borderColor: tc.emerald }
                 ]}
               >
-                <Text style={[styles.amenityText, { color: tc.emerald }]}>✓ {r}</Text>
+                <Text style={[styles.amenityText, { color: isDark ? '#34D399' : tc.emerald }]}>✓ {r}</Text>
               </View>
             ))}
           </View>
@@ -268,11 +255,6 @@ export function MobileAccommodationSection({
             ))}
           </View>
         ) : null}
-
-        <Text style={[styles.policyText, { color: tc.textMuted }]}>
-          {(isEn ? profile.policies?.conditionsEn : profile.policies?.conditionsFr) ||
-            (isEn ? profile.depositPolicyEn : profile.depositPolicyFr)}
-        </Text>
       </View>
     </View>
   );
@@ -287,40 +269,14 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8
   },
   kicker: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '900',
     letterSpacing: 1
-  },
-  metaPills: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 6
-  },
-  typeBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3
-  },
-  typeBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800'
-  },
-  foreignBadge: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 2
-  },
-  foreignBadgeText: {
-    fontSize: 10,
-    fontWeight: '800'
   },
   modeToggle: {
     flexDirection: 'row',
@@ -331,10 +287,10 @@ const styles = StyleSheet.create({
   modeBtn: {
     borderRadius: 8,
     paddingHorizontal: 9,
-    paddingVertical: 4
+    paddingVertical: 5
   },
   modeBtnText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '800'
   },
   stepperBar: {
@@ -399,73 +355,83 @@ const styles = StyleSheet.create({
     fontWeight: '700'
   },
   unitsList: {
-    gap: 10
+    gap: 12
   },
   unitCard: {
-    flexDirection: 'row',
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    overflow: 'hidden'
+    padding: 12,
+    gap: 10
   },
   unitImg: {
-    width: 96,
-    height: '100%',
-    minHeight: 108
+    width: '100%',
+    height: 136,
+    borderRadius: 12
   },
   unitBody: {
-    flex: 1,
-    padding: 10,
-    justifyContent: 'space-between',
-    gap: 4
+    gap: 6
   },
   unitTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 6
+    gap: 8
   },
   unitName: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '900'
   },
+  unitAreaPill: {
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2
+  },
   unitArea: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '700'
   },
   unitSpecs: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600'
   },
   unitTags: {
     flexDirection: 'row',
-    gap: 8
+    flexWrap: 'wrap',
+    gap: 6
+  },
+  unitTagPill: {
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3
   },
   unitTag: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '800'
   },
   unitFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 4
+    borderTopWidth: 1,
+    paddingTop: 10,
+    marginTop: 2
   },
   unitPrice: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '900'
   },
   unitSubPrice: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600'
   },
   bookBtn: {
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 7
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 9
   },
   bookBtnText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '900'
   },
   policyBox: {
@@ -484,9 +450,5 @@ const styles = StyleSheet.create({
   policyHours: {
     fontSize: 11,
     fontWeight: '800'
-  },
-  policyText: {
-    fontSize: 11,
-    lineHeight: 16
   }
 });

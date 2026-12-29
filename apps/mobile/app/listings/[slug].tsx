@@ -540,84 +540,74 @@ export default function MobileListingDetailScreen() {
           </View>
         ) : null}
 
-        {/* 2. Compact Info Card (bold place name strictly on 1 line) */}
-        <View style={[styles.infoCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
-          <Text
-            style={[styles.placeTitle, { color: tc.ink }]}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-            adjustsFontSizeToFit
-            minimumFontScale={0.8}
-          >
-            {listing.commonName ?? listing.title}
-          </Text>
-          <View style={styles.badgeRow}>
-            <MobileTrustBadge trustLevel={listing.trustLevel} locale={locale} />
-            <MobileTrustExplainer trustLevel={listing.trustLevel} locale={locale} />
-            {listing.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
-            {hoursConfirmed ? (
-              <View
+        {/* 2. Compact Info Card — Unified 1:1 with PWA for Hotels/Accommodations */}
+        {listing.categoryKey === 'hotels' && listing.accommodationProfile ? (() => {
+          const accProfile = listing.accommodationProfile;
+          const accPropertyLabel =
+            accProfile.propertyType === 'serviced_apartment'
+              ? isEn
+                ? 'Serviced Apartment'
+                : 'Appartement Meublé'
+              : accProfile.propertyType === 'residence'
+                ? isEn
+                  ? 'Business Residence'
+                  : 'Résidence Affaires'
+                : isEn
+                  ? 'Business Hotel'
+                  : 'Hôtel d’Affaires';
+
+          const hotelGreenPills = [
+            <View
+              key="property"
+              style={[
+                styles.hotelSolidGreenPill,
+                { backgroundColor: isDark ? '#10B981' : colors.emerald }
+              ]}
+            >
+              <Text
                 style={[
-                  styles.statusPill,
+                  styles.hotelSolidGreenPillText,
+                  { color: isDark ? '#04140E' : '#FFFFFF' }
+                ]}
+              >
+                {accPropertyLabel}
+              </Text>
+            </View>,
+            accProfile.foreignGuestRegistration ? (
+              <View
+                key="foreign"
+                style={[
+                  styles.hotelOutlineGreenPill,
                   {
-                    backgroundColor: listing.isOpenNow ? '#ECFDF5' : tc.sand,
-                    borderColor: listing.isOpenNow ? colors.emerald : tc.line
+                    backgroundColor: isDark ? 'rgba(6,78,59,0.45)' : '#ECFDF5',
+                    borderColor: isDark ? 'rgba(16,185,129,0.45)' : 'rgba(6,78,59,0.28)'
                   }
                 ]}
               >
-                <View
-                  style={[
-                    styles.statusDot,
-                    { backgroundColor: listing.isOpenNow ? colors.emerald : tc.textMuted }
-                  ]}
-                />
                 <Text
                   style={[
-                    styles.statusPillText,
-                    { color: listing.isOpenNow ? colors.emerald : tc.textSecondary }
+                    styles.hotelOutlineGreenPillText,
+                    { color: isDark ? '#34D399' : colors.emerald }
                   ]}
                 >
-                  {listing.isOpenNow ? dict.common.openNow : dict.common.closedNow}
+                  ✓ {isEn ? 'Foreign Passport OK (涉外)' : 'Passeport Étranger OK (涉外)'}
                 </Text>
               </View>
-            ) : (
-              <View style={[styles.statusPill, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-                <Text style={[styles.statusPillText, { color: tc.textMuted }]}>
-                  {isEn ? 'Hours unconfirmed' : 'Horaires à confirmer'}
-                </Text>
-              </View>
-            )}
-            {listing.lastCheckedAt ? (
-              <View style={[styles.statusPill, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-                <Ionicons name="checkmark-circle-outline" size={11} color={tc.emerald} />
-                <Text style={[styles.statusPillText, { color: tc.textSecondary }]}>
-                  {formatLocalizedDate(listing.lastCheckedAt, locale)}
-                </Text>
-              </View>
-            ) : null}
-            {ratingSummary.averageScore !== null ? (
-              <View style={styles.scoreBadge}>
-                <Text style={styles.scoreBadgeText}>
-                  ★ {ratingSummary.averageScore.toFixed(1)} / 5 ({ratingSummary.reviewCount})
-                </Text>
-              </View>
-            ) : null}
-            {userLocation ? (
+            ) : null,
+            <MobileTrustBadge key="trust" trustLevel={listing.trustLevel} locale={locale} />,
+            userLocation ? (
               (() => {
                 const meters = approximateDistanceMeters(userLocation, listing.coordinatesWgs84);
-                const travel = estimateTravelLabel(meters, locale);
                 return (
-                  <View style={styles.distBadge}>
-                    <Ionicons name="navigate" size={10} color={colors.gold} />
-                    <Text style={styles.distBadgeText}>
-                      {formatDistanceLabel(meters, locale)}
-                      {travel ? ` · ${travel}` : ''}
-                    </Text>
+                  <View key="dist" style={styles.distBadge}>
+                    <Ionicons name="location-outline" size={11} color={colors.gold} />
+                    <Text style={styles.distBadgeText}>{formatDistanceLabel(meters, locale)}</Text>
                   </View>
                 );
               })()
             ) : (
               <Pressable
+                key="dist-trigger"
                 disabled={locating}
                 onPress={() => {
                   setLocating(true);
@@ -635,23 +625,151 @@ export default function MobileListingDetailScreen() {
                   {locating ? 'GPS…' : isEn ? 'My distance' : 'Ma distance'}
                 </Text>
               </Pressable>
-            )}
-          </View>
+            )
+          ]
+            .filter(Boolean)
+            .slice(0, 4);
 
-          {listing.servicesTags.length > 0 ? (
-            <View style={styles.tagsRow}>
-              {listing.servicesTags.slice(0, 4).map((tag) => (
-                <View key={tag} style={[styles.tagChip, { backgroundColor: tc.sand, borderColor: tc.line }]}>
-                  <Text style={[styles.tagText, { color: tc.textSecondary }]}>{tag}</Text>
+          return (
+            <View
+              style={[
+                styles.infoCard,
+                { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }
+              ]}
+            >
+              <View style={styles.hotelTitleRow}>
+                <Text
+                  style={[styles.placeTitle, { color: tc.ink, flex: 1 }]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {listing.commonName ?? listing.title}
+                </Text>
+                <View style={styles.hotelPriceInline}>
+                  <Text style={[styles.hotelPriceVal, { color: isDark ? '#34D399' : colors.emerald }]}>
+                    ¥{accProfile.startingPriceCny}
+                  </Text>
+                  <Text style={[styles.hotelPriceUnit, { color: tc.textMuted }]}>
+                    {isEn ? '/night' : '/nuit'}
+                  </Text>
                 </View>
-              ))}
+              </View>
+              <View style={styles.badgeRow}>{hotelGreenPills}</View>
             </View>
-          ) : null}
+          );
+        })() : (
+          <View style={[styles.infoCard, { backgroundColor: tc.white, borderColor: tc.line, borderTopColor: tc.emerald }]}>
+            <Text
+              style={[styles.placeTitle, { color: tc.ink }]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              {listing.commonName ?? listing.title}
+            </Text>
+            <View style={styles.badgeRow}>
+              <MobileTrustBadge trustLevel={listing.trustLevel} locale={locale} />
+              <MobileTrustExplainer trustLevel={listing.trustLevel} locale={locale} />
+              {listing.isSponsoredPlacement ? <MobileSponsoredPill locale={locale} /> : null}
+              {hoursConfirmed ? (
+                <View
+                  style={[
+                    styles.statusPill,
+                    {
+                      backgroundColor: listing.isOpenNow ? '#ECFDF5' : tc.sand,
+                      borderColor: listing.isOpenNow ? colors.emerald : tc.line
+                    }
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.statusDot,
+                      { backgroundColor: listing.isOpenNow ? colors.emerald : tc.textMuted }
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.statusPillText,
+                      { color: listing.isOpenNow ? colors.emerald : tc.textSecondary }
+                    ]}
+                  >
+                    {listing.isOpenNow ? dict.common.openNow : dict.common.closedNow}
+                  </Text>
+                </View>
+              ) : (
+                <View style={[styles.statusPill, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                  <Text style={[styles.statusPillText, { color: tc.textMuted }]}>
+                    {isEn ? 'Hours unconfirmed' : 'Horaires à confirmer'}
+                  </Text>
+                </View>
+              )}
+              {listing.lastCheckedAt ? (
+                <View style={[styles.statusPill, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                  <Ionicons name="checkmark-circle-outline" size={11} color={tc.emerald} />
+                  <Text style={[styles.statusPillText, { color: tc.textSecondary }]}>
+                    {formatLocalizedDate(listing.lastCheckedAt, locale)}
+                  </Text>
+                </View>
+              ) : null}
+              {ratingSummary.averageScore !== null ? (
+                <View style={styles.scoreBadge}>
+                  <Text style={styles.scoreBadgeText}>
+                    ★ {ratingSummary.averageScore.toFixed(1)} / 5 ({ratingSummary.reviewCount})
+                  </Text>
+                </View>
+              ) : null}
+              {userLocation ? (
+                (() => {
+                  const meters = approximateDistanceMeters(userLocation, listing.coordinatesWgs84);
+                  const travel = estimateTravelLabel(meters, locale);
+                  return (
+                    <View style={styles.distBadge}>
+                      <Ionicons name="navigate" size={10} color={colors.gold} />
+                      <Text style={styles.distBadgeText}>
+                        {formatDistanceLabel(meters, locale)}
+                        {travel ? ` · ${travel}` : ''}
+                      </Text>
+                    </View>
+                  );
+                })()
+              ) : (
+                <Pressable
+                  disabled={locating}
+                  onPress={() => {
+                    setLocating(true);
+                    void detectMobileCurrentLocation(locale)
+                      .then((res) => {
+                        if (res.ok) setUserLocation(res.location);
+                        else notify(res.message);
+                      })
+                      .finally(() => setLocating(false));
+                  }}
+                  style={[styles.distTriggerPill, { backgroundColor: tc.emeraldSoft, borderColor: tc.emerald }]}
+                >
+                  <Ionicons name="navigate" size={10} color={colors.gold} />
+                  <Text style={[styles.distTriggerText, { color: tc.emerald }]}>
+                    {locating ? 'GPS…' : isEn ? 'My distance' : 'Ma distance'}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
 
-          <Text style={[styles.desc, { color: tc.textSecondary }]}>
-            {listing.description ?? listing.summary}
-          </Text>
-        </View>
+            {listing.servicesTags.length > 0 ? (
+              <View style={styles.tagsRow}>
+                {listing.servicesTags.slice(0, 4).map((tag) => (
+                  <View key={tag} style={[styles.tagChip, { backgroundColor: tc.sand, borderColor: tc.line }]}>
+                    <Text style={[styles.tagText, { color: tc.textSecondary }]}>{tag}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            <Text style={[styles.desc, { color: tc.textSecondary }]}>
+              {listing.description ?? listing.summary}
+            </Text>
+          </View>
+        )}
 
         {/* 3a. Dedicated Meituan Hotels / Apartments or Meituan Food Section */}
         {listing.categoryKey === 'hotels' && listing.accommodationProfile ? (
@@ -1830,6 +1948,14 @@ const styles = StyleSheet.create({
   toastBox: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
   toastText: { color: '#F59E0B', fontSize: 12, fontWeight: '700' },
   infoCard: { borderRadius: 18, borderWidth: 1, borderTopWidth: 3, padding: 14, gap: 10 },
+  hotelTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  hotelPriceInline: { flexDirection: 'row', alignItems: 'baseline', gap: 2, flexShrink: 0 },
+  hotelPriceVal: { fontSize: 17, fontWeight: '900', letterSpacing: -0.3 },
+  hotelPriceUnit: { fontSize: 11, fontWeight: '600' },
+  hotelSolidGreenPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  hotelSolidGreenPillText: { fontSize: 11, fontWeight: '800' },
+  hotelOutlineGreenPill: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 3.5 },
+  hotelOutlineGreenPillText: { fontSize: 11, fontWeight: '800' },
   placeTitle: { fontSize: 16.5, lineHeight: 22, fontWeight: '900', letterSpacing: -0.3 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
   scoreBadge: { backgroundColor: '#FEF3C7', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },

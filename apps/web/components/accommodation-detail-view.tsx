@@ -180,42 +180,48 @@ export function AccommodationDetailView({
               </div>
             </div>
 
-            {/* Key Badges */}
+            {/* Key Green Badges (strictly capped to 4 max, no dark/grey tag pills) */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-[#10B981] dark:text-[#04140E]">
-                {propertyLabel}
-              </span>
-              {profile.foreignGuestRegistration ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#064E3B]/25 bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B] dark:border-[#10B981]/30 dark:bg-emerald-950/60 dark:text-[#34D399]">
-                  ✓ {isEn ? 'Foreign Passport OK (涉外)' : 'Passeport Étranger OK (涉外)'}
-                </span>
-              ) : null}
-              <TrustBadge trustLevel={listing.trustLevel} locale={locale} />
-              {listing.isSponsoredPlacement ? <SponsoredBadge locale={locale} /> : null}
-              <LiveDistanceBadge coords={listing.coordinatesWgs84} locale={locale} showTravelTime />
-              {ratingSummary.averageScore !== null ? (
-                <a
-                  href="#place-reviews"
-                  className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-black text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]"
-                >
-                  ★ {ratingSummary.averageScore.toFixed(1)} ({ratingSummary.reviewCount})
-                </a>
-              ) : null}
-            </div>
-
-            {/* Amenities strip */}
-            {profile.amenities.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {profile.amenities.map((amenity) => (
+              {(
+                [
                   <span
-                    key={amenity}
-                    className="rounded-lg border border-[#E2E7DC] bg-[#F3F5EE] px-2.5 py-1 text-[11px] font-semibold text-[#0B1F17] dark:border-[#223D32] dark:bg-[#091812] dark:text-[#C2D1C9]"
+                    key="property"
+                    className="inline-flex items-center rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-[#10B981] dark:text-[#04140E]"
                   >
-                    {amenity}
-                  </span>
-                ))}
-              </div>
-            ) : null}
+                    {propertyLabel}
+                  </span>,
+                  profile.foreignGuestRegistration ? (
+                    <span
+                      key="foreign"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#064E3B]/25 bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B] dark:border-[#10B981]/30 dark:bg-emerald-950/60 dark:text-[#34D399]"
+                    >
+                      ✓ {isEn ? 'Foreign Passport OK (涉外)' : 'Passeport Étranger OK (涉外)'}
+                    </span>
+                  ) : null,
+                  <TrustBadge key="trust" trustLevel={listing.trustLevel} locale={locale} />,
+                  <LiveDistanceBadge
+                    key="distance"
+                    coords={listing.coordinatesWgs84}
+                    locale={locale}
+                    showTravelTime
+                  />,
+                  listing.isSponsoredPlacement ? (
+                    <SponsoredBadge key="sponsored" locale={locale} />
+                  ) : null,
+                  ratingSummary.averageScore !== null ? (
+                    <a
+                      key="rating"
+                      href="#place-reviews"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-black text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]"
+                    >
+                      ★ {ratingSummary.averageScore.toFixed(1)} ({ratingSummary.reviewCount})
+                    </a>
+                  ) : null
+                ]
+                  .filter(Boolean)
+                  .slice(0, 4)
+              )}
+            </div>
           </div>
         </div>
 
@@ -451,11 +457,6 @@ export function AccommodationDetailView({
                 ) : null}
               </div>
             ) : null}
-
-            <p className="text-xs text-[#5F6E66] dark:text-[#8FA49A]">
-              {(isEn ? policies?.conditionsEn : policies?.conditionsFr) ||
-                (isEn ? profile.depositPolicyEn : profile.depositPolicyFr)}
-            </p>
           </div>
         </section>
 

@@ -262,15 +262,13 @@ export function PlaceReviewsSection({
             <h2 className="text-base font-black text-[#0B1F17] dark:text-white">
               {isEn ? 'Buyer Reviews' : 'Avis & Note'}
             </h2>
-            <p className="text-xs font-medium text-[#5F6E66] dark:text-[#8FA49A]">
-              {summary.reviewCount > 0
-                ? isEn
+            {summary.reviewCount > 0 ? (
+              <p className="text-xs font-medium text-[#5F6E66] dark:text-[#8FA49A]">
+                {isEn
                   ? `${summary.reviewCount} verified comment${summary.reviewCount > 1 ? 's' : ''}`
-                  : `${summary.reviewCount} avis vérifié${summary.reviewCount > 1 ? 's' : ''}`
-                : isEn
-                  ? 'Be the first connected buyer to rate this place'
-                  : 'Soyez le premier acheteur connecté à noter ce lieu'}
-            </p>
+                  : `${summary.reviewCount} avis vérifié${summary.reviewCount > 1 ? 's' : ''}`}
+              </p>
+            ) : null}
           </div>
         </div>
 
