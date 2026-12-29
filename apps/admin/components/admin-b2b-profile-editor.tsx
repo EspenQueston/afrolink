@@ -159,12 +159,16 @@ function AdminMultiChipSelector({
   values,
   presets,
   placeholder,
+  maxItems = 10,
+  maxLength = 48,
   onChange
 }: {
   label: string;
   values: string[];
   presets: readonly string[];
   placeholder: string;
+  maxItems?: number;
+  maxLength?: number;
   onChange: (next: string[]) => void;
 }) {
   const [draft, setDraft] = useState('');
@@ -176,13 +180,14 @@ function AdminMultiChipSelector({
       if (values.length <= 1) return;
       onChange(values.filter((v) => v !== item));
     } else {
+      if (values.length >= maxItems) return;
       onChange([...values, item]);
     }
   };
 
   const addCustom = () => {
-    const clean = draft.trim();
-    if (!clean) return;
+    const clean = draft.trim().slice(0, maxLength);
+    if (!clean || values.length >= maxItems) return;
     if (!values.includes(clean)) {
       onChange([...values, clean]);
     }
@@ -191,7 +196,12 @@ function AdminMultiChipSelector({
 
   return (
     <div className="space-y-1.5">
-      <span className={LABEL_CLS}>{label}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className={LABEL_CLS}>{label}</span>
+        <span className="text-[10px] font-bold text-[#5F6E66] dark:text-[#8FA49A]">
+          {values.length}/{maxItems}
+        </span>
+      </div>
       <div className="flex flex-wrap gap-1.5">
         {allOptions.map((item) => {
           const active = values.includes(item);
@@ -215,6 +225,8 @@ function AdminMultiChipSelector({
         <input
           type="text"
           value={draft}
+          maxLength={maxLength}
+          disabled={values.length >= maxItems}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -222,13 +234,14 @@ function AdminMultiChipSelector({
               addCustom();
             }
           }}
-          placeholder={placeholder}
+          placeholder={values.length >= maxItems ? `Limit ${maxItems} reached` : placeholder}
           className={INPUT_CLS}
         />
         <button
           type="button"
+          disabled={values.length >= maxItems}
           onClick={addCustom}
-          className="h-9 shrink-0 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 text-[11px] font-extrabold text-[#064E3B] transition hover:border-[#064E3B] dark:border-[#223D32] dark:bg-[#132A20] dark:text-[#34D399]"
+          className="h-9 shrink-0 rounded-xl border border-[#DCE5DD] bg-[#F3F5EE] px-3 text-[11px] font-extrabold text-[#064E3B] transition hover:border-[#064E3B] disabled:opacity-45 dark:border-[#223D32] dark:bg-[#132A20] dark:text-[#34D399]"
         >
           + Add
         </button>

@@ -1,17 +1,6 @@
-import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { DomainError } from '@afrolink/database';
 import { generateTrackingReference } from '@afrolink/utils';
-import { getRequestContext, handleIdempotentMutation, jsonErrorResponse } from '@/lib/api-helpers';
-
-const contactInquirySchema = z.object({
-  senderName: z.string().trim().min(2).max(120),
-  contactChannel: z.enum(['whatsapp', 'wechat', 'email', 'phone']),
-  contactValue: z.string().trim().min(3).max(160),
-  message: z.string().trim().min(8).max(1500),
-  preferredDate: z.string().trim().max(40).optional()
-});
+import { getRequestContext, jsonErrorResponse } from '@/lib/api-helpers';
 
 /**
  * GET /api/v1/listings/[slug]/contact
@@ -50,50 +39,17 @@ export async function GET(
 
 /**
  * POST /api/v1/listings/[slug]/contact
- * Records a structured direct inquiry for a place, creates a tracked contact event
- * (granting eligible verified-review interaction for signed-in users), and returns a reference.
+ * Decommissioned (410 Gone): the legacy anonymous direct-message form was removed
+ * across Web/PWA and Mobile to eliminate spam & LTR/oCPC ranking abuse.
+ * All messaging now routes through the authenticated encrypted chat (/api/v1/messages).
  */
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ slug: string }> }
-) {
-  const { slug } = await context.params;
-  return handleIdempotentMutation(request, {
-    allowAnonymous: true,
-    handler: async ({ body, repos }) => {
-      const parsed = contactInquirySchema.parse(body);
-      const listing = await repos.catalog.getBySlug(slug, 'fr');
-      if (!listing) {
-        throw new DomainError('LISTING_NOT_FOUND', 404, 'Listing not found.');
-      }
-
-      const trackingRef = generateTrackingReference('AFL');
-      const inquiryId = crypto.randomUUID();
-      const recorded = await repos.analytics.recordEvent({
-        name: 'contact_action_clicked',
-        listingId: listing.id,
-        properties: {
-          channel: parsed.contactChannel,
-          eventSource: 'direct_inquiry_form',
-          trackingRef,
-          inquiryId,
-          hasPreferredDate: Boolean(parsed.preferredDate)
-        }
-      });
-
-      return {
-        status: 201,
-        body: {
-          accepted: true,
-          inquiryId,
-          trackingRef,
-          contactEventId: recorded.contactEventId,
-          listingId: listing.id,
-          listingSlug: listing.slug,
-          channel: parsed.contactChannel,
-          createdAt: new Date().toISOString()
-        }
-      };
-    }
-  });
+export async function POST() {
+  return NextResponse.json(
+    {
+      error: 'LEGACY_CONTACT_FORM_REMOVED',
+      code: 'LEGACY_CONTACT_FORM_REMOVED',
+      message: 'Use the authenticated encrypted messaging API (/api/v1/messages).'
+    },
+    { status: 410, headers: { 'Cache-Control': 'no-store' } }
+  );
 }

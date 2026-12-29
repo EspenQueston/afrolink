@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createDataAccess, resolveExecutionMode } from '@afrolink/database';
+import {
+  estimateFreightQuote,
+  estimateInterpreterCost,
+  estimateSourcingCost
+} from '@afrolink/domain';
 import { directBookingRequestSchema } from '@afrolink/schemas';
 import { generateTrackingReference } from '@afrolink/utils';
 import { notifyAdminOfBooking } from '@/lib/booking-email';
@@ -8,9 +13,15 @@ export const dynamic = 'force-dynamic';
 
 const MAX_BODY_BYTES = 8_192;
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+const adminEmailBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function checkRateLimit(key: string, maxRequests: number, windowMs: number): { allowed: boolean } {
   const now = Date.now();
+  if (rateBuckets.size > 5_000) {
+    for (const [k, v] of rateBuckets) {
+      if (v.resetAt <= now) rateBuckets.delete(k);
+    }
+  }
   const cur = rateBuckets.get(key);
   if (!cur || cur.resetAt <= now) {
     rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
@@ -21,10 +32,28 @@ function checkRateLimit(key: string, maxRequests: number, windowMs: number): { a
   return { allowed: true };
 }
 
+function allowAdminEmailBurst(listingId: string): boolean {
+  const now = Date.now();
+  const key = `email:${listingId}`;
+  const cur = adminEmailBuckets.get(key);
+  if (!cur || cur.resetAt <= now) {
+    adminEmailBuckets.set(key, { count: 1, resetAt: now + 600_000 });
+    return true;
+  }
+  if (cur.count >= 5) return false;
+  cur.count += 1;
+  return true;
+}
+
 function getClientIp(request: Request): string {
-  const fwd = request.headers.get('x-forwarded-for');
-  if (fwd) return fwd.split(',')[0]?.trim() || 'unknown';
-  return request.headers.get('x-real-ip') || 'local';
+  // Prefer trusted edge/proxy headers over client-spoofable x-forwarded-for
+  return (
+    request.headers.get('cf-connecting-ip')?.trim() ||
+    request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
+    request.headers.get('x-real-ip')?.trim() ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'local'
+  );
 }
 
 function todayUtcIso(): string {
@@ -135,24 +164,94 @@ export async function POST(request: Request) {
   const referenceCode = generateTrackingReference('BK');
   const listingName = listing.commonName ?? listing.title;
 
-  const emailResult = await notifyAdminOfBooking({
-    referenceCode,
-    listingName,
-    input
-  });
+  // Zero-Trust Server-Side Pricing: never trust client-supplied cost estimates.
+  // Recalculate authoritative estimates from the official listing profile in DB.
+  let sanitizedInput = input;
+  let serverCalculatedSummary: string | null = null;
 
-  const b2bSummaryLabel =
-    input.bookingType === 'hotel'
-      ? input.unitName
-      : input.bookingType === 'freight'
-        ? `${input.destinationCountry} · ${input.shippingMode.toUpperCase()} · ${input.volumeOrWeight} (${input.goodsType})${input.estimatedCostUsd ? ` · ~$${input.estimatedCostUsd}` : ''}`
-        : input.bookingType === 'sourcing'
-          ? `${input.productCategory} · ${input.serviceType}${input.estimatedBudgetUsd ? ` · Budget $${input.estimatedBudgetUsd}` : ''}`
-          : input.bookingType === 'interpreter'
-            ? `${input.languagePair} · ${input.targetCity} · ${input.days}j (${input.missionType})${input.estimatedCostCny ? ` · ~¥${input.estimatedCostCny}` : ''}`
-            : input.bookingType === 'office'
-              ? `${input.visitType} · ${input.teamSize} pers. · ${input.visitDate}${input.notes ? ` · ${input.notes}` : ''}`
-              : null;
+  if (input.bookingType === 'hotel' && listing.accommodationProfile) {
+    const matchedUnit = listing.accommodationProfile.units.find((u) => u.id === input.unitId);
+    const nights = Math.max(
+      1,
+      Math.round((Date.parse(input.checkOut) - Date.parse(input.checkIn)) / 86_400_000)
+    );
+    if (matchedUnit) {
+      const serverTotalCny = matchedUnit.pricePerNightCny * nights * input.roomCount;
+      serverCalculatedSummary = `${matchedUnit.nameFr} · ${nights}n × ${input.roomCount} · ¥${serverTotalCny}`;
+    } else {
+      serverCalculatedSummary = input.unitName;
+    }
+  } else if (input.bookingType === 'interpreter') {
+    if (listing.interpreterProfile) {
+      const est = estimateInterpreterCost({
+        profile: listing.interpreterProfile,
+        days: input.days,
+        targetCity: input.targetCity,
+        missionKey: input.missionType
+      });
+      sanitizedInput = { ...input, estimatedCostCny: est.totalCny };
+      serverCalculatedSummary = `${input.languagePair} · ${input.targetCity} · ${input.days}j (${input.missionType}) · ~¥${est.totalCny}`;
+    } else {
+      sanitizedInput = { ...input, estimatedCostCny: undefined };
+      serverCalculatedSummary = `${input.languagePair} · ${input.targetCity} · ${input.days}j (${input.missionType})`;
+    }
+  } else if (input.bookingType === 'sourcing') {
+    if (listing.sourcingProfile) {
+      const safeOrderUsd = Math.max(
+        listing.sourcingProfile.minOrderUsd,
+        Math.min(5_000_000, input.estimatedBudgetUsd ?? listing.sourcingProfile.minOrderUsd)
+      );
+      const est = estimateSourcingCost({
+        profile: listing.sourcingProfile,
+        orderValueUsd: safeOrderUsd,
+        includeQcInspection: input.serviceType === 'qc_inspection',
+        includeContainerLoading: input.serviceType === 'container_loading'
+      });
+      sanitizedInput = { ...input, estimatedBudgetUsd: safeOrderUsd };
+      serverCalculatedSummary = `${input.productCategory} · ${input.serviceType} · Commande $${safeOrderUsd} (Frais $${est.estimatedTotalMinUsd}–$${est.estimatedTotalMaxUsd})`;
+    } else {
+      serverCalculatedSummary = `${input.productCategory} · ${input.serviceType}`;
+    }
+  } else if (input.bookingType === 'freight') {
+    let serverUsd: number | undefined;
+    if (listing.freightProfile) {
+      const destLower = input.destinationCountry.toLowerCase();
+      const matchedCorridor = listing.freightProfile.corridors.find(
+        (c) =>
+          c.countryNameFr.toLowerCase() === destLower ||
+          c.countryNameEn.toLowerCase() === destLower ||
+          c.countryCode.toLowerCase() === destLower
+      );
+      const numMatch = input.volumeOrWeight.match(/[\d.]+/);
+      const qty = numMatch ? Math.max(0.5, Math.min(1000, Number(numMatch[0]) || 1)) : 1;
+      if (matchedCorridor) {
+        const q = estimateFreightQuote({
+          corridor: matchedCorridor,
+          mode: input.shippingMode,
+          volumeCbm: input.shippingMode === 'sea_lcl' ? qty : 1,
+          weightKg: input.shippingMode === 'sea_lcl' ? 10 : qty,
+          minVolumeCbm: listing.freightProfile.minVolumeCbm,
+          minWeightKg: listing.freightProfile.minWeightKg,
+          docFeeUsd: listing.freightProfile.docFeeUsd
+        });
+        serverUsd = q.estimatedTotalUsd;
+      }
+    }
+    sanitizedInput = { ...input, estimatedCostUsd: serverUsd };
+    serverCalculatedSummary = `${input.destinationCountry} · ${input.shippingMode.toUpperCase()} · ${input.volumeOrWeight} (${input.goodsType})${serverUsd ? ` · ~$${serverUsd}` : ''}`;
+  } else if (input.bookingType === 'office') {
+    serverCalculatedSummary = `${input.visitType} · ${input.teamSize} pers. · ${input.visitDate}${input.notes ? ` · ${input.notes}` : ''}`;
+  }
+
+  const emailResult = allowAdminEmailBurst(listing.id)
+    ? await notifyAdminOfBooking({
+        referenceCode,
+        listingName,
+        input: sanitizedInput
+      })
+    : { to: 'throttled@afrolink.internal', status: 'logged_no_provider' as const };
+
+  const b2bSummaryLabel = serverCalculatedSummary;
 
   const stored = await repos.bookings.createDirectBooking({
     referenceCode,
