@@ -10,13 +10,14 @@ import { processAvatarWithoutBgAsFile } from '@/lib/remove-avatar-bg';
 import { AccountSecurityPanel } from './auth/account-security-panel';
 import { EncryptedChatWorkspace } from './chat/encrypted-chat-workspace';
 import { PartnerBillingPanel } from './partner-billing-panel';
+import { PartnerCampaignsPanel } from './partner-campaigns-panel';
 import {
   PartnerServicesEditor,
   type PartnerDirectBooking,
   type PartnerEditableListing
 } from './partner-services-editor';
 
-type PartnerSection = 'dashboard' | 'messages' | 'services' | 'account';
+type PartnerSection = 'dashboard' | 'messages' | 'services' | 'campaigns' | 'account';
 
 function idem(prefix: string): string {
   const rand =
@@ -796,6 +797,15 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
       )
     },
     {
+      key: 'campaigns',
+      label: isEn ? 'Sponsoring' : 'Sponsorisation',
+      icon: (
+        <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2Z" />
+        </svg>
+      )
+    },
+    {
       key: 'account',
       label: isEn ? 'Account' : 'Compte',
       icon: (
@@ -1437,6 +1447,10 @@ export function PartnerHubInteractive({ locale }: { locale: SupportedLocale }) {
         )}
 
         {/* ═══════════════════════ 3. SERVICES SECTION ═══════════════════════ */}
+        {activeSection === 'campaigns' && (
+          <PartnerCampaignsPanel locale={publicLocale} listings={partnerListings} />
+        )}
+
         {activeSection === 'services' && (
           <div className="space-y-5">
             <PartnerServicesEditor

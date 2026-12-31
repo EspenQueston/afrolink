@@ -24,6 +24,9 @@ interface VerificationCaseItem {
   organizationId: string;
   targetTrustLevel: string;
   status: string;
+  activePlan?: 'starter' | 'verified' | 'growth' | 'business';
+  kybPriorityRank?: number;
+  isPriorityKyb?: boolean;
   createdAt: string | null;
   decidedAt: string | null;
   expiresAt: string | null;
@@ -271,9 +274,20 @@ export function AdminVerificationsManager({ webUrl }: { webUrl: string }) {
             return (
               <div
                 key={c.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm transition hover:border-[#064E3B]/50 dark:border-[#223D32] dark:bg-[#12271F]"
+                className={`flex flex-col justify-between rounded-2xl border bg-white p-4 shadow-sm transition hover:border-[#064E3B]/50 dark:bg-[#12271F] ${
+                  c.isPriorityKyb && (c.status === 'open' || c.status === 'pending_supplement')
+                    ? 'border-[#F59E0B] border-t-[3px] border-t-[#F59E0B] dark:border-[#F59E0B]/60'
+                    : 'border-[#E2E7DC] dark:border-[#223D32]'
+                }`}
               >
                 <div className="space-y-2.5">
+                  {c.isPriorityKyb ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]">
+                        ⚡ Priority KYB · {(c.activePlan ?? 'verified').toUpperCase()}
+                      </span>
+                    </div>
+                  ) : null}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-black text-[#0B1F17] dark:text-white">

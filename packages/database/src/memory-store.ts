@@ -339,7 +339,7 @@ export interface StoredSponsoredCampaign {
   listingId: string;
   listingSlug: string;
   name: string;
-  status: 'draft' | 'active' | 'paused' | 'ended';
+  status: 'pending' | 'draft' | 'active' | 'paused' | 'ended' | 'rejected';
   slotKey: 'search_top_card' | 'city_banner' | 'guide_sponsor';
   targetCityCode: string | null;
   targetCategoryKey: string | null;
@@ -353,6 +353,10 @@ export interface StoredSponsoredCampaign {
   startsAt: string;
   endsAt: string;
   createdAt: string;
+  usesPlanSlot?: boolean;
+  paymentMethod?: 'plan_included' | 'wechat_pay' | 'alipay' | 'admin';
+  paymentProofUrl?: string | null;
+  submittedByUserId?: string | null;
 }
 
 export interface StoredAdImpression {

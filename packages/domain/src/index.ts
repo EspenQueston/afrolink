@@ -11,3 +11,4 @@ export * from './b2b-matching';
 export * from './freight-pricing';
 export * from './ad-rank';
 export * from './smart-notifications';
+export * from './plan-entitlements';

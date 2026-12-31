@@ -19,7 +19,7 @@ export interface AdCampaignCandidate {
   listingId: string;
   listingSlug: string;
   name: string;
-  status: 'draft' | 'active' | 'paused' | 'ended';
+  status: 'pending' | 'draft' | 'active' | 'paused' | 'ended' | 'rejected';
   slotKey: AdSlotKey;
   /** Target city code (null = all 6 Guangdong cities). */
   targetCityCode: string | null;

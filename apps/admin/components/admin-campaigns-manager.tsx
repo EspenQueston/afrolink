@@ -135,15 +135,28 @@ export function AdminCampaignsManager() {
     }
   };
 
-  const toggleStatus = async (c: CampaignItem) => {
-    const nextStatus = c.status === 'active' ? 'paused' : 'active';
+  const setCampaignStatus = async (c: CampaignItem, nextStatus: CampaignItem['status']) => {
     await fetch('/api/admin/campaigns', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idem('cmp-patch') },
       body: JSON.stringify({ campaignId: c.id, status: nextStatus })
     });
+    setMsg(
+      nextStatus === 'active'
+        ? `Campagne « ${c.name} » approuvée et activée ✓`
+        : nextStatus === 'rejected'
+          ? `Campagne « ${c.name} » refusée.`
+          : `Statut mis à jour (${nextStatus}).`
+    );
     await load();
   };
+
+  const toggleStatus = async (c: CampaignItem) => {
+    const nextStatus = c.status === 'active' ? 'paused' : 'active';
+    await setCampaignStatus(c, nextStatus);
+  };
+
+  const pendingPartnerCampaigns = campaigns.filter((c) => c.status === 'pending');
 
   return (
     <div className="space-y-5">
@@ -237,6 +250,69 @@ export function AdminCampaignsManager() {
           </div>
         ) : null}
       </section>
+
+      {/* Pending Partner Campaign Requests — 1-click Approve & Launch or Reject */}
+      {pendingPartnerCampaigns.length > 0 ? (
+        <section className="space-y-3 rounded-2xl border border-[#F59E0B] border-t-[3px] border-t-[#F59E0B] bg-white p-4 shadow-sm dark:border-[#F59E0B]/60 dark:bg-[#0D2119]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-black text-[#0B1F17] dark:text-white">
+              Partner Campaign Requests ({pendingPartnerCampaigns.length})
+            </h2>
+            <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[10px] font-black uppercase text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]">
+              1-Click Review
+            </span>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {pendingPartnerCampaigns.map((c) => (
+              <div
+                key={c.id}
+                className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#E2E7DC] bg-[#F3F5EE]/70 p-3 dark:border-[#223D32] dark:bg-[#091812]"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-black text-white">
+                      {c.usesPlanSlot ? 'Plan Slot Included' : (c.paymentMethod ?? 'Paid').toUpperCase()}
+                    </span>
+                    <span className="text-[11px] font-extrabold text-[#0B1F17] dark:text-white">
+                      {c.organizationName}
+                    </span>
+                  </div>
+                  <p className="text-xs font-bold text-[#0B1F17] dark:text-[#F3F6F1]">{c.name}</p>
+                  <p className="text-[11px] font-semibold text-[#5F6E66] dark:text-[#8FA49A]">
+                    {c.slotKey} · {c.targetCityCode ?? 'All'} · ${c.budgetUsd} · CPC ${c.bidCpcUsd}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {c.paymentProofUrl ? (
+                    <a
+                      href={c.paymentProofUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg border border-[#064E3B]/30 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#064E3B] dark:bg-[#12271F] dark:text-[#34D399]"
+                    >
+                      Proof ↗
+                    </a>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => void setCampaignStatus(c, 'active')}
+                    className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-black text-white transition hover:bg-[#053D2E]"
+                  >
+                    Approve & Launch
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void setCampaignStatus(c, 'rejected')}
+                    className="rounded-lg border border-red-300 px-2.5 py-1.5 text-[11px] font-bold text-red-600 dark:border-red-900 dark:text-red-400"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <form onSubmit={submit} className="grid gap-2.5 rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-sm dark:border-[#223D32] dark:bg-[#0D2119] sm:grid-cols-2 lg:grid-cols-4">
         <select

@@ -31,7 +31,7 @@ const createCampaignSchema = z.object({
 
 const patchCampaignSchema = z.object({
   campaignId: z.string().min(1),
-  status: z.enum(['draft', 'active', 'paused', 'ended'])
+  status: z.enum(['pending', 'draft', 'active', 'paused', 'ended', 'rejected'])
 });
 
 export async function GET(request: Request) {

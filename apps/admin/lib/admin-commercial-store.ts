@@ -70,7 +70,7 @@ export interface CampaignItem {
   organizationId: string;
   organizationName: string;
   name: string;
-  status: 'draft' | 'active' | 'paused' | 'ended';
+  status: 'pending' | 'draft' | 'active' | 'paused' | 'ended' | 'rejected';
   budgetUsd: number;
   spentUsd: number;
   bidCpcUsd: number;
@@ -84,6 +84,9 @@ export interface CampaignItem {
   clicksCount: number;
   maxImpressions: number | null;
   dailyFrequencyCap: number;
+  usesPlanSlot?: boolean;
+  paymentMethod?: 'plan_included' | 'wechat_pay' | 'alipay' | 'admin';
+  paymentProofUrl?: string | null;
   /** Live AdRank B2B telemetry computed by @afrolink/domain */
   pCtrPercent: number;
   eCpmUsd: number;
@@ -250,6 +253,9 @@ function enrichCampaignItem(c: StoredSponsoredCampaign): CampaignItem {
     clicksCount: c.clicksCount,
     maxImpressions: c.maxImpressions,
     dailyFrequencyCap: c.dailyFrequencyCap,
+    usesPlanSlot: c.usesPlanSlot,
+    paymentMethod: c.paymentMethod,
+    paymentProofUrl: c.paymentProofUrl ?? null,
     pCtrPercent: Number((pCtr * 100).toFixed(2)),
     eCpmUsd,
     pacingFactor

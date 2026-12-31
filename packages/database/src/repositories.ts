@@ -30,12 +30,14 @@ import {
   evaluateNotificationDelivery,
   evaluatePartnerMonetizationAlerts,
   getLeadCreditCost,
+  getPlanEntitlements,
   resolveCountryUtcOffsetHours,
   isEligibleForLeadMatching,
   isListingOpenNow,
   projectLeadForPartner,
   sanitizeSharedTrip,
   scoreListingSearchMatch,
+  type PartnerPlanTier,
   type SearchableListingDocument
 } from '@afrolink/domain';
 import { pickLocalizedContent, type SupportedLocale } from '@afrolink/i18n';
@@ -91,7 +93,13 @@ import {
 } from '@afrolink/utils/server';
 import { DomainError } from './errors';
 import { KYB_MAX_DOCUMENTS_PER_CASE, KYB_SIGNED_URL_TTL_SECONDS } from './private-documents';
-import { getMemoryStore, syncMemoryStoreFromDisk, type MemoryDatabaseState } from './memory-store';
+import {
+  getMemoryStore,
+  persistMemoryStoreToDisk,
+  syncMemoryStoreFromDisk,
+  type MemoryDatabaseState,
+  type StoredSponsoredCampaign
+} from './memory-store';
 import {
   CATEGORY_ID_BY_KEY,
   DISTRICT_CATALOG,
@@ -2432,6 +2440,13 @@ export function createRepositories(ctx: RepositoryContext) {
           });
 
           const creditReadyBonus = walletBalance >= creditCost ? 4 : 0;
+          const activeOrgPlan = (() => {
+            const sub = Array.from(store.partnerSubscriptions.values())
+              .filter((s) => s.status === 'active' && s.organizationId === org.id)
+              .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+            return (sub?.planCode ?? 'starter') as PartnerPlanTier;
+          })();
+          const planPriorityBoost = getPlanEntitlements(activeOrgPlan).matchingPriorityBoost;
           const composite = Math.min(
             100,
             Math.round(
@@ -2442,7 +2457,8 @@ export function createRepositories(ctx: RepositoryContext) {
                 behavioral.chatReactivityPoints +
                 behavioral.acceptanceRatePoints +
                 behavioral.coldStartBonusPoints +
-                creditReadyBonus
+                creditReadyBonus +
+                planPriorityBoost
             )
           );
           candidates.push({ orgId: org.id, score: composite });
@@ -3021,6 +3037,33 @@ export function createRepositories(ctx: RepositoryContext) {
       if (!listing) throw new DomainError('NOT_FOUND', 404, 'Listing not found.');
       if (listing.organizationId) {
         throw new DomainError('CONFLICT', 409, 'Listing is already claimed by an organization.');
+      }
+
+      // Enforce per-plan listing quota (Starter/Verified: 1, Growth: 3, Business: unlimited)
+      const userOrgIds = actor.orgMemberships.map((m) => m.organizationId);
+      if (userOrgIds.length > 0) {
+        const ownedCount = Array.from(store.listings.values()).filter(
+          (l) => l.organizationId && userOrgIds.includes(l.organizationId) && l.status !== 'archived'
+        ).length;
+        const actorEmail = actor.email?.toLowerCase() ?? null;
+        const activeSub = Array.from(store.partnerSubscriptions.values())
+          .filter(
+            (s) =>
+              s.status === 'active' &&
+              ((s.organizationId && userOrgIds.includes(s.organizationId)) ||
+                (actorEmail && s.email.toLowerCase() === actorEmail))
+          )
+          .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+        const planTier = (activeSub?.planCode ?? 'starter') as PartnerPlanTier;
+        const entitlements = getPlanEntitlements(planTier);
+        if (ownedCount >= entitlements.maxListings) {
+          throw new DomainError(
+            'FORBIDDEN',
+            403,
+            `Votre plan ${planTier.toUpperCase()} inclut maximum ${entitlements.maxListings} fiche(s). Passez au plan Growth (3 fiches) ou Business (illimité) pour revendiquer davantage de fiches.`,
+            { code: 'PLAN_LISTING_QUOTA_REACHED', activePlan: planTier, maxListings: entitlements.maxListings }
+          );
+        }
       }
 
       const claimId = crypto.randomUUID();
@@ -3663,6 +3706,167 @@ export function createRepositories(ctx: RepositoryContext) {
       };
     },
 
+    listPartnerCampaigns(organizationId?: string) {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const allowedOrgIds = organizationId
+        ? (requireOrgMember(store, actor, organizationId), [organizationId])
+        : actor.orgMemberships.map((m) => m.organizationId);
+      if (allowedOrgIds.length === 0) {
+        throw new DomainError('FORBIDDEN', 403, 'Partner organization membership required.');
+      }
+      const primaryOrgId = allowedOrgIds[0]!;
+      const actorEmail = actor.email?.toLowerCase() ?? null;
+      const activeSub = Array.from(store.partnerSubscriptions.values())
+        .filter(
+          (s) =>
+            s.status === 'active' &&
+            ((s.organizationId && allowedOrgIds.includes(s.organizationId)) ||
+              (actorEmail && s.email.toLowerCase() === actorEmail))
+        )
+        .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+      const activePlan = (activeSub?.planCode ?? 'starter') as PartnerPlanTier;
+      const entitlements = getPlanEntitlements(activePlan);
+
+      const thirtyDaysAgoMs = Date.now() - 30 * 86_400_000;
+      const items = Array.from(store.sponsoredCampaigns.values())
+        .filter((c) => allowedOrgIds.includes(c.organizationId))
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+      const usedMonthlySlots = items.filter(
+        (c) =>
+          c.usesPlanSlot &&
+          c.status !== 'rejected' &&
+          Date.parse(c.createdAt) >= thirtyDaysAgoMs
+      ).length;
+      const remainingMonthlySlots = Math.max(
+        0,
+        entitlements.includedMonthlySponsoredSlots - usedMonthlySlots
+      );
+
+      return {
+        organizationId: primaryOrgId,
+        activePlan,
+        entitlements,
+        usedMonthlySlots,
+        remainingMonthlySlots,
+        items
+      };
+    },
+
+    submitPartnerCampaign(input: {
+      listingId: string;
+      name: string;
+      slotKey: 'search_top_card' | 'city_banner' | 'guide_sponsor';
+      durationDays: number;
+      budgetUsd: number;
+      bidCpcUsd: number;
+      usesPlanSlot?: boolean;
+      paymentMethod?: 'plan_included' | 'wechat_pay' | 'alipay';
+      paymentProofUrl?: string | null;
+    }) {
+      const actor = ensureActiveActor(store, ctx.actor);
+      const allowedOrgIds = actor.orgMemberships.map((m) => m.organizationId);
+      if (allowedOrgIds.length === 0) {
+        throw new DomainError('FORBIDDEN', 403, 'Partner organization membership required.');
+      }
+      const listing = store.listings.get(input.listingId);
+      if (!listing || !listing.organizationId || !allowedOrgIds.includes(listing.organizationId)) {
+        throw new DomainError('FORBIDDEN', 403, 'You can only sponsor a listing owned by your organization.');
+      }
+      const org = store.organizations.get(listing.organizationId);
+      const actorEmail = actor.email?.toLowerCase() ?? null;
+      const activeSub = Array.from(store.partnerSubscriptions.values())
+        .filter(
+          (s) =>
+            s.status === 'active' &&
+            (s.organizationId === listing.organizationId ||
+              (actorEmail && s.email.toLowerCase() === actorEmail))
+        )
+        .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+      const activePlan = (activeSub?.planCode ?? 'starter') as PartnerPlanTier;
+      const entitlements = getPlanEntitlements(activePlan);
+
+      const thirtyDaysAgoMs = Date.now() - 30 * 86_400_000;
+      const usedMonthlySlots = Array.from(store.sponsoredCampaigns.values()).filter(
+        (c) =>
+          c.organizationId === listing.organizationId &&
+          c.usesPlanSlot &&
+          c.status !== 'rejected' &&
+          Date.parse(c.createdAt) >= thirtyDaysAgoMs
+      ).length;
+      const remainingMonthlySlots = Math.max(
+        0,
+        entitlements.includedMonthlySponsoredSlots - usedMonthlySlots
+      );
+
+      const wantsPlanSlot = Boolean(input.usesPlanSlot);
+      if (wantsPlanSlot && remainingMonthlySlots <= 0) {
+        throw new DomainError(
+          'FORBIDDEN',
+          403,
+          'Aucun placement sponsorisé inclus restant sur votre plan ce mois-ci. Ajoutez une preuve de paiement WeChat/Alipay ou passez au plan supérieur.'
+        );
+      }
+      if (!wantsPlanSlot && (!input.paymentProofUrl || input.paymentProofUrl.trim().length < 4)) {
+        throw new DomainError(
+          'VALIDATION_ERROR',
+          400,
+          'Veuillez téléverser la preuve de paiement (WeChat Pay ou Alipay) pour soumettre une campagne hors quota plan.'
+        );
+      }
+
+      const now = new Date();
+      const safeDays = Math.max(3, Math.min(90, Math.round(input.durationDays || 14)));
+      const endsAt = new Date(now.getTime() + safeDays * 86_400_000).toISOString();
+      const id = `cmp-prt-${crypto.randomUUID().slice(0, 12)}`;
+      const campaign: StoredSponsoredCampaign = {
+        id,
+        organizationId: listing.organizationId,
+        organizationName: org?.displayName ?? listing.commonName ?? listing.officialName,
+        listingId: listing.id,
+        listingSlug: listing.slug,
+        name: input.name.trim().slice(0, 120),
+        status: 'pending',
+        slotKey: input.slotKey,
+        targetCityCode: listing.cityCode,
+        targetCategoryKey: listing.categoryKey,
+        bidCpcUsd: wantsPlanSlot ? 0.45 : Math.max(0.1, Math.min(10, Number(input.bidCpcUsd) || 0.4)),
+        budgetUsd: wantsPlanSlot ? 150 : Math.max(20, Math.min(25_000, Number(input.budgetUsd) || 100)),
+        spentUsd: 0,
+        impressionsCount: 0,
+        clicksCount: 0,
+        maxImpressions: 12_000,
+        dailyFrequencyCap: 3,
+        startsAt: now.toISOString(),
+        endsAt,
+        createdAt: now.toISOString(),
+        usesPlanSlot: wantsPlanSlot,
+        paymentMethod: wantsPlanSlot ? 'plan_included' : (input.paymentMethod ?? 'wechat_pay'),
+        paymentProofUrl: wantsPlanSlot ? null : (input.paymentProofUrl ?? null),
+        submittedByUserId: actor.userId
+      };
+
+      store.sponsoredCampaigns.set(id, campaign);
+      persistMemoryStoreToDisk();
+
+      recordAuditEntry({
+        actorId: actor.userId,
+        actorRole: 'partner',
+        action: 'partner.campaign_submitted',
+        resourceType: 'sponsored_campaign',
+        resourceId: id,
+        after: {
+          listingSlug: listing.slug,
+          slotKey: campaign.slotKey,
+          usesPlanSlot: wantsPlanSlot,
+          activePlan,
+          budgetUsd: campaign.budgetUsd
+        }
+      });
+
+      return campaign;
+    },
+
     listPartnerListings(organizationId?: string) {
       const actor = ensureActiveActor(store, ctx.actor);
       const allowedOrgIds = organizationId
@@ -4157,18 +4361,50 @@ export function createRepositories(ctx: RepositoryContext) {
 
     adminListVerifications() {
       requireStaff(store, ctx.actor, 'verification:review');
-      const cases = Array.from(store.verificationCases.values()).map((c) => ({
-        ...c,
-        documents: c.documentIds
-          .map((docId) => store.verificationDocuments.get(docId))
-          .filter(Boolean)
-          .map((d) => ({
-            id: d!.id,
-            documentType: d!.documentType,
-            mimeType: d!.mimeType,
-            byteSize: d!.byteSize
-          }))
-      }));
+      const resolveCasePlan = (orgId: string | null, claimId: string | null): PartnerPlanTier => {
+        const claim = claimId ? store.claims.get(claimId) : null;
+        const claimantEmail = claim?.claimantUserId
+          ? store.profiles.get(claim.claimantUserId)?.email?.toLowerCase() ?? null
+          : null;
+        const sub = Array.from(store.partnerSubscriptions.values())
+          .filter(
+            (s) =>
+              s.status === 'active' &&
+              ((orgId && s.organizationId === orgId) ||
+                (claimantEmail && s.email.toLowerCase() === claimantEmail))
+          )
+          .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+        return (sub?.planCode ?? 'starter') as PartnerPlanTier;
+      };
+
+      const cases = Array.from(store.verificationCases.values())
+        .map((c) => {
+          const activePlan = resolveCasePlan(c.organizationId, c.claimId ?? null);
+          const entitlements = getPlanEntitlements(activePlan);
+          return {
+            ...c,
+            activePlan,
+            kybPriorityRank: entitlements.kybPriorityRank,
+            isPriorityKyb: entitlements.priorityKybQueue,
+            documents: c.documentIds
+              .map((docId) => store.verificationDocuments.get(docId))
+              .filter(Boolean)
+              .map((d) => ({
+                id: d!.id,
+                documentType: d!.documentType,
+                mimeType: d!.mimeType,
+                byteSize: d!.byteSize
+              }))
+          };
+        })
+        .sort((a, b) => {
+          // Priority KYB Queue: open/pending paid-plan cases (Business -> Growth -> Verified) jump to top!
+          const aOpen = a.status === 'open' || a.status === 'pending_supplement' ? 1 : 0;
+          const bOpen = b.status === 'open' || b.status === 'pending_supplement' ? 1 : 0;
+          if (aOpen !== bOpen) return bOpen - aOpen;
+          if (a.kybPriorityRank !== b.kybPriorityRank) return b.kybPriorityRank - a.kybPriorityRank;
+          return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+        });
       const claims = Array.from(store.claims.values()).map((cl) => ({
         id: cl.id,
         listingId: cl.listingId,

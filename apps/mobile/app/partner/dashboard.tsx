@@ -26,6 +26,7 @@ import {
   findAfricaFreightCountry
 } from '@afrolink/config/tariff-presets';
 import type { FreightCurrency, FreightMode, FreightProfile, FreightTariffItem, FreightUnit } from '@afrolink/schemas';
+import { MobilePartnerCampaignsPanel } from '../../src/components/mobile-partner-campaigns-panel';
 import { useLiveForegroundSync } from '../../src/hooks/use-live-sync';
 import {
   mobileApiRequest,
@@ -36,7 +37,7 @@ import {
 import { useMobileUiStore } from '../../src/store/ui-store';
 import { colors, useAppTheme } from '../../src/theme';
 
-type PartnerTab = 'dashboard' | 'messages' | 'services' | 'account';
+type PartnerTab = 'dashboard' | 'messages' | 'services' | 'campaigns' | 'account';
 
 interface PartnerAssignment {
   id?: string;
@@ -727,6 +728,7 @@ export default function MobilePartnerDashboardScreen() {
               { key: 'dashboard', label: isEn ? 'Dashboard' : 'Tableau', icon: 'grid-outline' },
               { key: 'messages', label: isEn ? 'Messages' : 'Messages', icon: 'chatbubble-ellipses-outline' },
               { key: 'services', label: isEn ? 'Services' : 'Services', icon: 'briefcase-outline' },
+              { key: 'campaigns', label: isEn ? 'Ads' : 'Sponsor', icon: 'megaphone-outline' },
               { key: 'account', label: isEn ? 'Account' : 'Compte', icon: 'person-outline' }
             ] as const
           ).map((tab) => {
@@ -1045,6 +1047,11 @@ export default function MobilePartnerDashboardScreen() {
               ))
             )}
           </View>
+        ) : null}
+
+        {/* ════════════════════ 3b. SPONSORISATION TAB ════════════════════ */}
+        {!needsAuth && !notPartner && activeTab === 'campaigns' ? (
+          <MobilePartnerCampaignsPanel locale={locale} listings={partnerListings} />
         ) : null}
 
         {/* ════════════════════ 3. SERVICES TAB ════════════════════ */}
