@@ -45,13 +45,13 @@ const TIERS = [
       '10 crédits / mois (10 leads)',
       '⚡ File KYB prioritaire (Rang 1)',
       'Priorité Matching B2B (+6 pts)',
-      '1 fiche · Campagnes dès $25'
+      '1 fiche · Campagnes dès $5'
     ],
     en: [
       '10 credits / mo (10 leads)',
       '⚡ Priority KYB queue (Rank 1)',
       'B2B Matching boost (+6 pts)',
-      '1 listing · Ads from $25'
+      '1 listing · Ads from $5'
     ]
   },
   {
@@ -64,13 +64,13 @@ const TIERS = [
     ctaEn: 'Choose Growth',
     fr: [
       '25 crédits / mois (25 leads)',
-      '1 placement sponsorisé inclus ($25 val.)',
+      '1 placement sponsorisé inclus ($10 val.)',
       'Jusqu’à 3 fiches · Matching (+12 pts)',
       '⚡ File KYB prioritaire (Rang 2)'
     ],
     en: [
       '25 credits / mo (25 leads)',
-      '1 included sponsored slot ($25 val.)',
+      '1 included sponsored slot ($10 val.)',
       'Up to 3 listings · Matching (+12 pts)',
       '⚡ Priority KYB queue (Rank 2)'
     ]
@@ -85,13 +85,13 @@ const TIERS = [
     ctaEn: 'Request Business',
     fr: [
       '120 crédits / mois (120 leads)',
-      '2 placements sponsorisés inclus ($120 val.)',
+      '2 placements sponsorisés inclus ($100 val.)',
       'Fiches illimitées · Matching (+18 pts)',
       '⚡ KYB prioritaire & Account Manager'
     ],
     en: [
       '120 credits / mo (120 leads)',
-      '2 included sponsored slots ($120 val.)',
+      '2 included sponsored slots ($100 val.)',
       'Unlimited listings · Matching (+18 pts)',
       '⚡ Priority KYB & Account Manager'
     ]

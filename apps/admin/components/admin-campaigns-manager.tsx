@@ -32,8 +32,8 @@ export function AdminCampaignsManager() {
   const [annBusy, setAnnBusy] = useState(false);
   const [organizationId, setOrganizationId] = useState('');
   const [name, setName] = useState('');
-  const [budgetUsd, setBudgetUsd] = useState('300');
-  const [bidCpcUsd, setBidCpcUsd] = useState('0.40');
+  const [budgetUsd, setBudgetUsd] = useState('50');
+  const [bidCpcUsd, setBidCpcUsd] = useState('0.12');
   const [dailyFrequencyCap, setDailyFrequencyCap] = useState('3');
   const [slotKey, setSlotKey] = useState<'search_top_card' | 'city_banner' | 'guide_sponsor'>('search_top_card');
   const [targetCityCode, setTargetCityCode] = useState<string>('guangzhou');

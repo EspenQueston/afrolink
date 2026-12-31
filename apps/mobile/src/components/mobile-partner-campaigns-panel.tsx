@@ -43,7 +43,7 @@ const SLOTS: ReadonlyArray<{
 ];
 
 const DURATIONS = [7, 14, 30] as const;
-const BUDGETS = [25, 50, 150] as const;
+const BUDGETS = [5, 15, 50] as const;
 
 export function MobilePartnerCampaignsPanel({
   locale,
@@ -60,7 +60,7 @@ export function MobilePartnerCampaignsPanel({
   const [name, setName] = useState('');
   const [slotKey, setSlotKey] = useState<'search_top_card' | 'city_banner' | 'guide_sponsor'>('search_top_card');
   const [durationDays, setDurationDays] = useState<number>(14);
-  const [budgetUsd, setBudgetUsd] = useState<number>(50);
+  const [budgetUsd, setBudgetUsd] = useState<number>(15);
   const [usesPlanSlot, setUsesPlanSlot] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'wechat_pay' | 'alipay'>('wechat_pay');
   const [proofUrl, setProofUrl] = useState<string | null>(null);
@@ -139,8 +139,8 @@ export function MobilePartnerCampaignsPanel({
           name: name.trim(),
           slotKey,
           durationDays,
-          budgetUsd: usesPlanSlot ? 150 : budgetUsd,
-          bidCpcUsd: 0.45,
+          budgetUsd: usesPlanSlot ? 0 : budgetUsd,
+          bidCpcUsd: 0.12,
           usesPlanSlot,
           paymentMethod: usesPlanSlot ? 'plan_included' : paymentMethod,
           paymentProofUrl: usesPlanSlot ? null : proofUrl

@@ -46,7 +46,7 @@ export const PLAN_ENTITLEMENTS: Readonly<Record<PartnerPlanTier, PlanEntitlement
     includedMonthlyCredits: 25,
     maxListings: 3,
     includedMonthlySponsoredSlots: 1,
-    includedSponsoredBudgetUsd: 25,
+    includedSponsoredBudgetUsd: 10,
     matchingPriorityBoost: 12,
     kybPriorityRank: 2,
     priorityKybQueue: true
@@ -57,7 +57,7 @@ export const PLAN_ENTITLEMENTS: Readonly<Record<PartnerPlanTier, PlanEntitlement
     includedMonthlyCredits: 120,
     maxListings: 999,
     includedMonthlySponsoredSlots: 2,
-    includedSponsoredBudgetUsd: 60,
+    includedSponsoredBudgetUsd: 50,
     matchingPriorityBoost: 18,
     kybPriorityRank: 3,
     priorityKybQueue: true

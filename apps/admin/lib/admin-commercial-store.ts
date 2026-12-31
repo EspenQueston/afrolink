@@ -42,7 +42,7 @@ export const AFROLINK_PLANS: readonly CommercialPlan[] = [
       '10 crédits / mois',
       '⚡ File KYB prioritaire (Rang 1)',
       'Priorité Matching B2B (+6 pts)',
-      '1 fiche · Campagnes dès $25'
+      '1 fiche · Campagnes dès $5'
     ]
   },
   {
@@ -52,7 +52,7 @@ export const AFROLINK_PLANS: readonly CommercialPlan[] = [
     includedMonthlyCredits: 25,
     highlights: [
       '25 crédits / mois',
-      '1 placement sponsorisé inclus ($25 val.)',
+      '1 placement sponsorisé inclus ($10 val.)',
       'Jusqu’à 3 fiches · Matching (+12 pts)',
       '⚡ File KYB prioritaire (Rang 2)'
     ]
@@ -64,7 +64,7 @@ export const AFROLINK_PLANS: readonly CommercialPlan[] = [
     includedMonthlyCredits: 120,
     highlights: [
       '120 crédits / mois',
-      '2 placements sponsorisés inclus ($120 val.)',
+      '2 placements sponsorisés inclus ($100 val.)',
       'Fiches illimitées · Matching (+18 pts)',
       '⚡ File KYB (Rang 3) & Account Manager'
     ]

@@ -9,8 +9,8 @@ const submitCampaignSchema = z.object({
   name: z.string().trim().min(3).max(120),
   slotKey: z.enum(['search_top_card', 'city_banner', 'guide_sponsor']).default('search_top_card'),
   durationDays: z.number().int().min(3).max(90).default(14),
-  budgetUsd: z.number().min(0).max(25_000).default(150),
-  bidCpcUsd: z.number().min(0.1).max(10).default(0.45),
+  budgetUsd: z.number().min(0).max(25_000).default(15),
+  bidCpcUsd: z.number().min(0.05).max(10).default(0.12),
   usesPlanSlot: z.boolean().default(false),
   paymentMethod: z.enum(['plan_included', 'wechat_pay', 'alipay']).default('wechat_pay'),
   paymentProofUrl: z.string().trim().max(500).nullable().optional()

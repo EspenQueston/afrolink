@@ -40,13 +40,13 @@ export const PARTNER_PLAN_CATALOG: readonly PartnerPlanSpec[] = [
       '10 crédits / mois (10 leads acceptés)',
       '⚡ File KYB prioritaire (Rang 1)',
       'Priorité Matching B2B (+6 pts)',
-      '1 fiche · Campagnes payantes dès $25'
+      '1 fiche · Campagnes payantes dès $5'
     ],
     featuresEn: [
       '10 credits / month (10 accepted leads)',
       '⚡ Priority KYB queue (Rank 1)',
       'B2B Matching priority (+6 pts)',
-      '1 listing · Paid ad campaigns from $25'
+      '1 listing · Paid ad campaigns from $5'
     ]
   },
   {
@@ -57,13 +57,13 @@ export const PARTNER_PLAN_CATALOG: readonly PartnerPlanSpec[] = [
     includedMonthlyCredits: 25,
     featuresFr: [
       '25 crédits / mois (25 leads acceptés)',
-      '1 placement sponsorisé inclus ($25 val.)',
+      '1 placement sponsorisé inclus ($10 val.)',
       'Jusqu’à 3 fiches · Matching B2B (+12 pts)',
       '⚡ File KYB prioritaire (Rang 2)'
     ],
     featuresEn: [
       '25 credits / month (25 accepted leads)',
-      '1 monthly sponsored slot included ($25 val.)',
+      '1 monthly sponsored slot included ($10 val.)',
       'Up to 3 listings · B2B Matching (+12 pts)',
       '⚡ Priority KYB queue (Rank 2)'
     ]
@@ -76,13 +76,13 @@ export const PARTNER_PLAN_CATALOG: readonly PartnerPlanSpec[] = [
     includedMonthlyCredits: 120,
     featuresFr: [
       '120 crédits / mois (120 leads acceptés)',
-      '2 placements sponsorisés inclus ($120 val.)',
+      '2 placements sponsorisés inclus ($100 val.)',
       'Fiches illimitées · Matching B2B (+18 pts)',
       '⚡ File KYB prioritaire (Rang 3) & Account Manager'
     ],
     featuresEn: [
       '120 credits / month (120 accepted leads)',
-      '2 monthly sponsored slots included ($120 val.)',
+      '2 monthly sponsored slots included ($100 val.)',
       'Unlimited listings · B2B Matching (+18 pts)',
       '⚡ Priority KYB (Rank 3) & Account Manager'
     ]

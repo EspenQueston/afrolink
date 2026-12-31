@@ -3830,10 +3830,14 @@ export function createRepositories(ctx: RepositoryContext) {
         slotKey: input.slotKey,
         targetCityCode: listing.cityCode,
         targetCategoryKey: listing.categoryKey,
-        bidCpcUsd: wantsPlanSlot ? 0.25 : Math.max(0.1, Math.min(10, Number(input.bidCpcUsd) || 0.35)),
+        bidCpcUsd: wantsPlanSlot
+          ? activePlan === 'business'
+            ? 0.15
+            : 0.12
+          : Math.max(0.05, Math.min(10, Number(input.bidCpcUsd) || 0.12)),
         budgetUsd: wantsPlanSlot
-          ? Math.max(20, entitlements.includedSponsoredBudgetUsd)
-          : Math.max(20, Math.min(25_000, Number(input.budgetUsd) || 50)),
+          ? Math.max(5, entitlements.includedSponsoredBudgetUsd)
+          : Math.max(5, Math.min(25_000, Number(input.budgetUsd) || 15)),
         spentUsd: 0,
         impressionsCount: 0,
         clicksCount: 0,
