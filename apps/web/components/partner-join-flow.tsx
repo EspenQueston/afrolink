@@ -20,8 +20,18 @@ const TIERS = [
     credits: 0,
     ctaFr: 'Activer Starter',
     ctaEn: 'Activate Starter',
-    fr: ['Fiche vérifiable', 'Adresse chinoise & GPS', 'Gestion horaires'],
-    en: ['Claimed profile', 'Chinese address & GPS', 'Opening hours control']
+    fr: [
+      '1 fiche vérifiable (GPS, horaires, QR)',
+      'Messagerie chiffrée & leads B2B',
+      '0 crédit (Top-Up $1/crédit)',
+      'Campagnes payantes disponibles'
+    ],
+    en: [
+      '1 claimed listing (GPS, hours, QR)',
+      'Encrypted chat & B2B leads',
+      '0 credits (Top-Up $1/credit)',
+      'Paid ad campaigns available'
+    ]
   },
   {
     id: 'verified' as PlanId,
@@ -31,8 +41,18 @@ const TIERS = [
     credits: 15,
     ctaFr: 'Choisir Verified',
     ctaEn: 'Choose Verified',
-    fr: ['Contrôle identité & site', 'Leads B2B (max 2)', '15 crédits / mois'],
-    en: ['Identity & site check', 'Qualified leads (max 2)', '15 credits / mo']
+    fr: [
+      '15 crédits / mois (15 leads)',
+      '⚡ File KYB prioritaire (Rang 1)',
+      'Priorité Matching B2B (+6 pts)',
+      '1 fiche · Campagnes payantes'
+    ],
+    en: [
+      '15 credits / mo (15 leads)',
+      '⚡ Priority KYB queue (Rank 1)',
+      'B2B Matching boost (+6 pts)',
+      '1 listing · Paid ad campaigns'
+    ]
   },
   {
     id: 'growth' as PlanId,
@@ -42,8 +62,18 @@ const TIERS = [
     credits: 45,
     ctaFr: 'Choisir Growth',
     ctaEn: 'Choose Growth',
-    fr: ['Priorité matching qualifié', '45 crédits / mois', 'Emplacements sponsorisés'],
-    en: ['Priority qualified matching', '45 credits / mo', 'Sponsored placements']
+    fr: [
+      '45 crédits / mois (45 leads)',
+      '1 placement sponsorisé inclus ($0)',
+      'Jusqu’à 3 fiches · Matching (+12 pts)',
+      '⚡ File KYB prioritaire (Rang 2)'
+    ],
+    en: [
+      '45 credits / mo (45 leads)',
+      '1 included sponsored slot ($0)',
+      'Up to 3 listings · Matching (+12 pts)',
+      '⚡ Priority KYB queue (Rank 2)'
+    ]
   },
   {
     id: 'business' as PlanId,
@@ -53,8 +83,18 @@ const TIERS = [
     credits: 120,
     ctaFr: 'Demander Business',
     ctaEn: 'Request Business',
-    fr: ['Multi-fiches Guangdong', '120 crédits / mois', 'Account manager'],
-    en: ['Multi-branch Guangdong', '120 credits / mo', 'Account manager']
+    fr: [
+      '120 crédits / mois (120 leads)',
+      '2 placements sponsorisés inclus ($0)',
+      'Fiches illimitées · Matching (+18 pts)',
+      '⚡ KYB prioritaire & Account Manager'
+    ],
+    en: [
+      '120 credits / mo (120 leads)',
+      '2 included sponsored slots ($0)',
+      'Unlimited listings · Matching (+18 pts)',
+      '⚡ Priority KYB & Account Manager'
+    ]
   }
 ] as const;
 

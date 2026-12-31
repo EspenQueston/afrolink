@@ -18,14 +18,16 @@ export const PARTNER_PLAN_CATALOG: readonly PartnerPlanSpec[] = [
     monthlyUsd: 0,
     includedMonthlyCredits: 0,
     featuresFr: [
-      'Fiche entreprise revendiquée',
-      'Messagerie directe avec les clients',
-      'Réception des requêtes (rechargement Top-Up à la carte)'
+      '1 fiche vérifiable (horaires, GPS, QR)',
+      'Messagerie chiffrée & réception leads B2B',
+      '0 crédit inclus (Top-Up $1/crédit)',
+      'Campagnes sponsorisées payantes disponibles'
     ],
     featuresEn: [
-      'Claimed business listing',
-      'Direct messaging with buyers',
-      'Receive B2B requests (Top-Up credits on demand)'
+      '1 claimed listing (hours, GPS, QR)',
+      'Encrypted chat & B2B leads inbox',
+      '0 credits included (Top-Up $1/credit)',
+      'Paid sponsored campaigns available'
     ]
   },
   {
@@ -35,14 +37,16 @@ export const PARTNER_PLAN_CATALOG: readonly PartnerPlanSpec[] = [
     monthlyUsd: 79,
     includedMonthlyCredits: 15,
     featuresFr: [
-      '15 crédits inclus / mois (15 demandes acceptées)',
-      'Traitement KYB prioritaire & badge Vérifié',
-      'Accès complet aux demandes B2B qualifiées'
+      '15 crédits / mois (15 leads acceptés)',
+      '⚡ File KYB prioritaire (Rang 1)',
+      'Priorité Matching B2B (+6 pts)',
+      '1 fiche · Campagnes payantes disponibles'
     ],
     featuresEn: [
-      '15 credits / month (15 accepted requests)',
-      'Priority KYB verification & Verified badge',
-      'Full access to qualified B2B requests'
+      '15 credits / month (15 accepted leads)',
+      '⚡ Priority KYB queue (Rank 1)',
+      'B2B Matching priority (+6 pts)',
+      '1 listing · Paid ad campaigns available'
     ]
   },
   {
@@ -52,14 +56,16 @@ export const PARTNER_PLAN_CATALOG: readonly PartnerPlanSpec[] = [
     monthlyUsd: 199,
     includedMonthlyCredits: 45,
     featuresFr: [
-      '45 crédits inclus / mois (45 demandes acceptées)',
-      '1 placement sponsorisé mensuel inclus',
-      'Statistiques avancées & priorité corridor'
+      '45 crédits / mois (45 leads acceptés)',
+      '1 placement sponsorisé inclus / mois ($0)',
+      'Jusqu’à 3 fiches · Matching B2B (+12 pts)',
+      '⚡ File KYB prioritaire (Rang 2)'
     ],
     featuresEn: [
-      '45 credits / month (45 accepted requests)',
-      '1 monthly sponsored placement included',
-      'Advanced analytics & corridor priority'
+      '45 credits / month (45 accepted leads)',
+      '1 monthly sponsored slot included ($0)',
+      'Up to 3 listings · B2B Matching (+12 pts)',
+      '⚡ Priority KYB queue (Rank 2)'
     ]
   },
   {
@@ -69,14 +75,16 @@ export const PARTNER_PLAN_CATALOG: readonly PartnerPlanSpec[] = [
     monthlyUsd: 399,
     includedMonthlyCredits: 120,
     featuresFr: [
-      '120 crédits inclus / mois (120 demandes acceptées)',
-      'Multi-fiches sur les 6 villes du Guangdong',
-      'Account manager dédié & visibilité maximale'
+      '120 crédits / mois (120 leads acceptés)',
+      '2 placements sponsorisés inclus / mois ($0)',
+      'Fiches illimitées · Matching B2B (+18 pts)',
+      '⚡ File KYB prioritaire (Rang 3) & Account Manager'
     ],
     featuresEn: [
-      '120 credits / month (120 accepted requests)',
-      'Multi-listing across all 6 Guangdong cities',
-      'Dedicated account manager & maximum visibility'
+      '120 credits / month (120 accepted leads)',
+      '2 monthly sponsored slots included ($0)',
+      'Unlimited listings · B2B Matching (+18 pts)',
+      '⚡ Priority KYB (Rank 3) & Account Manager'
     ]
   }
 ] as const;

@@ -277,7 +277,9 @@ export default function MobilePartnerOnboardingScreen() {
                       : isEn
                         ? 'Activate Starter →'
                         : 'Activer Starter →',
-                  pts: isEn ? ['Claimed profile', 'Chinese address & GPS', 'Opening hours'] : ['Fiche vérifiable', 'Adresse chinoise & GPS', 'Gestion horaires']
+                  pts: isEn
+                    ? ['1 claimed listing (GPS/QR)', 'Encrypted chat & leads', '0 credits (Top-Up $1/cr.)', 'Paid ad campaigns']
+                    : ['1 fiche vérifiable (GPS/QR)', 'Messagerie & leads B2B', '0 crédit (Top-Up $1/cr.)', 'Campagnes payantes']
                 },
                 {
                   id: 'verified',
@@ -285,7 +287,9 @@ export default function MobilePartnerOnboardingScreen() {
                   tag: 'KYB',
                   monthlyUsd: 79,
                   cta: isEn ? 'Choose Verified →' : 'Choisir Verified →',
-                  pts: isEn ? ['Identity & site check', 'Qualified leads (max 2)', '15 credits / mo'] : ['Contrôle identité & site', 'Leads B2B (max 2)', '15 crédits / mois']
+                  pts: isEn
+                    ? ['15 credits / mo', '⚡ Priority KYB (Rank 1)', 'Matching boost (+6 pts)', '1 listing · Paid ads']
+                    : ['15 crédits / mois', '⚡ KYB prioritaire (Rang 1)', 'Priorité Matching (+6 pts)', '1 fiche · Ads payantes']
                 },
                 {
                   id: 'growth',
@@ -293,7 +297,9 @@ export default function MobilePartnerOnboardingScreen() {
                   tag: isEn ? 'Popular' : 'Populaire',
                   monthlyUsd: 199,
                   cta: isEn ? 'Choose Growth →' : 'Choisir Growth →',
-                  pts: isEn ? ['Priority matching', '45 credits / mo', 'Sponsored slots'] : ['Priorité matching', '45 crédits / mois', 'Emplacements sponsorisés']
+                  pts: isEn
+                    ? ['45 credits / mo', '1 sponsored slot ($0)', 'Up to 3 listings (+12 pts)', '⚡ Priority KYB (Rank 2)']
+                    : ['45 crédits / mois', '1 placement inclus ($0)', '3 fiches · Matching (+12 pts)', '⚡ KYB prioritaire (Rang 2)']
                 },
                 {
                   id: 'business',
@@ -301,7 +307,9 @@ export default function MobilePartnerOnboardingScreen() {
                   tag: 'Multi-sites',
                   monthlyUsd: 399,
                   cta: isEn ? 'Request Business →' : 'Demander Business →',
-                  pts: isEn ? ['Multi-branch Guangdong', '120 credits / mo', 'Account manager'] : ['Multi-fiches Guangdong', '120 crédits / mois', 'Account manager']
+                  pts: isEn
+                    ? ['120 credits / mo', '2 sponsored slots ($0)', 'Unlimited listings (+18 pts)', '⚡ Priority KYB & Manager']
+                    : ['120 crédits / mois', '2 placements inclus ($0)', 'Fiches illimitées (+18 pts)', '⚡ KYB & Account Manager']
                 }
               ] as const
             ).map((plan) => {

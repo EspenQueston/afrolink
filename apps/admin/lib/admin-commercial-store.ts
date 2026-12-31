@@ -26,28 +26,48 @@ export const AFROLINK_PLANS: readonly CommercialPlan[] = [
     name: 'Starter',
     monthlyUsd: 0,
     includedMonthlyCredits: 0,
-    highlights: ['Fiche publique revendiquée', 'Mise à jour horaires & contacts', 'Badge claimed']
+    highlights: [
+      '1 fiche publique revendiquée',
+      'Messagerie chiffrée & leads B2B',
+      '0 crédit (Top-Up $1/crédit)',
+      'Campagnes payantes disponibles'
+    ]
   },
   {
     tier: 'verified',
     name: 'Verified',
     monthlyUsd: 79,
     includedMonthlyCredits: 15,
-    highlights: ['Dossier KYB prioritaire', 'Accès aux demandes qualifiées', '15 crédits / mois']
+    highlights: [
+      '15 crédits / mois',
+      '⚡ File KYB prioritaire (Rang 1)',
+      'Priorité Matching B2B (+6 pts)',
+      '1 fiche · Campagnes payantes'
+    ]
   },
   {
     tier: 'growth',
     name: 'Growth',
     monthlyUsd: 199,
     includedMonthlyCredits: 45,
-    highlights: ['45 crédits / mois', '1 placement sponsorisé mensuel', 'Rapport ROI détaillé']
+    highlights: [
+      '45 crédits / mois',
+      '1 placement sponsorisé inclus ($0)',
+      'Jusqu’à 3 fiches · Matching (+12 pts)',
+      '⚡ File KYB prioritaire (Rang 2)'
+    ]
   },
   {
     tier: 'business',
     name: 'Business',
     monthlyUsd: 399,
     includedMonthlyCredits: 120,
-    highlights: ['120 crédits / mois', 'Multi-fiches Guangzhou & Foshan', 'Account manager dédié']
+    highlights: [
+      '120 crédits / mois',
+      '2 placements sponsorisés inclus ($0)',
+      'Fiches illimitées · Matching (+18 pts)',
+      '⚡ File KYB (Rang 3) & Account Manager'
+    ]
   }
 ] as const;
 
