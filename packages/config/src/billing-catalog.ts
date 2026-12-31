@@ -34,36 +34,36 @@ export const PARTNER_PLAN_CATALOG: readonly PartnerPlanSpec[] = [
     code: 'verified',
     rank: 1,
     name: 'Verified',
-    monthlyUsd: 79,
-    includedMonthlyCredits: 15,
+    monthlyUsd: 9.99,
+    includedMonthlyCredits: 10,
     featuresFr: [
-      '15 crédits / mois (15 leads acceptés)',
+      '10 crédits / mois (10 leads acceptés)',
       '⚡ File KYB prioritaire (Rang 1)',
       'Priorité Matching B2B (+6 pts)',
-      '1 fiche · Campagnes payantes disponibles'
+      '1 fiche · Campagnes payantes dès $25'
     ],
     featuresEn: [
-      '15 credits / month (15 accepted leads)',
+      '10 credits / month (10 accepted leads)',
       '⚡ Priority KYB queue (Rank 1)',
       'B2B Matching priority (+6 pts)',
-      '1 listing · Paid ad campaigns available'
+      '1 listing · Paid ad campaigns from $25'
     ]
   },
   {
     code: 'growth',
     rank: 2,
     name: 'Growth',
-    monthlyUsd: 199,
-    includedMonthlyCredits: 45,
+    monthlyUsd: 19.99,
+    includedMonthlyCredits: 25,
     featuresFr: [
-      '45 crédits / mois (45 leads acceptés)',
-      '1 placement sponsorisé inclus / mois ($0)',
+      '25 crédits / mois (25 leads acceptés)',
+      '1 placement sponsorisé inclus ($25 val.)',
       'Jusqu’à 3 fiches · Matching B2B (+12 pts)',
       '⚡ File KYB prioritaire (Rang 2)'
     ],
     featuresEn: [
-      '45 credits / month (45 accepted leads)',
-      '1 monthly sponsored slot included ($0)',
+      '25 credits / month (25 accepted leads)',
+      '1 monthly sponsored slot included ($25 val.)',
       'Up to 3 listings · B2B Matching (+12 pts)',
       '⚡ Priority KYB queue (Rank 2)'
     ]
@@ -72,17 +72,17 @@ export const PARTNER_PLAN_CATALOG: readonly PartnerPlanSpec[] = [
     code: 'business',
     rank: 3,
     name: 'Business',
-    monthlyUsd: 399,
+    monthlyUsd: 199,
     includedMonthlyCredits: 120,
     featuresFr: [
       '120 crédits / mois (120 leads acceptés)',
-      '2 placements sponsorisés inclus / mois ($0)',
+      '2 placements sponsorisés inclus ($120 val.)',
       'Fiches illimitées · Matching B2B (+18 pts)',
       '⚡ File KYB prioritaire (Rang 3) & Account Manager'
     ],
     featuresEn: [
       '120 credits / month (120 accepted leads)',
-      '2 monthly sponsored slots included ($0)',
+      '2 monthly sponsored slots included ($120 val.)',
       'Unlimited listings · B2B Matching (+18 pts)',
       '⚡ Priority KYB (Rank 3) & Account Manager'
     ]

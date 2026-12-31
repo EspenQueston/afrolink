@@ -3830,8 +3830,10 @@ export function createRepositories(ctx: RepositoryContext) {
         slotKey: input.slotKey,
         targetCityCode: listing.cityCode,
         targetCategoryKey: listing.categoryKey,
-        bidCpcUsd: wantsPlanSlot ? 0.45 : Math.max(0.1, Math.min(10, Number(input.bidCpcUsd) || 0.4)),
-        budgetUsd: wantsPlanSlot ? 150 : Math.max(20, Math.min(25_000, Number(input.budgetUsd) || 100)),
+        bidCpcUsd: wantsPlanSlot ? 0.25 : Math.max(0.1, Math.min(10, Number(input.bidCpcUsd) || 0.35)),
+        budgetUsd: wantsPlanSlot
+          ? Math.max(20, entitlements.includedSponsoredBudgetUsd)
+          : Math.max(20, Math.min(25_000, Number(input.budgetUsd) || 50)),
         spentUsd: 0,
         impressionsCount: 0,
         clicksCount: 0,
@@ -5796,8 +5798,8 @@ export function createRepositories(ctx: RepositoryContext) {
       if (input.status === 'active') {
         const defaultCredits: Record<string, number> = {
           starter: 0,
-          verified: 15,
-          growth: 45,
+          verified: 10,
+          growth: 25,
           business: 120
         };
         const bonus =

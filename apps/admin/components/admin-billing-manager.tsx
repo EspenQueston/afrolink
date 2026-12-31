@@ -680,9 +680,9 @@ export function AdminBillingManager() {
           className="rounded-xl border border-[#E2E7DC] px-3 py-2 text-xs"
         >
           <option value="starter">Starter ($0)</option>
-          <option value="verified">Verified ($79 · +15 cr.)</option>
-          <option value="growth">Growth ($199 · +45 cr.)</option>
-          <option value="business">Business ($399 · +120 cr.)</option>
+          <option value="verified">Verified ($9.99 · +10 cr.)</option>
+          <option value="growth">Growth ($19.99 · +25 cr.)</option>
+          <option value="business">Business ($199 · +120 cr.)</option>
         </select>
         <input
           value={invoiceRef}

@@ -36,23 +36,23 @@ export const AFROLINK_PLANS: readonly CommercialPlan[] = [
   {
     tier: 'verified',
     name: 'Verified',
-    monthlyUsd: 79,
-    includedMonthlyCredits: 15,
+    monthlyUsd: 9.99,
+    includedMonthlyCredits: 10,
     highlights: [
-      '15 crédits / mois',
+      '10 crédits / mois',
       '⚡ File KYB prioritaire (Rang 1)',
       'Priorité Matching B2B (+6 pts)',
-      '1 fiche · Campagnes payantes'
+      '1 fiche · Campagnes dès $25'
     ]
   },
   {
     tier: 'growth',
     name: 'Growth',
-    monthlyUsd: 199,
-    includedMonthlyCredits: 45,
+    monthlyUsd: 19.99,
+    includedMonthlyCredits: 25,
     highlights: [
-      '45 crédits / mois',
-      '1 placement sponsorisé inclus ($0)',
+      '25 crédits / mois',
+      '1 placement sponsorisé inclus ($25 val.)',
       'Jusqu’à 3 fiches · Matching (+12 pts)',
       '⚡ File KYB prioritaire (Rang 2)'
     ]
@@ -60,11 +60,11 @@ export const AFROLINK_PLANS: readonly CommercialPlan[] = [
   {
     tier: 'business',
     name: 'Business',
-    monthlyUsd: 399,
+    monthlyUsd: 199,
     includedMonthlyCredits: 120,
     highlights: [
       '120 crédits / mois',
-      '2 placements sponsorisés inclus ($0)',
+      '2 placements sponsorisés inclus ($120 val.)',
       'Fiches illimitées · Matching (+18 pts)',
       '⚡ File KYB (Rang 3) & Account Manager'
     ]

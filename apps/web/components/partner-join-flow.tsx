@@ -37,40 +37,40 @@ const TIERS = [
     id: 'verified' as PlanId,
     name: 'Verified',
     badge: 'KYB',
-    monthlyUsd: 79,
-    credits: 15,
+    monthlyUsd: 9.99,
+    credits: 10,
     ctaFr: 'Choisir Verified',
     ctaEn: 'Choose Verified',
     fr: [
-      '15 crédits / mois (15 leads)',
+      '10 crédits / mois (10 leads)',
       '⚡ File KYB prioritaire (Rang 1)',
       'Priorité Matching B2B (+6 pts)',
-      '1 fiche · Campagnes payantes'
+      '1 fiche · Campagnes dès $25'
     ],
     en: [
-      '15 credits / mo (15 leads)',
+      '10 credits / mo (10 leads)',
       '⚡ Priority KYB queue (Rank 1)',
       'B2B Matching boost (+6 pts)',
-      '1 listing · Paid ad campaigns'
+      '1 listing · Ads from $25'
     ]
   },
   {
     id: 'growth' as PlanId,
     name: 'Growth',
     badge: 'Populaire',
-    monthlyUsd: 199,
-    credits: 45,
+    monthlyUsd: 19.99,
+    credits: 25,
     ctaFr: 'Choisir Growth',
     ctaEn: 'Choose Growth',
     fr: [
-      '45 crédits / mois (45 leads)',
-      '1 placement sponsorisé inclus ($0)',
+      '25 crédits / mois (25 leads)',
+      '1 placement sponsorisé inclus ($25 val.)',
       'Jusqu’à 3 fiches · Matching (+12 pts)',
       '⚡ File KYB prioritaire (Rang 2)'
     ],
     en: [
-      '45 credits / mo (45 leads)',
-      '1 included sponsored slot ($0)',
+      '25 credits / mo (25 leads)',
+      '1 included sponsored slot ($25 val.)',
       'Up to 3 listings · Matching (+12 pts)',
       '⚡ Priority KYB queue (Rank 2)'
     ]
@@ -79,19 +79,19 @@ const TIERS = [
     id: 'business' as PlanId,
     name: 'Business',
     badge: 'Multi-sites',
-    monthlyUsd: 399,
+    monthlyUsd: 199,
     credits: 120,
     ctaFr: 'Demander Business',
     ctaEn: 'Request Business',
     fr: [
       '120 crédits / mois (120 leads)',
-      '2 placements sponsorisés inclus ($0)',
+      '2 placements sponsorisés inclus ($120 val.)',
       'Fiches illimitées · Matching (+18 pts)',
       '⚡ KYB prioritaire & Account Manager'
     ],
     en: [
       '120 credits / mo (120 leads)',
-      '2 included sponsored slots ($0)',
+      '2 included sponsored slots ($120 val.)',
       'Unlimited listings · Matching (+18 pts)',
       '⚡ Priority KYB & Account Manager'
     ]

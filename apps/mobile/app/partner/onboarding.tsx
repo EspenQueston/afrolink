@@ -285,31 +285,31 @@ export default function MobilePartnerOnboardingScreen() {
                   id: 'verified',
                   label: 'Verified',
                   tag: 'KYB',
-                  monthlyUsd: 79,
+                  monthlyUsd: 9.99,
                   cta: isEn ? 'Choose Verified →' : 'Choisir Verified →',
                   pts: isEn
-                    ? ['15 credits / mo', '⚡ Priority KYB (Rank 1)', 'Matching boost (+6 pts)', '1 listing · Paid ads']
-                    : ['15 crédits / mois', '⚡ KYB prioritaire (Rang 1)', 'Priorité Matching (+6 pts)', '1 fiche · Ads payantes']
+                    ? ['10 credits / mo', '⚡ Priority KYB (Rank 1)', 'Matching boost (+6 pts)', '1 listing · Ads from $25']
+                    : ['10 crédits / mois', '⚡ KYB prioritaire (Rang 1)', 'Priorité Matching (+6 pts)', '1 fiche · Ads dès $25']
                 },
                 {
                   id: 'growth',
                   label: 'Growth',
                   tag: isEn ? 'Popular' : 'Populaire',
-                  monthlyUsd: 199,
+                  monthlyUsd: 19.99,
                   cta: isEn ? 'Choose Growth →' : 'Choisir Growth →',
                   pts: isEn
-                    ? ['45 credits / mo', '1 sponsored slot ($0)', 'Up to 3 listings (+12 pts)', '⚡ Priority KYB (Rank 2)']
-                    : ['45 crédits / mois', '1 placement inclus ($0)', '3 fiches · Matching (+12 pts)', '⚡ KYB prioritaire (Rang 2)']
+                    ? ['25 credits / mo', '1 sponsored slot ($25 val.)', 'Up to 3 listings (+12 pts)', '⚡ Priority KYB (Rank 2)']
+                    : ['25 crédits / mois', '1 placement inclus ($25 val.)', '3 fiches · Matching (+12 pts)', '⚡ KYB prioritaire (Rang 2)']
                 },
                 {
                   id: 'business',
                   label: 'Business',
                   tag: 'Multi-sites',
-                  monthlyUsd: 399,
+                  monthlyUsd: 199,
                   cta: isEn ? 'Request Business →' : 'Demander Business →',
                   pts: isEn
-                    ? ['120 credits / mo', '2 sponsored slots ($0)', 'Unlimited listings (+18 pts)', '⚡ Priority KYB & Manager']
-                    : ['120 crédits / mois', '2 placements inclus ($0)', 'Fiches illimitées (+18 pts)', '⚡ KYB & Account Manager']
+                    ? ['120 credits / mo', '2 sponsored slots ($120 val.)', 'Unlimited listings (+18 pts)', '⚡ Priority KYB & Manager']
+                    : ['120 crédits / mois', '2 placements inclus ($120 val.)', 'Fiches illimitées (+18 pts)', '⚡ KYB & Account Manager']
                 }
               ] as const
             ).map((plan) => {
